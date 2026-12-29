@@ -119,7 +119,8 @@ const UPGRADES = [
   { id: 'f_stride', track: 'foot', name: 'Iron stride frame', desc: 'Leg braces that carry the load: walk and run faster still.', mats: { iron: 5, bronze: 3 }, fx: { speed: 1.34 } },
   { id: 'f_storm', track: 'foot', name: 'Cloudstep boots', desc: 'Two extra jumps in the air, and a higher jump from the ground.', mats: { steel: 4, sunstone: 2 }, fx: { airJumps: 2, jump: 1.36 } },
   { id: 'f_gale', track: 'foot', name: 'Gale boots', desc: 'Faster again, with three extra jumps in the air.', mats: { stormsilver: 6, heart: 2 }, fx: { speed: 1.5, airJumps: 3, jump: 1.42 } },
-  { id: 'f_climb', track: 'foot', name: 'Climbing spikes', desc: 'For cliffs in the storm belt, in a later update.', locked: true },
+  { id: 'f_climb', track: 'foot', name: 'Climbing spikes', desc: 'Just miss a jump and you catch the edge and haul yourself up. Works on any ledge up to about your own height above you.', mats: { steel: 8, bronze: 6 }, fx: { climb: 1 } },
+  { id: 'f_wind', track: 'foot', name: 'Windrunner boots', desc: 'For a later update.', locked: true },
 
   { id: 'a_glider1', track: 'air', name: 'Patchwork glider', desc: 'Hold jump in the air to glide. A fall off the edge is no longer the end of the trip.', mats: { copper: 5 }, fx: { glide: 1, glideSink: 2.6, glideSpeed: 9.5 } },
   { id: 'a_glider2', track: 'air', name: 'Tin-rib glider', desc: 'Lighter ribs: glide faster and sink more slowly.', mats: { tin: 4, bronze: 2 }, fx: { glide: 2, glideSink: 1.7, glideSpeed: 11.5 } },
@@ -174,7 +175,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
