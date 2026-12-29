@@ -6,7 +6,7 @@ const renderer = (() => {
   const tries = [{ powerPreference: 'high-performance' }, {}, { powerPreference: 'low-power' }, { failIfMajorPerformanceCaveat: false, depth: true }]; let err = '';
   for (const t of tries) { try { return new T.WebGLRenderer({ canvas, antialias: false, stencil: false, ...t }); } catch (e) { err = e.message || String(e); } }
   const probe = n => { try { return document.createElement('canvas').getContext(n) ? 'yes' : 'no'; } catch { return 'error'; } };
-  throw new Error(`3D graphics would not start. ${/blocked/i.test(glWhy) ? 'The browser has switched 3D off for this site after an earlier crash: close the browser completely (on Xbox: Xbox button, highlight Edge, Menu, Quit), open it again and come back. ' : ''}${err} ${glWhy} [webgl2 on a spare canvas: ${probe('webgl2')}, webgl1: ${probe('webgl')}]`);
+  throw new Error(`3D graphics would not start. ${/blocked|disabled/i.test(glWhy + err) ? 'The browser has switched 3D off for this site after an earlier crash: close the browser completely (on Xbox: Xbox button, highlight Edge, Menu, Quit), open it again and come back. ' : ''}${err} ${glWhy} [webgl2 on a spare canvas: ${probe('webgl2')}, webgl1: ${probe('webgl')}]`);
 })();
 renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.setPixelRatio(1); renderer.info.autoReset = false;
 const camera = new T.PerspectiveCamera(50, 16 / 9, .25, 3000);

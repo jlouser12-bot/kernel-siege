@@ -15,8 +15,8 @@ function applyLook() {
 }
 // Crash guard: consoles have tight graphics memory. We start gently there, remember the highest picture level that
 // has run safely on this device, and step down by itself if the 3D view is ever lost or a start-up does not survive.
-const GFX_KEY = 'highclaim.gfx';
-const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 1 : 2, scale: onXbox ? .85 : 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
+const GFX_KEY = 'highclaim.gfx2';
+const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean || onXbox ? 0 : 2, scale: 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
 const saveGfx = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify(gfx)); } catch { } };
 saveGfx(); setTimeout(() => { gfx.booting = false; saveGfx(); }, 12000);
 function applyQuality() { let q = S.settings.quality; fps.reset(); if (gfx.lowered && q > gfx.cap) q = S.settings.quality = -1; if (q < 0) { state.auto = true; setLevel(gfx.cap, gfx.scale || 1); } else { state.auto = false; setLevel(q, 1); } }
