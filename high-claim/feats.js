@@ -20,7 +20,7 @@ const FEAT = {
   cloudTime: 1.1,                                            // seconds of running on air (stat cloudRun)
   twinTier: 8, twinEvery: .95, twinHit: .6, twinTime: 10,         // starmetal: a starlight twin of the pick finishes the rock you walk away from, at about a third of hand speed
   bellTier: 9, bellBlows: 4, bellRange: 14, bellMax: 4,           // sunbrass: every fourth blow rings; up to four rocks of the same kind answer with one piece each, once per growth
-  heatTier: 10, heatMax: 3, heatCool: 15,                         // ember: three breaks by your own hand fill the heat, the fourth erupts with a second helping
+  heatTier: 10, heatMax: 4, heatCool: 15,                         // ember: four breaks by your own hand fill the heat, the fifth erupts with a second helping
   floatPer: 5, floatMax: 6,                                  // pieces per balloon, balloons shown
   upgrades: [
     { after: 'a_balloon', u: { id: 'a_meteor', track: 'air', name: 'Meteor landing', desc: 'Weighted wing roots and a sunstone striker under each heel. Come out of a falcon dive onto the ground and the landing sends out a shock ring that cracks every rock around you. The faster the dive, the wider the ring.', mats: { steel: 6, sunstone: 3 }, needs: 'a_glider1', fx: { meteor: 1 } } },
@@ -29,12 +29,28 @@ const FEAT = {
   ],
   // gear abilities, same rule as the picks: only the wing set or pack he wears has its ability, and later ones are worth more
   chargeGlide: 4, chargeHold: 25, chargeHit: 4, chargeRing: 4.5, chargeRim: .5, chargeFloor: .5,   // fire wings (earned, S.plumes.ember): 4 s of gliding banks heat; the first pick strike within 25 s of landing hits four times as hard and a ring of fire softens rocks within 4.5 m (never below half)
+  auroraRange: 14,                                // aurora wings (earned, S.plumes.aurora, worn): gliding lifts loose pieces within 14 m below into the pack
   flapPack: 6,                                    // stormrunner: with a full pack, a better piece pushes the cheapest one out
   tumblePack: 7, tumbleEvery: 200,                // cloud hauler: every 200 m WALKED with ore aboard, one carried piece becomes two
   countPack: 8, countEvery: 25,                   // sky sledge: every 25th piece picked up brings one more of the richest ore aboard
   sweepPack: 9, sweepMin: 3,                      // builders' frame: break the last standing rock of a kind on an island (3 or more of them) and it pays a second helping
   kilnPack: 10, kilnRate: .6,                     // ember frame: with a full pack, loose pieces are burned for 60% of their price in coin
+  // number-only upgrades given something to do (only the top one of each line is active)
+  slipBoots: 'f_wind', slipAfter: 1.5, slipRange: 7,   // windrunner boots: 1.5 s at a full run and loose pieces within 7 m are swept along into the pack
+  scoopSail: 2, scoopRange: 18,                        // prism sail: a waiting barge draws in loose pieces within 18 m by itself
+  selfSail: 3, selfFull: 2,                            // ember sail: the barge sets out by itself when the pack has been full for 2 s, and loads the pack when he stands by it
+  splitEvery: 8,                                       // prism crucible (w_works): every 8th ingot poured comes out as two
+  starOdds: 3,                                         // star forge (w_forge): an alloy pour gives back one piece of its first ingredient, one time in three
+  slagRate: .1,                                        // builders' crucible (w_last): each ingot leaves slag coin worth a tenth of its price
+  giftAway: 600,                                       // ember hearth (w_end): come home after ten minutes away and it has cast one bar of the best metal you keep
   pickNotes: {
+    f_wind: ' Slipstream: keep up a full run for a moment and the air you drag behind you sweeps loose pieces along and into your pack.',
+    a_ship2: ' Light scoop: while the barge waits for you, loose pieces lying near it lift off the ground and load themselves.',
+    a_ship3: ' Own wind: when your pack is full it sets out for you without being called, and loads your pack when you stand beside it.',
+    w_works: ' Split pour: every eighth ingot comes out of the mould as two.',
+    w_forge: ' Star catch: one alloy pour in three gives back a piece of what went into it.',
+    w_last: ' Old pattern: every ingot leaves a little slag gold, paid straight into your purse.',
+    w_end: ' Hearth gift: come home after a long trip and it has cast you a bar of the best metal you keep.',
     p_pack6: ' Sorting flap: when the pack is full and you pick up something better, the cheapest piece is pushed out to make room.',
     p_pack7: ' Tumbler: a drum on the frame turns as you walk. Every two hundred paces on foot, one piece you carry becomes two.',
     p_pack8: ' Counting reel: every twenty-fifth piece you pick up brings one more of the richest ore you are carrying.',
@@ -44,7 +60,7 @@ const FEAT = {
     t_pick6: ' Arcs: when a rock breaks, the charge jumps to the two nearest rocks and cracks into them as well.',
     t_pick8: ' Star twin: leave a rock half broken and a starlight twin of the pick stays behind to finish it, sending the pieces after you.',
     t_pick9: ' Bell note: every fourth blow rings out, and rocks of the same kind nearby answer by shaking a piece loose.',
-    t_pick10: ' Ember heat: each rock you break by hand stokes the head. Three breaks and it glows white; the next rock erupts, gives its pieces twice over and sends them all to your pack.',
+    t_pick10: ' Ember heat: each rock you break by hand stokes the head. Four breaks and it glows white; the next rock erupts, gives its pieces twice over and sends them all to your pack.',
     t_pick7: ' The lance: hold the trigger with no rock in reach and the prism throws a beam that cuts a rock up to fourteen paces away.',
   },
 };
@@ -67,7 +83,7 @@ const feats = (() => {
   }
   const sparks = pool(520, new T.OctahedronGeometry(.075, 0), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }));
   const puffs = pool(110, merge([move(ICO(.3, 1), 0, 0, 0, 0, 0, 0, 1, .62, 1), move(ICO(.22, 1), .27, -.03, .1, 0, 0, 0, 1, .62, 1), move(ICO(.2, 1), -.25, -.02, -.12, 0, 0, 0, 1, .62, 1), move(ICO(.17, 1), .02, .02, -.27, 0, 0, 0, 1, .62, 1)]), new T.MeshLambertMaterial({ color: '#ffffff' })); // solid little cloud lumps that swell and shrink away: crisp, never a haze
-  const COL = { sun: C('#f2b85a'), storm: C('#bcd4f2'), prism: C('#f0b4dc'), white: C('#e4e8f0'), dust: C('#e6ddd4'), ember: C('#ff8a3a'), star: C('#cfe6ff'), brass: C('#f2c860'), rock: C('#8f7f86'), cloud: C('#eef2f8') };
+  const COL = { sun: C('#f2b85a'), storm: C('#bcd4f2'), prism: C('#f0b4dc'), white: C('#e4e8f0'), dust: C('#e6ddd4'), ember: C('#ff8a3a'), aurA: C('#7fe6c8'), aurB: C('#6a3fb5'), star: C('#cfe6ff'), brass: C('#f2c860'), rock: C('#8f7f86'), cloud: C('#eef2f8') };
   const icol = {}, itemCol = it => icol[it] || (icol[it] = C(ITEMS[it].color).lerp(C('#ffffff'), .35));
   const rv = (s, up = 0) => q2.set((Math.random() - .5) * s, (Math.random() - .5) * s + up, (Math.random() - .5) * s);
 
@@ -284,7 +300,7 @@ const feats = (() => {
   /* ----- per-frame ----- */
   /* ----- wings and packs with a job of their own (one ability per set, like the picks) ----- */
   const gear = (() => {
-    const g = { charged: 0, glideT: 0, dist: 0, count: 0, prev: null, last: V3(), flapT: 0, el: null, shown: null, pack: 0, sweeps: 0, burned: 0 };
+    const g = { pulled: 0, charged: 0, glideT: 0, dist: 0, count: 0, prev: null, last: V3(), flapT: 0, el: null, shown: null, pack: 0, sweeps: 0, burned: 0 };
     const packTier = () => { let k = 0; for (let i = 10; i > 0; i--) if (S.up['p_pack' + i]) { k = i; break; } return k; };
     const atPack = o => o.set(hero.pos.x - Math.sin(hero.yaw) * .35, hero.pos.y + 1.15, hero.pos.z - Math.cos(hero.yaw) * .35);
     const natural = () => Object.keys(S.pack).filter(k => S.pack[k] > 0 && ITEMS[k] && ITEMS[k].natural);
@@ -293,7 +309,10 @@ const feats = (() => {
       const R = FEAT.chargeRing; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; sparks.add(q.set(n.x + Math.sin(a) * .6, n.y + .3, n.z + Math.cos(a) * .6), q2.set(Math.sin(a) * R * 2.2, 2.5 + (i % 2) * 2, Math.cos(a) * R * 2.2), .5, 1.5, i % 2 ? COL.ember : COL.sun, 9); }
       rings[1].t = 0; rings[1].R = R; rings[1].m.position.set(n.x, n.y + .25, n.z); sfx('blast', 1.4, .6); S.stats.firefalls = (S.stats.firefalls || 0) + 1;
       g.ring = { n, t: .12 }; };
-    g.fire = () => ST.emberWings > 0 || !!(S.plumes && S.plumes.ember && (S.plume || 'ember') === 'ember'); // ST.emberWings comes from frost.js (the Ember cradle at the end of the frost crown)
+    g.has = name => !!(S.plumes && S.plumes[name]) || (name === 'ember' && ST.emberWings > 0);
+    g.fire = () => g.has('ember') && (S.plume || 'ember') === 'ember';
+    g.aurora = () => g.has('aurora') && S.plume === 'aurora';
+    g.owned = () => ['ember', 'aurora', 'dawn', 'glacier'].filter(g.has); g.wear = name => { if (!g.has(name) || S.plume === name) return false; S.plume = name; g.worn = null; g.charged = 0; Save.tick(true); return true; }; // ST.emberWings comes from frost.js (the Ember cradle at the end of the frost crown)
     g.earn = name => { S.plumes = S.plumes || {}; if (S.plumes[name]) return false; S.plumes[name] = 1; S.plume = name; Save.tick('big'); g.worn = null; return true; };
     g.broke = n => { // builders' frame: the last standing rock of its kind on this island pays twice
       if (g.pack !== FEAT.sweepPack || !own || n.d.dig) return; let all = 0, up = 0; for (const m of nodes) if (m.isle === n.isle && m.type === n.type && nodeOpen(m)) { all++; if (m.alive) up++; }
@@ -305,13 +324,17 @@ const feats = (() => {
     g.step = dt => {
       if (!S || !state.play) return; g.pack = packTier(); const hp = hero.pos;
       if (!g.reg && typeof rewards !== 'undefined' && rewards.def) { g.reg = 1; try { rewards.def('l5', { name: 'Fire wings', line: 'You will have to find out in the air what they do.', grant: () => g.earn('ember'), has: () => g.fire() }); } catch (e) {} }
-      { const want = (S.plume || '') + (g.fire() ? '+fire' : ''); if (g.worn !== want) { g.worn = want; if (hero.setPlume && (S.plume || g.fire())) hero.setPlume(g.fire() ? 'fire' : S.plume); } } // the looks live in hero.js; this only tells them what the save says
+      { const want = (S.plume || '') + (g.fire() ? '+fire' : ''); if (g.worn !== want) { g.worn = want; if (hero.setPlume && (S.plume || g.fire())) hero.setPlume(g.fire() ? 'fire' : S.plume); if (hero.ignite !== undefined && !g.fire() && S.plume && S.plume !== 'ember') hero.ignite = 0; } } // the looks live in hero.js; this only tells them what the save says
       // storm wings: static builds in a glide, and the next strike of the pick spends it
       if (g.ring && (g.ring.t -= dt) <= 0) { const n = g.ring.n; g.ring = null; arcing = true; try { for (const m of nodes) { if (m === n || !canBreak(m) || Math.abs(m.y - n.y) > 4) continue; const d = Math.hypot(m.x - n.x, m.z - n.z) - m.r; if (d < FEAT.chargeRing) softHit(m, FEAT.chargeRim, FEAT.chargeFloor); } } finally { arcing = false; } }
       const storm = g.fire() && ST.glide > 0, gl = storm && hero.glide > .5 && !hero.grounded && !busy();
       if (gl) { g.glideT += dt; if (g.glideT >= FEAT.chargeGlide && g.charged <= 0) { sfx('ding', 1.8, .6); if (!seen('featCharge')) toast('Banked heat. Your wings are glowing: the first pick strike after you land lets it all go.', 6500); } if (g.glideT >= FEAT.chargeGlide) g.charged = FEAT.chargeHold; }
       else { g.glideT = 0; if (g.charged > 0 && hero.grounded) g.charged -= dt; }
       if (storm && (g.charged > 0 || g.glideT > 1) && hero.wings) { const k = g.charged > 0 ? .5 : .12 * g.glideT; for (const w of hero.wings) if (w.tip && Math.random() < k) { w.tip.getWorldPosition(q); if (hero.grounded) hand(q); sparks.add(q, rv(1.6, 1.2), .3 + Math.random() * .25, g.charged > 0 ? 1.3 : .8, Math.random() < .5 ? COL.ember : COL.sun, 3); } }
+      // aurora wings (earned, the quiet sky): in a glide, loose pieces within reach below lift off and stream up to the pack
+      if (g.aurora() && hero.glide > .5 && !hero.grounded && !busy() && packRoom() > 0) { let k = 0;
+        for (const c of chunks) { if (c.debris || c.out) continue; const p = c.m.position; if (c.fly) { if (Math.random() < .5) sparks.add(p, q2.set(Math.sin(state.t * 9 + p.y) * 1.2, .2, Math.cos(state.t * 9 + p.y) * 1.2), .5, 1.1, (k++ & 1) ? COL.aurA : COL.aurB, 0); continue; }
+          if (c.age < .5 || p.y > hero.pos.y + 1) continue; if (Math.hypot(p.x - hero.pos.x, p.y - hero.pos.y, p.z - hero.pos.z) < FEAT.auroraRange) { c.fly = 1; c.rest = false; c.v.set(0, 7, 0); g.pulled++; if (!seen('featAurora')) toast('The wings are pulling at something below you.', 5000); } } }
       if (!g.el) { const h = document.getElementById('hud'); if (h) { g.el = document.createElement('div'); g.el.id = 'gearhud'; g.el.style.cssText = 'font-size:.85em;display:none;align-items:center;gap:.4em'; h.appendChild(g.el); } }
       const k4 = Math.min(4, Math.floor(g.glideT / FEAT.chargeGlide * 4)), txt = !storm ? '' : g.charged > 0 ? 'Wings \u25B2\u25B2\u25B2\u25B2 ready' : g.glideT > .5 ? 'Wings ' + '\u25B2'.repeat(k4) + '\u25B3'.repeat(4 - k4) : '';
       if (g.el && txt !== g.shown) { g.shown = txt; g.el.style.display = txt ? 'flex' : 'none'; g.el.textContent = txt; }
@@ -335,6 +358,41 @@ const feats = (() => {
     };
     return g;
   })();
+  /* ----- number-only upgrades with a job: windrunner boots, barge sails, the late crucibles ----- */
+  const more = (() => {
+    const m = { run: 0, on: false, full: 0, auto: false, smelted: null, prev: null, n: 0, away: 0, scooped: 0, gifts: 0 };
+    const top = ids => { let r = ''; for (const id of ids) if (S.up[id]) r = id; return r; };
+    const smelterAt = () => stations.find(q => q.id === 'smelter');
+    const pour = (item, n, col) => { give(S.stock, item, n); Save.dirty = true; UI.bump(); const sm = smelterAt(); if (sm) for (let i = 0; i < 16; i++) sparks.add(q.set(sm.x, (sm.y || 0) + 1.6, sm.z), rv(2.5, 4.5), .6 + Math.random() * .4, 1.4, col, 8); };
+    m.step = dt => {
+      if (!S || !state.play) return; const hp = hero.pos;
+      // windrunner boots: the slipstream
+      const boots = top(['f_trail', 'f_stride', 'f_gale', 'f_wind', 'f_last']), sp = Math.hypot(hero.vel.x, hero.vel.z);
+      if (boots === FEAT.slipBoots && hero.grounded && !busy() && sp > 8 * ST.speed * .8) m.run += dt; else m.run = Math.max(0, m.run - dt * 4);
+      const on = m.run >= FEAT.slipAfter; if (on && !m.on && !seen('featSlip')) toast('Slipstream. At a full run the air behind you sweeps loose pieces along.', 6000); m.on = on;
+      if (on) { const bx = hp.x - Math.sin(hero.yaw) * .5, bz = hp.z - Math.cos(hero.yaw) * .5; for (const sx of [-1, 1]) if (Math.random() < .7) sparks.add(q.set(bx + Math.cos(hero.yaw) * sx * .22, hp.y + .12 + Math.random() * .3, bz - Math.sin(hero.yaw) * sx * .22), q2.set(-hero.vel.x * .25, .6 + Math.random(), -hero.vel.z * .25), .35, .7, COL.white, 0); if (Math.random() < .12) puffs.add(q.set(bx, hp.y + .1, bz), rv(.6, .5), .5, .35, COL.cloud, 0, .5);
+        if (packRoom() > 0) for (const c of chunks) { if (c.debris || c.fly || c.out || c.age < .5) continue; const p = c.m.position; if (Math.abs(p.y - hp.y) < 3 && Math.hypot(p.x - hp.x, p.z - hp.z) < FEAT.slipRange) { c.fly = 1; c.rest = false; c.v.set(0, 5, 0); } } }
+      // barge sails
+      if (ST.skiff >= 2 && S.barge && typeof skiff !== 'undefined') { const b = S.barge, g = skiff.grp.position, cap = [0, 120, 200, 300][Math.min(3, ST.skiff | 0)]; let aboard = 0; for (const k in b.items) aboard += b.items[k];
+        if ((ST.skiff | 0) === FEAT.scoopSail && b.mode === 'wait') { for (let i = chunks.length - 1; i >= 0 && aboard < cap; i--) { const c = chunks[i]; if (c.debris || c.fly || c.age < 1) continue; const p = c.m.position, dx = g.x - p.x, dy = g.y + .3 - p.y, dz = g.z - p.z, d = Math.hypot(dx, dy, dz); if (d > FEAT.scoopRange) continue;
+            if (packRoom() > 0 && Math.hypot(hp.x - p.x, hp.y + .9 - p.y, hp.z - p.z) < ST.magnet + 1) continue; c.rest = false; const pull = 7 + Math.min(8, c.age); c.v.set(dx / d * pull, dy / d * pull + 22 * dt + 2.2 * Math.min(1, d / 4), dz / d * pull); if (Math.random() < .3) sparks.add(p, rv(.3), .4, 1, itemCol(c.item));
+            if (d < .9) { give(b.items, c.item); aboard++; m.scooped++; Save.dirty = true; for (let k = 0; k < 5; k++) sparks.add(p, rv(1.5, 1.5), .4, 1.1, COL.prism, 5); sfx('pick', 1.4, .5); scene.remove(c.m); chunks.splice(i, 1); if (!seen('featScoop')) toast('Light scoop. The waiting barge is loading loose pieces by itself.', 6000); } } }
+        if ((ST.skiff | 0) === FEAT.selfSail) { m.full = packRoom() <= 0 && hero.grounded && !busy() && !state.panel ? m.full + dt : 0; const near = Math.hypot(hp.x - g.x, hp.y - g.y, hp.z - g.z);
+          if (m.full > FEAT.selfFull && aboard < cap && (b.mode === 'home' || (b.mode === 'wait' && near > 25)) && near > 12) { m.full = -30; m.auto = true; skiff.call(); if (!seen('featSelf')) toast('Own wind. Your pack is full, so the barge has set out for you by itself.', 6000); }
+          if (b.mode === 'wait' && near < 4.5 && packRoom() <= 0 && aboard < cap && hero.grounded && !state.panel && (m.loadT = (m.loadT || 0) + dt) > .6) { m.loadT = 0; skiff.st.use(); } else if (near >= 4.5) m.loadT = 0; } }
+      // the late crucibles: what came out of the smelter since the last frame
+      const cr = top(['w_twin', 'w_triple', 'w_quad', 'w_works', 'w_forge', 'w_last', 'w_end']), now = {}; let outs = [];
+      for (const k in S.stock) if (ITEMS[k] && !ITEMS[k].natural) { now[k] = S.stock[k]; if (m.prev && m.smelted !== null && S.stats.smelted > m.smelted && S.stock[k] > (m.prev[k] || 0) && RECIPES.some(r => r.out === k)) for (let i = 0; i < Math.min(S.stats.smelted - m.smelted, S.stock[k] - (m.prev[k] || 0)); i++) outs.push(k); }
+      if (state.panel) outs = []; m.prev = now; m.smelted = S.stats.smelted;
+      for (const k of outs) {
+        if (cr === 'w_works' && ++m.n >= FEAT.splitEvery) { m.n = 0; pour(k, 1, COL.prism); m.prev[k] = S.stock[k]; S.stats.splits = (S.stats.splits || 0) + 1; if (!seen('featSplit')) toast('Split pour. That ingot came out of the mould as two.', 5000); }
+        else if (cr === 'w_forge') { const r = RECIPES.find(x => x.out === k); if (r && Object.keys(r.in).length > 1 && Math.random() < 1 / FEAT.starOdds) { const first = Object.keys(r.in)[0]; give(S.stock, first, 1); if (!ITEMS[first].natural) m.prev[first] = S.stock[first]; pour(k, 0, COL.star); if (!seen('featStar')) toast('Star catch. The forge gave back a piece of what went into that pour.', 5000); } }
+        else if (cr === 'w_last') { const c = Math.max(1, Math.round(sellPrice(k) * FEAT.slagRate)); S.coin += c; S.stats.earned = (S.stats.earned || 0) + c; pour(k, 0, COL.brass); if (!seen('featSlag')) toast('Old pattern. Every ingot leaves a little slag gold in your purse.', 5000); } }
+      if (cr === 'w_end') { const sm = smelterAt(); if (sm) { const d = Math.hypot(hp.x - sm.x, hp.z - sm.z, hp.y - (sm.y || 0)); if (d > 60) m.away += dt; else if (d < 12 && m.away >= FEAT.giftAway) { m.away = 0; const best = Object.keys(S.stock).filter(k => S.stock[k] > 0 && ITEMS[k] && !ITEMS[k].natural && RECIPES.some(r => r.out === k)).sort((a, b) => ITEMS[b].price - ITEMS[a].price)[0]; if (best) { pour(best, 1, COL.ember); m.prev[best] = S.stock[best]; m.gifts++; sfx('ding', 1.2, .7); toast('Hearth gift. While you were away the hearth cast you one ' + ITEMS[best].name.toLowerCase() + '.', 6000); } } else if (d < 12) m.away = 0; } }
+    };
+    return m;
+  })();
+
   tick.push((t, dt) => {
     if (!wrapped && typeof step === 'function' && typeof S !== 'undefined' && S) wrap();
     if (!S) return;
@@ -342,7 +400,7 @@ const feats = (() => {
     let b = false; try { let g = null; for (const pd of navigator.getGamepads()) if (pd?.connected && pd.buttons.length >= 10 && (!g || pd.mapping === 'standard')) { g = pd; if (pd.mapping === 'standard') break; } b = !!g && (g.buttons[1].pressed || g.buttons[1].value > .5); } catch { }
     b = b || (typeof keys !== 'undefined' && keys.has('KeyC')); if (b && !dash.prev) tryDash(); dash.prev = b;
     if (state.play && !state.panel) dash.cd = Math.max(0, dash.cd - dt); dashHud();
-    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); gear.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
+    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); gear.step(dt); more.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
     for (const r of rings) { if (r.t > .6) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) continue; const k = r.t / .6; r.m.visible = true; const sc = .6 + (r.R * 1.1) * (1 - Math.pow(1 - k, 2.4)); r.m.scale.set(sc, sc * 1.5, sc); r.m.material.opacity = .9 * (1 - k * k); }
   });
 
@@ -354,5 +412,5 @@ const feats = (() => {
     f_cloud: () => [new T.Mesh(merge([boot('#f2e6ff'), paint(move(ICO(.22, 1), .05, -.2, .2, 0, 0, 0, 1.3, .6, 1.2), C('#eef2f8')), paint(move(ICO(.17, 1), -.12, -.2, -.1, 0, 0, 0, 1.2, .6, 1.2), C('#eef2f8')), paint(move(ICO(.14, 1), .16, -.2, -.22, 0, 0, 0, 1.2, .6, 1.2), C('#eef2f8'))]), MAT.prop), 1.1, .2],
     p_float: () => { const g = new T.Group(); [[0, 0, 0], [.55, .32, -.2], [-.5, .5, .15]].forEach(o => { const m = new T.Mesh(FL.geo, MAT.prop); m.position.set(...o); g.add(m); }); return [g, .5, .15]; },
   };
-  return { gear, earnWings: n => gear.earn(n), twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
+  return { gear, more, earnWings: n => gear.earn(n), wings: { owned: () => gear.owned(), worn: () => (gear.owned().includes(S.plume) ? S.plume : gear.owned()[0] || ''), wear: n => gear.wear(n) }, twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
 })();
