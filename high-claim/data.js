@@ -102,7 +102,8 @@ const UPGRADES = [
   { id: 'w_drill1', track: 'workshop', name: 'Deep drill', desc: 'A wind-driven drill behind the workshop. It brings up stone, copper and tin ore by itself while you are out.', mats: { iron: 12, bronze: 8, gear: 2 }, fx: { drill: 1 } },
   { id: 'w_drill2', track: 'workshop', name: 'Drill: steel bit', desc: 'The drill goes deeper and faster, and starts to find iron.', mats: { steel: 10, sunstone: 3 }, fx: { drill: 2 } },
   { id: 'w_drill3', track: 'workshop', name: 'Drill: storm bit', desc: 'Faster again, and now and then it finds sunstone or stormsilver.', mats: { stormsilver: 10, heart: 2 }, fx: { drill: 3 } },
-  { id: 'w_sorter', track: 'workshop', name: 'Ore sorter', desc: 'For the storm belt, in a later update.', locked: true },
+  { id: 'w_sorter', track: 'workshop', name: 'Sorter', desc: 'A machine by the stockpile that sends old relics, and stone beyond 80, to the merchant by itself. Coin while you work. Switch it off at the trade post if you would rather keep them.', mats: { steel: 10, gear: 3, bronze: 10 }, needs: 'w_hopper', fx: { sorter: 1 } },
+  { id: 'w_works', track: 'workshop', name: 'Assembly line', desc: 'For a later update.', locked: true },
 
   { id: 't_pick1', track: 'tools', name: 'Copper pick', desc: 'Breaks rock twice as fast. Hard enough for tin.', mats: { copper: 3 }, fx: { pickTier: 1, pickPower: 2 } },
   { id: 't_pick2', track: 'tools', name: 'Bronze pick', desc: 'Faster again, and the first pick that can cut skyglass.', mats: { bronze: 4, copper: 2 }, fx: { pickTier: 2, pickPower: 3, swing: .5 } },
@@ -173,7 +174,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

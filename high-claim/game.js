@@ -339,6 +339,17 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
+// Sorter: sells relics and surplus stone from the stockpile, one piece every few seconds.
+const sorter = { t: 0, busy: 0, m: null };
+{ const st = stations.find(s => s.id === 'stock'), x = st.x - 1.0, z = st.z - 2.4, y = main.at(x, z), wd = C('#8d583f'), dk = C('#56698c');
+  const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(.8, .7, .7), 0, .45, 0), dk), ...[[-.3, -.25], [.3, -.25], [-.3, .25], [.3, .25]].map(([a, b]) => paint(move(CYL(.05, .05, .2, 5), a, .08, b), wd)), paint(move(new T.BoxGeometry(.9, .06, .5), .2, .95, 0, 0, 0, .5), wd), paint(move(new T.BoxGeometry(.5, .05, .3), -.55, .5, 0, 0, 0, -.5), wd), paint(move(new T.BoxGeometry(.3, .1, .04), 0, .55, .36), C('#e0b04e'))]), MAT.prop);
+  const wheel = new T.Mesh(merge([paint(new T.TorusGeometry(.26, .05, 5, 12), C('#e0b04e')), paint(new T.BoxGeometry(.5, .05, .05), wd), paint(new T.BoxGeometry(.05, .5, .05), wd)]), MAT.prop); wheel.position.set(0, .5, -.4);
+  const bar = new T.Mesh(new T.BoxGeometry(.6, .06, .03), new T.MeshBasicMaterial({ color: '#7fe6a0' })); bar.position.set(0, .9, .37);
+  const grp = new T.Group(); grp.add(m, wheel, bar); grp.position.set(x, y, z); grp.rotation.y = 2.9; grp.scale.setScalar(1.35); m.castShadow = true; grp.visible = false; scene.add(grp); sorter.m = grp; previewSrc.sorter = m;
+  const col = { x, z, r: .55, y0: y - 1, y1: y - 6 }; colliders.push(col);
+  tick.push((t, dt) => { grp.visible = !!ST.sorter; col.y1 = grp.visible ? y + 1 : y - 6; if (!grp.visible || !state.play) return;
+    const on = S.settings.sorter !== false, pick = !on ? null : (S.stock.relic || 0) > 0 ? 'relic' : (S.stock.stone || 0) > 80 ? 'stone' : null; sorter.busy = pick ? 1 : 0;
+    if (pick) { wheel.rotation.z += dt * 5; sorter.t += dt; bar.scale.x = Math.max(.02, sorter.t / 4); if (sorter.t >= 4) { sorter.t = 0; S.stock[pick]--; if (!S.stock[pick]) delete S.stock[pick]; const c = sellPrice(pick); S.coin += c; S.stats.sold++; S.stats.earned += c; Save.tick(); if (Math.hypot(hero.pos.x - x, hero.pos.z - z) < 14) sfx('coin'); } } else { sorter.t = 0; bar.scale.x = .02; } }); }
 // Sky harbor: a dock by the trade post, the third great work.
 { const hx = main.x - 2.2, hz = main.z - 8.4, hy = main.y + main.local(-2.2, -8.4), wood = C('#8d583f'), dark = C('#6d4440');
   const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(3.4, .14, 1.8), 0, 1.5, 0), wood), ...[[-1.5, -.8], [1.5, -.8], [-1.5, .8], [1.5, .8]].map(([a, b]) => paint(move(CYL(.09, .11, 1.6, 6), a, .75, b), dark)), paint(move(CYL(.08, .1, 3.2, 6), 1.3, 3.1, -.6), dark), paint(move(new T.BoxGeometry(2.2, .1, .1), .3, 4.6, -.6, 0, 0, .12), dark), paint(move(CYL(.012, .012, 1.4, 4), -.7, 3.8, -.6), C('#e0b483')), paint(move(new T.BoxGeometry(.5, .45, .5), -.7, 2.95, -.6), C('#e0b04e')),
