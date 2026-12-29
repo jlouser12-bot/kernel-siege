@@ -26,6 +26,9 @@ const UI = {
       title = 'Trade post'; head = 'The merchant ship collects what you leave here and pays in coin.';
       for (const id in ITEMS) { const n = have(id); if (!n) continue; const it = ITEMS[id]; rows.push({ html: `<span class="dot" style="background:${it.color}"></span>${esc(it.name)} <i>× ${n}</i>`, right: `${it.price} coin each · all for ${n * it.price}`, act: () => { const c = sell(id, n); toast(`Sold for ${c} coin`); }, alt: () => { sell(id, 1); } }); }
       if (!rows.length) rows.push({ html: 'Nothing to sell yet. Break some rock and bring it back.', disabled: true });
+      rows.push({ html: '<b>The merchant also sells</b> (delivered to your stockpile)', disabled: true });
+      for (const t of ['stone', 'copper', 'tin', 'skyglass', 'iron', 'sunstone', 'storm']) { const d = NODE_TYPES[t]; if (d.tier > ST.pickTier || (d.tier >= 3 && !S.stats.reef) || (d.tier >= 5 && !S.stats.belt)) continue; const it = ITEMS[d.item], cost = it.price * 3 * 5;
+        rows.push({ html: `<span class="dot" style="background:${it.color}"></span>Buy 5 ${esc(it.name.toLowerCase())}`, right: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span>`, act: () => { if (S.coin < cost) return toast(`You need ${cost - S.coin} more coin.`); S.coin -= cost; give(S.stock, d.item, 5); Save.tick(true); sfx('drop'); toast(`Bought 5 ${it.name.toLowerCase()}. They are in the stockpile.`); UI.bump(); } }); }
       foot = `${key('A', 'Enter')} sell all · ${key('X', 'F')} sell one · ${key('B', 'Esc')} close`;
     } else if (k === 'smelter') {
       title = 'Smelter'; const q = S.smelt.length;
@@ -67,6 +70,7 @@ const UI = {
       rows.push({ html: 'Picture', right: `◀ ${q < 0 ? 'Automatic' : LEVELS[q].name} ▶`, left: () => { st.quality = Math.max(-1, q - 1); applyQuality(); }, rightAct: () => { st.quality = Math.min(LEVELS.length - 1, q + 1); applyQuality(); }, act: () => { } });
       rows.push({ html: 'Full screen', right: document.fullscreenElement ? 'on' : 'off', act: () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('The browser did not allow that from the controller. Use the browser\'s own full screen instead.')); } catch { } } });
       rows.push({ html: 'Sound', right: st.sound ? 'on' : 'off', act: () => { st.sound = !st.sound; } });
+      rows.push({ html: 'Music', right: st.music === false ? 'off' : 'on', act: () => { st.music = st.music === false; } });
       rows.push({ html: 'Frame rate counter', right: state.stats ? 'on' : 'off', act: () => toggleStats() });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;

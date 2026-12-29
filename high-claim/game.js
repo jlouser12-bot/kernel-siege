@@ -485,3 +485,14 @@ const rain = (() => {
   });
   return o;
 })();
+
+// Quiet music: slow soft chords with the odd high note, made on the fly. Off switch in the pause menu.
+{ let next = 0, step = 0; const CH = [[220, 277.2, 329.6, 415.3], [185, 220, 277.2, 329.6], [164.8, 207.7, 246.9, 329.6], [246.9, 329.6, 370, 493.9]], HI = [659.3, 740, 830.6, 987.8, 1108.7];
+  tick.push(t => { if (!S || !S.settings.sound || S.settings.music === false || typeof actx === 'undefined' || !actx || actx.state !== 'running' || !state.play) return; const now = actx.currentTime; if (now < next) return; next = now + 7;
+    try { const out = actx.createGain(); out.gain.value = .05; out.connect(actx.destination); const ch = CH[step++ % CH.length];
+      const note = (f, at, len, vol, type) => { const o = actx.createOscillator(), a = actx.createGain(); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, now + at); a.gain.linearRampToValueAtTime(vol, now + at + len * .35); a.gain.linearRampToValueAtTime(0, now + at + len); o.connect(a); a.connect(out); o.start(now + at); o.stop(now + at + len + .1); };
+      ch.forEach((f, i) => note(f / 2, i * .12, 8.5, .5, 'sine')); note(ch[0] / 4, 0, 8.5, .45, 'triangle');
+      if (step % 2) [0, 1, 2].forEach(i => note(HI[(step * 3 + i * 2) % HI.length], 1.5 + i * 1.3 + Math.random() * .4, 2.2, .16, 'sine'));
+      setTimeout(() => out.disconnect(), 10500);
+    } catch (e) { } });
+}
