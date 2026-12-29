@@ -192,6 +192,9 @@ const EMBERCOL = new T.Color('#8a4a3c');
 const ember1 = makeIsland({ x: -8, y: 258, z: -74, R: 12.5, depth: 24, detail: 22, seed: 121, hill: .8, warm: 0, cold: .72, coldCol: EMBERCOL });
 const ember2 = makeIsland({ x: 20, y: 269, z: -52, R: 10, depth: 20, detail: 18, seed: 122, hill: .5, warm: 0, cold: .8, coldCol: EMBERCOL });
 hiIsles.ember.push(ember1, ember2);
+const QUIETCOL = new T.Color('#f1ead2');
+const quiet1 = makeIsland({ x: 8, y: 306, z: -96, R: 14, depth: 26, detail: 24, seed: 131, hill: .6, warm: 0, cold: .8, coldCol: QUIETCOL });
+hiIsles.quiet.push(quiet1);
 const beltPatches = [], crestPatches = [], frostPatches = [];
 const far = [[-70, 9, -95, 17, 24], [70, -4, -110, 22, 30], [-120, 24, -190, 34, 46], [35, 32, -170, 20, 34], [140, 14, -60, 20, 28], [-95, -6, 20, 15, 22], [120, 40, -230, 42, 60], [-60, 4, 90, 18, 26], [60, 14, 85, 14, 24], [-210, 6, -90, 36, 44], [220, 0, -150, 40, 48], [-20, 46, -300, 50, 80]].map((a, i) => makeIsland({ x: a[0], y: a[1], z: a[2], R: a[3], depth: a[4], detail: 15, seed: 50 + i, warm: i % 3 * .15 }));
 far.forEach((f, i) => { const y0 = f.y; if (i === 0 || i === 3 || i === 4 || i === 5) return; tick.push(t => { f.group.position.y = y0 + (typeof ST !== 'undefined' && ST.skiff ? 0 : Math.sin(t * .22 + i * 2) * .8); }); });
@@ -219,7 +222,7 @@ function dress(isl, nT, nP, nG) {
   }
 }
 const lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent); // phones and tablets
-dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800); dress(crest1, 5, 18, lean ? 1600 : 4600); dress(crest2, 3, 10, lean ? 900 : 2600); dress(frost1, 4, 10, lean ? 1200 : 3400); dress(frost2, 2, 6, lean ? 700 : 2000); dress(ruin1, 5, 12, lean ? 1400 : 3800); dress(ruin2, 3, 8, lean ? 900 : 2400); dress(ember1, 4, 10, lean ? 1300 : 3600); dress(ember2, 3, 7, lean ? 900 : 2400);
+dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800); dress(crest1, 5, 18, lean ? 1600 : 4600); dress(crest2, 3, 10, lean ? 900 : 2600); dress(frost1, 4, 10, lean ? 1200 : 3400); dress(frost2, 2, 6, lean ? 700 : 2000); dress(ruin1, 5, 12, lean ? 1400 : 3800); dress(ruin2, 3, 8, lean ? 900 : 2400); dress(ember1, 4, 10, lean ? 1300 : 3600); dress(ember2, 3, 7, lean ? 900 : 2400); dress(quiet1, 5, 14, lean ? 1600 : 4400);
 steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
 const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFrom[i]));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
