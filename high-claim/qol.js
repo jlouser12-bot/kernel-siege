@@ -7,23 +7,32 @@
   const wanted = () => { const w = {}; for (const { u } of openUps()) for (const k in u.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); e.n += u.mats[k]; e.names.push(u.name); } return w; };
   const chips = bag => { const ids = Object.keys(ITEMS).filter(i => bag[i] > 0); return ids.length ? ids.map(i => `<span class="chip">${pic(i)}<b>${bag[i]}</b> ${esc(ITEMS[i].name.toLowerCase())}</span>`).join('') : 'empty'; };
 
-  let mapOre = 'all';
+  let ctrlText = '', mapOre = 'all', spareSure = null, spareSel = -1;
   const tweak = {
-    trade(p) {
+    trade(p, ui) {
+      if (spareSel !== ui.sel) spareSure = null; spareSel = ui.sel;
       const w = wanted(), ids = Object.keys(ITEMS).filter(id => have(id) > 0), byName = {}; for (const id in ITEMS) byName[ITEMS[id].name.toLowerCase()] = id;
       p.rows.forEach((r, i) => {
         if (!r.html || !r.html.includes('class="dot"')) return; let id = i < ids.length ? ids[i] : null;
         if (!id) { const m = /Buy 5 (.+)$/.exec(r.html.replace(/<[^>]+>/g, '')); id = m && byName[m[1].replace(/&#39;/g, "'")]; } if (!id) return;
         if (i < ids.length) r.qid = id;
         r.html = r.html.replace(/<span class="dot"[^>]*><\/span>/, pic(id) + ' '); // a picture with its own shape, not a colour dot
+        if (i < ids.length && w[id] && have(id) > w[id].n) { // A sells only the spare first, so what his open upgrades want stays; once he is down to that amount A is the old sell-all with its confirmation
+          const spare = have(id) - w[id].n, price = sellPrice(id), tag = id + ':spare', all0 = r.act;
+          r.right = spareSure === tag ? `<b class="no">Sell the ${spare} spare for ${spare * price} coin: press again to confirm</b>` : `${price} coin each · the ${spare} spare for ${spare * price}`;
+          r.act = () => { if (spareSure !== tag) { spareSure = tag; ui.render(); return; } spareSure = null; if (have(id) - w[id].n !== spare) return all0(); const c = sell(id, spare); toast(`Sold ${spare} for ${c} coin. Kept ${w[id].n}.`); };
+        }
         if (i < ids.length && w[id]) { const n = have(id), e = w[id]; r.qkeep = e.n; r.sub = `${n > e.n ? `Keep ${e.n}` : 'Keep these'}: wanted for ${esc(e.names[0])}${e.names.length > 1 ? ` and ${e.names.length - 1} more` : ''}`; }
       });
-      p.foot = p.foot.replace('sell one', 'sell one, hold to keep selling');
+      p.foot = p.foot.replace('sell all', 'sell the spare, then all').replace('sell one', 'sell one, hold to keep selling');
     },
-    pack(p) {
+    pack(p, ui) {
       for (const r of p.rows) { if (!r.html) continue; if (r.html.startsWith('In your pack')) r.sub = chips(S.pack); else if (r.html === 'In the stockpile') r.sub = chips(S.stock); }
+      // more than one pair of special wings earned: a row to choose which pair he wears (upgrades thread's feats.wings; named in words, never by colour)
+      try { const W = typeof feats !== 'undefined' && feats.wings, own = W && W.owned ? W.owned() : []; if (own.length >= 2) { const cur = W.worn(), nice = n => n ? n.charAt(0).toUpperCase() + n.slice(1) + ' wings' : 'None', step = d => { const i = own.indexOf(W.worn()); W.wear(own[(i + d + own.length) % own.length]); };
+        p.rows.push({ html: 'Wings you wear', right: `◀ ${esc(nice(cur))} ▶`, sub: `Only the pair you wear is active. You have ${own.length} pairs: ${own.map(n => esc(nice(n))).join(', ')}.`, left: () => step(-1), rightAct: () => step(1), act: () => { step(1); ui.render(); } }); } } catch (e) { }
       // out on the far islands the things he opens this menu for (drum, bellows, barge, kit, map) sat under a dozen tall rows: bring them up
-      const top = ['In your pack', 'Dropped ore', 'Call the cargo barge', 'Build a bounce drum', 'Set a wind bellows', 'Set something down', 'Fire the merchant flare', 'Map of the claim'], rank = r => { const i = top.findIndex(t => (r.html || '').startsWith(t)); return i < 0 ? top.length : i; };
+      const top = ['In your pack', 'Dropped ore', 'Wings you wear', 'Call the cargo barge', 'Build a bounce drum', 'Set a wind bellows', 'Set something down', 'Fire the merchant flare', 'Map of the claim'], rank = r => { const i = top.findIndex(t => (r.html || '').startsWith(t)); return i < 0 ? top.length : i; };
       p.rows = p.rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(x => x.r);
       p.foot = `${key('A', 'Enter')} choose, or put a gadget on or take it off · ${key('B', 'Esc')} close`;
     },
@@ -32,7 +41,14 @@
       if (Object.keys(S.up).length > 12) p.head = p.head.replace('Everything here is built from materials alone, counted from your pack and the stockpile together.', '').trim();
       p.foot = `${key('LB / RB', '← →')} change page · ${key('A', 'Enter')} make it · ${key('X', 'X')} quick build (smelts the bars it lacks) · ${key('B', 'Esc')} close` + (p.tabs.some(t => t.endsWith('★')) ? ' · ★ something there is ready to make' : '');
     },
-    pause(p) {
+    controls(p, ui) {
+      const cap = t => t.charAt(0).toUpperCase() + t.slice(1), list = a => a.map(t => `<div style="break-inside:avoid;padding:.12em 0">• ${esc(cap(t.trim()))}</div>`).join('');
+      p.title = 'Controls'; const extra = state.pad ? ['B at the workbench opens the catalog', 'In menus: LB and RB change page, LT and RT jump five rows', 'At the trade post: hold X to keep selling'] : [];
+      p.head = `<div style="columns:2;column-gap:2.2em;font-size:1.08em;line-height:1.45">${list(ctrlText.split(' · ').concat(extra))}</div>`;
+      p.rows = [{ html: 'Back to the pause menu', act: () => ui.open('pause') }]; p.foot = `${key('A', 'Enter')} back · ${key('B', 'Esc')} close`;
+    },
+    pause(p, ui) {
+      { const c = p.rows.find(r => r.html === 'Controls'); if (c && c.sub) { ctrlText = c.sub; c.sub = 'The full list, one to a line.'; c.right = 'open'; c.act = () => ui.open('controls'); } } // was one long sentence in small print
       p.rows = p.rows.filter(r => r.html !== 'To-do line'); // the to-do no longer shows in play, so the switch did nothing
       const mark = '<b style="color:#ffcf7a">To do</b>', at = p.head.startsWith(mark) ? p.head.indexOf('<br><br>') : -1, rest = at >= 0 ? p.head.slice(at + 8) : p.head;
       const g = guideStep(), lines = []; if (g) lines.push(`${GOLD}To do</b> ${esc(!state.pad && g.keys || g.text)}`);
@@ -40,6 +56,8 @@
       const ups = openUps(), ready = ups.filter(o => !missingFor(o.u).length);
       if (ready.length) lines.push(`${GOLD}Ready to make</b> ${ready.slice(0, 4).map(o => `${esc(o.u.name)} <i>(${esc(o.t.name)})</i>`).join(', ')}${ready.length > 4 ? ` and ${ready.length - 4} more` : ''}`);
       else { const near = ups.filter(o => o.u.track !== 'project').map(o => ({ o, m: missingFor(o.u) })).sort((a, b) => a.m.length - b.m.length)[0]; if (near) lines.push(`${GOLD}Closest</b> ${esc(near.o.u.name)} <i>(${esc(near.o.t.name)})</i>: still needs ${esc(near.m.slice(0, 3).join(', '))}${near.m.length > 3 ? ' and more' : ''}`); }
+      { const qb = ST.smelter ? ups.filter(o => { const u = o.u; if (!missingFor(u).length || (u.needs && !owned(u.needs)) || (u.bp && !S.bp[u.id]) || S.coin < (u.coin || 0)) return false; const q = quickPlan(u); return q && q.plan.length && !q.lack.length; }) : [];
+        if (qb.length) lines.push(`${GOLD}Quick build can finish</b> ${qb.slice(0, 4).map(o => `${esc(o.u.name)} <i>(${esc(o.t.name)})</i>`).join(', ')}${qb.length > 4 ? ` and ${qb.length - 4} more` : ''}: press X on it at the workbench`); }
       p.head = (lines.length ? lines.join('<br>') + '<br><br>' : '') + rest;
     },
     map(p, ui) {
@@ -72,6 +90,7 @@
   const toast0 = toast; let fullAt = -1e9;
   toast = function (text, ms) {
     if (text === 'Pack is full. Unload at the stockpile.') { const now = performance.now(); if (now - fullAt < 20000) return; fullAt = now; if (ST.skiff) return toast0(`Pack is full. Call the cargo barge with ${state.pad ? 'D-pad right' : 'G'}, or unload at the stockpile.`, 3600); }
+    if (text === 'An updraft. Keep your wings open and it carries you up.') { let n = 0; try { n = +localStorage.getItem('highclaim.qol.updraft') || 0; localStorage.setItem('highclaim.qol.updraft', n + 1); } catch (e) { } if (n >= 3) return; } // it came back for every vent after every update
     return toast0(text, ms);
   };
   // the "Suggested" line named the cheapest open upgrade even while another one was ready to build: a ready one now comes first
