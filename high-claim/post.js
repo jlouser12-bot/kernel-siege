@@ -16,6 +16,7 @@ const hemi = new T.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
 const LEVELS = [
   { name: 'Lightest', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 },
   { name: 'Light', h: 1080, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 }, // only sharper than Lightest: the levels above this one lost the 3D view on an Xbox
+  { name: 'Sharp', h: 1440, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 }, // as Light, drawn larger so a 4K screen stretches it less
   { name: 'Medium', h: 900, msaa: 2, shadow: 2048, ao: 6, vol: 22, volScale: .33, bloom: .5, shaft: 20 },
   { name: 'High', h: 1080, msaa: 4, shadow: 4096, ao: 10, vol: 40, volScale: .5, bloom: .5, shaft: 32 },
   { name: 'Ultra', h: 1440, msaa: 4, shadow: 4096, ao: 14, vol: 56, volScale: .5, bloom: .5, shaft: 40 },
@@ -66,7 +67,8 @@ const finMat = pass(`uniform float uNight; uniform vec3 uSunCol;
     vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
     float red = max((lNW + lNE + lSW + lSE) * .03125, .0078125), rcp = 1. / (min(abs(dir.x), abs(dir.y)) + red); dir = clamp(dir * rcp, vec2(-8.), vec2(8.)) * e;
     vec3 A = .5 * (texture2D(tHDR, vUv + dir * (1. / 3. - .5)).rgb + texture2D(tHDR, vUv + dir * (2. / 3. - .5)).rgb), B = A * .5 + .25 * (texture2D(tHDR, vUv - dir * .5).rgb + texture2D(tHDR, vUv + dir * .5).rgb); float lB = lum(B);
-    c = (lB < lMin || lB > lMax) ? A : B;
+    if (lMax - lMin > max(.06, lMax * .2)) c = mix(c, (lB < lMin || lB > lMax) ? A : B, .75); // only real edges are touched, so flat areas stay crisp
+    else { vec3 bl = (texture2D(tHDR, vUv + vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv - vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv + vec2(0., e.y)).rgb + texture2D(tHDR, vUv - vec2(0., e.y)).rgb) * .25; c = max(c + clamp(c - bl, -.12, .12) * .35, 0.); }
     vec3 sh = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) sh += texture2D(tShaft, vUv + (vec2(x, y) - .5) * 5. / uRes).rgb * .25; c += sh * .055;
     c = aces(c * uExp * 1.32); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.13); c = mix(c, c * c * (3. - 2. * c), .16); c += vec3(.010, .0, .022) * (1. - l);
     vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3; c = pow(max(c, 0.), vec3(1. / 2.2)); c += (ign(gl_FragCoord.xy + uFrame * 5.588) - .5) / 160.; gl_FragColor = vec4(c * uFade, 1.); }`);
