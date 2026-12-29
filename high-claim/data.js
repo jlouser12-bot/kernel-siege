@@ -86,6 +86,8 @@ const NODES = [
   // the ember drift
   ['ember', 'ember1', -4, -3, 1.2], ['ember', 'ember1', 4, -4, 1.0], ['ember', 'ember1', 7, 1.5, 1.0], ['ember', 'ember1', -3, 5, 1.1], ['ember', 'ember1', 0, 0, 1.0], ['brass', 'ember1', -6, 1, 1.0], ['sunstone', 'ember1', 2, -7, 1.0], ['sunstone', 'ember1', 7, -1, 1.0], ['vault', 'ember1', -1, -6, 1],
   ['ember', 'ember2', 4.6, 1.2, 1.2], ['ember', 'ember2', -4, 0, 1.0], ['ember', 'ember2', 0, -4, 1.0], ['brass', 'ember2', 3.5, -1.8, 1.0], ['heart', 'ember2', -1.8, 5, 1.0],
+  // the quiet sky
+  ['prism', 'quiet1', 6, 3, 1.1], ['heart', 'quiet1', -7, -2, 1.0], ['glacier', 'quiet1', 7, -4, 1.1], ['ember', 'quiet1', 4, -8, 1.1], ['brass', 'quiet1', -2.5, -8, 1.1], ['ember', 'quiet1', -9, .5, 1.0], ['vault', 'quiet1', 8, 0, 1], ['sunstone', 'quiet1', 4.5, 5.5, 1.0], ['storm', 'quiet1', .5, -10, 1.0],
   // far islands only the skiff can reach
   ['wreck', 'wreck1', 6, -5, 1.2], ['wreck', 'wreck1', -5, 4, 1], ['wreck', 'wreck2', 2, 3, 1.2], ['wreck', 'wreck2', -4, -3, 1], ['wreck', 'wreck3', 7, -3, 1.2], ['wreck', 'wreck3', -5, -4, 1], ['wreck', 'wreck4', 3, 3, 1.2], ['wreck', 'wreck4', -4, 4, 1], ['wreck', 'wreck4', 2, -6, 1],
   // dig zones: patches of loose ground where anything might turn up
@@ -199,6 +201,7 @@ const UPGRADES = [
   { id: 'n_cable10', track: 'network', name: 'Colonnade cable', desc: 'Across to the second ruin, where the gate stands.', mats: { sunbrass: 6, starmetal: 2 }, needs: 'n_cable9', fx: { cable10: 1 } },
   { id: 'n_cable11', track: 'network', name: 'Ember line', desc: 'Through the gate you can see where the red glow comes from. Run a line to it.', mats: { sunbrass: 8, cloudsteel: 4 }, needs: 'g_gate2', fx: { cable11: 1 } },
   { id: 'n_cable12', track: 'network', name: 'Cinder cable', desc: 'Across to the second ember isle.', mats: { embersteel: 6, sunbrass: 2 }, needs: 'n_cable11', fx: { cable12: 1 } },
+  { id: 'n_cable13', track: 'network', name: 'The long cable', desc: 'Straight up from the lens to the island at the top of the sky. The longest line anyone has strung.', mats: { embersteel: 10, starmetal: 6, cloudsteel: 6 }, needs: 'g_lens2', fx: { cable13: 1 } },
   { id: 'n_ferry', track: 'network', name: 'Sky ferry', desc: 'A way up into the storm belt, in a later update.', locked: true },
 
   { id: 'p_pack1', track: 'pack', name: 'Side pouches', desc: 'Carry 10 pieces instead of 6.', mats: { copper: 2 }, fx: { packCap: 10, packLevel: 1 } },
@@ -241,11 +244,14 @@ UPGRADES.push(
   { id: 'g_gate2', track: 'project', name: 'Builders\' gate: the keystone', desc: 'Set the keystone and see what the gate was built to show.', mats: { sunbrass: 10, prism: 8, heart: 6 }, coin: 4000, needs: 'g_gate1', fx: { gate: 2 } },
   { id: 'g_lens1', track: 'project', name: 'Sky lens: the frame', desc: 'The builders left a mount for a great lens on the second ember isle, aimed straight up. Rebuild its frame.', mats: { embersteel: 12, sunbrass: 10, skyglass: 30 }, needs: 'n_cable12', fx: { lensFrame: 1 } },
   { id: 'g_lens2', track: 'project', name: 'Sky lens: the glass', desc: 'Grind the glass and set it. Then look up.', mats: { prism: 12, glacier: 10, heart: 8 }, coin: 6000, needs: 'g_lens1', fx: { lens: 1 } },
+  { id: 'g_anchor1', track: 'project', name: 'The anchor engine: mainspring', desc: 'The engine in the quiet sky holds every island to the storm, and it is running down. Give it a new mainspring.', mats: { embersteel: 16, sunbrass: 12, starmetal: 10 }, needs: 'g_lens2', fx: { anchor: 1 } },
+  { id: 'g_anchor2', track: 'project', name: 'The anchor engine: governor', desc: 'So it holds its speed without a hand on it.', mats: { gear: 8, prism: 10, cloudsteel: 12 }, needs: 'g_anchor1', fx: { anchor: 2 } },
+  { id: 'g_anchor3', track: 'project', name: 'The anchor engine: heart', desc: 'A little of every sky you climbed through, and it will run for a hundred years.', mats: { ember: 20, heart: 10, glacier: 10, sunstone: 20 }, coin: 10000, needs: 'g_anchor2', fx: { anchor: 3 } },
   { id: 'g_city', track: 'project', name: 'The high town', desc: 'For a later update.', locked: true },
 );
 const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
@@ -282,7 +288,11 @@ const GUIDE = [
   { text: 'The gate shows a red glow, far up. Run the ember line to it (Network)', done: s => s.up.n_cable11 },
   { text: 'Ember stone needs the sunbrass pick. With sunbrass it makes embersteel. The hot vents here lift a glider', done: s => s.up.n_cable12 },
   { text: 'Rebuild the sky lens on the second ember isle (Great works), then look up', done: s => s.up.g_lens2 },
-  { text: 'The builders went on up, and so will you: more sky is coming. Everything here keeps growing back', done: () => false },
+  { text: 'The lens shows an island at the very top of the sky. Take the skiff up, or string the long cable (Network)', done: s => s.stats && s.stats.quietSeen },
+  { text: 'Someone is camped by the engine in the quiet sky. Go and talk to her', done: s => s.seen && s.seen.maren },
+  { text: 'Wind the anchor engine: mainspring, governor, heart (Great works)', done: s => s.up.g_anchor3 },
+  { text: 'The heart is ready. Go back up to the quiet sky and see the engine run', done: s => s.seen && s.seen.summit },
+  { text: 'The engine is wound and the claim is yours. Maren would like a visit now and then. The builders went somewhere: more sky is coming', done: () => false },
 ];
 
 // Pages Maren left along her way up. One on each of five islands.

@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, ruin1, ruin2, ember1, ember2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -21,6 +21,7 @@ const owned = id => !!S.up[id];
 function computeStats() {
   ST = { ...BASE_STATS };
   for (const u of UPGRADES) if (S.up[u.id] && u.fx && (!u.gadget || S.equip.includes(u.id))) Object.assign(ST, u.fx);
+  if (ST.anchor >= 3) ST.regrow *= .5; // the wound engine: everything grows back twice as fast
   hero.lantern = ST.lantern;
   bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
   for (const c of cables) c.group.visible = !!ST[c.stat];
@@ -264,6 +265,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable10', post(ruin1, 3.5, -4.5), post(ruin2, -5, 3.2), 'Colonnade cable');
   more('cable11', post(ruin2, 4.5, -3.5), post(ember1, -5.5, 3.5), 'Ember line');
   more('cable12', post(ember1, 4.5, 5), post(ember2, -4.5, -2.8), 'Cinder cable');
+  more('cable13', post(ember2, -1.8, -5.6), post(quiet1, 2, 8), 'The long cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
 // Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
@@ -385,6 +387,32 @@ const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
 // Every fire in the world shares ONE light, which sits on whichever lit fire is nearest. More lights would cost every pixel on the console.
 const fires = [];
 { const l = new T.PointLight('#ffb060', 0, 10, 1.6); scene.add(l); tick.push(t => { let best = null, bd = 45; const p = hero.pos; for (const f of fires) { if (!f.lit) continue; const d = Math.hypot(p.x - f.x, p.z - f.z) + Math.abs(p.y - f.y); if (d < bd) { bd = d; best = f; } } if (best) { l.position.set(best.x, best.y + (best.h || 1.3), best.z); l.intensity = 7 + Math.sin(t * 9) * 1.1; } else l.intensity = 0; }); }
+// The quiet sky: the anchor engine that holds every island to the storm, and Maren, who has been winding it by hand.
+const MAREN = [
+  ['You came. I hoped the letter would be enough, and I was afraid it would be.', 'I climbed for an answer and found a job. The engine behind me holds every island to the storm. It is running down. I have been winding it by hand for longer than I ever meant to stay.', 'My hands are done. Yours are not. It needs a new mainspring, a governor and a heart: Great works, at your bench. I will keep it turning until you are back.'],
+  ['That is the mainspring in. Listen: it has stopped ticking unevenly.', 'The governor next. Then it will hold its speed without a hand on it.'],
+  ['It keeps time by itself now. I slept a whole night through, the first in years.', 'One thing left: the heart. It takes a little of every sky you have climbed through.'],
+  ['It will run for a hundred years. Longer than either of us needs.', 'I am not going down. I like the quiet, and somebody ought to be here to hear it. But the claim is yours, all of it, right down to the first stone.', 'There is more sky than this, you know. The builders went somewhere. Come and tell me when you find out where.']];
+{ const ex = 0, ez = -1.5, x = quiet1.x + ex, z = quiet1.z + ez, y = quiet1.y + quiet1.local(ex, ez) - .1, st = C('#cfc6a8'), dk = C('#8f8468'), br = C('#ffcf5a'), mk = (parts, px = x, py = y, pz = z) => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(px, py, pz); m.castShadow = true; m.visible = false; scene.add(m); return m; };
+  const base = mk([paint(move(CYL(3, 3.4, 1, 16), 0, .5, 0), st), paint(move(CYL(2.2, 2.6, .5, 16), 0, 1.25, 0), dk), ...[0, 1, 2, 3].map(i => paint(move(CYL(.22, .26, 5.4, 8), Math.cos(i * 1.571 + .785) * 2.5, 3.7, Math.sin(i * 1.571 + .785) * 2.5), st)), paint(move(TOR(2.55, .16, 8, 28), 0, 6.4, 0, Math.PI / 2), dk)]);
+  const ringA = mk([paint(TOR(2.0, .13, 8, 32), br), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(3.9, .1, .1), 0, 0, 0, 0, 0, i * 1.047), br))], x, y + 3.8, z);
+  const ringB = mk([paint(TOR(1.35, .1, 8, 28), C('#bfeaff')), paint(move(CYL(.07, .07, 2.7, 6), 0, 0, 0), C('#bfeaff'))], x, y + 3.8, z);
+  const heart = mk([paint(ICO(.55, 2), C('#ffb52e'), 2.4), paint(move(CYL(.03, .2, 70, 6), 0, 36, 0), C('#fff0c8'), 1.2)], x, y + 3.8, z);
+  const col = { x, z, r: 3.3, y0: y - 1, y1: y - 8 }; colliders.push(col);
+  const mx = quiet1.x - 5.5, mz = quiet1.z + 4.5, my = quiet1.y + quiet1.local(-5.5, 4.5) - .05, skin = C('#c98f6a'), coat = C('#3f8f84'), red = C('#d8433a'), hair = C('#d9dde4');
+  const camp = mk([paint(move(new T.ConeGeometry(1.5, 2.1, 6), -1.9, 1.05, -.6), C('#b98a5e')), paint(move(new T.BoxGeometry(.7, .5, .6), 1.5, .25, -.5, 0, .4, 0), C('#8d583f')),
+    paint(move(new T.BoxGeometry(.7, .12, .6), 0, .42, 0), C('#6d4440')), ...[[-.3, -.25], [.3, -.25], [-.3, .25], [.3, .25]].map(([a, b]) => paint(move(CYL(.04, .04, .42, 5), a, .21, b), C('#6d4440'))),
+    paint(move(new T.ConeGeometry(.42, .8, 10), 0, .86, 0), coat), paint(move(ICO(.2, 2), 0, 1.42, .02), skin), paint(move(ICO(.21, 2), 0, 1.5, -.05, 0, 0, 0, 1, .7, 1), hair), paint(move(ICO(.1, 1), 0, 1.6, -.18), hair), paint(move(TOR(.2, .05, 6, 14), 0, 1.24, 0, Math.PI / 2), red), paint(move(new T.BoxGeometry(.26, .06, .06), 0, 1.585, .13), C('#e0b04e')), paint(move(ICO(.028, 0), .075, 1.45, .185), C('#2b2233')), paint(move(ICO(.028, 0), -.075, 1.45, .185), C('#2b2233')),
+    paint(move(CYL(.06, .06, .5, 6), -.2, .75, .3, 1.2), coat), paint(move(CYL(.06, .06, .5, 6), .2, .75, .3, 1.2), coat), paint(move(CYL(.03, .03, 1.3, 5), .9, .65, .3, 0, 0, .25), C('#8d583f')), paint(move(new T.BoxGeometry(.5, .08, .1), 1.05, 1.28, .3, 0, 0, .25), C('#b9c6d6'))], mx, my, mz); camp.rotation.y = 2.5;
+  const ccol = { x: mx, z: mz, r: .7, y0: my - 1, y1: my - 8 }; colliders.push(ccol); const fire = { x: mx + 1.2, y: my, z: mz + 1.3, lit: false, h: 1 }; fires.push(fire);
+  const fm = mk([paint(move(CYL(.4, .5, .3, 8), 0, .15, 0), C('#5b4a63')), paint(move(ICO(.24, 1), 0, .5, 0), C('#ffb52e'), 2.2)], fire.x, my, fire.z);
+  tick.push((t, dt) => { const on = !!HI.quiet(); base.visible = ringA.visible = ringB.visible = camp.visible = fm.visible = on; heart.visible = on && ST.anchor >= 3; fire.lit = on; col.y1 = on ? y + 7 : y - 8; ccol.y1 = on ? my + 1.6 : my - 8; if (!on) return;
+    const sp = [.12, .3, .5, .9][ST.anchor | 0] * (ST.anchor ? 1 : .6 + .4 * Math.sin(t * .7)); ringA.rotation.y += dt * sp; ringA.rotation.x = .5; ringB.rotation.y -= dt * sp * 1.6; ringB.rotation.z = .7;
+    if (S && state.play && !S.stats.quietSeen && Math.hypot(hero.pos.x - quiet1.x, hero.pos.z - quiet1.z) < 16 && Math.abs(hero.pos.y - quiet1.y) < 10) { S.stats.quietSeen = 1; Save.dirty = true; toast('The quiet sky. No wind at all up here. Something large is turning, slowly, and there is a camp beside it.', 8000); }
+    if (S && state.play && ST.anchor >= 3 && !S.seen.summit && !state.panel && hero.grounded && !state.zip && !state.skiff && Math.hypot(hero.pos.x - quiet1.x, hero.pos.z - quiet1.z) < 18 && Math.abs(hero.pos.y - quiet1.y) < 10) { UI.open('summit'); sfx('fanfare'); } });
+  stations.push({ id: 'maren', name: 'Maren', x: mx + .6, z: mz + .9, y: my, r: 2.4, hidden: () => !HI.quiet(), prompt: () => 'Talk to Maren', use: () => { S.seen.maren = 1; Save.dirty = true; UI.open('maren'); } });
+  stations.push({ id: 'anchor', name: 'The anchor engine', x: x + 3.9, z: z + 1.5, y, r: 2.4, hidden: () => !HI.quiet(), prompt: () => 'Look over the anchor engine', use: () => toast(['Two great rings, one inside the other, turning so slowly you have to watch a mark to see it. Every so often it hesitates.', 'The new mainspring is in. The rings turn evenly now, though still slowly.', 'The governor ticks. The rings keep perfect time.', 'The heart burns steadily and its light goes straight up. The whole sky is tied to this, and it is not going anywhere.'][ST.anchor | 0], 8000) });
+  previewSrc.anchor = ringA; }
 // The frost crown is cold. Warmth runs down while you are out on the white islands and comes back beside a brazier.
 // Nothing is ever lost to the cold: at worst you wake beside the last brazier you warmed at.
 const cold = { w: 1, on: false, last: null, braziers: [], shown: '' };
