@@ -269,8 +269,9 @@ function buySlot() {
   S.coin -= cost; S.slots++; const spare = UPGRADES.find(u => u.gadget && owned(u.id) && !S.equip.includes(u.id)); if (spare) S.equip.push(spare.id);
   computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Your pack now has ${S.slots} gadget slots`, 3200);
 }
+const matCount = u => Object.entries(u.mats || {}).reduce((a, [k, n]) => a + n * ITEMS[k].price, 0);
 function nextGoal() { // the cheapest thing you could work toward right now, for the HUD
-  let best = null; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && (!v.u.needs || owned(v.u.needs)) && (!best || (v.u.coin || 0) < (best.coin || 0))) best = v.u; return best;
+  let best = null; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && (!v.u.needs || owned(v.u.needs)) && (!best || matCount(v.u) < matCount(best))) best = v.u; return best;
 }
 
 /* ---------- falling: your carried ore lands where you last stood ---------- */
