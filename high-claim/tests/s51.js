@@ -1,0 +1,3 @@
+tap(0); run(.5); tap(0); run(2.5); const out = []; S.up.g_harbor = 1; computeStats();
+for (let x = -8; x <= 10; x += 1) for (let z = -12; z <= 2; z += 1) { const X = main.x + x, Z = main.z + z; const d = Math.min(...stations.map(s => Math.hypot(s.x - X, s.z - Z)), ...nodes.map(n => Math.hypot(n.x - X, n.z - Z)), ...colliders.filter(c => c.r && c.y1 > main.y).map(c => Math.hypot(c.x - X, c.z - Z) - c.r)); const tr = stations.find(s => s.kind === 'trade' || s.id === 'trade' || s.name === 'trade'); if (d > 3.2 && Math.abs(main.local(x, z) - main.local(x + 1.5, z + .8)) < .25) out.push([x, z, +d.toFixed(1), tr ? +Math.hypot(tr.x - X, tr.z - Z).toFixed(1) : -1]); }
+return out.sort((a, b) => a[3] - b[3]).slice(0, 8);

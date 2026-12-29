@@ -333,6 +333,11 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
+// Sky harbor: a dock by the trade post, the third great work.
+{ const hx = main.x - 2.2, hz = main.z - 8.4, hy = main.y + main.local(-2.2, -8.4), wood = C('#8d583f'), dark = C('#6d4440');
+  const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(3.4, .14, 1.8), 0, 1.5, 0), wood), ...[[-1.5, -.8], [1.5, -.8], [-1.5, .8], [1.5, .8]].map(([a, b]) => paint(move(CYL(.09, .11, 1.6, 6), a, .75, b), dark)), paint(move(CYL(.08, .1, 3.2, 6), 1.3, 3.1, -.6), dark), paint(move(new T.BoxGeometry(2.2, .1, .1), .3, 4.6, -.6, 0, 0, .12), dark), paint(move(CYL(.012, .012, 1.4, 4), -.7, 3.8, -.6), C('#e0b483')), paint(move(new T.BoxGeometry(.5, .45, .5), -.7, 2.95, -.6), C('#e0b04e')),
+    ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(.55, .5, .55), -1 + i * .62, 1.82, .45, 0, i * .4, 0), i % 2 ? C('#56698c') : wood)), paint(move(ICO(.13, 1), 1.3, 4.8, -.6), C('#ffc45e'), 1.5), paint(move(new T.BoxGeometry(.9, .5, .04), 1.3, 2.3, .95), C('#d8433a'))]), MAT.prop); m.position.set(hx, hy, hz); m.castShadow = m.receiveShadow = true; m.visible = false; scene.add(m);
+  const col = { x: hx, z: hz, r: 1.5, y0: hy - 1, y1: hy - 6 }; colliders.push(col); tick.push(() => { m.visible = !!ST.harbor; col.y1 = m.visible ? hy + 3 : hy - 6; }); previewSrc.harbor = m; }
 // Clockwork fetcher: a small flying helper (a gadget). It hovers by your shoulder, then goes and chips at the nearest rock.
 const drone = (() => {
   const grp = new T.Group(), body = new T.Mesh(merge([paint(ICO(.17, 1), C('#e0b04e')), paint(move(CYL(.05, .05, .1, 6), 0, .17, 0), C('#6d4440')), paint(move(ICO(.06, 0), 0, -.05, .15), C('#7fe6f0'), 1.6), paint(move(new T.BoxGeometry(.05, .16, .05), 0, -.2, 0), C('#9aa3b5'))]), MAT.prop); body.castShadow = true;
@@ -379,8 +384,9 @@ function unloadPack() {
   const n = packCount(); if (!n) { toast('Your pack is empty.'); return; }
   for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; Save.tick(true); sfx('drop'); toast(`Unloaded ${n} piece${n > 1 ? 's' : ''} into the stockpile`); UI.bump();
 }
+const sellPrice = item => Math.round(ITEMS[item].price * (ST.harbor ? 1.34 : 1)), buyPrice = item => ITEMS[item].price * (ST.harbor ? 2 : 3);
 function sell(item, n) {
-  n = Math.min(n, have(item)); if (!n) return 0; take(item, n); const c = n * ITEMS[item].price; S.coin += c; S.stats.sold += n; S.stats.earned += c; Save.tick(true); sfx('coin'); return c;
+  n = Math.min(n, have(item)); if (!n) return 0; take(item, n); const c = n * sellPrice(item); S.coin += c; S.stats.sold += n; S.stats.earned += c; Save.tick(true); sfx('coin'); return c;
 }
 const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([k, n]) => have(k) >= n);
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }

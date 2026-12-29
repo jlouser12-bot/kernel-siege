@@ -165,11 +165,12 @@ UPGRADES.push(
   { id: 'g_engine3', track: 'project', name: 'Lift engine: the sunstone heart', desc: 'Light the heart. Whatever this engine lifted, it lifted it a long way up.', coin: 1500, mats: { sunstone: 12, steel: 20, gear: 4 }, needs: 'g_engine2', fx: { engine: 3, skylift: 1 } },
   { id: 'g_beacon1', track: 'project', name: 'Storm beacon: the tower', desc: 'Raise a tower on the thunderhead, tall enough to be seen from every island.', mats: { stormsilver: 20, steel: 10, gear: 4 }, needs: 'g_engine3', fx: { beacon: 1 } },
   { id: 'g_beacon2', track: 'project', name: 'Storm beacon: the light', desc: 'Set a storm crystal lamp at the top. Someone out there may be looking for it.', coin: 3000, mats: { heart: 10, stormsilver: 20 }, needs: 'g_beacon1', fx: { beacon: 2 } },
-  { id: 'g_harbor', track: 'project', name: 'Sky harbor', desc: 'A dock for the merchant ships. For a later update.', locked: true },
+  { id: 'g_harbor', track: 'project', name: 'Sky harbor', desc: 'A proper dock at the trade post. Bigger ships call: everything you sell fetches a third more, and what you buy costs a third less.', coin: 2000, mats: { steel: 20, stone: 60, stormsilver: 10 }, needs: 'g_engine3', fx: { harbor: 1 } },
+  { id: 'g_city', track: 'project', name: 'The high town', desc: 'For a later update.', locked: true },
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
