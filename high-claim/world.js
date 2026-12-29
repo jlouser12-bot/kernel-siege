@@ -247,6 +247,7 @@ const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFro
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
 // the four islands the skiff can land on get some grass of their own (own random stream, so nothing else moves). It is only drawn from close by.
 { const Rf = rng(123); for (const f of [far[0], far[5], far[4], far[3]]) for (let i = 0; i < (lean ? 600 : 1700); i++) { const a = Rf() * 6.28, d = Math.sqrt(Rf()) * f.R * .92, x = Math.cos(a) * d, z = Math.sin(a) * d, h = f.local(x, z); if (h < -100 || f.slope(x, z) > .9) continue; const c = f.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rf() * .3); lists.grass.push({ x: f.x + x, y: f.y + h, z: f.z + z, s: (.6 + Rf() * .6) * .62, ry: Rf() * 6.28, c }); if (Rf() < .02) lists.fl.push({ x: f.x + x, y: f.y + h, z: f.z + z, s: .8 + Rf() * .6, ry: Rf() * 6.28, c: C(['#ff9fb0', '#ffe3a0', '#c9b0ff', '#ffffff'][Rf() * 4 | 0]) }); } }
+groundShade(lists, [{ x: 8, y: main.local(8, -9), z: -9, r: 6.2, a: .42 }]); // soft shade on the grass around rocks, trunks and the cabin
 [0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant, far: 85 }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant, far: 85 }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant, far: 85 });
@@ -394,13 +395,15 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
   const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uBil: { value: billow }, fogDensity: { value: 0 }, fogColor: { value: C('#fff') } }, vertexShader: `varying vec3 vW; ${SEA} void main(){ vec3 p = position; float fade = smoothstep(1500., 500., length(p.xz)); p.y = -62. + seaH(p.xz) * fade; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: `varying vec3 vW; uniform sampler2D uBil; uniform vec3 uCloudLit, uCloudDark; ${SKY}
-    float H(vec2 p){ vec2 w = vec2(uTime * .9, uTime * .35); return texture2D(uBil, (p + w) / 430.).r * 20. + texture2D(uBil, (p + w * 1.6) / 150. + .37).r * 8. + texture2D(uBil, (p + w * 2.) / 46.).r * 2.2; }
-    void main(){ vec2 p = vW.xz; float dist = length(vW - cameraPosition), e = 1.2 + dist * .012, h = H(p);
-      vec3 n = normalize(vec3(h - H(p + vec2(e, 0.)), e * 1.15, h - H(p + vec2(0., e))));
-      float l = clamp(dot(n, normalize(uSun + vec3(0., .12, 0.))) * .62 + .38, 0., 1.), cr = smoothstep(6., 23., h);
+    float H(vec2 p){ vec2 w = vec2(uTime * .9, uTime * .35); return texture2D(uBil, (p + w) / 430.).r * 20. + texture2D(uBil, (p + w * 1.6) / 150. + .37).r * 8.; }
+    void main(){ vec2 p = vW.xz; float dist = length(vW - cameraPosition), e = 3.2 + dist * .03, hb = H(p), h = hb + texture2D(uBil, (p + vec2(uTime * 1.8, uTime * .7)) / 46.).r * 1.2;
+      vec3 n = normalize(vec3(hb - H(p + vec2(e, 0.)), e * .5, hb - H(p + vec2(0., e)))); // wide steps: round billows, and nothing fine enough to shimmer far away
+      // a taller billow standing between this spot and the sun shades it, which is what gives the sea its shape
+      vec2 sd = normalize(uSun.xz + 1e-4); float reach = 9. + dist * .02, shade = smoothstep(.5, 7., H(p + sd * reach) - hb - reach * uSun.y * .55);
+      float cr = smoothstep(3., 25., h), l = clamp(dot(n, normalize(uSun + vec3(0., .2, 0.))) * .8 + .26, 0., 1.) * (1. - .7 * shade);
       vec3 v = normalize(vW - cameraPosition); float back = pow(max(dot(v, uSun), 0.), 4.);
-      vec3 c = mix(uCloudDark, uCloudLit, l * (.30 + .70 * cr)); c += uSunCol * back * cr * .16; c += uCloudDark * .25 * n.y;
-      float haze = 1. - exp(-pow(dist * .0030, 1.4)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.renderOrder = 900; scene.add(m); window.seaMesh = m; // the cloud sea is drawn after the islands for the same reason
+      vec3 c = mix(uCloudDark * (.36 + .6 * cr), uCloudLit * (.78 + .22 * cr), l * l * (.06 + .94 * cr)); c += uSunCol * back * cr * .16 * (1. - shade);
+      float haze = 1. - exp(-pow(dist * .0019, 1.5)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.renderOrder = 900; scene.add(m); window.seaMesh = m; // the cloud sea is drawn after the islands for the same reason
 })();
 
 /* ---------- life: birds, sky whale, airship, motes ---------- */
