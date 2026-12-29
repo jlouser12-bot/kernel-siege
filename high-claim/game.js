@@ -680,13 +680,15 @@ const trails = (() => { const N = 26, mat = new T.MeshBasicMaterial({ vertexColo
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2], [crest1.x - 3, crest1.z - 15, 133, 163, () => ST.beacon >= 2], [crest4.x + 8.5, crest4.z - 8, 122, 150, () => ST.beacon >= 2], [frost3.x + 3, frost3.z + 10.5, 174, 199, () => !!ST.cable6], [frost5.x - 10.5, frost5.z + 4, 184, 204, () => !!ST.cable6]].map(a => mkVent(...a));
 function mkVent(x, z, y0, y1, gate) {
   // drawn as wind you can read by shape, not colour: curled streaks that spiral up the column, plus a slow ring at the foot marking where to stand
-  const N = 9, sw = [], mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
-  for (let i = 0; i < N; i++) { const m = new T.Mesh(ventGeo, mat); m.frustumCulled = false; scene.add(m); sw.push(m); }
+  const N = 9, mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
+  /* all nine streaks of a column are one instanced mesh: one draw per vent instead of nine */ const sw = new T.InstancedMesh(ventGeo, mat, N), dm = new T.Object3D(); sw.frustumCulled = false; sw.userData.keep = true; scene.add(sw);
   const foot = new T.Mesh(ventFoot, mat); foot.position.set(x, y0 + .3, z); scene.add(foot);
   const v = { x, z, y0, y1, r: 4.2, gate };
   tick.push(t => { const on = !!ST.glide && (!gate || !!gate()); foot.visible = on; foot.rotation.y = -t * .5; const fs = 3.6 + Math.sin(t * 1.3) * .25; foot.scale.set(fs, 1, fs);
-    for (let i = 0; i < N; i++) { const m = sw[i], f = (t * .16 + i / N) % 1, fade = smooth(0, .12, f) * (1 - smooth(.8, 1, f)); m.visible = on && fade > .02; if (!m.visible) continue;
-      m.position.set(x, lerp(y0, y1, f), z); const s = (1.5 + Math.sin(f * 3.14) * 1.5 + (i % 3) * .45) * (.5 + .5 * fade); m.scale.set(s, (2.2 + (i % 2) * 1.2) * fade, s); m.rotation.y = t * (1.5 + (i % 3) * .3) + i * 2.4; } });
+    sw.visible = on; if (!on) return; let n = 0;
+    for (let i = 0; i < N; i++) { const m = dm, f = (t * .16 + i / N) % 1, fade = smooth(0, .12, f) * (1 - smooth(.8, 1, f)); if (fade <= .02) continue;
+      m.position.set(x, lerp(y0, y1, f), z); const s = (1.5 + Math.sin(f * 3.14) * 1.5 + (i % 3) * .45) * (.5 + .5 * fade); m.scale.set(s, (2.2 + (i % 2) * 1.2) * fade, s); m.rotation.y = t * (1.5 + (i % 3) * .3) + i * 2.4; m.updateMatrix(); sw.setMatrixAt(n++, m.matrix); }
+    sw.count = n; sw.instanceMatrix.needsUpdate = true; });
   return v;
 }
 // The old lift engine on the far reef: a ruin that is rebuilt in three stages (the Great works page of the catalog).
