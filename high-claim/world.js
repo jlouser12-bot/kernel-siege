@@ -266,16 +266,37 @@ function groundAt(x, z, feet) { let b = -1e4; for (const i of islands) { if (Mat
 const mill = new T.Group();
 (() => {
   const g = V3(8.6, 0, -9.2); g.y = main.local(g.x, g.z); const P = [], wood = (h = '#a56a48', k = .85 + R() * .3) => C(h).multiplyScalar(k), box = (w, h, d, x, y, z, c, ry = 0, rz = 0, rx = 0) => P.push(paint(move(new T.RoundedBoxGeometry(w, h, d, 1, .04), x, y, z, rx, ry, rz), c));
-  box(5.4, .3, 4.6, 0, .05, 0, C('#6f5563')); // stone base
-  for (let i = 0; i < 9; i++) { box(.5, 2.5, .16, -2.1 + i * .52, 1.4, -1.85, wood()); if (i < 3 || i > 5) box(.5, 2.5, .16, -2.1 + i * .52, 1.4, 1.85, wood()); } // back, front with door gap
-  for (let i = 0; i < 7; i++) { box(.16, 2.5, .5, -2.35, 1.4, -1.6 + i * .53, wood()); box(.16, i > 1 && i < 5 ? .9 : 2.5, .5, 2.35, i > 1 && i < 5 ? .6 : 1.4, -1.6 + i * .53, wood()); }
-  for (const [x, z] of [[-2.4, -1.95], [2.4, -1.95], [-2.4, 1.95], [2.4, 1.95]]) box(.3, 3, .3, x, 1.5, z, wood('#6d4440', 1));
-  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) if (!(s > 0 && i > 5 && j < 1)) box(.74, .1, .86, -2.65 + i * .76, 4.15 - j * .5 - .2, s * (.32 + j * .66), C(['#3b7f86', '#4c9a98', '#2f6a78'][(i * 3 + j) % 3]).multiplyScalar(.9 + R() * .25), 0, (R() - .5) * .05, s * .65); // slate roof with a hole in it
-  box(.34, .34, 6.1, 0, 0, 0, C('#000')); P.pop(); box(6.2, .2, .3, 0, 4.2, 0, wood('#6d4440', 1));
-  for (const x of [-2.3, 2.3]) P.push(paint(move(CYL(2.02, 2.02, .14, 3, 1), x, 3.2, 0, 0, 0, Math.PI / 2, 1, 1, .98).applyMatrix4(new T.Matrix4()), wood('#8d583f', 1)));
-  box(.7, .85, .12, 2.42, 1.75, 0, C('#ffcf7a')); P[P.length - 1] = paint(move(new T.BoxGeometry(.06, 1, 1.5), 2.3, 1.7, 0), C('#ffb450'), 1.5); // warm window
-  P.push(paint(move(new T.BoxGeometry(1.5, 2.1, .06), 0, 1.2, 1.72), C('#ff9a40'), .8)); // doorway glow
-  P.push(paint(move(CYL(.26, .32, 2.6, 8), -1.5, 4.4, -.9), C('#5b4a63'))); P.push(paint(move(CYL(.4, .34, .25, 8), -1.5, 5.75, -.9), C('#8a6f7c'))); // chimney
+  // the cabin: stone footing, plank walls with trim, a shingled gable roof, porch, windows with flower boxes
+  const stone = () => C(['#7d6672', '#8a7480', '#6f5563', '#93808a'][(R() * 4) | 0]).multiplyScalar(.9 + R() * .2), pane = (w, h, x, y, z, side) => P.push(paint(move(new T.BoxGeometry(side ? .05 : w, h, side ? w : .05), x, y, z), C('#ffc670'), 1.25));
+  box(5.5, .34, 4.7, 0, .06, 0, C('#6f5563'));
+  for (let i = 0; i < 26; i++) { const t = i / 26 * 4, e = t | 0, f = t - e, x = e === 0 ? -2.7 + f * 5.4 : e === 1 ? 2.72 : e === 2 ? 2.7 - f * 5.4 : -2.72, z = e === 0 ? 2.32 : e === 1 ? 2.3 - f * 4.6 : e === 2 ? -2.32 : -2.3 + f * 4.6; if (e === 0 && Math.abs(x) < .95) continue; P.push(paint(move(rough(ICO(.3, 1), .22, 2, i + 40), x, .16, z, 0, R() * 6, 0, 1.15, .7, 1), stone())); }
+  for (let i = 0; i < 9; i++) { box(.5, 2.5, .16, -2.1 + i * .52, 1.4, -1.85, wood()); if (i < 3 || i > 5) box(.5, 2.5, .16, -2.1 + i * .52, 1.4, 1.85, wood()); }
+  for (let i = 0; i < 7; i++) { box(.16, 2.5, .5, -2.35, 1.4, -1.6 + i * .53, wood()); box(.16, 2.5, .5, 2.35, 1.4, -1.6 + i * .53, wood()); }
+  for (const [x, z] of [[-2.4, -1.95], [2.4, -1.95], [-2.4, 1.95], [2.4, 1.95]]) box(.32, 2.75, .32, x, 1.55, z, wood('#6d4440', 1));
+  for (const z of [-1.97, 1.97]) for (const y of [.36, 2.72]) box(5.1, .2, .2, 0, y, z, wood('#6d4440', 1)); for (const x of [-2.47, 2.47]) for (const y of [.36, 2.72]) box(.2, .2, 4.1, x, y, 0, wood('#6d4440', 1));
+  { const A = Math.atan2(1.9, 1.85), ca = Math.cos(A), sa = Math.sin(A), RY = 4.62, cols = ['#3b7f86', '#4c9a98', '#2f6a78', '#448e8f'];
+    for (const s of [-1, 1]) { P.push(paint(move(new T.BoxGeometry(5.9, .12, 3.5), 0, RY - 1.72 * sa - .1, s * 1.72 * ca, s * A), wood('#6d4440', .8)));
+      for (let j = 0; j < 7; j++) { const d = .3 + j * .5, n = 9, off = j % 2 ? .33 : 0; for (let i = 0; i < n + (j % 2); i++) { const x = -2.64 - off + i * .66; if (x < -3.1 || x > 3.1) continue; const cl = Math.min(3.0, x + .32) - Math.max(-3.0, x - .32);
+          P.push(paint(move(new T.BoxGeometry(cl - .03, .09, .66), (Math.min(3.0, x + .32) + Math.max(-3.0, x - .32)) / 2, RY - d * sa + .04 + R() * .012, s * d * ca, s * (A - .1), 0, (R() - .5) * .03), C(cols[(i * 3 + j * 5 + (s > 0 ? 1 : 0)) % 4]).multiplyScalar(.88 + R() * .24))); } }
+      for (const x of [-3.0, 3.0]) P.push(paint(move(new T.BoxGeometry(.14, .26, 3.62), x, RY - 1.75 * sa - .02, s * 1.75 * ca, s * A), wood('#8d583f', 1))); }
+    box(6.2, .24, .3, 0, RY + .02, 0, wood('#6d4440', 1)); for (const x of [-3.05, 3.05]) P.push(paint(move(ICO(.17, 1), x, RY + .08, 0), C('#d6a15c')));
+    for (const x of [-2.38, 2.38]) { const sh = new T.Shape(); sh.moveTo(-1.95, 0); sh.lineTo(1.95, 0); sh.lineTo(0, 1.95 * 1.9 / 1.85); sh.closePath(); const gb = new T.ExtrudeGeometry(sh, { depth: .14, bevelEnabled: false }).toNonIndexed(); gb.deleteAttribute('uv'); P.push(paint(move(gb, x - .07 * Math.sign(x) + (x < 0 ? 0 : -.0), 2.8, 0, 0, Math.PI / 2, 0), p => C('#a56a48').multiplyScalar(.82 + .16 * Math.sin(p.z * 12.1))));
+      P.push(paint(move(TOR(.3, .06, 5, 14), x + Math.sign(x) * .1, 3.5, 0, 0, Math.PI / 2), wood('#6d4440', 1))); P.push(paint(move(CYL(.27, .27, .05, 14), x + Math.sign(x) * .09, 3.5, 0, 0, 0, Math.PI / 2), C('#ffc670'), 1.2)); } }
+  // door with a little porch roof, steps and a lantern
+  box(1.5, 2.3, .1, 0, 1.3, 1.83, wood('#6d4440', 1)); for (let i = 0; i < 4; i++) box(.3, 2.0, .1, -.45 + i * .3, 1.22, 1.9, wood('#c58a58')); box(1.24, .1, .12, 0, .55, 1.96, wood('#6d4440', 1)); box(1.24, .1, .12, 0, 1.75, 1.96, wood('#6d4440', 1));
+  P.push(paint(move(CYL(.2, .2, .05, 12), 0, 1.98 - .5 + .55, 1.97, Math.PI / 2), C('#ffc670'), 1.25)); P.push(paint(move(TOR(.2, .04, 5, 12), 0, 2.03, 1.98), wood('#6d4440', 1))); P.push(paint(move(ICO(.06, 1), .42, 1.2, 2.0), C('#d6a15c')));
+  box(1.9, .16, .9, 0, .3, 2.6, C('#8a7480')); box(1.5, .14, .5, 0, .14, 3.2, C('#7d6672')); box(1.0, .03, .5, 0, .4, 2.6, C('#c4573f'));
+  for (const x of [-.86, .86]) { box(.13, 2.3, .13, x, 1.5, 2.95, wood('#6d4440', 1)); box(.1, .1, .7, x, 2.3, 2.62, wood('#6d4440', 1), 0, 0, -.5); }
+  P.push(paint(move(new T.BoxGeometry(2.2, .1, 1.35), 0, 2.86, 2.5, .38), wood('#6d4440', .8))); for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) P.push(paint(move(new T.BoxGeometry(.54, .08, .5), -.83 + i * .55 + (j % 2 ? .0 : 0), 3.14 - j * .16 - .02, 2.02 + j * .42, .28, 0, (R() - .5) * .03), C(['#3b7f86', '#4c9a98', '#2f6a78'][(i + j) % 3]).multiplyScalar(.9 + R() * .22)));
+  box(.08, .5, .08, 1.3, 2.25, 2.02, wood('#6d4440', 1)); box(.08, .08, .4, 1.3, 2.46, 2.2, wood('#6d4440', 1)); P.push(paint(move(ICO(.13, 1), 1.3, 2.22, 2.36, 0, 0, 0, 1, 1.25, 1), C('#ffc45e'), 1.4)); P.push(paint(move(CYL(.02, .15, .1, 6), 1.3, 2.42, 2.36), C('#4b3a4c')));
+  // windows: lit pane, frame, cross bars, flower box
+  const win = (x, z, side, w = .9) => { const o = side ? Math.sign(x) : Math.sign(z), fx = (a, b, c2, dx, dy, dz, col) => side ? box(c2, b, a, x + o * dz, 1.72 + dy, z + dx, col) : box(a, b, c2, x + dx, 1.72 + dy, z + o * dz, col);
+    pane(w, .95, x + (side ? o * .06 : 0), 1.72, z + (side ? 0 : o * .06), side); const dk = wood('#6d4440', 1); fx(w + .22, .12, .16, 0, .53, .08, dk); fx(w + .3, .12, .22, 0, -.53, .1, dk); fx(.12, 1.1, .16, -w / 2 - .05, 0, .08, dk); fx(.12, 1.1, .16, w / 2 + .05, 0, .08, dk); fx(.06, .95, .08, 0, 0, .1, dk); fx(w, .06, .08, 0, 0, .1, dk);
+    fx(w + .2, .22, .3, 0, -.74, .22, wood('#8d583f', 1)); for (let i = 0; i < 5; i++) { const t = -w / 2 + .05 + i * (w / 4.4), px = side ? x + o * .22 : x + t, pz = side ? z + t : z + o * .22; P.push(paint(move(ICO(.13, 1), px, 1.72 - .56 + (i % 2) * .05, pz, 0, 0, 0, 1, .8, 1), C('#4f9e58').multiplyScalar(.9 + R() * .2))); P.push(paint(move(ICO(.075, 1), px + (side ? o * .05 : 0), 1.72 - .45 + (i % 2) * .06, pz + (side ? 0 : o * .05)), C(['#ff8fb0', '#fff0c8', '#ffb347'][i % 3]))); } };
+  win(-1.58, 1.85, 0, .7); win(1.56, 1.85, 0, .7); win(2.35, 0, 1, 1.3); win(.6, -1.85, 0, 1.1); win(-2.35, .5, 1, .9);
+  // stone chimney
+  P.push(paint(move(CYL(.34, .42, 3.0, 8), -1.5, 4.3, -.9), C('#7d6672'))); for (let i = 0; i < 30; i++) { const a = i * 2.4, y = 3.1 + (i / 30) * 2.6; P.push(paint(move(rough(ICO(.2, 1), .15, 2, i + 9), -1.5 + Math.cos(a) * .27, y, -.9 + Math.sin(a) * .27, 0, a, 0, 1, .7, 1), stone())); }
+  P.push(paint(move(CYL(.5, .46, .2, 8), -1.5, 5.85, -.9), C('#8a7480'))); P.push(paint(move(CYL(.3, .32, .22, 8), -1.5, 6.02, -.9), C('#4b3a4c')));
   // crates, barrel, cart, broken gear
   box(.9, .9, .9, 3.5, .45, 1.4, wood('#b87f52'), .3); box(.7, .7, .7, 3.6, 1.25, 1.35, wood('#c79060'), .7); box(.8, .8, .8, 4.3, .4, .7, wood('#a06a48'), 1.1);
   P.push(paint(move(CYL(.42, .42, 1.05, 10), -3.3, .5, 1.7), wood('#7a4b45'))); P.push(paint(move(TOR(.43, .04, 5, 12), -3.3, .75, 1.7, Math.PI / 2), C('#d6a15c')));

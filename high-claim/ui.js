@@ -73,6 +73,7 @@ const UI = {
       if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
       if (ST.kit) rows.push({ img: 'w_kit', html: 'Set something down here', sub: `Supply crates, camp braziers and lamp posts. ${S.placed.length} of ${KIT_MAX} out.`, act: () => this.open('kit') });
       if (ST.drumPower) rows.push(launchers.packRow(() => this.close()));
+      if (ST.ventLift) rows.push(launchers.ventRow(() => this.close()));
       const g = nextGoal(); if (g) rows.push({ img: g.id, html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
       if (S.bundle) rows.push({ html: 'Dropped ore', sub: 'What you were carrying when you fell is waiting under the tall light, where you last stood.', act: () => { } });
       if (ST.skiff) rows.push({ html: 'Call the cargo barge', sub: 'It flies out to you slowly. Load it with X, then call again to send it home.', act: () => { this.close(); skiff.call(); } }); rows.push({ html: 'Map of the claim', act: () => this.open('map') }); foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;

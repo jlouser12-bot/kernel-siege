@@ -1,0 +1,3 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); const o = {};
+const put = (isl, lx, lz) => { hero.pos.set(isl.x + lx, isl.y + isl.local(lx, lz) + .1, isl.z + lz); hero.vel.set(0, 0, 0); run(.6); };
+put(crest1, 2, 2); skiff.call(); run(3); o.t1 = S.barge.t.slice(); o.m1 = S.barge.mode; skiff.call(); o.same = S.barge.t.join() === o.t1.join(); put(crest1, -6, 4); skiff.call(); o.t2 = S.barge.t.slice(); o.m2 = S.barge.mode; let t = 0; while (S.barge.mode === 'out' && t < 400) { run(1); t++; } o.arrive = [S.barge.mode, t, +Math.hypot(skiff.grp.position.x - hero.pos.x, skiff.grp.position.z - hero.pos.z).toFixed(1)]; o.errs = errs; return o;
