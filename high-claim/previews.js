@@ -9,7 +9,7 @@ const Preview = (() => {
   const brass = '#e6a94c', wood = '#8d583f', strap = '#5c3a34';
 
   // what each upgrade looks like: [object, view angle around, view angle up]
-  const MODELS = { t_line1: () => cloudline.preview(), t_line2: () => cloudline.preview(), w_garden1: () => garden.preview(), w_garden2: () => garden.preview(), w_orders1: () => orders.preview(), w_orders2: () => orders.preview(), n_stream1: () => streams.preview(), n_stream2: () => streams.preview(),
+  const MODELS = { p_bounty: () => trinkets.previewBell(), t_line1: () => cloudline.preview(), t_line2: () => cloudline.preview(), w_garden1: () => garden.preview(), w_garden2: () => garden.preview(), w_orders1: () => orders.preview(), w_orders2: () => orders.preview(), n_stream1: () => streams.preview(), n_stream2: () => streams.preview(),
     w_smelter: () => [group(show(previewSrc.smelter), mesh([paint(move(ico(.34), 0, .5, .62), C('#ff8a2c'), 1.4)])), -.35, .2],
     w_bellows: () => [mesh([paint(move(box(.9, .12, .7), 0, .55, 0, 0, 0, .28), C(wood)), paint(move(box(.9, .12, .7), 0, .12, 0), C(wood)), paint(move(box(.8, .34, .6, .1), .05, .32, 0, 0, 0, .14), C('#b9632f')), paint(move(cyl(.05, .1, .5), -.62, .2, 0, 0, 0, Math.PI / 2), C(brass)), paint(move(box(.5, .08, .1), .7, .6, 0, 0, 0, .28), C(strap))]), .7, .35],
     w_twin: () => [mesh([-1, 1].flatMap(s => [paint(move(cyl(.34, .22, .5, 9), s * .42, .3, 0), C('#5b4a63')), paint(move(cyl(.27, .27, .06, 9), s * .42, .53, 0), C('#ff9a3c'), 1.6), paint(move(TOR(.35, .04, 5, 12), s * .42, .5, 0, Math.PI / 2), C(brass))]).concat([paint(move(box(1.7, .1, .12), 0, .62, .42), C(wood))])), .5, .5],
@@ -52,7 +52,7 @@ const Preview = (() => {
   }
   function draw(id, locked) {
     if (!scn) init();
-    const [obj, around, up] = id.startsWith('grif:') ? griffin.preview(id) : typeof feats !== 'undefined' && feats.models[id] ? feats.models[id]() : id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
+    const [obj, around, up] = id.startsWith('grif:') ? griffin.preview(id) : typeof frostRoad !== 'undefined' && frostRoad.models[id] && !locked ? frostRoad.models[id]() : typeof feats !== 'undefined' && feats.models[id] ? feats.models[id]() : id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
     const inner = new T.Group(), holder = new T.Group(); inner.add(obj); holder.add(inner); scn.add(holder); holder.updateMatrixWorld(true);
     const bb = new T.Box3().setFromObject(holder), ctr = bb.getCenter(V3()), r = bb.getSize(V3()).length() / 2 || 1; inner.position.copy(ctr).multiplyScalar(-1); holder.scale.setScalar(1 / r); holder.updateMatrixWorld(true);
     const dist = 1 / Math.sin(15 * Math.PI / 180) * .74;
