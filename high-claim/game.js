@@ -735,7 +735,7 @@ function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in 
 function quickPlan(u) { const inv = {}, plan = [], lack = {}, hv = k => (k in inv ? inv[k] : (inv[k] = have(k)));
   const need = (item, n) => { const use = Math.min(hv(item), n); inv[item] -= use; let rest = n - use; if (rest <= 0) return; const r = RECIPES.find(q => q.out === item && (!q.needs || ST[q.needs])); if (!r) { lack[item] = (lack[item] || 0) + rest; return; } while (rest-- > 0) { for (const k in r.in) need(k, r.in[k]); plan.push(r); } };
   for (const k in u.mats || {}) need(k, u.mats[k]); const pend = {}; for (const id of S.quick || []) pend[id] = (pend[id] || 0) + 1; for (const x of S.smelt) pend[x.r] = (pend[x.r] || 0) + 1;
-  return { plan, lack: Object.keys(lack).map(k => `${lack[k]} ${ITEMS[k].name.toLowerCase()}`), secs: plan.reduce((a, r) => a + r.time, 0) / ST.smeltSpeed / Math.max(1, Math.min(ST.smeltSlots, plan.length)), busy: plan.length > 0 && plan.every(r => pend[r.id]-- > 0) }; }
+  return { plan, lackMap: lack, lack: Object.keys(lack).map(k => `${lack[k]} ${ITEMS[k].name.toLowerCase()}`), secs: plan.reduce((a, r) => a + r.time, 0) / ST.smeltSpeed / Math.max(1, Math.min(ST.smeltSlots, plan.length)), busy: plan.length > 0 && plan.every(r => pend[r.id]-- > 0) }; }
 function quickBuild(u) { if (!ST.smelter) { toast('Quick build needs a smelter.'); return false; } const q = quickPlan(u); if (!q.plan.length) return false; if (q.lack.length) { toast('Quick build cannot start yet. Still to mine: ' + q.lack.join(', ') + '.', 5000); return false; } if (q.busy) { toast(`The smelter is already on it: ${u.name}.`, 3500); return false; }
   S.quick = (S.quick || []).concat(q.plan.map(r => r.id)); S.quickFor = u.id; quickFeed(); Save.tick(true); sfx('drop'); const n = {}; for (const r of q.plan) n[r.name] = (n[r.name] || 0) + 1; toast(`Smelting for ${u.name}: ${Object.keys(n).map(k => n[k] + ' ' + k.toLowerCase()).join(', ')}. About ${q.secs >= 90 ? Math.round(q.secs / 60) + ' min' : Math.ceil(q.secs) + ' s'}.`, 6000); return true; }
 function quickFeed() { const Q = S.quick; if (!Q || !Q.length) { if (S.quickFor && !S.smelt.length) { const u = UPGRADES.find(q => q.id === S.quickFor); S.quickFor = ''; if (u && !owned(u.id) && !missingFor(u).length) { toast(`Everything for ${u.name} is poured. Build it at the workbench.`, 6000); sfx('ui'); } } return; }
@@ -932,3 +932,19 @@ const rain = (() => {
       setTimeout(() => out.disconnect(), 10500);
     } catch (e) { } });
 }
+
+// Low-stock hint (Josh, build 69): a rock or crystal he is short of gets a bobbing marker when he comes near, and one line says why.
+// "Short" = an open workbench choice still lacks it (counted through the smelter recipes), or fewer than 6 in pack and stockpile together.
+const lowHint = (() => {
+  const geo = merge([paint(move(new T.ConeGeometry(.34, .5, 4), 0, .25, 0, Math.PI, .785, 0), C('#fff3c4'), 1.25), paint(move(new T.BoxGeometry(.2, .42, .2), 0, .74, 0), C('#fff3c4'), 1.25), paint(move(TOR(.5, .045, 5, 20), 0, .42, 0, Math.PI / 2), C('#ffffff'), .9)]);
+  const marks = Array.from({ length: 3 }, () => { const m = new T.Mesh(geo, MAT.prop); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
+  let low = {}, wait = 0, near = []; const told = {};
+  function scan() { low = {}; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') { const u = v.u, q = quickPlan(u); for (const k in q.lackMap) if (!low[k] || q.lackMap[k] > low[k].n) low[k] = { n: q.lackMap[k], why: u.name }; }
+    for (const ty in NODE_TYPES) { const it = NODE_TYPES[ty].item; if (it && !low[it] && ITEMS[it] && eff(it) > 0 && eff(it) < 6) low[it] = { n: 0, why: '' }; } }
+  const eff = it => have(it) + RECIPES.reduce((a, r) => a + (Object.keys(r.in).length === 1 && r.in[it] ? have(r.out) : 0), 0);
+  tick.push((t, dt) => { if (!S || !state.play || S.settings.lowHint === false) { for (const m of marks) m.visible = false; return; }
+    if ((wait -= dt) < 0) { wait = 1.2; scan(); const p = hero.pos; near = []; for (const n of nodes) { if (!n.alive || !n.mesh.visible || !nodeOpen(n) || !low[n.d.item] || n.d.tier > ST.pickTier) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 34 && Math.abs(n.y - p.y) < 14) near.push([d, n]); } near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, marks.length);
+      const f = near[0]; if (f && f[0] < 16 && packRoom() > 0) { const it = f[1].d.item, L = low[it]; if (!told[it] || state.t - told[it] > 240) { told[it] = state.t; toast(L.why ? `You are short of ${ITEMS[it].name.toLowerCase()}: ${L.why} still needs ${L.n} more. The marked rock has it.` : `You are low on ${ITEMS[it].name.toLowerCase()}: ${eff(it)} left. The marked rock has it.`, 5000); } } }
+    marks.forEach((m, i) => { const e = near[i]; m.visible = !!e && e[1].alive; if (!m.visible) return; const n = e[1], s = .95 + Math.min(.8, e[0] / 30); m.position.set(n.x, n.y + n.size * 1.5 + 1.1 + Math.sin(t * 3 + i) * .14, n.z); m.rotation.y = t * 1.4; m.scale.setScalar(s); }); });
+  return { get low() { return low; }, get near() { return near; }, marks };
+})();

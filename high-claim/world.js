@@ -360,20 +360,26 @@ const waterMat = (frag, vert = '') => new T.ShaderMaterial({ transparent: true, 
 })();
 
 /* ---------- sky dome, cloud sea ---------- */
-const sky = new T.Mesh(new T.SphereGeometry(2400, 48, 32), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; ${SKY}
+const cirrus = (() => { // the high cloud streaks' soft noise, worked out once into a small picture instead of on every sky pixel of every frame
+  const S = 256, N = 16, d = new Uint8Array(S * S), f = t => t * t * (3 - 2 * t);
+  const vn = (x, y, n, o) => { const i = Math.floor(x), j = Math.floor(y), u = f(x - i), v = f(y - j), h = (a, b) => hash3((a % n + n) % n, (b % n + n) % n, 40 + o); return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v); };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * N, v = y / S * N; d[y * S + x] = clamp(vn(u, v, N, 0) * .5 + vn(u * 2, v * 2, N * 2, 1) * .27 + vn(u * 4, v * 4, N * 4, 2) * .15 + vn(u * 8, v * 8, N * 8, 3) * .08) * 255; }
+  const t = new T.DataTexture(d, S, S, T.RedFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
+const sky = new T.Mesh(new T.SphereGeometry(2400, 48, 32), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { ...U, uCir: { value: cirrus } }, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; uniform sampler2D uCir; ${SKY}
   float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h31(vec3(i,0)), h31(vec3(i+vec2(1,0),0)), f.x), mix(h31(vec3(i+vec2(0,1),0)), h31(vec3(i+vec2(1,1),0)), f.x), f.y); }
   float fb(vec2 p){ return vn(p) * .5 + vn(p * 2.1 + 7.) * .27 + vn(p * 4.3 + 3.) * .15 + vn(p * 8.7) * .08; }
   void main(){ vec3 d = normalize(vD); vec3 c = skyGrad(d); float s = dot(d, uSun);
     if (d.y > 0.) { // high thin cloud streaks, lit from below by the sun
-      vec2 p = d.xz / (d.y + .22); float k = fb(vec2(p.x * 1.1 + p.y * .5, p.y * 3.4 - p.x * .6) + uTime * .006); k = smoothstep(.50, .82, k) * smoothstep(.02, .2, d.y) * smoothstep(1.1, .35, d.y);
+      vec2 p = d.xz / (d.y + .22); float k = texture2D(uCir, (vec2(p.x * 1.1 + p.y * .5, p.y * 3.4 - p.x * .6) + uTime * .006) / 16.).r; k = smoothstep(.50, .82, k) * smoothstep(.02, .2, d.y) * smoothstep(1.1, .35, d.y);
       c = mix(c, mix(uHor * 1.05, uSunCol * .42 + uMid * .5, pow(max(s, 0.), 2.)), k * .62);
-      float st = max(uNight, smoothstep(.35, 1., d.y) * .14 * step(uSunCol.y, 2.4)); vec3 q = d * 190., id = floor(q); float h = h31(id);
-      float star = smoothstep(.32, .0, length(fract(q) - .5)) * step(.992, h) * (.5 + .5 * sin(uTime * (1. + h * 3.) + h * 900.)); c += star * st * vec3(1.5, 1.7, 2.2) * (h31(id + 3.) * 1.6 + .2);
-      float mw = exp(-pow(dot(d, normalize(vec3(.6, .45, -.5))) * 3.6, 2.)); c += uNight * mw * fb(d.xz * 5. + d.y * 3.) * vec3(.05, .07, .14); }
+      float st = max(uNight, smoothstep(.35, 1., d.y) * .14 * step(uSunCol.y, 2.4));
+      if (st > .002) { vec3 q = d * 190., id = floor(q); float h = h31(id); // stars and the night band are skipped by day
+        float star = smoothstep(.32, .0, length(fract(q) - .5)) * step(.992, h) * (.5 + .5 * sin(uTime * (1. + h * 3.) + h * 900.)); c += star * st * vec3(1.5, 1.7, 2.2) * (h31(id + 3.) * 1.6 + .2); }
+      if (uNight > .01) { float mw = exp(-pow(dot(d, normalize(vec3(.6, .45, -.5))) * 3.6, 2.)); c += uNight * mw * fb(d.xz * 5. + d.y * 3.) * vec3(.05, .07, .14); } }
     float disc = smoothstep(.99925, .99955, s); c += uSunCol * disc * mix(4.5, 6., uNight) ;
     c += uSunCol * pow(max(s, 0.), 900.) * .8;
-    gl_FragColor = vec4(c, 0.); }` })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+    gl_FragColor = vec4(c, 0.); }` })); sky.renderOrder = 1000; /* drawn after everything solid, so only the sky you can actually see is worked out */ sky.frustumCulled = false; scene.add(sky);
 
 const billow = (() => { // tileable cauliflower noise: rounded tops, dark creases
   const S = 512, d = new Uint8Array(S * S * 4), h = new Float32Array(S * S);
@@ -394,7 +400,7 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
       float l = clamp(dot(n, normalize(uSun + vec3(0., .12, 0.))) * .62 + .38, 0., 1.), cr = smoothstep(6., 23., h);
       vec3 v = normalize(vW - cameraPosition); float back = pow(max(dot(v, uSun), 0.), 4.);
       vec3 c = mix(uCloudDark, uCloudLit, l * (.30 + .70 * cr)); c += uSunCol * back * cr * .16; c += uCloudDark * .25 * n.y;
-      float haze = 1. - exp(-pow(dist * .0030, 1.4)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; scene.add(m);
+      float haze = 1. - exp(-pow(dist * .0030, 1.4)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.renderOrder = 900; scene.add(m); window.seaMesh = m; // the cloud sea is drawn after the islands for the same reason
 })();
 
 /* ---------- life: birds, sky whale, airship, motes ---------- */
