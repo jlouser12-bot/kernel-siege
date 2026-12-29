@@ -316,6 +316,23 @@ const drill = (() => {
     if (!ST.packSmelt || !state.play || (t0 += dt) < 5) return; t0 = 0;
     const r = RECIPES.find(q => Object.keys(q.in).length === 1 && (!q.needs || ST[q.needs]) && Object.entries(q.in).every(([k, n]) => (S.pack[k] || 0) >= n)); if (!r) return;
     for (const k in r.in) { S.pack[k] -= r.in[k]; if (S.pack[k] <= 0) delete S.pack[k]; } give(S.pack, r.out, 1); S.stats.smelted++; Save.dirty = true; UI.bump(); life = 1; puff.position.set(hero.pos.x - Math.sin(hero.yaw) * .35, hero.pos.y + 1.7, hero.pos.z - Math.cos(hero.yaw) * .35); }); }
+// Skiff: a small sky boat, the last step of the air ladder. It waits where you left it (saved), and can be whistled for from the pack menu.
+const skiff = (() => {
+  const wood = C('#8d583f'), grp = new T.Group(); const hull = ICO(1, 2); { const p = hull.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * .62 * (y > 0 ? 1 : .8), Math.min(y, .12) * .55, p.getZ(i) * 1.5); } }
+  const rim = new T.TorusGeometry(1, .09, 6, 26).rotateX(Math.PI / 2); rim.scale(.66, 1, 1.56); rim.translate(0, .2, 0);
+  const side = s => { const q = new T.PlaneGeometry(1.5, .9, 1, 1); q.rotateX(-Math.PI / 2); return paint(move(q, s * 1.15, .55, -.1, 0, 0, s * .5), C('#f2ead8')); };
+  const body = new T.Mesh(merge([paint(hull, (v, c) => c.copy(C('#5b3a45')).lerp(wood, clamp(v.y * 2.4 + .9))), paint(rim, C('#6d4440')), paint(move(new T.BoxGeometry(1.1, .06, .22), 0, .1, .55), C('#e0b04e')), side(1), side(-1), paint(move(CYL(.03, .03, 1.3, 5), .62, .4, -.1, 0, 0, -.9), C('#6d4440')), paint(move(CYL(.03, .03, 1.3, 5), -.62, .4, -.1, 0, 0, .9), C('#6d4440')),
+    paint(move(CYL(.035, .045, 1.5, 6), 0, .8, -1.2), C('#6d4440')), paint(move(new T.BoxGeometry(.02, .3, .55), 0, 1.4, -.9), C('#d8433a')), paint(move(ICO(.11, 1), 0, .42, 1.5), C('#ffc45e'), 1.5), paint(move(new T.BoxGeometry(.05, .55, .32), 0, -.15, -1.4), C('#6d4440'))]), MAT.prop); body.castShadow = true; grp.add(body); grp.visible = false; scene.add(grp);
+  const HOME_DOCK = () => V3(main.x + 3, main.y + main.local(3, 21) + .1, main.z + 21);
+  const st = { id: 'skiff', name: 'Skiff', x: 0, z: 0, y: 0, r: 2.6, hidden: () => !ST.skiff || state.skiff, prompt: () => 'Board the skiff', use: () => { state.skiff = true; hero.grounded = false; hero.vel.set(0, 0, 0); hero.pos.set(grp.position.x, grp.position.y + .25, grp.position.z); sfx('zip'); toast('Stick to steer, hold A to rise, LB to sink. Press X over land to step off.', 6000); } }; stations.push(st);
+  const o = { grp, st, park(p) { S.skiff = { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }; Save.dirty = true; },
+    leave() { const p = hero.pos, g = groundAt(p.x, p.z, p.y + .5); if (g < -1000 || p.y - g > 3.2) { toast('Bring the skiff down over land first.'); return; } state.skiff = false; o.park(V3(p.x, g + .35, p.z)); p.set(p.x + Math.cos(hero.yaw) * 1.3, 0, p.z - Math.sin(hero.yaw) * 1.3); const g2 = groundAt(p.x, p.z, g + 2); p.y = g2 > -1000 ? g2 : g; if (g2 < -1000) { p.x = S.skiff.x; p.z = S.skiff.z; } hero.vel.set(0, 0, 0); hero.grounded = true; sfx('drop'); },
+    whistle() { if (!ST.skiff) return; if (state.skiff) return toast('You are in it.'); if (!hero.grounded) return toast('Stand on solid ground to call the skiff.'); o.park(V3(hero.pos.x - Math.sin(hero.yaw) * 1.6, hero.pos.y + .35, hero.pos.z - Math.cos(hero.yaw) * 1.6)); toast('The skiff drifts over to you.'); sfx('wake'); } };
+  tick.push(t => { grp.visible = !!ST.skiff; if (!grp.visible) return; if (!S.skiff) o.park(HOME_DOCK());
+    if (state.skiff) { grp.position.set(hero.pos.x, hero.pos.y - .12 + Math.sin(t * 2) * .04, hero.pos.z); grp.rotation.set(0, hero.yaw, Math.sin(t * 1.3) * .03 - (hero.lean || 0) * .5); }
+    else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
+  return o;
+})();
 // Clockwork fetcher: a small flying helper (a gadget). It hovers by your shoulder, then goes and chips at the nearest rock.
 const drone = (() => {
   const grp = new T.Group(), body = new T.Mesh(merge([paint(ICO(.17, 1), C('#e0b04e')), paint(move(CYL(.05, .05, .1, 6), 0, .17, 0), C('#6d4440')), paint(move(ICO(.06, 0), 0, -.05, .15), C('#7fe6f0'), 1.6), paint(move(new T.BoxGeometry(.05, .16, .05), 0, -.2, 0), C('#9aa3b5'))]), MAT.prop); body.castShadow = true;

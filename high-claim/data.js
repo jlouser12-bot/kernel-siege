@@ -123,7 +123,8 @@ const UPGRADES = [
   { id: 'a_glider4', track: 'air', name: 'Reef wing', desc: 'Iron spars and a wider sail: faster, flatter glides between far islands.', mats: { iron: 6, skyglass: 4 }, fx: { glide: 3, glideSink: .85, glideSpeed: 16, glideLift: 1 } },
   { id: 'a_balloon', track: 'air', name: 'Sunstone burner', desc: 'A warm burner under the wing: pull back to climb for much longer.', mats: { steel: 5, sunstone: 3 }, fx: { glide: 3, glideSink: .7, glideSpeed: 17, glideLift: 3 } },
   { id: 'a_storm', track: 'air', name: 'Storm wing', desc: 'A stormsilver frame that barely sinks at all, and climbs for as long as you like to hold it.', mats: { stormsilver: 8, heart: 3 }, fx: { glide: 3, glideSink: .5, glideSpeed: 20, glideLift: 5 } },
-  { id: 'a_ship', track: 'air', name: 'Skiff', desc: 'A boat for the sky. For a later update.', locked: true },
+  { id: 'a_ship', track: 'air', name: 'Skiff', desc: 'A small boat that sails the sky. Board it with X, steer with the stick, hold A to rise and LB to sink, and press X over land to step off.', mats: { stormsilver: 12, heart: 4, steel: 8 }, fx: { skiff: 1 } },
+  { id: 'a_ship2', track: 'air', name: 'Sky galleon', desc: 'For a later update.', locked: true },
 
   { id: 'n_bridge', track: 'network', name: 'East rope bridge', desc: 'Restring the bridge to the east island, where the tin is.', mats: { stone: 8, copper: 2 }, fx: { bridge: 1 } },
   { id: 'n_zip', track: 'network', name: 'Spire zipline', desc: 'A fast cable between the hilltop and the spire, both ways.', mats: { bronze: 4, tin: 3 }, fx: { zip: 1 } },
@@ -168,7 +169,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
