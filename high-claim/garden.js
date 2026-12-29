@@ -17,7 +17,7 @@ const GARDEN = {
   seed: 2,                 // pieces of ore a planting costs
   grow: [0, 900, 675],     // seconds of play from planting to ripe, by tier
   max: 6,                  // most pieces a ripe knot gives (it gives what a wild rock of that ore drops, up to this)
-  skip: ['bellquartz', 'glowsilk', 'lodestone'],
+  skip: ['bellquartz', 'glowsilk', 'lodestone', 'geyserite', 'northlight', 'ivory', 'skycoral', 'cogstone', 'runeslate', 'anchorlead'],
   yard: [[-9, 3], [12, -9], [-3, 12], [14, 10], [-14, -4], [-12, 14], [18, -2], [-18, 8], [10.5, 4.5], [-6.5, -9], [8, 20], [-16, -12]], // home island spots tried for the beds (local to the home island); first clear ones win
 };
 { for (const u of GARDEN.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === (u.needs || GARDEN.after)); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); } }
@@ -26,7 +26,7 @@ const garden = (() => {
   const tier = () => ST.garden || 0, plots = () => S.garden || (S.garden = []);
   // what can be planted: raw ores that some rock in the world gives, and how many pieces that rock drops
   const DROPS = {}; for (const k in NODE_TYPES) { const d = NODE_TYPES[k]; if (!d || !ITEMS[d.item] || !ITEMS[d.item].natural || d.dig || GARDEN.skip.includes(k) || GARDEN.skip.includes(d.item) || d.item === 'stone') continue; DROPS[d.item] = Math.max(DROPS[d.item] || 0, Math.min(GARDEN.max, d.drops || 4)); }
-  const finest = () => { let best = null, bp = -1; for (const it in S.pack) { if (!DROPS[it] || (S.pack[it] || 0) < GARDEN.seed) continue; const p = ITEMS[it].price || 0; if (p > bp) { bp = p; best = it; } } return best; };
+  const finest = () => { let best = null, bp = -1; for (const it in S.pack) { if (!DROPS[it] || (S.pack[it] || 0) < GARDEN.seed || !gkit.old(it)) continue; const p = ITEMS[it].price || 0; if (p > bp) { bp = p; best = it; } } return best; };
 
   /* ----- models ----- */
   const wood = C('#6d4440'), dark = C('#3d3346'), grit = C('#2b2733'), brass = C('#d9a441'), cream = C('#f6ecd8'), rake = C('#3f3a4a'), dust = C('#8a8296');
@@ -54,9 +54,9 @@ const garden = (() => {
   const all = () => beds.flatMap(b => b.plots);
   const growth = e => e ? clamp((S.playtime - e.t) / GARDEN.grow[Math.max(1, tier())]) : 0;
   const mins = e => Math.max(1, Math.ceil((1 - growth(e)) * GARDEN.grow[Math.max(1, tier())] / 60));
-  function promptOf(p) { const e = plots()[p.n]; if (!e) { const it = finest(); return it ? `Plant ${ITEMS[it].name.toLowerCase()} here (uses ${GARDEN.seed})` : 'Empty plot: carry some raw ore here to plant it'; } const g = growth(e); return g >= 1 ? `Break open the ${ITEMS[e.it].name.toLowerCase()} knot` : `${ITEMS[e.it].name} growing: about ${mins(e)} min`; }
+  function promptOf(p) { const e = plots()[p.n]; if (!e) { const it = finest(); return it ? `Plant ${ITEMS[it].name.toLowerCase()} here (uses ${GARDEN.seed})` : (Object.keys(S.pack).some(k => DROPS[k] && !gkit.old(k)) ? 'Empty plot: it only takes ore from the skies below your highest' : 'Empty plot: carry some raw ore here to plant it'); } const g = growth(e); return g >= 1 ? `Break open the ${ITEMS[e.it].name.toLowerCase()} knot` : `${ITEMS[e.it].name} growing: about ${mins(e)} min`; }
   function use(p) { const P = plots(), e = P[p.n];
-    if (!e) { const it = finest(); if (!it) return toast(`An empty plot. It takes the finest raw ore in your pack, ${GARDEN.seed} pieces of it. Stone and smelted bars do not grow.`, 5500); S.pack[it] -= GARDEN.seed; if (!S.pack[it]) delete S.pack[it]; P[p.n] = { it, t: S.playtime }; p.sow = { t: 0, from: beds[p.n / 3 | 0].g.worldToLocal(V3(hero.pos.x, hero.pos.y + 1.1, hero.pos.z)) }; sfx('drop'); S.stats.planted = (S.stats.planted || 0) + 1; Save.dirty = true; Save.tick && Save.tick(true);
+    if (!e) { const it = finest(); if (!it) return toast(`An empty plot. It takes the finest raw ore in your pack, ${GARDEN.seed} pieces of it. Stone, smelted bars and ore from the highest sky you have reached do not grow.`, 5500); S.pack[it] -= GARDEN.seed; if (!S.pack[it]) delete S.pack[it]; P[p.n] = { it, t: S.playtime }; p.sow = { t: 0, from: beds[p.n / 3 | 0].g.worldToLocal(V3(hero.pos.x, hero.pos.y + 1.1, hero.pos.z)) }; sfx('drop'); S.stats.planted = (S.stats.planted || 0) + 1; Save.dirty = true; Save.tick && Save.tick(true);
       toast(S.seen.gardenPlant ? `${ITEMS[it].name} planted.` : `${ITEMS[it].name} planted. It grows while you are away: come back in about ${mins(P[p.n])} minutes, and a flag stands up when it is ripe.`, 6500); S.seen.gardenPlant = 1; return; }
     if (growth(e) < 1) return toast(`Not ripe yet: about ${mins(e)} more minutes of play.`, 2600);
     if (p.pop) return; p.pop = { t: 0, it: e.it }; P[p.n] = null; sfx('hit', .8, .7); S.stats.harvested = (S.stats.harvested || 0) + (DROPS[e.it] || 4); Save.dirty = true; // it swells and splits, then bursts (see the tick)

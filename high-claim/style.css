@@ -18,7 +18,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vh, 160px); line-height: 1; font-weight:
 .play #hud, .play #guide, .play #goal, .play #help { opacity: 1 }
 .menu #guide, .menu #goal, .menu #help, .menu #prompt { opacity: 0 !important }
 #hud { position: absolute; left: 8vw; top: 7vh; display: flex; flex-direction: column; gap: .35em; align-items: flex-start }
-#hud > div { background: #2a1f3d99; border-radius: 1em; padding: .25em .9em; backdrop-filter: blur(6px) }
+#hud > div { background: #2a1f3db3; border-radius: 1em; padding: .25em .9em } /* no backdrop blur anywhere: blurring the live 3D picture behind the page's boxes is extra work for the console's graphics chip on every frame, and the picture has dropped the moment a menu opened */
 #coinBox { font-size: 1.25em; display: flex; align-items: center; gap: .45em }
 .coin { width: .85em; height: .85em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b63c 60%, #b5741d); box-shadow: 0 0 0 .08em #7a4a12 }
 #pack, #base { font-weight: 500 } #hud > #pack, #hud > #base { padding: .3em .7em; border-radius: .8em }
@@ -27,7 +27,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vh, 160px); line-height: 1; font-weight:
 .hg span { display: inline-flex; align-items: center; gap: .15em; font-variant-numeric: tabular-nums } .hg img.mi { width: 1.35em; height: 1.35em }
 #pack b.full { color: #ff9a7a }
 .dot { display: inline-block; width: .7em; height: .7em; border-radius: 30%; margin-right: .3em; transform: rotate(12deg); box-shadow: 0 0 0 1px #0004 }
-#guide { position: absolute; right: 8vw; top: 7vh; max-width: min(46vw, 26em); text-align: right; background: #2a1f3d99; border-radius: 1em; padding: .4em 1em; font-weight: 500; backdrop-filter: blur(6px) }
+#guide { position: absolute; right: 8vw; top: 7vh; max-width: min(46vw, 26em); text-align: right; background: #2a1f3db3; border-radius: 1em; padding: .4em 1em; font-weight: 500 }
 #guide::before { content: "To do  "; color: #ffcf7a; font-weight: 700 }
 #guide { font-size: .85em; max-width: min(34vw, 22em); padding: .3em .8em; transition: opacity 1.5s }
 .play #guide.rest { opacity: 0 }
@@ -43,7 +43,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vh, 160px); line-height: 1; font-weight:
 #prompt.on { opacity: 1 }
 .key { display: inline-block; min-width: 1.7em; text-align: center; padding: 0 .45em; border-radius: .6em; background: #fff3e2; color: #2a1f3d; text-shadow: none; font-weight: 800; margin-right: .15em }
 
-#panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(82vw, 46em); max-height: 82vh; display: flex; flex-direction: column; background: #2a1f3de8; border: 2px solid #ffffff22; border-radius: 1.2em; padding: 1.2em 1.5em 1em; backdrop-filter: blur(10px); box-shadow: 0 20px 80px #0008; font-size: clamp(15px, 2.3vh, 40px) }
+#panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(82vw, 46em); max-height: 82vh; display: flex; flex-direction: column; background: #2a1f3dfa; border: 2px solid #ffffff22; border-radius: 1.2em; padding: 1.2em 1.5em 1em; box-shadow: 0 20px 80px #0008; font-size: clamp(15px, 2.3vh, 40px) }
 #panel[hidden] { display: none }
 #panel h2 { margin: 0 0 .4em; font-size: 1.5em; letter-spacing: -.01em }
 #panel .head { margin: 0 0 .8em; font-weight: 500; opacity: .92 }

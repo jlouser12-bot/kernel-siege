@@ -129,15 +129,57 @@ tick.push((t, dt) => lampStep(dt));
 /* ---------- far and tiny things ----------
    The console is held back by how many separate things are drawn, not by how big the picture is. Anything that would cover
    only a few pixels (a workbench bar 300 m away, a post on another sky) is skipped until it is big enough to see. */
+/* ---------- shared corners ----------
+   Nearly every shape in the world was stored as loose triangles: each corner written out again for every triangle that
+   touches it, three to six times over. weld() keeps one copy of each distinct corner (same place, same shading, same
+   colour, bit for bit) and lets the triangles point at it. The picture is exactly the same; the shapes take a fraction
+   of the memory and the graphics chip has far fewer corners to work through. */
+const WELD = { ok: new WeakSet(), done: new WeakSet(), bytes0: 0, bytes1: 0, n: 0, ms: 0 };
+function weld(g) {
+  if (WELD.done.has(g)) return 0; WELD.done.add(g); if (g.index || !g.attributes.position || Object.keys(g.morphAttributes).length || g.userData.noWeld) return 0;
+  const names = Object.keys(g.attributes), at = names.map(k => g.attributes[k]), n = at[0].count; if (n < 96 || n % 3) return 0;
+  for (const a of at) if (!(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute || a.version > 0 || a.usage !== T.StaticDrawUsage || a.count !== n) return 0; /* anything already rewritten once is being animated: leave it alone */
+  const views = at.map(a => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), sizes = at.map(a => a.itemSize), na = at.length;
+  let cap = 1024; while (cap < n * 2) cap <<= 1; const mask = cap - 1, table = new Int32Array(cap).fill(-1), first = new Uint32Array(n), idx = new Uint32Array(n); let u = 0;
+  for (let i = 0; i < n; i++) {
+    let h = 2166136261; for (let k = 0; k < na; k++) { const v = views[k], sz = sizes[k], o = i * sz; for (let c = 0; c < sz; c++) h = Math.imul(h ^ v[o + c], 16777619); }
+    let s = (h ^ (h >>> 15)) & mask, hit = -1;
+    for (;;) { const t = table[s]; if (t < 0) break; const j = first[t]; let same = true; for (let k = 0; k < na && same; k++) { const v = views[k], sz = sizes[k], oi = i * sz, oj = j * sz; for (let c = 0; c < sz; c++) if (v[oi + c] !== v[oj + c]) { same = false; break; } } if (same) { hit = t; break; } s = (s + 1) & mask; }
+    if (hit < 0) { table[s] = u; first[u] = i; hit = u++; } idx[i] = hit;
+  }
+  if (u > n * .8) return 0; let b0 = 0, b1 = 0;
+  names.forEach((k, q) => { const a = at[q], sz = a.itemSize, out = new Float32Array(u * sz), src = a.array; for (let t = 0; t < u; t++) { const o = first[t] * sz; for (let c = 0; c < sz; c++) out[t * sz + c] = src[o + c]; } b0 += src.byteLength; b1 += out.byteLength; if (window.WELD_DEBUG) (WELD.old ||= []).push([a, k, n]); const nb = new T.BufferAttribute(out, sz, a.normalized); nb.name = a.name; g.setAttribute(k, nb); });
+  const ix = u < 65536 ? new Uint16Array(idx) : idx; g.setIndex(new T.BufferAttribute(ix, 1)); WELD.ok.add(g); b1 += ix.byteLength; WELD.bytes0 += b0; WELD.bytes1 += b1; WELD.n++; return b0 - b1;
+}
+const POOLS = [];
+function poolStep() { for (const o of POOLS) { const a = o.instanceMatrix.array, n = o.count; let live = false; for (let i = 0; i < n; i++) if (a[i * 16] !== 0 || a[i * 16 + 5] !== 0 || a[i * 16 + 10] !== 0) { live = true; break; } const m = o.layers.mask; if (m === 1 || m === 32) o.layers.mask = live ? 1 : 32; } }
+function weldScene() { if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh) return; weld(o.geometry);
+    /* solid, never-changing shapes that had been told to draw even when off screen (the cables between islands) are skipped off screen like everything else */
+    if (o.frustumCulled === false && !o.isInstancedMesh && !o.userData.keep && WELD.ok.has(o.geometry) && o.material.isMeshLambertMaterial && !o.material.transparent && !window.NO_REFRUSTUM) { o.geometry.computeBoundingSphere(); o.frustumCulled = true; }
+    /* pools of sparks and puffs: drawn in full every frame even with nothing alive in them. They are skipped while every piece is shrunk to nothing */
+    if (o.isInstancedMesh && o.frustumCulled === false && !o.userData.keep && o.instanceMatrix.usage === T.DynamicDrawUsage && o.count >= 32) POOLS.push(o); }); WELD.ms += performance.now() - t0; }
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
 function cullStep() {
-  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
+  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; if (!WELD.first) { WELD.first = 1; weldScene(); } scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ if (!o.userData.cs) { o.userData.cs = 1; if (CULL.ran && o.geometry) ADMIT.ok.add(o.geometry); /* something made during play (a dropped chunk, a new prop) has usually been on screen already: it must not blink out to wait its turn */ } CULL.list.push(o); }); CULL.ran = 1; }
   const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1; const jump = !CULL.cp || CULL.cp.distanceToSquared(cp) > 64 || CULL.scan === 90; (CULL.cp || (CULL.cp = new T.Vector3())).copy(cp); /* after a jump (respawn, fast travel, a fresh scan) everything is checked at once, so the world never shows a frame late */
   for (let i = jump ? 0 : CULL.flip; i < l.length; i += jump ? 1 : 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
     sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
     const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
+    if (!hide && o.geometry && !ADMIT.ok.has(o.geometry)) { /* a shape the graphics chip has not been given yet waits its turn, nearest first */ if (!o.userData.wait) { o.userData.wait = 1; ADMIT.pend.push(o); } if (mask !== 32) o.layers.mask = 32; continue; }
     if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
+  admitStep(cp, k); poolStep();
+}
+/* ---------- loading in turns ----------
+   Handing the graphics chip every island in one frame is what stalled the console for a second or more right after
+   loading. New shapes now join a few megabytes per frame, nearest first, so the load is spread over about a second and
+   later vistas arrive over a frame or two. window.ADMIT_MB sets the megabytes per frame (0 = no limit). */
+const ADMIT = { ok: new WeakSet(), pend: [], fr: new T.Frustum(), m: new T.Matrix4(), sp: new T.Sphere(), size: new WeakMap() };
+function geoBytes(g) { let b = ADMIT.size.get(g); if (b === undefined) { b = 0; for (const k in g.attributes) b += g.attributes[k].array.byteLength; if (g.index) b += g.index.array.byteLength; ADMIT.size.set(g, b); } return b; }
+function admitStep(cp, k) {
+  const P0 = ADMIT.pend; if (!P0.length) return; const lim = window.ADMIT_MB === undefined ? 2.5 : +window.ADMIT_MB, sp = ADMIT.sp; ADMIT.fr.setFromProjectionMatrix(ADMIT.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const c = []; for (let i = P0.length - 1; i >= 0; i--) { const o = P0[i]; if (!o.parent || ADMIT.ok.has(o.geometry)) { o.userData.wait = 0; P0[i] = P0[P0.length - 1]; P0.pop(); continue; } const bs = o.boundingSphere || o.geometry.boundingSphere; if (!bs) continue; sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp); let v = d - sp.radius < 60 || ADMIT.fr.intersectsSphere(sp); /* near things are made ready even behind him, so a quick turn shows no gaps */ for (let p = o; v && p; p = p.parent) if (!p.visible) v = false; if (v) c.push([d - sp.radius, o]); }
+  c.sort((x, y) => x[0] - y[0]); let left = lim ? lim * 1e6 : Infinity; for (const [d, o] of c) { if (ADMIT.ok.has(o.geometry)) { if (o.layers.mask === 32) o.layers.mask = 1; continue; } const b = geoBytes(o.geometry); if (left < b && left < lim * 1e6 && d > 45) break; /* what is right around him never waits */ left -= b; ADMIT.ok.add(o.geometry); if (o.layers.mask === 32) o.layers.mask = 1; }
 }
 
 /* ---------- power probe ----------
