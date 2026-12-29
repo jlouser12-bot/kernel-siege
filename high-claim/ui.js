@@ -23,11 +23,11 @@ const UI = {
   build() {
     const k = state.panel, rows = []; let title = '', head = '', foot = '', tabs = null;
     if (k === 'trade') {
-      title = 'Trade post'; head = 'The merchant ship collects what you leave here and pays in coin.';
-      for (const id in ITEMS) { const n = have(id); if (!n) continue; const it = ITEMS[id]; rows.push({ html: `<span class="dot" style="background:${it.color}"></span>${esc(it.name)} <i>× ${n}</i>`, right: `${it.price} coin each · all for ${n * it.price}`, act: () => { const c = sell(id, n); toast(`Sold for ${c} coin`); }, alt: () => { sell(id, 1); } }); }
+      title = 'Trade post'; head = 'The merchant ship collects what you leave here and pays in coin.' + (ST.harbor ? ' <b>The harbor is open: better prices both ways.</b>' : '');
+      for (const id in ITEMS) { const n = have(id); if (!n) continue; const it = ITEMS[id]; rows.push({ html: `<span class="dot" style="background:${it.color}"></span>${esc(it.name)} <i>× ${n}</i>`, right: `${sellPrice(id)} coin each · all for ${n * sellPrice(id)}`, act: () => { const c = sell(id, n); toast(`Sold for ${c} coin`); }, alt: () => { sell(id, 1); } }); }
       if (!rows.length) rows.push({ html: 'Nothing to sell yet. Break some rock and bring it back.', disabled: true });
       rows.push({ html: '<b>The merchant also sells</b> (delivered to your stockpile)', disabled: true });
-      for (const t of ['stone', 'copper', 'tin', 'skyglass', 'iron', 'sunstone', 'storm']) { const d = NODE_TYPES[t]; if (d.tier > ST.pickTier || (d.tier >= 3 && !S.stats.reef) || (d.tier >= 5 && !S.stats.belt)) continue; const it = ITEMS[d.item], cost = it.price * 3 * 5;
+      for (const t of ['stone', 'copper', 'tin', 'skyglass', 'iron', 'sunstone', 'storm']) { const d = NODE_TYPES[t]; if (d.tier > ST.pickTier || (d.tier >= 3 && !S.stats.reef) || (d.tier >= 5 && !S.stats.belt)) continue; const it = ITEMS[d.item], cost = buyPrice(d.item) * 5;
         rows.push({ html: `<span class="dot" style="background:${it.color}"></span>Buy 5 ${esc(it.name.toLowerCase())}`, right: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span>`, act: () => { if (S.coin < cost) return toast(`You need ${cost - S.coin} more coin.`); S.coin -= cost; give(S.stock, d.item, 5); Save.tick(true); sfx('drop'); toast(`Bought 5 ${it.name.toLowerCase()}. They are in the stockpile.`); UI.bump(); } }); }
       foot = `${key('A', 'Enter')} sell all · ${key('X', 'F')} sell one · ${key('B', 'Esc')} close`;
     } else if (k === 'smelter') {
@@ -73,6 +73,7 @@ const UI = {
       rows.push({ html: 'Music', right: st.music === false ? 'off' : 'on', act: () => { st.music = st.music === false; } });
       rows.push({ html: 'Frame rate counter', right: state.stats ? 'on' : 'off', act: () => toggleStats() });
       rows.push({ html: 'Map of the claim', act: () => this.open('map') });
+      rows.push({ html: 'Claim ledger', act: () => this.open('ledger') });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
@@ -81,6 +82,11 @@ const UI = {
       head = `<b>${full ? 'Full. Empty it to start it again.' : 'Drilling'}</b> <span class="bar"><i style="width:${pct}%"></i></span> ${full ? '' : Math.ceil(every - (S.drill?.t || 0)) + ' s to the next piece'}<br>One piece every ${every} s. Finds: ${DRILL.loot[ST.drill].map(([i]) => ITEMS[i].name.toLowerCase()).join(', ')}.<br>${ST.hopper ? 'Linked to the stockpile by the feed chute: it empties itself.' : `Holding ${held} of ${DRILL.cap}. Build the feed chute and it will empty itself into the stockpile.`}`;
       const list = Object.entries(S.drill?.n || {}); rows.push({ html: held ? `Empty the drill into the stockpile <i>(${list.map(([i, n]) => `${n} ${esc(ITEMS[i].name.toLowerCase())}`).join(', ')})</i>` : 'Nothing to collect yet', dim: !held, act: () => { const n = drillCollect(); if (n) { sfx('drop'); toast(`Moved ${n} piece${n > 1 ? 's' : ''} to the stockpile`); UI.bump(); } } });
       rows.push({ html: 'Step back', act: () => this.close() }); foot = `${key('A', 'Enter')} choose · ${key('B', 'Esc')} close`;
+    } else if (k === 'ledger') {
+      title = 'Claim ledger'; const real = UPGRADES.filter(x => !x.locked), made = real.filter(x => S.up[x.id]).length, pct = Math.round(made / real.length * 100), st = S.stats;
+      head = `<b>${pct}% of the claim rebuilt</b> <span class="bar"><i style="width:${pct}%"></i></span> ${made} of ${real.length} things made<br>` + TRACKS.map(t => { const l = real.filter(x => x.track === t.id); return `${esc(t.name)}: ${l.filter(x => S.up[x.id]).length} of ${l.length}`; }).join(' · ') +
+        `<br><br>Rocks broken: ${st.mined} · ingots melted: ${st.smelted} · pieces sold: ${st.sold} · coin earned: ${st.earned}<br>Skies reached: ${1 + (st.reef ? 1 : 0) + (st.belt ? 1 : 0)} of 3 · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
+      rows.push({ html: 'Close the ledger', act: () => this.close() }); foot = `${key('A', 'Enter')} close`;
     } else if (k === 'map') {
       title = 'Map of the claim'; const known = { main: 1, east: 1, spire: 1, reef1: S.up.n_lift || S.stats.reef, reef2: S.up.n_cable2, reef3: S.up.n_cable3, belt1: ST.skylift, belt2: S.up.n_cable4 };
       const NAMES = { main: 'Home', east: 'East island', spire: 'The spire', reef1: 'First reef', reef2: 'Amber stack', reef3: 'Old works', belt1: 'Storm island', belt2: 'Thunderhead' }, COL = { main: '#58c29a', east: '#8fca6a', spire: '#7fe6f0', reef1: '#e0a04e', reef2: '#ffb52e', reef3: '#d8a060', belt1: '#9fb4ff', belt2: '#b48cff' };

@@ -1,0 +1,3 @@
+tap(0); run(.5); tap(0); run(2.5); const o = {}; UI.open('ledger'); run(.2); o.head = document.querySelector('.head').textContent.slice(0, 120); await shot('ledger'); UI.close();
+S.pack = { copper: 2 }; S.coin = 0; o.sell1 = sell('copper', 1); S.up.g_harbor = 1; computeStats(); o.sell2 = sell('copper', 1); o.buy = [buyPrice('stone'), buyPrice('copper_ore')]; run(.3);
+hero.pos.set(main.x + 2.5, main.at(main.x + 2.5, main.z - 4), main.z - 4); hero.grounded = true; state.camYaw = Math.atan2(4.7, 4.4); state.camPitch = .1; run(1.2); await shot('harbor'); UI.open('trade'); run(.2); o.trade = document.querySelector('.head').textContent.slice(0, 110); o.pv = Preview.get('g_harbor').length; return o;
