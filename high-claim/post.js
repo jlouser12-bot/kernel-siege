@@ -135,7 +135,7 @@ function cullStep() {
   for (let i = jump ? 0 : CULL.flip; i < l.length; i += jump ? 1 : 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
     sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
-    const thr = m && m.transparent ? 14 : 7 + 9 * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
+    const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
     if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
 }
 
@@ -175,7 +175,10 @@ const probe = { wait: 0, q: null, res: null, busy: false,
     if (!this.q.length) { this.q = null; try { (S.probe ||= {})[this.res.level] = this.res; Save.dirty = true; } catch { } if (typeof fps !== 'undefined') fps.reset(); }
   },
   watch(dt) { // start only in calm play, once per picture level
+    if (!window.PROBE) { this.wait = 0; return; } /* measuring is off: both console readings are in (S.probe). Set window.PROBE = 1 and raise PROBE_V to measure again */
     if (this.q || typeof S === 'undefined' || !S || state.freeze || !state.play || state.panel || !hero.grounded || state.falling || state.t < 25 || (S.probe && S.probe[LEVELS[level].name] && S.probe[LEVELS[level].name].v === PROBE_V)) { this.wait = 0; return; }
     this.wait = hero.vel.lengthSq() < .04 ? this.wait + dt : 0; if (this.wait > 4) { this.wait = 0; this.start(); }
   } };
 tick.push((t, dt) => probe.watch(dt));
+/* hand the graphics context back the moment the page goes away (an update reloads it), so the next page is not asked to make a second one while this one is still alive */
+addEventListener('pagehide', e => { if (e.persisted) return; window.LEAVING = true; try { canvas.addEventListener('webglcontextlost', ev => { ev.stopImmediatePropagation(); }, true); /* this loss is ours, not a crash: keep it away from the crash guard and the crash log */ Object.values(RT).forEach(r => r.dispose()); renderer.dispose(); renderer.forceContextLoss(); } catch { } });

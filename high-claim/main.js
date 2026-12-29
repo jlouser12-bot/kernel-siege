@@ -193,7 +193,7 @@ const fps = { a: [], bad: 0, avg: 16.7, warm: 0, reset() { this.a.length = 0; th
 
 
 let last = 0, frames = 0;
-function frame(now) { requestAnimationFrame(frame); if (state.freeze) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
+function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
 function advance(dt) {
   state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
   const paused = state.panel === 'pause' || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';
@@ -216,10 +216,19 @@ Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.pla
 Save.initCloud();
 addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.writeLocal(); Save.writeCloud(true); } });
 addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
+/* A lost picture no longer restarts the game. The console usually hands the 3D picture back within a second or two, so the game
+   waits for it and carries on where he stood. Only if it has not come back after six seconds does the page reload, as before. */
+let lostTimer = 0;
 canvas.addEventListener('webglcontextlost', e => {
-  e.preventDefault(); if (S) Save.writeLocal();
-  gfx.no = [...new Set([...(gfx.no || []), level])]; if (level > 0) gfx.cap = level - 1; else gfx.scale = Math.max(.55, resScale * .8); gfx.booting = false; gfx.lowered = true; saveGfx();
-  $('fail').hidden = false; $('fail').textContent = 'The picture was too heavy for this device, so the game is restarting at a lighter setting. Your progress is saved.';
-  setTimeout(() => location.reload(), 1800);
+  e.preventDefault(); if (S) Save.writeLocal(); state.gone = true;
+  $('fail').hidden = false; $('fail').textContent = 'The picture dropped for a moment. Bringing it back… Your progress is saved.';
+  clearTimeout(lostTimer); lostTimer = setTimeout(() => {
+    gfx.no = [...new Set([...(gfx.no || []), level])]; if (level > 0) gfx.cap = level - 1; else gfx.scale = Math.max(.55, resScale * .8); gfx.booting = false; gfx.lowered = true; saveGfx();
+    $('fail').textContent = 'The picture did not come back, so the game is restarting. Your progress is saved.'; setTimeout(() => location.reload(), 1200);
+  }, 6000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  clearTimeout(lostTimer); state.gone = false; $('fail').hidden = true; renderer.shadowMap.needsUpdate = true; fps.reset(); last = performance.now();
+  try { RunLog.recovered(); } catch (e) { } toast('The picture dropped for a moment and is back.', 3500);
 });
 requestAnimationFrame(t => { last = t; frame(t); });
