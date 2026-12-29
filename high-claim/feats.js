@@ -12,29 +12,37 @@
 //  p_float   Float line      overflow from a full pack rides behind in a string of net balloons
 const FEAT = {
   burstTier: 5, burstRange: 45,            // how far the streaking pieces will chase him
-  arcTier: 6, arcRange: 9, arcCount: 2, arcHit: 1,
+  arcTier: 6, arcRange: 9, arcCount: 2, arcHit: .3, arcFloor: .5,   // an arc hits at under a third of the pick's blow and never takes a rock below half: it softens, it does not break
   lanceTier: 7, lanceRange: 14, lanceEvery: .34, lanceHit: .6,
-  meteorVy: 12, meteorMin: 4, meteorMax: 8, meteorHit: 2,   // ring radius grows with the speed of the dive
+  meteorVy: 12, meteorMin: 4, meteorMax: 8, meteorHit: 1.5, meteorRim: .4,   // ring radius grows with the speed of the dive
   dashSpeed: 30, dashTime: .2, dashCool: 2.5,                // about 6 m, level
   cloudTime: 1.1,                                            // seconds of running on air (stat cloudRun)
+  twinTier: 8, twinEvery: .95, twinHit: .5, twinTime: 10,         // starmetal: a starlight twin of the pick finishes the rock you walk away from, at about a third of hand speed
+  bellTier: 9, bellBlows: 5, bellRange: 14, bellMax: 4,           // sunbrass: every fifth blow rings; up to four rocks of the same kind answer with one piece each, once per growth
+  heatTier: 10, heatMax: 6, heatCool: 15,                         // ember: six breaks by your own hand fill the heat, the seventh erupts with a second helping
   floatPer: 5, floatMax: 6,                                  // pieces per balloon, balloons shown
   upgrades: [
     { after: 'a_balloon', u: { id: 'a_meteor', track: 'air', name: 'Meteor landing', desc: 'Weighted wing roots and a sunstone striker under each heel. Come out of a falcon dive onto the ground and the landing sends out a shock ring that cracks every rock around you. The faster the dive, the wider the ring.', mats: { steel: 6, sunstone: 3 }, needs: 'a_glider1', fx: { meteor: 1 } } },
-    { after: 'f_storm', u: { id: 'f_dash', track: 'foot', name: 'Gale step', desc: 'A wind bladder in each heel. Press B for a sudden burst of speed the way you are heading, on the ground or in the air. It never lifts you, but it will carry you across a gap. Ready again in a couple of seconds.', mats: { steel: 4, skyglass: 3 }, needs: 'f_gust', fx: { dash: 1 } } },
-    { after: 'f_wind', u: { id: 'f_cloud', track: 'foot', name: 'Cloud treads', desc: 'Soles of cloudsteel so light the air holds them. Run flat out off an edge and you keep running on nothing for a moment, a puff of cloud under every step. Jump from the last one.', mats: { cloudsteel: 4, heart: 3 }, needs: 'f_dash', fx: { cloudRun: 1.1 } } },
+    { after: 'f_wind', u: { id: 'f_cloud', track: 'foot', name: 'Cloud treads', desc: 'Soles of cloudsteel so light the air holds them. Run flat out off an edge and you keep running on nothing for a moment, a puff of cloud under every step. Jump from the last one.', mats: { cloudsteel: 4, heart: 3 }, needs: 'f_gust', fx: { cloudRun: 1.1 } } },
     { after: 'p_pack6', u: { id: 'p_float', track: 'pack', name: 'Float line', desc: 'A reel of little sunstone balloons, each with a net. When your pack is full, the next 30 pieces ride behind you on a line in the sky.', mats: { stormsilver: 6, sunstone: 3 }, needs: 'p_pack4', fx: { floatLine: 30 } } },
   ],
   pickNotes: {
     t_pick5: ' Vein burst: the blow that breaks a rock throws its pieces into the air, and they fly to your pack by themselves. Every later pick does this too.',
     t_pick6: ' Arcs: when a rock breaks, the charge jumps to the two nearest rocks and cracks into them as well. Every later pick does this too.',
+    t_pick8: ' Star twin: leave a rock half broken and a starlight twin of the pick stays behind to finish it, sending the pieces after you. Every later pick does this too.',
+    t_pick9: ' Bell note: every fifth blow rings out, and rocks of the same kind nearby answer by shaking a piece loose. Every later pick does this too.',
+    t_pick10: ' Ember heat: each rock you break by hand stokes the head. Six breaks and it glows white; the next rock erupts and gives its pieces twice over.',
     t_pick7: ' The lance: hold the trigger with no rock in reach and the prism throws a beam that cuts a rock up to fourteen paces away.',
   },
 };
 const feats = (() => {
   Object.assign(BASE_STATS, { meteor: 0, dash: 0, cloudRun: 0, floatLine: 0 });
+  tick.push(() => { if (S.up && S.up.f_dash) { delete S.up.f_dash; give(S.stock, 'steel', 4); give(S.stock, 'skyglass', 3); computeStats(); Save.tick('big'); toast('Gale step has been taken out of the game. Its 4 steel and 3 skyglass are back in your stockpile.', 7000); } });
   for (const { after, u } of FEAT.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === after); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); }
   for (const id in FEAT.pickNotes) { const u = UPGRADES.find(x => x.id === id); if (u && !u.desc.includes(FEAT.pickNotes[id].trim().slice(0, 12))) u.desc += FEAT.pickNotes[id]; }
   const q = V3(), q2 = V3(), dummy = new T.Object3D(), seen = k => { if (S.seen[k]) return true; S.seen[k] = 1; Save.dirty = true; return false; };
+  let block = null; // other files may set feats.block = () => true where a dash or a cloud run must not start (sinking-air lanes and the like)
+  const blocked = () => { try { return !!(block && block()); } catch { return false; } };
   const busy = () => !state.play || state.panel || state.zip || state.skiff || state.falling || state.launch || state.grapple || state.ride;
 
   /* ----- sparks and puffs: two small instanced pools, one draw call each. Kept dim and small: no glare ----- */
@@ -46,7 +54,7 @@ const feats = (() => {
   }
   const sparks = pool(520, new T.OctahedronGeometry(.075, 0), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }));
   const puffs = pool(110, merge([move(ICO(.3, 1), 0, 0, 0, 0, 0, 0, 1, .62, 1), move(ICO(.22, 1), .27, -.03, .1, 0, 0, 0, 1, .62, 1), move(ICO(.2, 1), -.25, -.02, -.12, 0, 0, 0, 1, .62, 1), move(ICO(.17, 1), .02, .02, -.27, 0, 0, 0, 1, .62, 1)]), new T.MeshLambertMaterial({ color: '#ffffff' })); // solid little cloud lumps that swell and shrink away: crisp, never a haze
-  const COL = { sun: C('#f2b85a'), storm: C('#bcd4f2'), prism: C('#f0b4dc'), white: C('#e4e8f0'), dust: C('#e6ddd4'), rock: C('#8f7f86'), cloud: C('#eef2f8') };
+  const COL = { sun: C('#f2b85a'), storm: C('#bcd4f2'), prism: C('#f0b4dc'), white: C('#e4e8f0'), dust: C('#e6ddd4'), ember: C('#ff8a3a'), star: C('#cfe6ff'), brass: C('#f2c860'), rock: C('#8f7f86'), cloud: C('#eef2f8') };
   const icol = {}, itemCol = it => icol[it] || (icol[it] = C(ITEMS[it].color).lerp(C('#ffffff'), .35));
   const rv = (s, up = 0) => q2.set((Math.random() - .5) * s, (Math.random() - .5) * s + up, (Math.random() - .5) * s);
 
@@ -60,16 +68,36 @@ const feats = (() => {
   const hand = out => out.set(hero.pos.x + Math.sin(hero.yaw) * .55, hero.pos.y + 1.25, hero.pos.z + Math.cos(hero.yaw) * .55);
   const canBreak = n => n.alive && n.mesh.visible && nodeOpen(n) && n.d.tier <= ST.pickTier;
 
+  // a hit that softens but cannot break: scaled so the rock keeps at least `floor` of its full strength
+  function softHit(n, mult, floor) { const per = ST.pickPower * (n.d.crystal ? ST.crystalPower : 1), m = Math.min(mult, (n.hp - n.d.hp * floor) / per); if (m > .02) hitNode(n, m); return m > .02; }
   /* ----- pick signatures: vein burst and arcs, hung on the breaking blow ----- */
   const arcs = [0, 1, 2].map(() => ({ r: ribbon(19, '#e6f0ff', 1, 2.6), h: ribbon(19, '#8fb8f5', .45), t: 9, a: V3(), b: V3(), n: null, hit: false })); let arcing = false; const ARCT = .42;
   function arcFrom(n) {
-    const near = nodes.filter(m => m !== n && canBreak(m) && Math.abs(m.y - n.y) < 5 && Math.hypot(m.x - n.x, m.z - n.z) - m.r < FEAT.arcRange).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z)).slice(0, FEAT.arcCount);
+    const near = nodes.filter(m => m !== n && canBreak(m) && m.hp > m.d.hp * (FEAT.arcFloor + .03) && Math.abs(m.y - n.y) < 5 && Math.hypot(m.x - n.x, m.z - n.z) - m.r < FEAT.arcRange).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z)).slice(0, FEAT.arcCount);
     near.forEach((m, i) => { const A = arcs.find(a => a.t > ARCT) || arcs[i]; A.t = 0; A.hit = false; A.n = m; A.a.set(n.x, n.y + .8 * n.size, n.z); A.b.set(m.x, m.y + .7 * m.size, m.z); });
     if (near.length) { sfx('blast', 2.2, .35); if (!seen('featArc')) toast('Arcs. The storm in your pick jumps to the nearest rocks whenever one breaks.', 6500); }
   }
+  /* ----- ember heat (ember pick) ----- */
+  const heat = { n: 0, idle: 0, shown: null, el: null }; let own = false; // own: the blow is his own hand or lance, not a helper, an arc or a ring
+  function eruption(n) {
+    heat.n = 0; const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop);
+    for (let i = 0; i < drops; i++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
+    for (let i = 0; i < 38; i++) sparks.add(q.set(n.x + (Math.random() - .5) * .5, n.y + .5, n.z + (Math.random() - .5) * .5), q2.set((Math.random() - .5) * 4.5, 9 + Math.random() * 9, (Math.random() - .5) * 4.5), .8 + Math.random() * .6, 1.4, Math.random() < .5 ? COL.ember : COL.sun, 20);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puffs.add(q.set(n.x + Math.sin(a) * .5, n.y + .2, n.z + Math.cos(a) * .5), q2.set(Math.sin(a) * 4, 1.5, Math.cos(a) * 4), .7, .9, COL.dust, 0, .6); }
+    rings[0].t = 0; rings[0].R = 3.5; rings[0].m.position.set(n.x, n.y + .25, n.z); sfx('blast', 1.3, .8); S.stats.eruptions = (S.stats.eruptions || 0) + 1;
+  }
+  function heatStep(dt) {
+    const on = S && state.play && ST.pickTier >= FEAT.heatTier; if (on && heat.n > 0 && (heat.idle += dt) > FEAT.heatCool) { heat.idle = 0; heat.n--; }
+    if (on && heat.n > 0 && hero.mine > .3 && Math.random() < heat.n * .09) sparks.add(hand(q).setY(q.y + .5), rv(1.2, 2), .5, heat.n >= FEAT.heatMax ? 1.6 : 1, heat.n >= FEAT.heatMax ? COL.white : COL.ember, -2);
+    if (!heat.el) { const h = document.getElementById('hud'); if (!h) return; heat.el = document.createElement('div'); heat.el.id = 'heat'; heat.el.style.cssText = 'font-size:.85em;display:none;align-items:center;gap:.4em'; h.appendChild(heat.el); }
+    const txt = on && heat.n > 0 ? 'Heat ' + '\u25C6'.repeat(heat.n) + '\u25C7'.repeat(FEAT.heatMax - heat.n) + (heat.n >= FEAT.heatMax ? ' ready' : '') : '';
+    if (txt !== heat.shown) { heat.shown = txt; heat.el.style.display = txt ? 'flex' : 'none'; heat.el.textContent = txt; }
+  }
   const hit0 = hitNode;
   hitNode = function (n, mult = 1) {
-    const was = n.alive, c0 = chunks.length; hit0(n, mult); if (!was || n.alive || !S) return;
+    const was = n.alive, c0 = chunks.length, erupt = own && ST.pickTier >= FEAT.heatTier && heat.n >= FEAT.heatMax && was && n.hp - ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1) <= 0;
+    hit0(n, mult); if (!was || n.alive || !S) return; n.rung = false;
+    if (own && ST.pickTier >= FEAT.heatTier) { if (erupt) eruption(n); else { heat.n = Math.min(FEAT.heatMax, heat.n + 1); heat.idle = 0; if (heat.n === FEAT.heatMax) { sfx('ding', 1.5, .8); if (!seen('featHeat')) toast('Ember heat. The head is glowing white: the next rock you break erupts.', 6500); } } }
     if (ST.pickTier >= FEAT.burstTier) { let k = 0; for (let i = c0; i < chunks.length; i++) { const c = chunks[i]; if (c.debris) continue; c.fly = 1; c.m.scale.setScalar(1.35); c.v.set((Math.random() - .5) * 3.4, 8.5 + Math.random() * 3.5, (Math.random() - .5) * 3.4); k++; }
       for (let i = 0; i < 26; i++) sparks.add(q.set(n.x, n.y + .8 * n.size, n.z), rv(3.5, 7), .5 + Math.random() * .4, 1.5, itemCol(n.d.item), 14);
       if (k && !seen('featBurst')) toast('Vein burst. The breaking blow throws the pieces up, and they find their own way to your pack.', 6500); }
@@ -85,14 +113,48 @@ const feats = (() => {
     for (const A of arcs) { if (A.t > ARCT) { A.r.m.visible = A.h.m.visible = false; continue; } A.t += dt; const P = A.r.pts, N = P.length;
       for (let i = 0; i < N; i++) { const u = i / (N - 1), j = Math.sin(u * Math.PI) * .42; P[i].lerpVectors(A.a, A.b, u); P[i].x += (Math.random() - .5) * j; P[i].y += (Math.random() - .5) * j + Math.sin(u * Math.PI) * .7; P[i].z += (Math.random() - .5) * j; }
       for (let i = 0; i < N; i++) A.h.pts[i].copy(P[i]); A.r.draw(.045 * (1 - A.t / ARCT) + .02); A.h.draw(.13 * (1 - A.t / ARCT) + .04); if (Math.random() < .7) sparks.add(A.b, rv(4, 2), .3, .8, COL.storm, 8);
-      if (!A.hit && A.t > .07) { A.hit = true; if (A.n && canBreak(A.n) && packRoom() > 0) { arcing = true; try { hitNode(A.n, FEAT.arcHit); } finally { arcing = false; } } } }
+      if (!A.hit && A.t > .07) { A.hit = true; if (A.n && canBreak(A.n) && packRoom() > 0) { arcing = true; try { softHit(A.n, FEAT.arcHit, FEAT.arcFloor); } finally { arcing = false; } } } }
   }
 
+  /* ----- star twin (starmetal pick): a starlight copy of the pick finishes the rock he walks away from ----- */
+  const twin = { g: new T.Group(), arm: new T.Group(), m: null, tier: -1, n: null, t: 0, life: 0, k: 0, last: null };
+  twin.g.add(twin.arm); twin.g.visible = false; scene.add(twin.g);
+  function twinStep(dt) {
+    const n = twin.n, ok = n && n.alive && canBreak(n) && twin.life > 0 && packRoom() > 0 && !state.falling && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) < 45 && twin.last !== n;
+    twin.k = lerp(twin.k, ok ? 1 : 0, 1 - Math.exp(-(ok ? 8 : 12) * dt)); if (!ok) twin.n = null; if (twin.k < .02) { twin.g.visible = false; return; }
+    twin.g.visible = true; twin.g.scale.setScalar(1.5 * twin.k); if (!ok) return; twin.life -= dt;
+    const ph = (twin.t += dt / FEAT.twinEvery) % 1, sw = ph < .55 ? -1.1 * smooth(0, .55, ph) : -1.1 + 2.1 * smooth(.55, .7, ph) - 1 * smooth(.7, 1, ph);
+    twin.g.position.set(n.x + Math.sin(twin.yaw) * (n.r + .75), n.y + 1.25 * n.size + .35 + Math.sin(state.t * 3) * .05, n.z + Math.cos(twin.yaw) * (n.r + .75)); twin.g.rotation.y = twin.yaw + Math.PI; twin.arm.rotation.x = sw;
+    if (Math.random() < .5) sparks.add(q.copy(twin.g.position).add(rv(.5)), rv(.5, .6), .45, .8, COL.star);
+    if (ph > .68 && !twin.hit) { twin.hit = true; for (let i = 0; i < 8; i++) sparks.add(q.set(n.x, n.y + .9 * n.size, n.z), rv(4, 3), .4, 1.1, COL.star, 10); const c0 = chunks.length; arcing = true; try { hitNode(n, FEAT.twinHit); } finally { arcing = false; } for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris && !chunks[i].fly) { chunks[i].fly = 1; chunks[i].v.set(0, 7, 0); } } if (ph < .2) twin.hit = false;
+  }
+  function twinLeave(n) { // he has just stopped working on n
+    if (ST.pickTier < FEAT.twinTier || !n || !n.alive || n.hp >= n.d.hp || !canBreak(n) || twin.n === n) return;
+    if (twin.tier !== ST.pickTier) { if (twin.m) twin.arm.remove(twin.m); twin.m = hero.pickLevels[ST.pickTier].clone(); twin.m.visible = true; twin.m.position.set(0, 0, 0); twin.m.rotation.set(0, 0, 0); twin.arm.add(twin.m); twin.tier = ST.pickTier; }
+    twin.n = n; twin.life = FEAT.twinTime; twin.t = .2; twin.hit = false; twin.yaw = Math.atan2(hero.pos.x - n.x, hero.pos.z - n.z) + .9; sfx('ding', 1.9, .5);
+    if (!seen('featTwin')) toast('Star twin. Walk on: a starlight twin of your pick stays to finish that rock, and the pieces follow you.', 7000);
+  }
+  /* ----- bell note (sunbrass pick): every fifth blow rings, and rocks of the same kind answer ----- */
+  const bell = { blows: 0, q: [], rings: [0, 1, 2, 3, 4, 5].map(() => { const m = new T.Mesh(new T.TorusGeometry(1, .01, 5, 56).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: C('#ffe9b0').multiplyScalar(1.4), transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return { m, t: 9, R: 1, d: .7 }; }) };
+  const bellRing = (x, y, z, R, d, delay = 0) => { const r = bell.rings.find(r => r.t > r.d) || bell.rings[0]; r.t = -delay; r.R = R; r.d = d; r.m.position.set(x, y, z); };
+  function ringBell(n) {
+    for (let i = 0; i < 3; i++) bellRing(n.x, n.y + .9 * n.size, n.z, FEAT.bellRange * (.5 + .25 * i), .9, i * .12); sfx('ding', .75, 1); sfx('ding', 1.12, .6);
+    const ans = nodes.filter(m => m !== n && m.d === n.d && canBreak(m) && !m.rung && Math.abs(m.y - n.y) < 6 && Math.hypot(m.x - n.x, m.z - n.z) < FEAT.bellRange).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z)).slice(0, FEAT.bellMax);
+    for (const m of ans) { m.rung = true; bell.q.push({ m, t: .25 + Math.hypot(m.x - n.x, m.z - n.z) / 22 }); }
+    if (!seen('featBell')) toast(ans.length ? 'Bell note. Every fifth blow rings, and rock of the same kind nearby shakes a piece loose.' : 'Bell note. Every fifth blow rings. Rock of the same kind nearby would answer it.', 7000);
+  }
+  function bellStep(dt) {
+    for (let i = bell.q.length - 1; i >= 0; i--) { const a = bell.q[i]; if ((a.t -= dt) > 0) continue; bell.q.splice(i, 1); const m = a.m; if (!m.alive) continue; m.shake = 1; bellRing(m.x, m.y + 1.3 * m.size, m.z, 1.6, .5); sfx('ding', 1.5, .35);
+      if (packRoom() > 0) { const c0 = chunks.length; spawnChunk(lootOf(m), m.x, m.y + .9 * m.size, m.z, hero.pos); if (ST.pickTier >= FEAT.burstTier) { const c = chunks[c0]; c.fly = 1; c.v.set(0, 8, 0); } for (let k = 0; k < 6; k++) sparks.add(q.set(m.x, m.y + .9 * m.size, m.z), rv(2.5, 4), .5, 1.2, COL.brass, 10); } }
+    for (const r of bell.rings) { if (r.t > r.d) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) { r.m.visible = false; continue; } const k = r.t / r.d, sc = .3 + r.R * (1 - Math.pow(1 - k, 2)); r.m.visible = true; r.m.scale.set(sc, sc * 2, sc); r.m.material.opacity = .85 * (1 - k * k); }
+  }
   /* ----- the lance: the trigger with nothing in reach cuts at range ----- */
   const beam = ribbon(2, '#f6c8e6', .85), core = ribbon(2, '#fff0fa', .95, 2.4), lance = { n: null, t: 0, on: 0 };
   const mine0 = updateMining;
   updateMining = function (dt, wantMine) {
-    let act = mine0(dt, wantMine), n = null;
+    const hd0 = mining.hitDone; own = true; let act; try { act = mine0(dt, wantMine); } finally { own = false; } let n = null; const tg = act ? mining.target : null;
+    if (act && mining.hitDone && !hd0 && tg && ST.pickTier >= FEAT.bellTier && ++bell.blows >= FEAT.bellBlows) { bell.blows = 0; if (tg.alive) ringBell(tg); else bell.blows = FEAT.bellBlows - 1; }
+    if (twin.last && twin.last !== tg) twinLeave(twin.last); twin.last = tg;
     if (!act && wantMine && !mining.target && hero.grounded && ST.pickTier >= FEAT.lanceTier && !busy()) {
       const cx = -Math.sin(state.camYaw), cz = -Math.cos(state.camYaw); let bs = 1e9;
       for (const m of nodes) { if (!canBreak(m) || Math.abs(m.y - hero.pos.y) > 6) continue; const dx = m.x - hero.pos.x, dz = m.z - hero.pos.z, d = Math.hypot(dx, dz); if (d - m.r > FEAT.lanceRange || d < .5) continue; const f = (dx * cx + dz * cz) / d; if (f < .82 && m !== lance.n) continue; if (m === lance.n) { n = m; break; } /* once it has bitten, the beam stays on that rock while the trigger is held */ const sc = d * (1.6 - f) + (m === lance.n ? -3 : 0); if (sc < bs) { bs = sc; n = m; } }
@@ -101,7 +163,7 @@ const feats = (() => {
     if (n) { act = true; if (n !== lance.n) lance.t = .12; lance.n = n;
       let d = Math.atan2(n.x - hero.pos.x, n.z - hero.pos.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.yaw += d * (1 - Math.exp(-12 * dt));
       hero.swing = .5; mining.hitDone = true; hero.mine = lerp(hero.mine, 1, 1 - Math.exp(-14 * dt));
-      if ((lance.t -= dt) <= 0) { lance.t = FEAT.lanceEvery; hitNode(n, FEAT.lanceHit); }
+      if ((lance.t -= dt) <= 0) { lance.t = FEAT.lanceEvery; own = true; try { hitNode(n, FEAT.lanceHit); } finally { own = false; } }
       if (!seen('featLance')) toast('The lance. With no rock in reach, the trigger cuts the one you are looking at, from fourteen paces.', 7000);
     } else if (lance.n) { lance.n = null; if (hero.swing === .5) { hero.swing = 0; mining.hitDone = false; } }
     lance.on = lerp(lance.on, n ? 1 : 0, 1 - Math.exp(-18 * dt));
@@ -116,7 +178,7 @@ const feats = (() => {
   const met = { mem: 0, sp: 0 };
   function impact(speed) {
     const p = hero.pos, R = clamp(FEAT.meteorMin + (speed - 14) * .2, FEAT.meteorMin, FEAT.meteorMax); let n = 0;
-    for (const m of nodes) { if (!canBreak(m) || Math.abs(m.y - p.y) > 4) continue; const d = Math.hypot(m.x - p.x, m.z - p.z) - m.r; if (d > R || packRoom() <= 0) continue; hitNode(m, FEAT.meteorHit * (1 - .5 * Math.max(0, d) / R)); n++; }
+    for (const m of nodes) { if (!canBreak(m) || Math.abs(m.y - p.y) > 4) continue; const d = Math.hypot(m.x - p.x, m.z - p.z) - m.r; if (d > R || packRoom() <= 0) continue; arcing = true; try { hitNode(m, lerp(FEAT.meteorHit, FEAT.meteorRim, clamp(Math.max(0, d) / R))); } finally { arcing = false; } n++; } // rocks the ring breaks do not arc on: one landing, one ring
     rings.forEach((r, i) => { r.t = -i * .09; r.R = R; r.m.position.set(p.x, p.y + .25, p.z); });
     for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + Math.random() * .2, s = R * (1.1 + Math.random() * .7); puffs.add(q.set(p.x + Math.sin(a) * .8, p.y + .15, p.z + Math.cos(a) * .8), q2.set(Math.sin(a) * s, .5 + Math.random() * 1.2, Math.cos(a) * s), .55 + Math.random() * .35, .7 + Math.random() * .7, COL.dust, 0, .6); }
     for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283, s = R * (.8 + Math.random() * 1.4); sparks.add(q.set(p.x + Math.sin(a), p.y + .2, p.z + Math.cos(a)), q2.set(Math.sin(a) * s, 4 + Math.random() * 6, Math.cos(a) * s), .6 + Math.random() * .3, 1.8, COL.rock, 20); }
@@ -132,7 +194,7 @@ const feats = (() => {
     for (const k of streaks) { const P = k.r.pts; if (on) { q.set(hero.pos.x + sx * k.o[0], hero.pos.y + k.o[1], hero.pos.z + sz * k.o[0]); if (k.live <= 0) P.forEach(p => p.copy(q)); else { const last = P.pop(); P.unshift(last); } P[0].copy(q); k.live = .3; } else k.live -= dt;
       if (k.live <= 0) { k.r.m.visible = false; continue; } if (!on) for (let i = P.length - 1; i > 0; i--) P[i].lerp(P[i - 1], 1 - Math.exp(-14 * dt)); k.r.m.material.opacity = .8 * Math.min(1, k.live / .3); k.r.draw(.035); } }
   function tryDash() {
-    if (!ST.dash || busy() || dash.cd > 0 || dash.t > 0 || (typeof launchers !== 'undefined' && launchers.aim) || nearestStation()?.id === 'bench') return false;
+    if (!ST.dash || busy() || blocked() || dash.cd > 0 || dash.t > 0 || (typeof launchers !== 'undefined' && launchers.aim) || nearestStation()?.id === 'bench') return false;
     if (!hero.grounded && dash.air) return false;
     const v = hero.vel, h = Math.hypot(v.x, v.z); if (h > 1.5) { dash.dx = v.x / h; dash.dz = v.z / h; } else { dash.dx = Math.sin(hero.yaw); dash.dz = Math.cos(hero.yaw); }
     dash.t = FEAT.dashTime; dash.cd = FEAT.dashCool; if (!hero.grounded) dash.air = true; hero.squashV = 3; sfx('zip', 2.6, .9); sfx('step', 1, 1);
@@ -170,9 +232,9 @@ const feats = (() => {
         if (v.y > 2) { cloud.t = 0; hero.grounded = false; }                         // he jumped off the cloud
         else { cloud.t -= dt; const g = groundAt(p.x, p.z, cloud.y + .5);
           if (g > cloud.y - .4) { cloud.t = 0; hero.grounded = false; p.y = Math.max(p.y, cloud.y); }        // real ground again: let the normal landing take over
-          else if (cloud.t <= 0 || hs < 4.5) { cloud.t = 0; hero.grounded = false; p.y = cloud.y; v.y = 0; }
+          else if (cloud.t <= 0 || hs < 4.5 || blocked()) { cloud.t = 0; hero.grounded = false; p.y = cloud.y; v.y = 0; }
           else { p.y = cloud.y; v.y = 0; hero.grounded = true; const sN = Math.floor(hero.phase / Math.PI); if (sN !== cloud.stepN) { cloud.stepN = sN; puffs.add(q.set(p.x, p.y - .05, p.z), q2.set(-v.x * .08, .25, -v.z * .08), .9, .85, COL.cloud, 0, 1.5); sfx('step', 1.6, .5); } } }
-      } else if (ST.cloudRun && wasG && !hero.grounded && !cloud.used && v.y <= 0 && v.y > -2.5 && hs > 6.4 * ST.speed && groundAt(p.x, p.z, p.y + .6) < p.y - 2.5) {
+      } else if (ST.cloudRun && !blocked() && wasG && !hero.grounded && !cloud.used && v.y <= 0 && v.y > -2.5 && hs > 6.4 * ST.speed && groundAt(p.x, p.z, p.y + .6) < p.y - 2.5) {
         cloud.t = ST.cloudRun; cloud.y = p.y - v.y * dt; cloud.used = true; p.y = cloud.y; v.y = 0; hero.grounded = true; S.stats.cloudRuns = (S.stats.cloudRuns || 0) + 1;
         if (!seen('featCloud')) toast('Cloud treads. Keep running: the air holds you for a moment. Jump before it lets go.', 6500);
       }
@@ -211,7 +273,7 @@ const feats = (() => {
     let b = false; try { let g = null; for (const pd of navigator.getGamepads()) if (pd?.connected && pd.buttons.length >= 10 && (!g || pd.mapping === 'standard')) { g = pd; if (pd.mapping === 'standard') break; } b = !!g && (g.buttons[1].pressed || g.buttons[1].value > .5); } catch { }
     b = b || (typeof keys !== 'undefined' && keys.has('KeyC')); if (b && !dash.prev) tryDash(); dash.prev = b;
     if (state.play && !state.panel) dash.cd = Math.max(0, dash.cd - dt); dashHud();
-    chunkStep(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
+    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
     for (const r of rings) { if (r.t > .6) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) continue; const k = r.t / .6; r.m.visible = true; const sc = .6 + (r.R * 1.1) * (1 - Math.pow(1 - k, 2.4)); r.m.scale.set(sc, sc * 1.5, sc); r.m.material.opacity = .9 * (1 - k * k); }
   });
 
@@ -223,5 +285,5 @@ const feats = (() => {
     f_cloud: () => [new T.Mesh(merge([boot('#f2e6ff'), paint(move(ICO(.22, 1), .05, -.2, .2, 0, 0, 0, 1.3, .6, 1.2), C('#eef2f8')), paint(move(ICO(.17, 1), -.12, -.2, -.1, 0, 0, 0, 1.2, .6, 1.2), C('#eef2f8')), paint(move(ICO(.14, 1), .16, -.2, -.22, 0, 0, 0, 1.2, .6, 1.2), C('#eef2f8'))]), MAT.prop), 1.1, .2],
     p_float: () => { const g = new T.Group(); [[0, 0, 0], [.55, .32, -.2], [-.5, .5, .15]].forEach(o => { const m = new T.Mesh(FL.geo, MAT.prop); m.position.set(...o); g.add(m); }); return [g, .5, .15]; },
   };
-  return { models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; } };
+  return { twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
 })();
