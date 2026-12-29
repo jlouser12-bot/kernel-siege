@@ -131,8 +131,8 @@ tick.push((t, dt) => lampStep(dt));
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
 function cullStep() {
   if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
-  const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1;
-  for (let i = CULL.flip; i < l.length; i += 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
+  const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1; const jump = !CULL.cp || CULL.cp.distanceToSquared(cp) > 64 || CULL.scan === 90; (CULL.cp || (CULL.cp = new T.Vector3())).copy(cp); /* after a jump (respawn, fast travel, a fresh scan) everything is checked at once, so the world never shows a frame late */
+  for (let i = jump ? 0 : CULL.flip; i < l.length; i += jump ? 1 : 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
     sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
     const thr = m && m.transparent ? 14 : 7 + 9 * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
