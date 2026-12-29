@@ -178,7 +178,7 @@ const crest1 = makeIsland({ x: -168, y: 135, z: -28, R: 13, depth: 24, detail: 2
 const crest2 = makeIsland({ x: -140, y: 148, z: 4, R: 9.5, depth: 18, detail: 18, seed: 92, hill: .5, warm: 0, cold: .72, coldCol: LILAC });
 const beltPatches = [], crestPatches = [];
 const far = [[-70, 9, -95, 17, 24], [70, -4, -110, 22, 30], [-120, 24, -190, 34, 46], [35, 32, -170, 20, 34], [140, 14, -60, 20, 28], [-95, -6, 20, 15, 22], [120, 40, -230, 42, 60], [-60, 4, 90, 18, 26], [60, 14, 85, 14, 24], [-210, 6, -90, 36, 44], [220, 0, -150, 40, 48], [-20, 46, -300, 50, 80]].map((a, i) => makeIsland({ x: a[0], y: a[1], z: a[2], R: a[3], depth: a[4], detail: 15, seed: 50 + i, warm: i % 3 * .15 }));
-far.forEach((f, i) => { const y0 = f.y; tick.push(t => { f.group.position.y = y0 + ([0, 3, 4, 5].includes(i) || typeof ST !== 'undefined' && ST.skiff ? 0 : Math.sin(t * .22 + i * 2) * .8); }); });
+far.forEach((f, i) => { const y0 = f.y; if (i === 0 || i === 3 || i === 4 || i === 5) return; tick.push(t => { f.group.position.y = y0 + (typeof ST !== 'undefined' && ST.skiff ? 0 : Math.sin(t * .22 + i * 2) * .8); }); });
 steps.forEach((s, i) => { const y0 = s.y; tick.push(t => { s.group.position.y = y0 + Math.sin(t * .8 + i * 1.3) * .14; }); });
 
 const lists = { t0: [], t1: [], t2: [], pine: [], r0: [], r1: [], r2: [], grass: [], pod: [], fan: [], cap: [], fl: [], c0: [], c1: [], c2: [] };
