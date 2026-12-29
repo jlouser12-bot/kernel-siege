@@ -1,0 +1,68 @@
+// Pictures of upgrades for the catalog. Each one is the real in-game model (or a small model built the
+// same way), drawn once into a little image with the main renderer and then reused.
+const Preview = (() => {
+  const SIZE = 224, cache = {}; let scn, cam, rt, buf, cvs, ctx;
+  const ico = (r, d = 1) => ICO(r, d), box = (w, h, d, r = .03) => new T.RoundedBoxGeometry(w, h, d, 1, r), cyl = (a, b, h, n = 8) => CYL(a, b, h, n);
+  const mesh = (parts, mat = MAT.prop) => new T.Mesh(merge(parts), mat);
+  const show = o => { o = o.clone(true); o.traverse(c => { c.visible = true; }); o.position.set(0, 0, 0); return o; };
+  const group = (...list) => { const g = new T.Group(); list.forEach(o => g.add(o)); return g; };
+  const brass = '#e6a94c', wood = '#8d583f', strap = '#5c3a34';
+
+  // what each upgrade looks like: [object, view angle around, view angle up]
+  const MODELS = {
+    w_smelter: () => [group(show(previewSrc.smelter), mesh([paint(move(ico(.34), 0, .5, .62), C('#ff8a2c'), 1.4)])), -.35, .2],
+    w_bellows: () => [mesh([paint(move(box(.9, .12, .7), 0, .55, 0, 0, 0, .28), C(wood)), paint(move(box(.9, .12, .7), 0, .12, 0), C(wood)), paint(move(box(.8, .34, .6, .1), .05, .32, 0, 0, 0, .14), C('#b9632f')), paint(move(cyl(.05, .1, .5), -.62, .2, 0, 0, 0, Math.PI / 2), C(brass)), paint(move(box(.5, .08, .1), .7, .6, 0, 0, 0, .28), C(strap))]), .7, .35],
+    w_twin: () => [mesh([-1, 1].flatMap(s => [paint(move(cyl(.34, .22, .5, 9), s * .42, .3, 0), C('#5b4a63')), paint(move(cyl(.27, .27, .06, 9), s * .42, .53, 0), C('#ff9a3c'), 1.6), paint(move(TOR(.35, .04, 5, 12), s * .42, .5, 0, Math.PI / 2), C(brass))]).concat([paint(move(box(1.7, .1, .12), 0, .62, .42), C(wood))])), .5, .5],
+    t_pick1: () => [show(hero.pickLevels[1]), 1.9, .25], t_pick2: () => [show(hero.pickLevels[2]), 1.9, .25], t_pick3: () => [show(hero.pickLevels[3]), 1.9, .25],
+    f_spring: () => [group(show(hero.lL.low), mesh([0, 1, 2].map(i => paint(move(TOR(.1, .025, 5, 10), 0, -.36 - i * .06, -.06, Math.PI / 2), C(brass))))), 2.2, .15],
+    f_trail: () => [group(show(hero.lL.low), mesh([paint(move(box(.27, .07, .44, .02), 0, -.36, .06), C('#d6e6ee')), ...[-1, 0, 1].map(i => paint(move(box(.29, .05, .05, .01), 0, -.4, .06 + i * .13), C('#8fa3b0')))])), 2.2, .15],
+    f_gust: () => [group(show(hero.lL.low), mesh([-1, 1].flatMap(s => [paint(move(new T.ConeGeometry(.09, .34, 4), s * .16, -.2, -.1, -1.1, 0, s * .5), C('#7fe6f0'), .9), paint(move(new T.ConeGeometry(.06, .24, 4), s * .15, -.28, -.08, -1.3, 0, s * .4), C('#dffbff'), .9)]))), 2.2, .15],
+    a_glider1: () => [wingsAt(1), 2.6, .3], a_glider2: () => [wingsAt(2), 2.6, .3], a_glider3: () => [wingsAt(3), 2.6, .3], a_glider4: () => [wingsAt(4), 2.6, .3], a_balloon: () => [wingsAt(5), 2.6, .3], a_storm: () => [wingsAt(6), 2.6, .3],
+    n_bridge: () => [show(bridge.mesh), .9, .3], n_zip: () => [show(zip.group), 1.2, .15],
+    p_pack1: () => [packAt(1), 2.5, .25], p_pack2: () => [packAt(2), 2.5, .25], p_pack3: () => [packAt(3), 2.5, .25], p_pack4: () => [packAt(4), 2.5, .25], p_pack5: () => [packAt(5), 2.5, .25], p_pack6: () => [packAt(6), 2.5, .25], p_pack7: () => [packAt(7), 2.5, .25], p_pack8: () => [packAt(8), 2.5, .25], p_pack9: () => [packAt(9), 2.5, .25], p_pack10: () => [packAt(10), 2.5, .25],
+    p_needle: () => [mesh([paint(move(CYL(.42, .42, .1, 20), 0, .2, 0, 1.2, 0, 0), C('#e0b04e')), paint(move(CYL(.36, .36, .11, 20), 0, .2, 0, 1.2, 0, 0), C('#f2ead8')), paint(move(box(.07, .34, .03, .01), 0, .36, .09, 1.2 - 1.57, 0, .5), C('#d8433a')), paint(move(box(.07, .3, .03, .01), 0, .06, -.02, 1.2 - 1.57, 0, .5), C('#56698c')), paint(move(ico(.05, 0), 0, .22, .06), C('#6d4440'))]), .4, .3],
+    p_magnet: () => [mesh([paint(move(TOR(.3, .09, 6, 14, Math.PI), 0, .45, 0), C('#e2664f')), ...[-1, 1].flatMap(s => [paint(move(box(.18, .3, .18, .02), s * .3, .3, 0), C('#e2664f')), paint(move(box(.19, .14, .19, .02), s * .3, .1, 0), C('#d6e6ee'))]), paint(move(ico(.07, 0), .05, -.12, .1), C('#e08a4c'), .3), paint(move(ico(.05, 0), -.2, -.05, -.05), C('#b9d2de'), .3)]), .4, .3],
+    p_lantern: () => [mesh([paint(move(ico(.24), 0, .34, 0), C('#bff6ff'), 1.6), paint(move(cyl(.12, .26, .14), 0, .62, 0), C(brass)), paint(move(cyl(.26, .26, .08), 0, .08, 0), C(brass)), paint(move(TOR(.14, .025, 5, 12), 0, .78, 0), C(brass)), ...[0, 1, 2, 3].map(i => paint(move(cyl(.018, .018, .5, 4), Math.cos(i * 1.57) * .25, .34, Math.sin(i * 1.57) * .25), C(brass)))]), .5, .25],
+    p_spur: () => [mesh([paint(move(new T.ConeGeometry(.2, .7, 4), 0, .35, 0, Math.PI), C('#d9b45a')), paint(move(box(.36, .14, .36, .03), 0, .76, 0), C('#8fa3b0')), paint(move(ico(.16, 0), .42, .16, .1), C('#a58a93')), paint(move(ico(.13, 0), -.4, .12, -.05), C('#a58a93'))]), .7, .3],
+    p_flare: () => [mesh([paint(move(cyl(.11, .11, .7), 0, .4, 0, 0, 0, .35), C('#e2664f')), paint(move(cyl(.115, .115, .12), .1, .68, 0, 0, 0, .35), C('#f2dcbc')), paint(move(ico(.13), .2, .95, 0), C('#ffd27a'), 2), paint(move(ico(.07, 0), .36, 1.2, .05), C('#ffe9a8'), 2), paint(move(ico(.05, 0), .22, 1.32, -.08), C('#ffe9a8'), 2)]), .3, .15],
+  };
+  const AS = { n_chime: 'n_cable4', w_bell: 'g_beacon1', t_wedge: 't_charge', f_tea: 'p_lantern', a_spars: 'a_storm', p_pockets: 'p_pack7', t_fork: 'p_lantern', n_cable13: 'n_cable4', g_anchor1: 'g_engine1', g_anchor2: 'g_engine2', g_anchor3: 'g_engine3', t_pick10: 10, w_end: 'w_twin', f_last: 'f_trail', a_ship3: 'a_ship', n_cable11: 'n_cable4', n_cable12: 'n_cable4', g_lens1: 'g_beacon1', g_lens2: 'g_beacon2', t_pick9: 9, w_last: 'w_twin', n_cable9: 'n_cable4', n_cable10: 'n_cable4', g_gate1: 'g_beacon1', g_gate2: 'g_beacon2', w_kit: 'w_hopper', t_pick8: 8, w_forge: 'w_twin', f_sky: 'f_trail', f_sun: 'f_trail', n_cable7: 'n_cable4', n_cable8: 'n_cable4', t_pick7: 7, f_wind: 'f_gust', w_works: 'w_twin', p_prism: 'p_lantern', a_ship2: 'a_ship', n_cable5: 'n_cable4', n_cable6: 'n_cable4', t_pick4: 4, t_pick5: 5, t_pick6: 6, f_gale: 'f_gust', w_quad: 'w_twin', p_lucky: 'p_lantern', p_smelter: 'w_bellows', f_stride: 'f_trail', f_storm: 'f_gust', w_hopper: 'w_bellows', w_blast: 'w_smelter', w_triple: 'w_twin', p_seed: 'p_lantern', p_tether: 'p_magnet' };
+  const cableOf = stat => () => [show(cables.find(c => c.stat === stat).group), 1.2, .15];
+  Object.assign(MODELS, { w_sorter: () => [show(previewSrc.sorter), .6, .2], g_harbor: () => [show(previewSrc.harbor), .6, .2], a_ship: () => [show(skiff.grp), .7, .25], w_drill1: () => [show(drill), .5, .2], w_drill2: () => [show(drill), .9, .2], w_drill3: () => [show(drill), 1.4, .2], p_drone: () => [show(drone), 2.6, .0], n_cable4: () => [show(cables.find(c => c.stat === 'cable4').group), 1.2, .15], g_beacon1: () => [show(beaconFx[0]), .5, .15], g_beacon2: () => [show(beaconFx[1]), .5, .3], n_cart: () => [show(cart.children[0]), .5, .3], n_lift: cableOf('lift'), n_home: cableOf('homeline'), n_cable2: cableOf('cable2'), n_cable3: cableOf('cable3'),
+    w_crusher: () => [mesh([paint(move(box(1, .7, .8), 0, .35, 0), C('#5b4a63')), ...[-1, 1].map(s => paint(move(cyl(.3, .3, .82, 12), s * .28, .82, 0, Math.PI / 2), C('#9aa3b5'))), paint(move(box(1.2, .5, 1, .05), 0, 1.3, 0, 0, 0, 0), C(wood)), paint(move(ico(.12, 0), .1, 1.62, .1), C('#c8624a')), paint(move(ico(.1, 0), -.2, 1.6, -.1), C('#c8624a'))]), .6, .35],
+    g_engine1: () => [group(...[0].map(() => show(engineFx[0]))), .7, .2], g_engine2: () => [show(engineFx[1]), .3, .1], g_engine3: () => [mesh([paint(move(ico(.75, 2), 0, .8, 0), C('#ffb52e'), 2.2), paint(move(cyl(.5, .7, .3, 12), 0, .1, 0), C('#6f86a8'))]), .5, .3] });
+  const parcel = () => [mesh([paint(move(box(.8, .6, .6, .05), 0, .3, 0), C('#6b5a7a')), paint(move(box(.82, .1, .62, .02), 0, .3, 0), C('#4a3d5c')), paint(move(box(.1, .62, .62, .02), 0, .3, 0), C('#4a3d5c')), paint(move(ico(.1), 0, .68, 0), C('#b9a6d6'), .6)]), .6, .35];
+  function glider(level) {
+    const parts = [], cols = ['#e2664f', '#f2dcbc', '#e9a23b', '#f2dcbc', '#3b7f86'];
+    for (const s of [-1, 1]) { cols.forEach((col, i) => parts.push(paint(move(box(.42, .03, 1.5 - i * .2, .01), s * (.22 + i * .42), .3 - i * .05, -i * .1, 0, 0, -s * .12), C(col))));
+      parts.push(paint(move(cyl(.03, .03, 2.3, 6), s * 1.08, .21, .62, 0, s * .3, Math.PI / 2 - s * .12), C(level > 1 ? '#d6e6ee' : wood)));
+      if (level > 1) [0, 2, 4].forEach(i => parts.push(paint(move(cyl(.022, .022, 1.5 - i * .2, 5), s * (.43 + i * .42), .3 - i * .05, -i * .1, Math.PI / 2), C('#d6e6ee'))));
+      if (level > 2) parts.push(paint(move(ico(.12), s * 2.2, .1, -.3), C('#5df2ff'), 1.4), paint(move(new T.ConeGeometry(.1, .5, 12), s * 2.2, .1, -.75, -Math.PI / 2), C('#7fe6f0'), .8)); }
+    parts.push(paint(move(cyl(.035, .035, 1.7, 6), 0, .3, 0, Math.PI / 2), C(wood)), paint(move(cyl(.02, .02, 1.4, 5), 0, -.25, .1, 0, 0, Math.PI / 2), C(strap)), ...[-1, 1].map(s => paint(move(cyl(.012, .012, .62, 4), s * .5, .02, .08, 0, 0, s * .5), C(strap))));
+    return mesh(parts);
+  }
+  function packAt(tech) { const p = hero.pack.clone(true); hero.pack.children.forEach((c, i) => { const t = hero.packTiers.find(q => q.m === c); if (t) p.children[i].visible = tech >= t.from && tech <= t.to; else if (hero.wings.some(w => w.side === c)) p.children[i].visible = false; else { const k = hero.packPicks.indexOf(c); p.children[i].visible = k < 0 || k === 0; } }); p.position.set(0, 0, 0); return p; }
+  function wingsAt(look) { const g = new T.Group(); for (const w of hero.wings) { const s = w.side.clone(true), k = w.side.userData.s; s.position.set(k * .12, 0, 0); s.scale.set(k, 1, 1); const root = s.children[0], inner = root.children[0], outer = inner.children.find(c => c.isGroup); root.rotation.set(0, 0, .12); inner.rotation.y = .1; outer.rotation.y = .16;
+      for (const bn of [inner, outer]) bn.children.filter(c => c.isMesh).forEach((m, n) => { m.visible = n === look - 1; }); g.add(s); } g.rotation.x = 1.0; g.position.y = .5; return g; }
+
+  function init() {
+    scn = new T.Scene(); scn.fog = scene.fog; const h = new T.HemisphereLight('#ffffff', '#8a7a9a', 1.25), d = new T.DirectionalLight('#fff6e6', 2.1); d.position.set(2, 4, 3); scn.add(h, d);
+    cam = new T.PerspectiveCamera(30, 1, .05, 400); rt = new T.WebGLRenderTarget(SIZE, SIZE, { samples: 4 }); buf = new Uint8Array(SIZE * SIZE * 4);
+    cvs = document.createElement('canvas'); cvs.width = cvs.height = SIZE; ctx = cvs.getContext('2d');
+  }
+  function draw(id, locked) {
+    if (!scn) init();
+    const [obj, around, up] = id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
+    const inner = new T.Group(), holder = new T.Group(); inner.add(obj); holder.add(inner); scn.add(holder); holder.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(holder), ctr = bb.getCenter(V3()), r = bb.getSize(V3()).length() / 2 || 1; inner.position.copy(ctr).multiplyScalar(-1); holder.scale.setScalar(1 / r); holder.updateMatrixWorld(true);
+    const dist = 1 / Math.sin(15 * Math.PI / 180) * .74;
+    cam.position.set(Math.sin(around) * Math.cos(up) * dist, Math.sin(up) * dist, Math.cos(around) * Math.cos(up) * dist); cam.near = .1; cam.far = 20; cam.updateProjectionMatrix(); cam.lookAt(0, 0, 0);
+    const prevT = renderer.getRenderTarget(), col = new T.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(col);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.readRenderTargetPixels(rt, 0, 0, SIZE, SIZE, buf);
+    renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder);
+    const img = ctx.createImageData(SIZE, SIZE), o = img.data; // flip, tone and gamma
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const s = ((SIZE - 1 - y) * SIZE + x) * 4, t = (y * SIZE + x) * 4; for (let k = 0; k < 3; k++) { const v = buf[s + k] / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = buf[s + 3]; }
+    ctx.putImageData(img, 0, 0); return cvs.toDataURL('image/png');
+  }
+  return { get(id, locked) { const k = locked ? '_locked' : id; try { return cache[k] || (cache[k] = draw(id, locked)); } catch (e) { console.warn('preview failed', id, e); return cache[k] = ''; } } };
+})();
