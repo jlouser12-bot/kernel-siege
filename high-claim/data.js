@@ -141,7 +141,8 @@ const UPGRADES = [
   { id: 'p_pack4', track: 'pack', name: 'Hauler\'s frame', desc: 'Carry 34 pieces.', mats: { iron: 6, bronze: 4 }, fx: { packCap: 34, packLevel: 3 } },
   { id: 'p_pack5', track: 'pack', name: 'Reef runner', desc: 'Carry 46 pieces.', mats: { steel: 7, sunstone: 3 }, fx: { packCap: 46, packLevel: 3 } },
   { id: 'p_pack6', track: 'pack', name: 'Stormrunner pack', desc: 'Carry 60 pieces.', mats: { stormsilver: 8, steel: 6 }, fx: { packCap: 60, packLevel: 3 } },
-  { id: 'p_smelter', track: 'pack', name: 'Pack smelter', desc: 'Melts ore while you walk. Needs a part from the next sky.', locked: true },
+  { id: 'p_smelter', track: 'pack', name: 'Pack smelter', desc: 'A little furnace on your pack. It melts the ore you carry into ingots while you walk, which also frees up room.', mats: { steel: 6, sunstone: 2 }, fx: { packSmelt: 1 } },
+  { id: 'p_pack7', track: 'pack', name: 'Cloud hauler', desc: 'For a later update.', locked: true },
 ];
 
 // Pack gadgets clip onto the pack and only work while they sit in a gadget slot. Slots are bought with coin.
@@ -167,7 +168,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

@@ -120,7 +120,7 @@ function step(dt, pad, mining) {
     if (Math.hypot(v.x, v.z) > 1 && [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) safe.copy(p);
   } else hero.grounded = false;
   // a fall: wake at the workshop; carried ore is left where you last stood
-  if (p.y < -30 && !state.falling) { state.falling = true; state.lost = ST.keepOnFall ? 0 : dropBundle(safe); }
+  if ((p.y < -30 || (p.y < safe.y - 55 && hero.glide < .5 && v.y < -25 && groundAt(p.x, p.z, p.y) < -1000)) && !state.falling) { state.falling = true; state.lost = ST.keepOnFall ? 0 : dropBundle(safe); }
   if (state.falling) { state.fade -= dt * 2.4; if (state.fade <= 0) { state.falling = false; state.fade = 0; p.copy(lastCamp && Math.hypot(lastCamp.x - safe.x, lastCamp.z - safe.z) < 45 ? lastCamp : HOME); p.y += .3; v.set(0, 0, 0); hero.glide = 0; hero.yaw = 2.2; state.camYaw = hero.yaw + Math.PI; look.copy(p); toast(state.lost ? 'You fell. Your carried ore is waiting where you last stood, under the tall light.' : 'You fell, and woke up back at the workshop.', 5000); UI.bump(); } }
   else state.fade = Math.min(1, state.fade + dt * 1.6);
 }

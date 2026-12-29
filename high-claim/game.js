@@ -310,6 +310,12 @@ const drill = (() => {
   });
   return grp;
 })();
+// Pack smelter: melts carried ore into ingots, one batch every few seconds, with a little puff of smoke from the pack.
+{ let t0 = 0; const puff = new T.Mesh(new T.IcosahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#f2ead8', transparent: true, opacity: 0, depthWrite: false, fog: false })); scene.add(puff); let life = 0;
+  tick.push((t, dt) => { if (life > 0) { life -= dt; puff.position.y += dt * .9; puff.scale.setScalar(1 + (1 - life) * 1.6); puff.material.opacity = Math.max(0, life) * .5; } puff.visible = life > 0;
+    if (!ST.packSmelt || !state.play || (t0 += dt) < 5) return; t0 = 0;
+    const r = RECIPES.find(q => Object.keys(q.in).length === 1 && (!q.needs || ST[q.needs]) && Object.entries(q.in).every(([k, n]) => (S.pack[k] || 0) >= n)); if (!r) return;
+    for (const k in r.in) { S.pack[k] -= r.in[k]; if (S.pack[k] <= 0) delete S.pack[k]; } give(S.pack, r.out, 1); S.stats.smelted++; Save.dirty = true; UI.bump(); life = 1; puff.position.set(hero.pos.x - Math.sin(hero.yaw) * .35, hero.pos.y + 1.7, hero.pos.z - Math.cos(hero.yaw) * .35); }); }
 // Clockwork fetcher: a small flying helper (a gadget). It hovers by your shoulder, then goes and chips at the nearest rock.
 const drone = (() => {
   const grp = new T.Group(), body = new T.Mesh(merge([paint(ICO(.17, 1), C('#e0b04e')), paint(move(CYL(.05, .05, .1, 6), 0, .17, 0), C('#6d4440')), paint(move(ICO(.06, 0), 0, -.05, .15), C('#7fe6f0'), 1.6), paint(move(new T.BoxGeometry(.05, .16, .05), 0, -.2, 0), C('#9aa3b5'))]), MAT.prop); body.castShadow = true;
