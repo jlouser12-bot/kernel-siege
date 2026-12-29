@@ -1,0 +1,1 @@
+tap(0); run(.5); tap(0); run(2.5); const c = {}; for (const n of nodes) { const d = n.d; c[n.type] = c[n.type] || { n: 0, per: d.drops, regrow: d.regrow / 60 }; c[n.type].n++; } return { c, rec: RECIPES.map(r => [r.out, JSON.stringify(r.in)]), gadgets: UPGRADES.filter(u => u.gadget && !u.locked).map(u => u.id + ':' + (u.coin || 0)), drill: DRILL.loot };

@@ -339,6 +339,16 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
+// Thunder charge: RB breaks into every rock close by, then recharges.
+const charge = { cd: 0, ring: null, t: 9, shown: '' };
+{ const ring = new T.Mesh(new T.TorusGeometry(1, .06, 5, 40).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: 0, depthWrite: false })); ring.visible = false; scene.add(ring); charge.ring = ring;
+  tick.push((t, dt) => { if (state.play && !state.panel) charge.cd = Math.max(0, charge.cd - dt); charge.t += dt; if (charge.t < .5) { ring.visible = true; ring.scale.setScalar(.5 + charge.t * 12); ring.material.opacity = .8 * (1 - charge.t / .5); } else ring.visible = false;
+    const el = document.getElementById('charge'); if (!el) return; const txt = !ST.charge || !state.play ? '' : charge.cd > 0 ? `Charge ${Math.ceil(charge.cd)}` : 'Charge ready'; if (txt !== charge.shown) { charge.shown = txt; el.hidden = !txt; el.innerHTML = txt ? `<b class="k">${state.pad ? 'RB' : 'Q'}</b> ${txt}` : ''; el.classList.toggle('ready', txt === 'Charge ready'); } }); }
+function blast() {
+  if (!ST.charge || !state.play || state.panel || state.zip || state.skiff || state.falling) return false; if (charge.cd > 0) { sfx('clink'); return false; }
+  let hitAny = 0; for (const n of nodes) { if (!n.alive || !nodeOpen(n) || n.d.tier > ST.pickTier || Math.abs(n.y - hero.pos.y) > 4 || Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) - n.r > 6 || packRoom() <= 0) continue; hitNode(n, 4); hitAny++; }
+  charge.cd = 25; charge.t = 0; charge.ring.position.set(hero.pos.x, hero.pos.y + .3, hero.pos.z); sfx('blast'); hero.squashV = -4; if (!hitAny) toast('The charge cracks, but there is no rock close enough.', 3500); return true;
+}
 // Sorter: sells relics and surplus stone from the stockpile, one piece every few seconds.
 const sorter = { t: 0, busy: 0, m: null };
 { const st = stations.find(s => s.id === 'stock'), x = st.x - 1.0, z = st.z - 2.4, y = main.at(x, z), wd = C('#8d583f'), dk = C('#56698c');
@@ -518,6 +528,7 @@ function sfx(kind, pitch = 1) {
     else if (kind === 'hit') { noiseHit(.12, .5, 1400 * pitch); tone(190, .09, 'triangle', .14, 0, .6); }
     else if (kind === 'break') { noiseHit(.35, .6, 600); tone(110, .25, 'triangle', .16, 0, .5); }
     else if (kind === 'clink') tone(1400, .08, 'square', .04);
+    else if (kind === 'blast') { noiseHit(.5, .7, 320); tone(90, .4, 'triangle', .2, 0, .4); tone(900, .12, 'sine', .08, 0, .3); }
     else if (kind === 'pick') tone(620, .09, 'sine', .1, 0, 1.6);
     else if (kind === 'drop') { tone(220, .1, 'triangle', .12, 0, .7); noiseHit(.1, .25, 500); }
     else if (kind === 'coin') { tone(1250, .08, 'sine', .09); tone(1660, .16, 'sine', .09, .07); }
