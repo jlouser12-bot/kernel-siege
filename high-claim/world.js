@@ -369,16 +369,16 @@ const waterMat = (frag, vert = '') => new T.ShaderMaterial({ transparent: true, 
     c = mix(c, (uAmb + uSunCol * .3), foam * .5); gl_FragColor = vec4(c, mix(.94, .6, smoothstep(.7, 1., d))); }`)); pond.position.set(POND.x, POND.y, POND.z); scene.add(pond);
   // stream and the fall over the edge, as one ribbon
   const pts = []; let ex = POND.x - 3; while (main.local(ex, POND.z + Math.sin((ex - POND.x) * .3) * 1.4) > -100 && ex > -45) ex -= .2;
-  for (let i = 0; i <= 10; i++) { const x = lerp(POND.x - 3.6, ex + .2, i / 10); pts.push(V3(x, lerp(POND.y - .02, POND.y - .32, i / 10), POND.z + Math.sin((x - POND.x) * .3) * 1.4)); }
+  for (let i = 0; i <= 10; i++) { const x = lerp(POND.x - 3.6, ex + .2, i / 10); pts.push(V3(x, POND.y - .04 - .2 * smooth(0, .3, i / 10) - .14 * i / 10, POND.z + Math.sin((x - POND.x) * .3) * 1.4)); } /* the surface sits down in its channel and reaches into both banks, so it reads as water in a bed and not as a strip laid over a groove */
   const e = pts[10]; for (let i = 1; i <= 26; i++) { const t = i * .125; pts.push(V3(e.x - 1.7 * t - .3, e.y - .25 * t - 4.6 * t * t, e.z)); }
-  const pos = [], uv = [], ix = []; let L = 0; pts.forEach((p, i) => { if (i) L += p.distanceTo(pts[i - 1]); const w = i < 11 ? 1.25 : 1.15 + (i - 10) * .055; for (let j = 0; j <= 6; j++) { const s = j / 6 * 2 - 1; pos.push(p.x - (i > 10 ? (1 - s * s) * .35 : 0), p.y - (i < 11 ? 0 : s * s * .1), p.z + s * w); uv.push(j / 6, L); } if (i) for (let j = 0; j < 6; j++) { const a = (i - 1) * 7 + j; ix.push(a, a + 1, a + 7, a + 1, a + 8, a + 7); } });
+  const pos = [], uv = [], ix = []; let L = 0; pts.forEach((p, i) => { if (i) L += p.distanceTo(pts[i - 1]); const w = i < 11 ? lerp(1.3, 1.75, smooth(0, 3, i)) : Math.max(1.75 - (i - 10) * .2, 1.15 + (i - 10) * .055); for (let j = 0; j <= 6; j++) { const s = j / 6 * 2 - 1; pos.push(p.x - (i > 10 ? (1 - s * s) * .35 : 0), p.y - (i < 11 ? 0 : s * s * .1), p.z + s * w); uv.push(j / 6, L); } if (i) for (let j = 0; j < 6; j++) { const a = (i - 1) * 7 + j; ix.push(a, a + 1, a + 7, a + 1, a + 8, a + 7); } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
   const m = new T.Mesh(g, waterMat(`void main(){ float e = abs(vU.x * 2. - 1.), fall = smoothstep(${(POND.y - .3).toFixed(2)}, ${(POND.y - 3).toFixed(2)}, vW.y);
     float s = uTime * mix(1.4, 7., fall), n = vn(vec2(vU.x * 9., vU.y * mix(1.2, .55, fall) - s)), n2 = vn(vec2(vU.x * 22. + 5., vU.y * mix(2., .9, fall) - s * 1.25));
-    float foam = smoothstep(.45, .8, n * .65 + n2 * .45 + fall * .16 + e * e * .25);
+    float foam = smoothstep(.45, .8, n * .65 + n2 * .45 + fall * .16 + e * e * .25 - (1. - fall) * .16);
     vec3 base = vec3(.10,.42,.46) * (uAmb * 1.5 + uSunCol * .16), lit = uAmb * 1.1 + uSunCol * .32;
     vec3 v = normalize(vW - cameraPosition); base = mix(base, skyGrad(vec3(v.x, abs(v.y), v.z)), .3);
-    float fade = smoothstep(-44., -12., vW.y); gl_FragColor = vec4(mix(base, lit, foam), (mix(.8, .55 + foam * .45, fall)) * fade * smoothstep(1., .82, e + (n2 - .5) * .3 * fall)); }`)); m.renderOrder = 2; scene.add(m);
+    float fade = smoothstep(-44., -12., vW.y); gl_FragColor = vec4(mix(base, lit, foam), (mix(.8, .55 + foam * .45, fall)) * fade * smoothstep(.2, 2.4, vU.y) * smoothstep(1., mix(.6, .82, fall), e + (n2 - .5) * .3 * fall)); }`)); m.renderOrder = 2; scene.add(m);
 })();
 
 /* ---------- sky dome, cloud sea ---------- */
