@@ -1,8 +1,8 @@
 // The sky prospector: built from simple shapes, animated in code. Faces +z.
 const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, grounded: true, squash: 0, squashV: 0, phase: 0, glide: 0, lean: 0, air: 0, w: 0, run: 0, mine: 0, swing: 0, packLag: 0, packV: 0, lastY: 0, blink: 2, pickLevel: 0, packLevel: 0 };
 (() => {
-  const M = patch(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { rim: .9, glowAttr: 1, day: 1.3, nightGlow: 2 });
-  const ico = (r, d = 2) => new T.IcosahedronGeometry(r, d), box = (w, h, d, r = .05) => new T.RoundedBoxGeometry(w, h, d, 2, r), cyl = (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n);
+  const M = patch(new T.MeshLambertMaterial({ vertexColors: true, }), { rim: .9, glowAttr: 1, day: 1.3, nightGlow: 2 });
+  const ico = (r, d = 2) => ICO(r, d), box = (w, h, d, r = .05) => new T.RoundedBoxGeometry(w, h, d, 2, r), cyl = (a, b, h, n = 10) => CYL(a, b, h, n);
   const bone = (parent, x, y, z, parts) => { const g = new T.Group(); g.position.set(x, y, z); if (parts) { const m = new T.Mesh(merge(parts), M); m.castShadow = m.receiveShadow = true; g.add(m); } parent.add(g); return g; };
   const c = { coat: '#2f7f86', coat2: '#56b3a6', pants: '#54415f', boot: '#7a4636', glove: '#8a4f38', skin: '#e9a983', cap: '#8c4a3a', strap: '#5c3a34', brass: '#e6a94c', pack: '#c9713f', pack2: '#e79a55', scarf: '#ff5f57' };
   const b = hero.body = bone(hero.root, 0, 0, 0);
@@ -18,24 +18,24 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     paint(move(box(.4, .24, .14, .05), 0, -.06, -.42), C('#b9632f')), paint(move(cyl(.12, .12, .68, 10), 0, .55, -.2, 0, 0, Math.PI / 2), C('#5a9fb0')), ...[-.2, .2].map(x => paint(move(cyl(.128, .128, .05, 10), x, .55, -.2, 0, 0, Math.PI / 2), C(c.strap))),
     ...[-.17, .17].map(x => paint(move(box(.06, .5, .02, .008), x, .12, -.385), C(c.strap))),
     // pickaxe strapped to the side, lantern on the other
-    paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')), paint(move(new T.TorusGeometry(.34, .042, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C('#b9c6d6')),
+    paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')), paint(move(TOR(.34, .042, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C('#b9c6d6')),
     paint(move(ico(.085, 1), -.36, -.05, -.22), C('#ffc45e'), 2.6), paint(move(cyl(.05, .1, .06, 8), -.36, .06, -.22), C(c.brass)), paint(move(cyl(.1, .1, .04, 8), -.36, -.15, -.22), C(c.brass)),
     paint(move(cyl(.075, .075, .4, 8), .19, .08, -.42), C('#d8e2e6')), paint(move(ico(.075, 1), .19, .28, -.42), C('#7fd6d0')),
   ]);
   hero.head = bone(hero.torso, 0, .66, .02, [
     paint(move(ico(.285, 2), 0, .2, 0, 0, 0, 0, 1, .96, .95), C(c.skin)), paint(move(new T.SphereGeometry(.315, 12, 7, 0, 6.3, 0, 1.45), 0, .22, -.02, -.12), grad('#6f362f', '#a65a41', .2, .55)), // leather cap
-    ...[-1, 1].map(s => paint(move(ico(.1, 1), s * .285, .17, -.01, 0, 0, 0, .55, 1.25, 1), C(c.cap))), paint(move(new T.TorusGeometry(.305, .03, 5, 18), 0, .315, -.01, Math.PI / 2 - .1), C(c.strap)),
-    ...[-1, 1].flatMap(s => [paint(move(new T.TorusGeometry(.092, .03, 6, 12), s * .108, .33, .275, -.3, s * .22), C(c.brass)), paint(move(new T.SphereGeometry(.086, 10, 6), s * .108, .33, .268, -.3, s * .22, 0, 1, 1, .45), C('#ffb14d'), .5)]), // goggles pushed up
+    ...[-1, 1].map(s => paint(move(ico(.1, 1), s * .285, .17, -.01, 0, 0, 0, .55, 1.25, 1), C(c.cap))), paint(move(TOR(.305, .03, 5, 18), 0, .315, -.01, Math.PI / 2 - .1), C(c.strap)),
+    ...[-1, 1].flatMap(s => [paint(move(TOR(.092, .03, 6, 12), s * .108, .33, .275, -.3, s * .22), C(c.brass)), paint(move(new T.SphereGeometry(.086, 10, 6), s * .108, .33, .268, -.3, s * .22, 0, 1, 1, .45), C('#ffb14d'), .5)]), // goggles pushed up
     ...[-1, 1].map(s => paint(move(ico(.036, 1), s * .1, .165, .262, 0, 0, 0, .8, 1.25, .5), C('#2a1a22'))), paint(move(ico(.045, 1), 0, .11, .285), C('#e08a6c')),
-    paint(move(new T.TorusGeometry(.17, .085, 6, 12), 0, -.03, 0, Math.PI / 2 + .1), grad('#e0453f', '#ff7a66', -.1, .06)), // scarf wrap
+    paint(move(TOR(.17, .085, 6, 12), 0, -.03, 0, Math.PI / 2 + .1), grad('#e0453f', '#ff7a66', -.1, .06)), // scarf wrap
   ]);
-  const arm = s => { const a = bone(hero.torso, s * .29, .52, 0, [paint(move(new T.CapsuleGeometry(.085, .2, 3, 7), 0, -.13, 0), grad(c.coat, c.coat2, -.3, .05))]); a.low = bone(a, 0, -.28, 0, [paint(move(new T.CapsuleGeometry(.075, .13, 3, 7), 0, -.08, 0), C(c.coat)), paint(move(cyl(.1, .09, .09, 8), 0, -.16, 0), C(c.strap)), paint(move(ico(.105, 1), 0, -.25, 0), C(c.glove))]); return a; };
-  const leg = s => { const l = bone(hero.hips, s * .13, -.02, 0, [paint(move(new T.CapsuleGeometry(.11, .14, 3, 7), 0, -.12, 0), C(c.pants)), paint(move(ico(.1, 1), 0, -.27, .015), C('#4a3955'))]);
+  const arm = s => { const a = bone(hero.torso, s * .29, .52, 0, [paint(move(new T.CapsuleGeometry(.085, .2, 6, 14), 0, -.13, 0), grad(c.coat, c.coat2, -.3, .05))]); a.low = bone(a, 0, -.28, 0, [paint(move(new T.CapsuleGeometry(.075, .13, 6, 14), 0, -.08, 0), C(c.coat)), paint(move(cyl(.1, .09, .09, 8), 0, -.16, 0), C(c.strap)), paint(move(ico(.105, 1), 0, -.25, 0), C(c.glove))]); return a; };
+  const leg = s => { const l = bone(hero.hips, s * .13, -.02, 0, [paint(move(new T.CapsuleGeometry(.11, .14, 6, 14), 0, -.12, 0), C(c.pants)), paint(move(ico(.1, 1), 0, -.27, .015), C('#4a3955'))]);
     l.low = bone(l, 0, -.27, 0, [paint(move(cyl(.1, .115, .22, 8), 0, -.1, 0), C(c.boot)), paint(move(cyl(.135, .125, .07, 8), 0, -.01, 0), C('#9a5d45')), paint(move(box(.05, .05, .03, .01), s * .1, -.06, .09), C(c.brass))]);
     l.foot = bone(l.low, 0, -.2, 0, [paint(move(box(.22, .14, .36, .06), 0, -.06, .06), C('#653728')), paint(move(box(.23, .05, .38, .02), 0, -.125, .06), C('#3f2420')), paint(move(box(.2, .1, .14, .04), 0, -.03, .2), C('#7d4a38'))]); return l; };
   hero.aL = arm(1); hero.aR = arm(-1); hero.lL = leg(1); hero.lR = leg(-1);
   // the pick, held in the right hand while mining
-  hero.pick = bone(hero.aR.low, 0, -.25, 0); hero.pickLevels = ['#b9c6d6', '#e08a4c', '#d9b45a', '#7fe6f0'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.026, .032, .95, 6), 0, 0, .36, Math.PI / 2), C('#8d583f')), paint(move(new T.TorusGeometry(.36, .045 + i * .004, 5, 9, 1.5), 0, -.33, .8, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .9 : 0), paint(move(cyl(.045, .045, .1, 6), 0, 0, .8, Math.PI / 2), C(c.brass))]), M); m.castShadow = true; m.visible = false; hero.pick.add(m); return m; });
+  hero.pick = bone(hero.aR.low, 0, -.25, 0); hero.pickLevels = ['#b9c6d6', '#e08a4c', '#d9b45a', '#7fe6f0'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.026, .032, .95, 6), 0, 0, .36, Math.PI / 2), C('#8d583f')), paint(move(TOR(.36, .045 + i * .004, 5, 9, 1.5), 0, -.33, .8, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .9 : 0), paint(move(cyl(.045, .045, .1, 6), 0, 0, .8, Math.PI / 2), C(c.brass))]), M); m.castShadow = true; m.visible = false; hero.pick.add(m); return m; });
   // eyelids for blinking
   hero.lids = [-1, 1].map(s => { const m = new T.Mesh(paint(move(ico(.04, 1), s * .1, .168, .266, 0, 0, 0, .9, 1.3, .55), C(c.skin)), M); m.visible = false; hero.head.add(m); return m; });
   // glider wing, unfolds from the pack
@@ -45,7 +45,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   hero.wing = new T.Mesh(wg, patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .3, leaf: .5 })); hero.wing.castShadow = true; hero.wing.position.set(0, 2.05, 0); b.add(hero.wing);
   // scarf tails: a little cloth chain
   const n = 11, mk = off => ({ p: Array.from({ length: n }, () => V3(0, 5, 0)), o: Array.from({ length: n }, () => V3(0, 5, 0)), off, g: new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array((n - 1) * 18), 3)) });
-  hero.scarves = [mk(V3(-.1, .0, -.2)), mk(V3(.06, -.02, -.2))]; const sm = patch(new T.MeshLambertMaterial({ color: c.scarf, side: T.DoubleSide, flatShading: true }), { rim: .5, leaf: .45 });
+  hero.scarves = [mk(V3(-.1, .0, -.2)), mk(V3(.06, -.02, -.2))]; const sm = patch(new T.MeshLambertMaterial({ color: c.scarf, side: T.DoubleSide, }), { rim: .5, leaf: .45 });
   hero.scarves.forEach(s => { s.m = new T.Mesh(s.g, sm); s.m.frustumCulled = false; s.m.castShadow = true; scene.add(s.m); });
   const anchor = V3(), tmp = V3(), side = V3();
   hero.scarf = (t, dt) => hero.scarves.forEach((s, si) => {
@@ -64,7 +64,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   // the pack grows as it is upgraded: extra pouches, a pot, a crate on top
   hero.packExtras = [
     [paint(move(box(.2, .26, .2, .05), -.36, .18, -.2), C('#b9632f')), paint(move(box(.2, .26, .2, .05), .36, -.02, -.2), C('#a4552f'))],
-    [paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(new T.TorusGeometry(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58')), paint(move(cyl(.14, .14, .5, 10), 0, -.3, -.2, 0, 0, Math.PI / 2), C('#8fbf55'))],
+    [paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(TOR(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58')), paint(move(cyl(.14, .14, .5, 10), 0, -.3, -.2, 0, 0, Math.PI / 2), C('#8fbf55'))],
     [paint(move(box(.46, .3, .34, .04), 0, .86, -.2), C('#b87f52')), paint(move(box(.5, .05, .38, .01), 0, .86, -.2), C(c.strap)), paint(move(cyl(.02, .02, .5, 5), -.2, 1.2, -.2), C('#8d583f')), paint(move(box(.02, .16, .24, .005), -.2, 1.36, -.08), C(c.scarf))],
   ].map(parts => { const m = new T.Mesh(merge(parts), M); m.castShadow = true; m.visible = false; hero.pack.add(m); return m; });
   hero.setGear = (pickLevel, packLevel) => {

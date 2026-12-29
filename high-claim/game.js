@@ -1,3 +1,4 @@
+const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
@@ -30,7 +31,7 @@ function computeStats() {
 const nodes = [];
 const nodeGeo = {};
 function rockNodeGeo(type, seed) {
-  const d = NODE_TYPES[type], g = rough(rough(new T.IcosahedronGeometry(1, 2), .34, 1.05, seed), .12, 3.1, seed + 4);
+  const d = NODE_TYPES[type], g = rough(rough(ICO(1, 2), .34, 1.05, seed), .12, 3.1, seed + 4);
   move(g, 0, .42, 0, 0, 0, 0, 1, .82, .95);
   const lo = C(d.base[0]), hi = C(d.base[1]), vein = d.vein && C(d.vein);
   const isVein = v => vein && noise(v.x * 2.3 + seed, v.y * 2.3, v.z * 2.3 + seed * 2) > .12;
@@ -49,8 +50,25 @@ function buildNodes() {
     mesh.position.set(wx, wy - .12, wz); mesh.rotation.y = hash3(i, 3, 9) * 6.28; scene.add(mesh);
     const r = d.crystal ? .55 * size : .95 * size, col = { x: wx, z: wz, r, y0: wy - 1, y1: wy + 1.4 * size };
     colliders.push(col);
-    nodes.push({ id: `${type}@${isle}:${x},${z}`, type, d, isle, x: wx, y: wy, z: wz, size: d.crystal ? size * .62 : size, r, mesh, col, hp: d.hp, alive: true, given: 0, shake: 0, grow: 1 });
+    nodes.push({ id: `${type}@${isle}:${x},${z}`, isl, lx: x, lz: z, type, d, isle, x: wx, y: wy, z: wz, size: d.crystal ? size * .62 : size, r, mesh, col, hp: d.hp, alive: true, given: 0, shake: 0, grow: 1 });
   });
+}
+// Put a rock at an offset from where it was first placed. Offsets are saved, so a rock that came back somewhere new stays there.
+function placeNode(n, dx = 0, dz = 0) {
+  const lx = n.lx + dx, lz = n.lz + dz, h = n.isl.local(lx, lz); if (h < -100) return false;
+  n.x = n.isl.x + lx; n.z = n.isl.z + lz; n.y = n.isl.y + h; n.mesh.position.set(n.x, n.y - .12, n.z);
+  n.col.x = n.x; n.col.z = n.z; n.col.y0 = n.y - 1; n.col.y1 = n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; return true;
+}
+// When a rock is broken, the next one grows a short walk away instead of on the same spot.
+function moveNode(n) {
+  const h0 = n.isl.local(n.lx, n.lz);
+  for (let t = 0; t < 30; t++) {
+    const a = Math.random() * 6.28, d = 3 + Math.random() * 5, dx = Math.cos(a) * d, dz = Math.sin(a) * d, lx = n.lx + dx, lz = n.lz + dz, h = n.isl.local(lx, lz);
+    if (h < -100 || Math.abs(h - h0) > 2.5 || [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([u, v]) => Math.abs(n.isl.local(lx + u, lz + v) - h) > 1)) continue;
+    const wx = n.isl.x + lx, wz = n.isl.z + lz;
+    if (colliders.some(c => c !== n.col && Math.hypot(c.x - wx, c.z - wz) < c.r + n.r + 1.6) || nodes.some(o => o !== n && Math.hypot(o.x - wx, o.z - wz) < 3) || Math.hypot(HOME.x - wx, HOME.z - wz) < 4) continue;
+    S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
+  }
 }
 function setNodeAlive(n, alive) {
   n.alive = alive; n.mesh.visible = alive; n.col.y1 = alive ? n.y + 1.4 * n.size : n.col.y0 - 5;
@@ -70,7 +88,7 @@ function hitNode(n) {
   for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
-  if (n.hp <= 0) { setNodeAlive(n, false); S.nodes[n.id] = S.playtime + n.d.regrow; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
 /* ---------- loose pieces ---------- */
@@ -78,7 +96,7 @@ const chunks = [];
 const chunkGeo = {};
 for (const id in ITEMS) {
   const it = ITEMS[id];
-  const g = it.bar ? new T.BoxGeometry(.34, .13, .17) : rough(new T.IcosahedronGeometry(.17, 0), .35, 2.5, id.length * 3);
+  const g = it.bar ? new T.BoxGeometry(.34, .13, .17) : rough(ICO(.17, 0), .35, 2.5, id.length * 3);
   const c = C(it.color);
   chunkGeo[id] = paint(g, (v, col) => col.copy(c).multiplyScalar(.75 + .5 * clamp(v.y * 3 + .5)), it.glow ? .8 : (id.includes('ore') ? .12 : 0));
 }
@@ -152,7 +170,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3() };
   const wood = (h = '#a56a48') => C(h).multiplyScalar(.85 + R() * .3);
   const place = (parts, x, z, ry = 0, mat = MAT.prop) => { const m = new T.Mesh(merge(parts), mat); m.position.set(x, main.local(x, z), z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   const rbox = (w, h, d, x, y, z, c, ry = 0, rz = 0, glow = 0) => paint(move(new T.RoundedBoxGeometry(w, h, d, 1, .03), x, y, z, 0, ry, rz), c, glow);
-  const cylp = (a, b, h, x, y, z, c, n = 8, glow = 0, rx = 0, rz = 0) => paint(move(new T.CylinderGeometry(a, b, h, n), x, y, z, rx, 0, rz), c, glow);
+  const cylp = (a, b, h, x, y, z, c, n = 8, glow = 0, rx = 0, rz = 0) => paint(move(CYL(a, b, h, n), x, y, z, rx, 0, rz), c, glow);
 
   // stockpile: a big open crate
   let x = 3.2, z = -5.6; const P = [];
@@ -168,7 +186,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3() };
   Tp.push(cylp(.07, .1, 4.2, 0, 2.1, 0, wood('#6d4440'), 6)); Tp.push(paint(move(new T.BoxGeometry(1.2, .7, .03), .62, 3.75, 0), (v, c) => c.copy(C(Math.floor(v.x * 5) % 2 ? '#f2dcbc' : '#e2664f'))));
   Tp.push(rbox(1.3, .1, .8, .9, .95, 0, wood('#b87f52'))); for (const [a, b] of [[.35, -.3], [1.45, -.3], [.35, .3], [1.45, .3]]) Tp.push(rbox(.1, .95, .1, a, .47, b, wood('#6d4440')));
   Tp.push(cylp(.03, .03, .5, .9, 1.25, 0, C('#e6a94c'), 5)); Tp.push(rbox(.8, .03, .05, .9, 1.5, 0, C('#e6a94c'))); for (const s of [-1, 1]) Tp.push(cylp(.17, .1, .06, .9 + s * .36, 1.3, 0, C('#e6a94c'), 8));
-  Tp.push(rbox(.7, .6, .6, -.75, .3, .1, wood('#c79060'), .3)); Tp.push(paint(move(new T.IcosahedronGeometry(.12, 1), 0, 4.28, 0), C('#ffc45e'), 1.2));
+  Tp.push(rbox(.7, .6, .6, -.75, .3, .1, wood('#c79060'), .3)); Tp.push(paint(move(ICO(.12, 1), 0, 4.28, 0), C('#ffc45e'), 1.2));
   place(Tp, x, z, -.5); colliders.push({ x: x + .7, z: z + .3, r: .8, y0: 0, y1: 2.6 });
   stations.push({ id: 'trade', name: 'Trade post', x: x + .6, z: z + .3, r: 2.4, prompt: () => 'Sell at the trade post', use: () => UI.open('trade') });
 
@@ -178,7 +196,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3() };
   Wb.push(rbox(2.1, .08, .9, 0, .3, 0, wood('#8d583f'))); Wb.push(rbox(.9, .02, .6, -.45, 1.07, 0, C('#dfeee8'), .15)); Wb.push(rbox(.5, .02, .03, -.45, 1.085, .1, C('#3b7f86'), .15)); Wb.push(rbox(.3, .02, .03, -.55, 1.085, -.1, C('#e2664f'), .15));
   Wb.push(rbox(.3, .26, .22, .8, 1.18, .25, C('#5b6b7c'))); Wb.push(cylp(.03, .03, .4, .8, 1.25, .45, C('#b9c6d6'), 5, 0, 0, Math.PI / 2));
   Wb.push(rbox(2.4, 1.0, .08, 0, 1.75, -.52, wood('#8d583f'))); for (let i = 0; i < 4; i++) Wb.push(cylp(.03, .03, .6, -.8 + i * .5, 1.8, -.45, C(['#b9c6d6', '#e08a4c', '#d9b45a', '#8d583f'][i]), 5, 0, 0, .2 * (i - 1.5)));
-  Wb.push(paint(move(new T.IcosahedronGeometry(.13, 1), 1.05, 1.2, -.3), C('#ffc45e'), 1.6));
+  Wb.push(paint(move(ICO(.13, 1), 1.05, 1.2, -.3), C('#ffc45e'), 1.6));
   place(Wb, x, z, -.1); colliders.push({ x, z, r: 1.05, y0: 0, y1: 2.8 });
   stations.push({ id: 'bench', name: 'Workbench', x, z: z + .5, r: 2.5, prompt: () => 'Open the catalog', use: () => UI.open('catalog') });
 
@@ -188,9 +206,9 @@ const zip = { group: new T.Group(), A: V3(), B: V3() };
   for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + r * .35, rad = 1.05 - r * .1; if (r < 2 && i === 2) continue; Sm.push(paint(move(rough(new T.BoxGeometry(.72, .5, .5), .08, 2, r * 9 + i), Math.sin(a) * rad, .28 + r * .46, Math.cos(a) * rad, 0, a), stone())); }
   Sm.push(cylp(.55, .98, .6, 0, 2.2, 0, C('#5b4a63'), 9)); Sm.push(cylp(.3, .42, 1.7, 0, 3.2, 0, C('#6f5563'), 8)); Sm.push(cylp(.4, .34, .2, 0, 4.1, 0, C('#8a6f7c'), 8));
   Sm.push(rbox(.9, .1, .6, 1.5, .5, .3, wood('#8d583f'), .2)); Sm.push(rbox(.1, .5, .1, 1.2, .25, .1, wood('#6d4440'))); Sm.push(rbox(.1, .5, .1, 1.8, .25, .5, wood('#6d4440')));
-  const sm = place(Sm, x, z, -.9); colliders.push({ x, z, r: 1.25, y0: 0, y1: 4 });
+  const sm = place(Sm, x, z, -.9); previewSrc.smelter = sm; colliders.push({ x, z, r: 1.25, y0: 0, y1: 4 });
   const a0 = 2 / 9 * 6.28 + .17 - .9; // the mouth of the furnace, in world space
-  smelterFire = new T.Mesh(paint(new T.IcosahedronGeometry(.3, 1), C('#ff8a2c'), .9), MAT.prop); smelterFire.position.set(x + Math.sin(a0) * .55, sm.position.y + .45, z + Math.cos(a0) * .55); scene.add(smelterFire);
+  smelterFire = new T.Mesh(paint(ICO(.3, 1), C('#ff8a2c'), .9), MAT.prop); smelterFire.position.set(x + Math.sin(a0) * .55, sm.position.y + .45, z + Math.cos(a0) * .55); scene.add(smelterFire);
   smelterGlow.position.copy(smelterFire.position).add(V3(Math.sin(a0) * .6, .4, Math.cos(a0) * .6)); scene.add(smelterGlow);
   smelterFix = place([rbox(.9, .06, .5, 0, 1.2, 1.12, wood('#8d583f'), 0, .5), rbox(.9, .06, .5, 0, 1.1, 1.15, wood('#a56a48'), 0, -.4), cylp(.2, .2, .04, .7, 1.9, .8, C('#3b7f86'), 6)], x, z, -.9 + a0 + .9);
   stations.push({ id: 'smelter', name: 'Smelter', x: x + Math.sin(a0) * 1.3, z: z + Math.cos(a0) * 1.3, r: 2.4, prompt: () => ST.smelter ? 'Use the smelter' : 'The smelter is cold. Relight it at the workbench', use: () => ST.smelter ? UI.open('smelter') : toast('Relight the smelter at the workbench first: 6 stone and 8 coin.') });
@@ -198,7 +216,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3() };
   // zipline between the hilltop and the spire (appears when built)
   const a = V3(19.2, 0, -16.8); a.y = main.local(a.x, a.z) + 3.2; const bq = V3(spire.x + 3.4, 0, spire.z + 4.6); bq.y = spire.at(bq.x, bq.z) + 3.2;
   zip.A.copy(a); zip.B.copy(bq); const Z = [];
-  for (const q of [a, bq]) { Z.push(paint(move(new T.CylinderGeometry(.1, .15, 3.4, 6), q.x, q.y - 1.6, q.z), C('#6d4440'))); Z.push(paint(move(new T.BoxGeometry(.9, .12, .12), q.x, q.y, q.z, 0, Math.atan2(bq.x - a.x, bq.z - a.z) + Math.PI / 2), C('#6d4440'))); Z.push(paint(move(new T.IcosahedronGeometry(.14, 1), q.x, q.y + .2, q.z), C('#ffc45e'), 1.4)); }
+  for (const q of [a, bq]) { Z.push(paint(move(CYL(.1, .15, 3.4, 6), q.x, q.y - 1.6, q.z), C('#6d4440'))); Z.push(paint(move(new T.BoxGeometry(.9, .12, .12), q.x, q.y, q.z, 0, Math.atan2(bq.x - a.x, bq.z - a.z) + Math.PI / 2), C('#6d4440'))); Z.push(paint(move(ICO(.14, 1), q.x, q.y + .2, q.z), C('#ffc45e'), 1.4)); }
   const pts = []; for (let i = 0; i <= 24; i++) pts.push(zipPoint(i / 24, V3())); Z.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, .035, 5), C('#e0b483')));
   const zm = new T.Mesh(merge(Z), MAT.prop); zm.castShadow = true; zip.group.add(zm); scene.add(zip.group);
   for (const [q, dir] of [[a, 1], [bq, -1]]) stations.push({ id: 'zip' + dir, name: 'Zipline', x: q.x, z: q.z, y: q.y - 3.2, r: 2.2, hidden: () => !ST.zip, prompt: () => 'Ride the zipline', use: () => { state.zip = { t: dir > 0 ? 0 : 1, dir }; hero.grounded = false; sfx('zip'); } });
@@ -256,7 +274,7 @@ function nextGoal() { // the cheapest thing you could work toward right now, for
 }
 
 /* ---------- falling: your carried ore lands where you last stood ---------- */
-const bundleMesh = new T.Mesh(merge([paint(move(rough(new T.IcosahedronGeometry(.42, 1), .2, 2, 3), 0, .36, 0, 0, 0, 0, 1, .85, 1), grad('#a4552f', '#e79a55', 0, .8)), paint(move(new T.TorusGeometry(.2, .05, 5, 10), 0, .72, 0, Math.PI / 2), C('#5c3a34')), paint(move(new T.CylinderGeometry(.03, .03, 5, 5), 0, 3.4, 0), C('#ffe9a8'), 2.5)]), MAT.prop);
+const bundleMesh = new T.Mesh(merge([paint(move(rough(ICO(.42, 1), .2, 2, 3), 0, .36, 0, 0, 0, 0, 1, .85, 1), grad('#a4552f', '#e79a55', 0, .8)), paint(move(TOR(.2, .05, 5, 10), 0, .72, 0, Math.PI / 2), C('#5c3a34')), paint(move(CYL(.03, .03, 5, 5), 0, 3.4, 0), C('#ffe9a8'), 2.5)]), MAT.prop);
 bundleMesh.visible = false; scene.add(bundleMesh);
 function dropBundle(at) {
   const items = {}; let n = 0; for (const k in S.pack) if (ITEMS[k].natural) { items[k] = S.pack[k]; n += S.pack[k]; delete S.pack[k]; }
@@ -321,6 +339,7 @@ function sfx(kind, pitch = 1) {
 /* ---------- start-up and the per-frame update ---------- */
 function startGame(save) {
   S = save; Save.data = save;
+  for (const n of nodes) { const o = S.nodePos[n.id]; if (!o || !placeNode(n, o[0], o[1])) placeNode(n); }
   for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
   for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
   if (!S.seen.gadgets) { S.seen.gadgets = 1; for (const u of UPGRADES) if (u.gadget && S.up[u.id] && !S.equip.includes(u.id) && S.equip.length < S.slots) S.equip.push(u.id); }

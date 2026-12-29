@@ -63,3 +63,7 @@ button { display: none; pointer-events: auto; position: absolute; border: 0; bor
   .play:not(.xbox):not(.pad) #help, .play:not(.xbox):not(.pad) #goal { display: none }
   #guide { max-width: 60vw; font-size: .85em }
 }
+
+.row img.pv { width: 7em; height: 7em; flex-shrink: 0; border-radius: .7em; background: radial-gradient(circle at 50% 40%, #ffffff30, #ffffff0a 75%); margin: -.15em 0 }
+.row img.pv.sil { filter: brightness(0); opacity: .5 }
+.row .l { flex: 1 }

@@ -15,8 +15,8 @@ function applyLook() {
 }
 // Crash guard: consoles have tight graphics memory. We start gently there, remember the highest picture level that
 // has run safely on this device, and step down by itself if the 3D view is ever lost or a start-up does not survive.
-const GFX_KEY = 'highclaim.gfx2';
-const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean || onXbox ? 0 : 2, scale: 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
+const GFX_KEY = 'highclaim.gfx3';
+const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 1 : 3, scale: 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
 const saveGfx = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify(gfx)); } catch { } };
 saveGfx(); setTimeout(() => { gfx.booting = false; saveGfx(); }, 12000);
 function applyQuality() { let q = S.settings.quality; fps.reset(); if (gfx.lowered && q > gfx.cap) q = S.settings.quality = -1; if (q < 0) { state.auto = true; setLevel(gfx.cap, gfx.scale || 1); } else { state.auto = false; setLevel(q, 1); } }
@@ -62,16 +62,16 @@ function readPad(dt) {
   const b = g.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !prev[i];
   const o = { x: dz(g.axes[0] || 0), y: dz(g.axes[1] || 0), lx: dz(g.axes[2] || 0), ly: dz(g.axes[3] || 0), jump: b[0], mine: b[7], run: b[4] || b[6] };
   if (b.some((v, i) => v && !prev[i])) sfx('wake');
-  if (!state.play) { if (hit(0) || hit(9)) { start(); o.jump = false; prev = b; return o; } }
+  if (!state.play) { if (hit(0)) { start(); o.jump = false; prev = b; return o; } }
   else if (state.panel) {
     // stick or D-pad moves the selection, with a gentle repeat when held
     const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dir = b[12] || ay < -.6 ? 'up' : b[13] || ay > .6 ? 'down' : b[14] || ax < -.6 ? 'left' : b[15] || ax > .6 ? 'right' : '';
-    const i = { a: hit(0), b: hit(1) || hit(9) || (hit(3) && state.panel === 'pack'), x: hit(2), lb: hit(4), rb: hit(5) };
+    const i = { a: hit(0), b: hit(1) || hit(11) || (hit(3) && state.panel === 'pack'), x: hit(2), lb: hit(4), rb: hit(5) };
     if (dir !== navDir) { navDir = dir; navT = .38; if (dir) i[dir] = 1; } else if (dir && (navT -= dt) <= 0) { navT = .13; i[dir] = 1; }
     if (Object.values(i).some(Boolean)) UI.input(i);
     o.x = o.y = o.lx = o.ly = 0; o.jump = o.mine = false;
   } else {
-    if (hit(2)) useStation(); if (hit(3)) UI.open('pack'); if (hit(9)) UI.open('pause'); if (hit(10)) runToggle = !runToggle; if (hit(8)) toggleStats();
+    if (hit(2)) useStation(); if (hit(3)) UI.open('pack'); if (hit(11)) UI.open('pause'); if (hit(10)) runToggle = !runToggle; // Menu and View are left alone: Edge on Xbox uses them to switch controls and full screen
     if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
     if (hit(1) && nearestStation()?.id === 'bench') UI.open('catalog');
   }
