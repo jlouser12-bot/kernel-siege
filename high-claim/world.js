@@ -186,6 +186,11 @@ const CHIMES = [crystalGeo(41, 3, '#2fa896', '#e9fffb'), crystalGeo(46, 4, '#3fb
 const FROST = new T.Color('#dfeefc');
 const frost1 = makeIsland({ x: -112, y: 185, z: -44, R: 13, depth: 24, detail: 22, seed: 101, hill: .9, warm: 0, cold: .82, coldCol: FROST });
 const frost2 = makeIsland({ x: -90, y: 198, z: -15, R: 9.5, depth: 18, detail: 18, seed: 102, hill: .5, warm: 0, cold: .9, coldCol: FROST });
+// the frost crown branches three ways from the white isle: down to a hot spring, up a line to the aurora ledge, across to the whale fall
+const frost3 = makeIsland({ x: -118, y: 176, z: -86, R: 9, depth: 17, detail: 16, seed: 103, hill: .3, warm: .3, cold: .5, coldCol: new T.Color('#bfe8e0') });
+const frost4 = makeIsland({ x: -128, y: 204, z: -18, R: 8.5, depth: 17, detail: 16, seed: 104, hill: .45, warm: 0, cold: .95, coldCol: FROST });
+const frost5 = makeIsland({ x: -78, y: 186, z: -72, R: 9.5, depth: 18, detail: 16, seed: 105, hill: .35, warm: 0, cold: .85, coldCol: new T.Color('#dfe6f5') });
+const AURORAS = [crystalGeo(51, 4, '#3fcf9a', '#e6fff4'), crystalGeo(56, 3, '#7f9cf0', '#f2f6ff')].map(g => g.scale(.6, 1.7, .6));
 // The three highest skies share one gating table: each is hidden, with its plants, until its gate stat is set.
 const HI = { ruin: () => !!ST.cable8, ember: () => ST.gate >= 2, quiet: () => !!ST.lens }, hiKey = id => id.replace(/\d+$/, ''), hiOpen = id => { const f = HI[hiKey(id)]; return f ? f() : undefined; };
 const hiPatches = { ruin: [], ember: [], quiet: [] }, hiIsles = { ruin: [], ember: [], quiet: [] };
@@ -227,7 +232,7 @@ function dress(isl, nT, nP, nG) {
   }
 }
 const lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent); // phones and tablets
-dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800); dress(crest1, 5, 18, lean ? 1600 : 4600); dress(crest2, 3, 10, lean ? 900 : 2600); dress(crest3, 1, 5, lean ? 700 : 2000); dress(crest4, 3, 12, lean ? 800 : 2400); dress(crest5, 1, 3, lean ? 500 : 1500); dress(frost1, 4, 10, lean ? 1200 : 3400); dress(frost2, 2, 6, lean ? 700 : 2000); dress(ruin1, 5, 12, lean ? 1400 : 3800); dress(ruin2, 3, 8, lean ? 900 : 2400); dress(ember1, 4, 10, lean ? 1300 : 3600); dress(ember2, 3, 7, lean ? 900 : 2400); dress(quiet1, 5, 14, lean ? 1600 : 4400);
+dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800); dress(crest1, 5, 18, lean ? 1600 : 4600); dress(crest2, 3, 10, lean ? 900 : 2600); dress(crest3, 1, 5, lean ? 700 : 2000); dress(crest4, 3, 12, lean ? 800 : 2400); dress(crest5, 1, 3, lean ? 500 : 1500); dress(frost1, 4, 10, lean ? 1200 : 3400); dress(frost2, 2, 6, lean ? 700 : 2000); dress(frost3, 2, 8, lean ? 700 : 2000); dress(frost4, 1, 4, lean ? 600 : 1700); dress(frost5, 1, 5, lean ? 700 : 1900); dress(ruin1, 5, 12, lean ? 1400 : 3800); dress(ruin2, 3, 8, lean ? 900 : 2400); dress(ember1, 4, 10, lean ? 1300 : 3600); dress(ember2, 3, 7, lean ? 900 : 2400); dress(quiet1, 5, 14, lean ? 1600 : 4400);
 steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
 const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFrom[i]));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
@@ -240,7 +245,7 @@ MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: f
 tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d;
   const open = typeof ST !== 'undefined' && !!ST.skylift; belt1.group.visible = belt2.group.visible = open; for (const p of beltPatches) { if (!open) p.m.visible = false; else if (!p.far) p.m.visible = true; }
   const hi = typeof ST !== 'undefined' && ST.beacon >= 2; crest1.group.visible = crest2.group.visible = crest3.group.visible = crest4.group.visible = crest5.group.visible = hi; for (const p of crestPatches) { if (!hi) p.m.visible = false; else if (!p.far) p.m.visible = true; }
-  const fr = typeof ST !== 'undefined' && !!ST.cable6; frost1.group.visible = frost2.group.visible = fr; for (const p of frostPatches) { if (!fr) p.m.visible = false; else if (!p.far) p.m.visible = true; }
+  const fr = typeof ST !== 'undefined' && !!ST.cable6; frost1.group.visible = frost2.group.visible = frost3.group.visible = frost4.group.visible = frost5.group.visible = fr; for (const p of frostPatches) { if (!fr) p.m.visible = false; else if (!p.far) p.m.visible = true; }
   for (const k in HI) { const on = typeof ST !== 'undefined' && !!HI[k](); for (const i of hiIsles[k]) i.group.visible = on; for (const p of hiPatches[k]) { if (!on) p.m.visible = false; else if (!p.far) p.m.visible = true; } } });
 
 /* ---------- bridge to the east island ---------- */
