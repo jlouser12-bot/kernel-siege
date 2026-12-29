@@ -1,8 +1,8 @@
 # New gadgets (thread "Build new gadget upgrades"): hand over to the main build thread
 
-Each gadget is one file of its own. Nothing here is released; the main build thread merges and releases. Built and tested against build 63 as in /mnt/project-files/high-claim/.
+Each gadget is one file of its own. Nothing here is released; the main build thread merges and releases. Built on build 63, then moved onto build 67 (with roads.js) and retested there.
 
-## 1. Grapple line (grapple.js): ready, waiting for Josh's go from the pictures
+## 1. Grapple line (grapple.js): READY TO MERGE. Josh chose "Yes, add it" on the card, 2026-12-29 15:07 ET, after seeing the pictures
 
 Pictures: pending/grapple-aim.png, grapple-fire.png, grapple-haul.png, grapple-swing.png, grapple-over.png.
 
@@ -20,7 +20,9 @@ No other shared file is touched. grapple.js does these things to shared state by
 - inserts `f_grapple1`, `f_grapple2` into UPGRADES after `f_climb` (On foot tab). Ids never to be renamed.
 - adds `i.rayGrid` to each island object the first time a ray comes near it (a grid of its triangles; about 0.02 to 0.09 ms a ray; the three.js raycaster took 2 ms a ray on the home island).
 - save: S.seen.grapple, S.seen.grappleAim, S.seen.grapple2, S.stats.grapples. Nothing else; the line itself is never saved (a reload drops it).
-- reads pad buttons 5 (RB, through blast), 7 (RT reel), 6 (LT pay out), 1 (B let go), 0 (A leap) and keys Q, R, Shift, C, Space. RT still mines while he hangs if a rock is in reach.
+- reads pad buttons 5 (RB, through blast), 7 (RT reel), 6 (LT pay out), 1 (B let go), 0 (A leap) and keys Q, R, Shift, X, Space.
+- CLASH TO SETTLE WHEN feats.js GOES IN: f_dash (Gale step) is on B. While `state.grapple` is set, B means "let go of the line", so the dash should do nothing then (one check of `state.grapple` in feats.js). I moved my keyboard key from C to X because the dash uses C.
+- North road: the line reaches 20 m, then 30 m, and my swing ignores sinking air, so a lane up to about 28 m wide can be crossed by firing at the far island's flank and reeling in. That is a third way across next to drums and bellows; the 60 m ray lane stays out of reach. Say if you would rather the line would not bite across a sink lane and I will add a gate you can call. RT still mines while he hangs if a rock is in reach.
 
 ### How it plays
 - Look at rock: a white target mark (ring, dot, four ticks) shows where the claw will bite. It needs rock within the line's reach, and when he stands on the ground the spot must be at least 2.2 m above his feet (so RB next to ordinary rocks is still the thunder charge). The view line runs a little above the middle of the screen, and if it finds nothing it tries a few lines above and beside it, so a controller does not need to be exact.
@@ -39,7 +41,7 @@ No other shared file is touched. grapple.js does these things to shared state by
 - FOR YOU TO KNOW (not caused by the grapple): since frost4 "Aurora ledge" was added, the smallest step up to the next sky is frost4 (top 204.2) to ruin1 (rim 220.9 to 221.3): about 16.7 to 17.1 m, not 21.7. A 16 m bellows on frost4 plus climbing spikes (catch up to 2.4 m) could skip the Ruin line cable (ruin1 is only visible once cable8 is built). The grapple stays under it at 15 + 0.8.
 - tests/gr4.js: random buttons for 10 minutes of play on seven islands: no error, no NaN, never more than 7.6 m above his last footing.
 
-### Checks run on build 63 with grapple.js in
+### Checks run with grapple.js in (build 63, then again on build 67)
 - tests/gr1 (two-shot climb onto the spire), gr2 (swing, reel, leap into a glide), gr3 (fall off the home island, catch, haul back up), gr4, gr5, gr6 (cost per frame: advance 0.40 ms with the grapple owned, 0.31 ms without, headless), gr7 (the pictures).
-- pre.sh set: s70, s45, s38, s56, s4, s33, s37, s23 all clean. s59 not run (I have no copy of Josh's save here).
+- pre.sh set on build 67: s70, s45, s38, s56, s4, s23 clean. s33 (n 284 of 285) and s37 ("prism,crests4,5,3.5,1") give the same output on build 67 without grapple.js, so they are not from the grapple. s59 not run (I have no copy of Josh's save here): please run it.
 - Not checked: a real controller, the Xbox, touch buttons (none added), sound by ear.

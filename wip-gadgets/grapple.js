@@ -104,7 +104,7 @@ const grapple = (() => {
 
   /* ----- on the line ----- */
   let pRB = false, pA = true, pB = true;
-  function pads() { let rb = keys.has('KeyR'), lt = keys.has('ShiftLeft') || keys.has('ShiftRight'), b = keys.has('KeyC'); try { for (const g of navigator.getGamepads()) if (g?.connected && g.buttons.length >= 10) { rb = rb || g.buttons[7].pressed || g.buttons[7].value > .5; lt = lt || g.buttons[6].pressed || g.buttons[6].value > .5; b = b || g.buttons[1].pressed; } } catch (e) {} return { rb, lt, b }; }
+  function pads() { let rb = keys.has('KeyR'), lt = keys.has('ShiftLeft') || keys.has('ShiftRight'), b = keys.has('KeyX'); try { for (const g of navigator.getGamepads()) if (g?.connected && g.buttons.length >= 10) { rb = rb || g.buttons[7].pressed || g.buttons[7].value > .5; lt = lt || g.buttons[6].pressed || g.buttons[6].value > .5; b = b || g.buttons[1].pressed; } } catch (e) {} return { rb, lt, b }; }
   // is there ground to stand on just over the edge the claw is in? (walk inward from the claw, away from open air)
   function ledge(g) { const p = hero.pos; let dx = g.a.x - p.x, dz = g.a.z - p.z; const nh = Math.hypot(g.n.x, g.n.z); if (nh > .3) { dx = -g.n.x; dz = -g.n.z; } const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
     for (let r = 0; r <= 3.4; r += .42) { const x = g.a.x + dx * r, z = g.a.z + dz * r, y = groundAt(x, z, Math.min(g.a.y + 6, g.top + K.over)); if (y < g.a.y - 1.2 || y > g.top + K.over) continue;
@@ -160,7 +160,7 @@ const grapple = (() => {
     camGuard.y = -9999; if (g && g.air) { const o = tmp.set(look.x, look.y + 1.55, look.z), d = tmp2.subVectors(camera.position, o), l = d.length(); if (l > .5) { const h = cast(o, d.multiplyScalar(1 / l), state.dist * 1.4 + 1); if (h) { camGuard.x = h.point.x; camGuard.y = h.point.y; camGuard.z = h.point.z; } } }
     const g2 = state.grapple; if (g2) { setClaw(held0, g2.a, V3().copy(g2.n).negate()); const d = hand.distanceTo(g2.a); drawRope(held0, hand, g2.a, g2.air ? clamp(Math.sqrt(Math.max(0, g2.L * g2.L - d * d)) * .3, 0, 2.5) : .25, 0); }
     else held0.claw.visible = held0.rope.visible = false;
-    const K2 = state.pad ? ['RT', 'LT', 'A', 'B', 'the stick', 'RB'] : ['R', 'Shift', 'Space', 'C', 'the move keys', 'Q'];
+    const K2 = state.pad ? ['RT', 'LT', 'A', 'B', 'the stick', 'RB'] : ['R', 'Shift', 'Space', 'X', 'the move keys', 'Q'];
     say(g2 && (S.stats.grapples || 0) <= 12 ? (g2.air ? `${K2[0]} reel in · ${K2[1]} let line out · ${K2[4]} swings · ${K2[2]} leap off · ${K2[3]} let go` : `Hold ${K2[0]} to be hauled up, or step off the edge to swing · ${K2[3]} let go`) : '');
   });
   // the pose: one arm up the line, body along it, legs trailing. Applied after the usual animation.
