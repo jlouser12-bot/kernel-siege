@@ -286,6 +286,30 @@ const beaconFx = (() => {
   stations.push({ id: 'beacon', name: 'Storm beacon', x: x + 1, z: z - 2.6, r: 2.6, hidden: () => !ST.skylift, prompt: () => ST.beacon > 1 ? 'The storm beacon is lit' : 'The beacon site', use: () => toast(['Bare rock at the highest point anyone has stood. A tower here would be seen from every island: see Great works at the workbench.', 'The tower stands. It needs a lamp of storm crystal.', 'The beacon turns. Far off in the dark cloud, a second light blinks back.'][ST.beacon], 7000) });
   return [tower, lamp];
 })();
+// Deep drill: a machine behind the workshop that brings up ore by itself. It holds up to 40 pieces; with the feed chute built it is linked to the stockpile and empties itself.
+const DRILL = { every: [0, 18, 11, 7], cap: 40, loot: [[], [['stone', 4], ['copper_ore', 4], ['tin_ore', 3]], [['stone', 2], ['copper_ore', 4], ['tin_ore', 3], ['iron_ore', 4]], [['copper_ore', 3], ['tin_ore', 3], ['iron_ore', 5], ['storm_ore', 2], ['sunstone', .6]]] };
+const drillHeld = () => Object.values(S.drill?.n || {}).reduce((a, b) => a + b, 0);
+function drillCollect() { const n = drillHeld(); if (!n) return 0; for (const k in S.drill.n) give(S.stock, k, S.drill.n[k]); S.drill.n = {}; Save.dirty = true; return n; }
+const drill = (() => {
+  const x = main.x - 9, z = main.z - 12, y = main.y + main.local(-9, -12), wood = C('#8d583f'), ironc = C('#9aa3b5');
+  const grp = new T.Group(); grp.position.set(x, y, z); grp.visible = false; scene.add(grp);
+  const frame = new T.Mesh(merge([...[0, 1, 2, 3].map(i => { const a = i * 1.571 + .785; return paint(move(CYL(.07, .1, 4.2, 6), Math.cos(a) * .75, 2, Math.sin(a) * .75, Math.sin(a) * .28, 0, -Math.cos(a) * .28), wood); }), paint(move(new T.BoxGeometry(1.5, .12, 1.5), 0, .06, 0), C('#5b4a63')), paint(move(new T.BoxGeometry(.7, .1, .7), 0, 4, 0), wood), paint(move(new T.BoxGeometry(.9, .7, .7), 1.25, .35, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .76), 1.25, .72, 0), ironc)]), MAT.prop); frame.castShadow = frame.receiveShadow = true; grp.add(frame);
+  const shaft = new T.Mesh(merge([paint(move(CYL(.09, .09, 3.4, 8), 0, 2.2, 0), ironc), paint(move(new T.ConeGeometry(.2, .5, 8), 0, .35, 0, Math.PI), C('#56698c')), paint(move(new T.BoxGeometry(.5, .08, .08), 0, 3.3, 0), C('#e0b04e'))]), MAT.prop); shaft.castShadow = true; grp.add(shaft);
+  const fan = new T.Mesh(merge([0, 1, 2, 3].map(i => paint(move(new T.BoxGeometry(.9, .03, .28), Math.cos(i * 1.571) * .5, 0, Math.sin(i * 1.571) * .5, .25, -i * 1.571, 0), C('#e9d9b0')))), MAT.prop); fan.position.y = 4.35; grp.add(fan);
+  const back = new T.Mesh(new T.PlaneGeometry(1.1, .13), new T.MeshBasicMaterial({ color: '#2a2233', transparent: true, opacity: .8, fog: false })), fill = new T.Mesh(new T.PlaneGeometry(1, .08), new T.MeshBasicMaterial({ color: '#ffc45e', fog: false })); fill.position.z = .004; const bar = new T.Group(); bar.add(back, fill); bar.scale.setScalar(1.5); bar.position.y = 5; grp.add(bar);
+  const col = { x, z, r: 1.2, y0: y - 1, y1: y - 6 }; colliders.push(col);
+  stations.push({ id: 'drill', name: 'Deep drill', x: x + 1.4, z: z + 1.3, r: 2.4, hidden: () => !ST.drill, prompt: () => `Deep drill (holding ${drillHeld()} of ${DRILL.cap})`, use: () => UI.open('drill') });
+  let pTick = 0;
+  tick.push((t, dt) => {
+    grp.visible = !!ST.drill; col.y1 = grp.visible ? y + 4 : y - 6; if (!grp.visible || !state.play) return; S.drill ||= { n: {}, t: 0 };
+    const full = drillHeld() >= DRILL.cap, every = DRILL.every[ST.drill];
+    if (!full) { S.drill.t += dt; if (S.drill.t >= every) { S.drill.t = 0; const L = DRILL.loot[ST.drill]; let tot = 0; for (const [, w] of L) tot += w; let r = Math.random() * tot, pick = L[0][0]; for (const [k, w] of L) if ((r -= w) <= 0) { pick = k; break; } give(S.drill.n, pick, 1); Save.dirty = true; if (ST.hopper) drillCollect(); } }
+    fan.rotation.y = full ? fan.rotation.y : t * 5; shaft.position.y = full ? 0 : Math.abs(Math.sin(t * 4)) * .35; shaft.rotation.y = full ? 0 : t * 9;
+    const f = full ? 1 : S.drill.t / every; fill.scale.x = Math.max(.02, f); fill.position.x = -.5 + f / 2; fill.material.color.set(full ? '#ff7a5a' : '#ffc45e'); bar.quaternion.copy(camera.quaternion);
+    if (state.panel === 'drill' && (pTick += dt) > .25) { pTick = 0; UI.render(); }
+  });
+  return grp;
+})();
 // Clockwork fetcher: a small flying helper (a gadget). It hovers by your shoulder, then goes and chips at the nearest rock.
 const drone = (() => {
   const grp = new T.Group(), body = new T.Mesh(merge([paint(ICO(.17, 1), C('#e0b04e')), paint(move(CYL(.05, .05, .1, 6), 0, .17, 0), C('#6d4440')), paint(move(ICO(.06, 0), 0, -.05, .15), C('#7fe6f0'), 1.6), paint(move(new T.BoxGeometry(.05, .16, .05), 0, -.2, 0), C('#9aa3b5'))]), MAT.prop); body.castShadow = true;
