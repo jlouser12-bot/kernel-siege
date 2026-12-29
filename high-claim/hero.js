@@ -53,7 +53,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     { span: 1.04, base: '#ffffff', tip: '#6fe3f2', cov: '#e8f8fb', spar: '#bfeef5', glow: .45, n: 8 },                                                 // skyglass
     { span: 1.14, base: '#fffaf5', tip: '#ff8f6f', cov: '#ffe3d4', spar: '#8f98ab', glow: .12, n: 9 },                                                 // reef
     { span: 1.22, base: '#fffaf0', tip: '#ffbf3a', cov: '#ffedc2', spar: '#e0b04e', glow: .5, n: 9 },                                                  // sunstone
-    { span: 1.34, base: '#f7fbff', tip: '#7ab8ff', cov: '#e2efff', spar: '#cfe6ff', glow: .65, n: 10 },                                                // storm
+    { span: 1.34, base: '#fff6e0', tip: '#d9482b', cov: '#ffe9b8', spar: '#f0d9a8', glow: .1, n: 10, ramp: ['#fff6e0', '#ffd98a', '#ff9a3c', '#d9482b', '#6e1730'] },                                                // storm
   ];
   const Li = .7, Lo = .9, FOLD = hero.FOLD = Object.assign({ k: .72, rx: -1.2, ry: .12, rz: .38, ai: -.85, ao: 2.2, pl: .8, sl: .72, px: .45, pf: -1.32, ps: .3, sf: .9, ss: .5, x: .085, y: .2, z: -.06 }, window.FOLD || {});
   /* every plumage is built twice with the same feathers: spread for soaring, and closed into a narrow blade for the dive. The second is a morph target, so the fan shuts smoothly as he tucks. */
