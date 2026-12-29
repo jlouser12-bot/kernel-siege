@@ -166,6 +166,7 @@ function cullStep() {
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
     sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
     const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
+    if (o.isInstancedMesh && !window.NO_FARSWAP) { const g = o.geometry, edge = d - sp.radius; if (g.userData.far && edge > 240) { o.userData.nearGeo = g; o.geometry = g.userData.far; } else if (o.userData.nearGeo && edge < 200) { o.geometry = o.userData.nearGeo; o.userData.nearGeo = null; } } /* a far batch of trees wears the light shape of the same trees */
     if (!hide && o.geometry && !ADMIT.ok.has(o.geometry)) { /* a shape the graphics chip has not been given yet waits its turn, nearest first */ if (!o.userData.wait) { o.userData.wait = 1; ADMIT.pend.push(o); } if (mask !== 32) o.layers.mask = 32; continue; }
     if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
   admitStep(cp, k); poolStep();
