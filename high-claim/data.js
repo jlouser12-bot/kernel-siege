@@ -218,7 +218,8 @@ const GUIDE = [
   { text: 'The beacon is lit, and there is land above the storms. Run the beacon line up from the thunderhead (Network)', done: s => s.up.n_cable5 },
   { text: 'Prism crystal and stormsilver make cloudsteel in the smelter. Forge a prism pick', done: s => s.up.t_pick7 },
   { text: 'String the crown cable to the highest island', done: s => s.up.n_cable6 },
-  { text: 'The beacon is lit and far off something answers. More sky is coming in a later update. Everything here keeps growing back', done: () => false },
+  { text: 'Maren left a last page on the crown. Find it', done: s => s.seen && s.seen.note4 },
+  { text: 'You stand on the highest ground anyone has reached. The rest of the answer is higher, in the cold: more sky is coming. Everything here keeps growing back', done: () => false },
 ];
 
 // Pages Maren left along her way up. One on each of five islands.

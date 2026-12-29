@@ -1,0 +1,2 @@
+const t0 = performance.timing ? performance.timing.navigationStart : 0; const nav = performance.getEntriesByType('navigation')[0]; const sc = performance.getEntriesByType('resource').filter(r => r.name.endsWith('.js')).map(r => [r.name.split('/').pop(), Math.round(r.responseEnd)]);
+return { dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd), geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, kids: scene.children.length, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0 };
