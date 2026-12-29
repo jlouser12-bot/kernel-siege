@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sky Islands look sample</title>
+<style>
+html,body{margin:0;height:100%;background:#1a1020;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.hud{position:fixed;pointer-events:none;text-shadow:0 1px 6px rgba(20,10,30,.75);transition:opacity .8s}
+#title{left:4vw;top:6vh;font-size:clamp(20px,3.2vw,46px);font-weight:300;letter-spacing:.14em;text-transform:uppercase}
+#title small{display:block;font-size:.36em;letter-spacing:.2em;opacity:.8;margin-top:.5em}
+#hint{left:0;right:0;bottom:12vh;text-align:center;font-size:clamp(14px,1.6vw,24px);line-height:1.6}
+#hint b{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:.5em;padding:.05em .5em;font-weight:600}
+#keys{left:4vw;bottom:5vh;font-size:clamp(11px,1.05vw,17px);line-height:1.9;opacity:0}
+#keys b{display:inline-block;min-width:1.5em;text-align:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:.5em;padding:0 .45em;margin-right:.5em;font-weight:600}
+#stats{right:4vw;top:6vh;font-size:clamp(10px,.95vw,15px);opacity:.75;font-variant-numeric:tabular-nums}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1020;font-size:18px;letter-spacing:.2em;transition:opacity 1.2s;pointer-events:none}
+body.ready #load{opacity:0}
+body.playing #title,body.playing #hint{opacity:0}
+body.playing #keys{opacity:.9}
+body[data-hud="1"] #title,body[data-hud="1"] #hint,body[data-hud="1"] #keys{opacity:0}
+body[data-hud="2"] .hud{opacity:0}
+.k,.p,.t{display:none}
+body[data-input="keys"] .k,body[data-input="pad"] .p,body[data-input="touch"] .t,body:not([data-input]) .p{display:block}
+.tb{position:fixed;right:5vw;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);display:none;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+body[data-input="touch"] .tb{display:flex}
+#tj{bottom:9vh}#tt{bottom:calc(9vh + 92px);width:58px;height:58px;right:calc(5vw + 8px)}
+</style>
+</head>
+<body data-hud="0">
+<canvas id="c" tabindex="0"></canvas>
+<div id="title" class="hud">Sky Islands<small>look sample · graphics test</small></div>
+<div id="hint" class="hud">Move the <b>left stick</b> to step in.<br>On Xbox: hold <b>☰ Menu</b>, choose <b>Use game controls</b>, then move the stick.</div>
+<div id="keys" class="hud">
+  <div class="p"><b>L</b>Move &nbsp; <b>R</b>Look &nbsp; <b>A</b>Jump, hold in the air to glide &nbsp; <b>RT</b>Run<br><b>LB</b><b>RB</b>Time of day &nbsp; <b>D-pad ↕</b>Zoom &nbsp; <b>Y</b>Hide text</div>
+  <div class="k"><b>WASD</b>Move &nbsp; <b>Click + mouse</b>Look &nbsp; <b>Space</b>Jump, hold to glide &nbsp; <b>Shift</b>Run<br><b>Q</b><b>E</b>Time of day &nbsp; <b>Wheel</b>Zoom &nbsp; <b>H</b>Hide text</div>
+  <div class="t">Drag left side to move, right side to look</div>
+</div>
+<div id="stats" class="hud"></div>
+<div id="tj" class="tb">JUMP</div><div id="tt" class="tb">TIME</div>
+<div id="load">LOADING</div>
+<script src="app.js"></script>
+</body>
+</html>
