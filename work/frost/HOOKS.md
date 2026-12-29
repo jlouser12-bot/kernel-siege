@@ -64,3 +64,6 @@ Josh asked for a power-up at the end of this layer that gives him fiery wings in
 - frost.js: the Jaw skull has two bone tones, soft seams across the dome and growth rings round the back (denser dome mesh, about 3k more triangles on frostw7 only).
 - apply_hooks2.py now also edits world.js (three small inserts): `FROST_SHADE` list of the big road props passed into the existing groundShade call so the grass darkens under the skull, Cauldron, Loom, hoist, cradle, posts and mirrors; grass tufts doubled on the three road end islands only (R 12).
 - Run `python3 apply_hooks2.py <game dir>` after copying frost.js. Checked on build 76: g1, g3 (pictures), f3, f4, s70 clean.
+
+## Added 18:45 ET: balance (asked by the upgrades thread after Josh's 18:03 ET note on grinding)
+- frost-data.js: each hoist part now costs 20 of its road-end ore (was 12). With 5 rocks at 4 pieces a visit gives 20, against 32 for hoist part, return line and one upgrade, so each road wants one trip back by its cable. Nothing he owns changes.
