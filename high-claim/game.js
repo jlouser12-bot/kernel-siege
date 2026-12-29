@@ -944,7 +944,9 @@ const rain = (() => {
 // Low-stock hint (Josh, build 69): a rock or crystal he is short of gets a bobbing marker when he comes near, and one line says why.
 // "Short" = an open workbench choice still lacks it (counted through the smelter recipes), or fewer than 6 in pack and stockpile together.
 const lowHint = (() => {
-  const geo = merge([paint(move(new T.ConeGeometry(.34, .5, 4), 0, .25, 0, Math.PI, .785, 0), C('#fff3c4'), 1.25), paint(move(new T.BoxGeometry(.2, .42, .2), 0, .74, 0), C('#fff3c4'), 1.25), paint(move(TOR(.5, .045, 5, 20), 0, .42, 0, Math.PI / 2), C('#ffffff'), .9)]);
+  // Josh, build 76: no arrow and no glow. A small four-point glint sits on top of the rock and twinkles slowly (it swells, shrinks and turns), with a smaller one beside it: told by shape and motion, not colour.
+  const spark = (x, y, z, k) => [[.075, .36, .075], [.27, .065, .065], [.065, .065, .27]].map(([a, b, c]) => { const g = new T.OctahedronGeometry(1); g.scale(a * k, b * k, c * k); return paint(move(g, x, y, z), C('#ffd46a'), 1); });
+  const geo = merge([...spark(0, 0, 0, 1), ...spark(.42, -.34, .16, .5)]);
   const marks = Array.from({ length: 3 }, () => { const m = new T.Mesh(geo, MAT.prop); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
   let low = {}, wait = 0, near = []; const told = {};
   function scan() { low = {}; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') { const u = v.u, q = quickPlan(u); for (const k in q.lackMap) if (!low[k] || q.lackMap[k] > low[k].n) low[k] = { n: q.lackMap[k], why: u.name }; }
@@ -953,6 +955,6 @@ const lowHint = (() => {
   tick.push((t, dt) => { if (!S || !state.play || S.settings.lowHint === false) { for (const m of marks) m.visible = false; return; }
     if ((wait -= dt) < 0) { wait = 1.2; scan(); const p = hero.pos; near = []; for (const n of nodes) { if (!n.alive || !n.mesh.visible || !nodeOpen(n) || !low[n.d.item] || n.d.tier > ST.pickTier) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 34 && Math.abs(n.y - p.y) < 14) near.push([d, n]); } near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, marks.length);
       const f = near[0]; if (f && f[0] < 16 && packRoom() > 0) { const it = f[1].d.item, L = low[it]; if (!told[it] || state.t - told[it] > 240) { told[it] = state.t; toast(L.why ? `You are short of ${ITEMS[it].name.toLowerCase()}: ${L.why} still needs ${L.n} more. The marked rock has it.` : `You are low on ${ITEMS[it].name.toLowerCase()}: ${eff(it)} left. The marked rock has it.`, 5000); } } }
-    marks.forEach((m, i) => { const e = near[i]; m.visible = !!e && e[1].alive; if (!m.visible) return; const n = e[1], s = .95 + Math.min(.8, e[0] / 30); m.position.set(n.x, n.y + n.size * 1.5 + 1.1 + Math.sin(t * 3 + i) * .14, n.z); m.rotation.y = t * 1.4; m.scale.setScalar(s); }); });
+    marks.forEach((m, i) => { const e = near[i]; m.visible = !!e && e[1].alive; if (!m.visible) return; const n = e[1], k = (.8 + n.size * .25) * (.72 + .34 * Math.abs(Math.sin(t * 1.5 + i * 1.3))); m.position.set(n.x, n.y + n.size * (n.d.crystal ? 2.3 : 1.5) + .38, n.z); m.rotation.y = t * 1.1 + i; m.scale.setScalar(k); }); });
   return { get low() { return low; }, get near() { return near; }, marks };
 })();
