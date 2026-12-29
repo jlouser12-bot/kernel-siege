@@ -120,6 +120,8 @@ const griffin = (() => {
     if (st > 2) g.saddle = bone(g.body, 0, .024, -.035, [paint(move(TOR(.124, .012, 5, 18), 0, 0, .0), C('#5e3824')), paint(blob(1, 0, .118, 0, .082, .026, .105), C('#7a4a2e')), paint(blob(1, 0, .13, -.004, .06, .016, .08), C('#96603c')), paint(blob(0, 0, .15, .088, .022, .03, .02), C('#e6a94c')), paint(blob(0, 0, .143, -.092, .056, .03, .02), C('#5e3824')), ...[1, -1].map(s => paint(move(new T.BoxGeometry(.012, .1, .03), s * .112, .04, .0), C('#5e3824'))), ...[1, -1].map(s => paint(move(TOR(.02, .006, 4, 8), s * .12, -.02, 0, 0, Math.PI / 2), C('#e6a94c')))]);
     // a scarf like the prospector's
     g.scarf = bone(g.neck, 0, -.005, .0, [paint(move(TOR(.088, .03, 6, 16), 0, 0, .012, Math.PI / 2 + .25), grad('#e0453f', '#ff7a66', -.03, .04)), paint(move(new T.ConeGeometry(.04, .09, 4), .05, -.06, .09, Math.PI, .6, -.3, 1, 1, .35), C('#ff5f57'))]); g.scarf.visible = !!scarf;
+    // the bell collar from the Choir vault: a dark strap with a little brass bell at the throat (it does not ring)
+    g.collar = bone(g.neck, 0, -.028, .004, [paint(move(TOR(.083, .011, 5, 16), 0, 0, .01, Math.PI / 2 + .25), C('#4a2f22')), paint(blob(1, 0, -.045, .088, .024, .026, .024), C('#e8b24a')), paint(blob(0, 0, -.072, .088, .008, .008, .008), C('#8a5a1e')), paint(move(TOR(.012, .004, 4, 8), 0, -.02, .088), C('#e8b24a'))]); g.collar.visible = false;
     r.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
   }
@@ -200,7 +202,7 @@ const griffin = (() => {
   const o = { pos: V3(hx, hy, hz), yaw: 0, mode: 'nest', act: '', actT: 0, t: 0, wind: 1, fv: V3() };
   o.panel = ui => { const g = G(), rows = []; let title = 'Hatching nest', head = '', foot = `${key('A', 'Enter')} choose · ${key('B', 'Esc')} close`;
     const pick = (label, k, list, sub) => rows.push({ html: label, sub, right: `◀ ${esc(list[g[k] | 0])} ▶`, left: () => cyc(k, list.length, -1), rightAct: () => cyc(k, list.length, 1), act: () => cyc(k, list.length, 1) });
-    const looks = () => { pick('Name', 'nameI', GRIFFIN.names); pick('Markings', 'mark', GRIFFIN.marks, 'Plain, barred, speckled or masked: each is a different shape.'); pick('Coat', 'coat', GRIFFIN.coats.map(c => c.name)); rows.push({ html: 'Red scarf like yours', right: g.scarf ? 'wearing it' : 'off', act: () => { g.scarf = g.scarf ? 0 : 1; relook(); Save.dirty = true; } }); };
+    const looks = () => { pick('Name', 'nameI', GRIFFIN.names); pick('Markings', 'mark', GRIFFIN.marks, 'Plain, barred, speckled or masked: each is a different shape.'); pick('Coat', 'coat', GRIFFIN.coats.map(c => c.name)); rows.push({ html: 'Red scarf like yours', right: g.scarf ? 'wearing it' : 'off', act: () => { g.scarf = g.scarf ? 0 : 1; relook(); Save.dirty = true; } }); if (S.seen && S.seen.collar) rows.push({ html: 'Bell collar from the Choir vault', sub: 'A dark strap with a small brass bell. The clapper is long gone, so it is quiet.', right: g.collar ? 'wearing it' : 'off', act: () => { g.collar = g.collar ? 0 : 1; Save.dirty = true; } }); };
     const pic = `<img class="pv gpic" data-pv="grif:${g.born || o.naming ? 'c' : 'e'}:${g.coat | 0}:${g.mark | 0}:${g.scarf | 0}:${g.stage | 0}" alt="">`;
     if (!g.nest) { const need = GRIFFIN.nestCost, ok = Object.keys(need).every(k => have(k) >= need[k]);
       head = 'The egg is warm against your back, and now and then something inside it shifts. It needs a proper nest: a ring of stones warmed at the smelter, a woven bowl, and something soft to sit in.';
@@ -538,7 +540,7 @@ const griffin = (() => {
     // tail: always moving a little; up when pleased, curled round when asleep
     { const wag = smooth(.62, .95, Pt) * (1 - Pcu) * (1 - gal); o.tailPh = (o.tailPh || 0) + dt * (1.5 + wag * 6.5 + mv * 1.5); o.tailA = ease(o.tailA ?? .07, .07 + wag * .15, 4, dt); // the phase is carried forward, so a change of mood changes the pace without a jump
       R.tail.forEach((j, i) => { j.rotation.y = Math.sin(o.tailPh - i * .7) * o.tailA * (.7 + i * .25) * (1 - Pcu) * (1 - gal * .6) + Pcu * .75; j.rotation.x = (i ? .3 : -.45) * (Pt - .15) * 1.25 - (i ? 0 : Ps * .5) + (o.mode === 'point' && o.arrived ? (i ? -.05 : .35) : 0) + (i ? 0 : -bound * .12) + gal * (i ? -.12 : .2); }); }
-    R.scarf.visible = !!g.scarf;
+    R.scarf.visible = !!g.scarf; R.collar.visible = !!g.collar;
   }
   // The shell top, once it has come off: it lies by the nest as a keepsake.
   const shellTop = new T.Mesh(EGG.top, GM); shellTop.castShadow = true; shellTop.scale.setScalar(1.2); shellTop.visible = false; scene.add(shellTop);

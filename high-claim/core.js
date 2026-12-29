@@ -49,12 +49,13 @@ vec3 skyCalm(vec3 d){
 T.ShaderChunk.fog_pars_vertex = 'varying vec3 vFogRel;';
 T.ShaderChunk.fog_vertex = 'vFogRel = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;';
 T.ShaderChunk.fog_pars_fragment = 'varying vec3 vFogRel; uniform float fogDensity; uniform vec3 fogColor;' + SKY;
-T.ShaderChunk.fog_fragment = `{ float fd = length(vFogRel); vec3 fdir = vFogRel / fd;
-  float wy = cameraPosition.y + vFogRel.y;
+T.ShaderChunk.fog_fragment = `{ float fd = length(vFogRel);
+  if (fd > 15.) { // nothing nearer than this is ever faded, so near ground skips the sky sums altogether
+  vec3 fdir = vFogRel / fd; float wy = cameraPosition.y + vFogRel.y;
   float haze = (1. - exp(-pow(fd * .0026, 1.35))) * smoothstep(18., 70., fd);
   haze = max(haze, (1. - exp(-max(-wy - 10., 0.) * .045)) * smoothstep(15., 120., fd));
-  vec3 fc = mix(skyCalm(normalize(vec3(fdir.x, max(fdir.y, .015), fdir.z))), skyGrad(normalize(vec3(fdir.x, max(fdir.y, .015), fdir.z))), smoothstep(150., 600., fd));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(haze, 0., .97)); }`;
+  vec3 fq = normalize(vec3(fdir.x, max(fdir.y, .015), fdir.z)), fc = skyCalm(fq); if (fd > 150.) fc = mix(fc, skyGrad(fq), smoothstep(150., 600., fd));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(haze, 0., .97)); } }`;
 
 const SWAY = /* glsl */`
 #ifdef USE_INSTANCING

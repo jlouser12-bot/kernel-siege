@@ -35,7 +35,7 @@ const feats = (() => {
   for (const { after, u } of FEAT.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === after); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); }
   for (const id in FEAT.pickNotes) { const u = UPGRADES.find(x => x.id === id); if (u && !u.desc.includes(FEAT.pickNotes[id].trim().slice(0, 12))) u.desc += FEAT.pickNotes[id]; }
   const q = V3(), q2 = V3(), dummy = new T.Object3D(), seen = k => { if (S.seen[k]) return true; S.seen[k] = 1; Save.dirty = true; return false; };
-  const busy = () => !state.play || state.panel || state.zip || state.skiff || state.falling || state.launch;
+  const busy = () => !state.play || state.panel || state.zip || state.skiff || state.falling || state.launch || state.grapple || state.ride;
 
   /* ----- sparks and puffs: two small instanced pools, one draw call each. Kept dim and small: no glare ----- */
   function pool(N, geo, mat) {
