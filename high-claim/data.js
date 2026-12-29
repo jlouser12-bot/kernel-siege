@@ -99,6 +99,12 @@ const RECIPES = [
   { id: 'steel', name: 'Steel bar', in: { iron: 2, tin: 1 }, out: 'steel', time: 20, needs: 'furnace', needsName: 'the blast furnace' },
 ];
 
+// things the builder's kit can set down anywhere. Materials come back when a piece is picked up again.
+const KITS = [
+  { k: 'crate', name: 'Supply crate', desc: 'Linked to the stockpile: unload your pack here instead of walking home.', mats: { bronze: 4, steel: 2 } },
+  { k: 'fire', name: 'Camp brazier', desc: 'Light, and warmth in the cold, just like the old braziers.', mats: { steel: 3, sunstone: 1 } },
+  { k: 'lamp', name: 'Lamp post', desc: 'A light for the dark.', mats: { bronze: 2, skyglass: 1 } },
+], KIT_MAX = 10;
 const TRACKS = [
   { id: 'workshop', name: 'Workshop' }, { id: 'tools', name: 'Tools' }, { id: 'foot', name: 'On foot' },
   { id: 'air', name: 'In the air' }, { id: 'network', name: 'Network' }, { id: 'pack', name: 'Pack' }, { id: 'gadgets', name: 'Gadgets' }, { id: 'project', name: 'Great works' },
@@ -114,6 +120,7 @@ const UPGRADES = [
   { id: 'w_crusher', track: 'workshop', name: 'Ore crusher', desc: 'Breaks rock more cleanly: every rock gives one more piece.', mats: { iron: 6, bronze: 4 }, fx: { extraDrop: 1 } },
   { id: 'w_blast', bp: 150, track: 'workshop', name: 'Blast furnace', desc: 'Hot enough to make steel from iron and tin, and it melts everything faster.', mats: { iron: 8, skyglass: 3 }, fx: { furnace: 1, smeltSpeed: 3.5 } },
   { id: 'w_triple', track: 'workshop', name: 'Triple crucible', desc: 'Three batches melt at once.', mats: { steel: 6, sunstone: 2 }, fx: { smeltSlots: 3 } },
+  { id: 'w_kit', track: 'workshop', name: 'Builder\'s kit', desc: 'Set down supply crates, camp braziers and lamp posts wherever you like, on any island, and pick them up again. Open your pack (Y) to place one.', mats: { steel: 5, bronze: 4 }, fx: { kit: 1 } },
   { id: 'w_quad', track: 'workshop', name: 'Storm crucible', desc: 'Four batches at once, and hotter than ever.', mats: { stormsilver: 10, heart: 2 }, fx: { smeltSlots: 4, smeltSpeed: 5 } },
   { id: 'w_drill1', bp: 200, track: 'workshop', name: 'Deep drill', desc: 'A wind-driven drill behind the workshop. It brings up stone, copper and tin ore by itself while you are out.', mats: { iron: 12, bronze: 8, gear: 2 }, fx: { drill: 1 } },
   { id: 'w_drill2', track: 'workshop', name: 'Drill: steel bit', desc: 'The drill goes deeper and faster, and starts to find iron.', mats: { steel: 10, sunstone: 3 }, fx: { drill: 2 } },
@@ -208,7 +215,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

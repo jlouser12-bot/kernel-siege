@@ -61,6 +61,7 @@ const UI = {
       rows.push({ html: 'In the stockpile', sub: list(S.stock), act: () => { } });
       for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ img: u.id, html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }
       if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
+      if (ST.kit) rows.push({ img: 'w_kit', html: 'Set something down here', sub: `Supply crates, camp braziers and lamp posts. ${S.placed.length} of ${KIT_MAX} out.`, act: () => this.open('kit') });
       const g = nextGoal(); if (g) rows.push({ img: g.id, html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
       if (S.bundle) rows.push({ html: 'Dropped ore', sub: 'What you were carrying when you fell is waiting under the tall light, where you last stood.', act: () => { } });
       if (ST.skiff) rows.push({ html: 'Whistle for the skiff', sub: 'It drifts over to where you stand.', act: () => { this.close(); skiff.whistle(); } }); rows.push({ html: 'Map of the claim', act: () => this.open('map') }); foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
@@ -79,6 +80,10 @@ const UI = {
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
+    } else if (k === 'kit') {
+      title = 'Builder\'s kit'; head = `It goes down a step in front of you. Walk up to a piece and press X to pick it up again: the materials come back. <b>${S.placed.length} of ${KIT_MAX}</b> pieces out.`;
+      for (const d of KITS) { const ok = Object.entries(d.mats).every(([m, n]) => have(m) >= n); rows.push({ html: `<span class="tick">${ok ? '★' : '•'}</span>${esc(d.name)} <i>(${kit.count(d.k)} out)</i>`, sub: esc(d.desc) + '<br>' + costLine(d), ready: ok, dim: !ok, act: () => { if (kit.place(d.k)) this.close(); else this.refresh?.(); } }); }
+      rows.push({ html: 'Step back', act: () => this.close() }); foot = `${key('A', 'Enter')} set it down · ${key('B', 'Esc')} close`;
     } else if (k === 'drill') {
       title = 'Deep drill'; const held = drillHeld(), every = DRILL.every[ST.drill], full = held >= DRILL.cap, pct = full ? 100 : Math.round((S.drill?.t || 0) / every * 100);
       head = `<b>${full ? 'Full. Empty it to start it again.' : 'Drilling'}</b> <span class="bar"><i style="width:${pct}%"></i></span> ${full ? '' : Math.ceil(every - (S.drill?.t || 0)) + ' s to the next piece'}<br>One piece every ${every} s. Finds: ${DRILL.loot[ST.drill].map(([i]) => ITEMS[i].name.toLowerCase()).join(', ')}.<br>${ST.hopper ? 'Linked to the stockpile by the feed chute: it empties itself.' : `Holding ${held} of ${DRILL.cap}. Build the feed chute and it will empty itself into the stockpile.`}`;

@@ -12,7 +12,7 @@ function newSave() {
   return {
     v: SAVE_VERSION, id: Math.random().toString(36).slice(2, 10), created: Date.now(), savedAt: 0, playtime: 0,
     coin: 0, pack: {}, stock: {}, up: {}, slots: 1, equip: [], nodes: {}, nodePos: {}, smelt: [], bundle: null,
-    pos: null, yaw: Math.PI, clock: .30, seen: {}, bp: {}, friends: {},
+    pos: null, yaw: Math.PI, clock: .30, seen: {}, bp: {}, friends: {}, placed: [],
     stats: { mined: 0, unloaded: 0, sold: 0, smelted: 0, falls: 0, spire: 0, earned: 0 },
     settings: { sens: 1, invertY: false, quality: -1, sound: true },
   };

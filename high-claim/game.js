@@ -353,16 +353,19 @@ const skiff = (() => {
     tick.push(() => { const o = open(); if (m.visible !== o) { m.visible = o; col.y1 = o ? y + 1 : y - 6; } });
     stations.push({ id: 'note' + i, name: 'A cairn', x, z, y, r: 1.9, hidden: () => !open(), prompt: () => nt.title ? 'Read the old plate' : S.seen['note' + i] ? 'Read Maren\'s note again' : 'Read the page under the stones', use: () => { UI.note = i; UI.open('note'); } }); }); }
 const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
+// Every fire in the world shares ONE light, which sits on whichever lit fire is nearest. More lights would cost every pixel on the console.
+const fires = [];
+{ const l = new T.PointLight('#ffb060', 0, 10, 1.6); scene.add(l); tick.push(t => { let best = null, bd = 45; const p = hero.pos; for (const f of fires) { if (!f.lit) continue; const d = Math.hypot(p.x - f.x, p.z - f.z) + Math.abs(p.y - f.y); if (d < bd) { bd = d; best = f; } } if (best) { l.position.set(best.x, best.y + (best.h || 1.3), best.z); l.intensity = 7 + Math.sin(t * 9) * 1.1; } else l.intensity = 0; }); }
 // The frost crown is cold. Warmth runs down while you are out on the white islands and comes back beside a brazier.
 // Nothing is ever lost to the cold: at worst you wake beside the last brazier you warmed at.
 const cold = { w: 1, on: false, last: null, braziers: [], shown: '' };
 { const mk = (isl, lx, lz) => { const x = isl.x + lx, z = isl.z + lz, y = isl.y + isl.local(lx, lz), st = C('#5b4a63');
     const m = new T.Mesh(merge([paint(move(CYL(.5, .62, .5, 8), 0, .25, 0), st), paint(move(CYL(.62, .42, .3, 8), 0, .62, 0), C('#3d3346')), ...[0, 1, 2].map(i => paint(move(CYL(.04, .04, .9, 4), Math.cos(i * 2.1) * .45, .3, Math.sin(i * 2.1) * .45, 0, 0, .2), st)), paint(move(ICO(.3, 1), 0, .9, 0), C('#ffb52e'), 2.2), paint(move(ICO(.18, 1), .12, 1.12, .05), C('#ffe98a'), 2.6)]), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m);
-    const l = new T.PointLight('#ffb060', 0, 9, 1.6); l.position.set(x, y + 1.3, z); scene.add(l); const col = { x, z, r: .7, y0: y - 1, y1: y - 6 }; colliders.push(col); cold.braziers.push({ x, y, z, m, l, col, isl }); };
+    const col = { x, z, r: .7, y0: y - 1, y1: y - 6 }; colliders.push(col); const b = { x, y, z, m, col, isl, lit: false }; cold.braziers.push(b); fires.push(b); };
   mk(frost1, -3.5, 4); mk(frost1, 2.5, -2); mk(frost1, 5.5, -6); mk(frost2, .5, -4.5); mk(frost2, -1.5, 2.8);
-  tick.push((t, dt) => { const open = !!ST.cable6; for (const b of cold.braziers) { if (b.m.visible !== open) { b.m.visible = open; b.col.y1 = open ? b.y + 1.2 : b.y - 6; } b.l.intensity = open && Math.hypot(hero.pos.x - b.x, hero.pos.z - b.z) < 40 ? 7 + Math.sin(t * 9 + b.x) * 1.2 : 0; }
+  tick.push((t, dt) => { const open = !!ST.cable6; for (const b of cold.braziers) { if (b.m.visible !== open) { b.m.visible = open; b.col.y1 = open ? b.y + 1.2 : b.y - 6; } b.lit = open; }
     const el = document.getElementById('warm'); if (!S || !state.play) return; const p = hero.pos, isl = open && [frost1, frost2].find(i => Math.hypot(p.x - i.x, p.z - i.z) < i.R + 10 && Math.abs(p.y - i.y) < 30); cold.on = !!isl && ST.warm < 100;
-    if (!state.panel && !state.falling) { if (cold.on) { const b = cold.braziers.find(q => Math.hypot(p.x - q.x, p.z - q.z) < 4.5 && Math.abs(p.y - q.y) < 4); if (b) { cold.w = Math.min(1, cold.w + dt / 4); cold.last = b; if (!S.seen.brazier) { S.seen.brazier = 1; toast('A brazier. Stand by it and the warmth comes back.', 5000); } } else if (!state.zip) cold.w -= dt / (80 * ST.warm); }
+    if (!state.panel && !state.falling) { if (cold.on) { const b = fires.find(q => q.lit && q.warm !== false && Math.hypot(p.x - q.x, p.z - q.z) < 4.5 && Math.abs(p.y - q.y) < 4); if (b) { cold.w = Math.min(1, cold.w + dt / 4); cold.last = b; if (!S.seen.brazier) { S.seen.brazier = 1; toast('A brazier. Stand by it and the warmth comes back.', 5000); } } else if (!state.zip) cold.w -= dt / (80 * ST.warm); }
       else cold.w = Math.min(1, cold.w + dt / 6);
       if (cold.on && cold.w < .3 && !cold.warned) { cold.warned = 1; toast('You are getting cold. Get back to a brazier.', 4500); sfx('clink'); } if (cold.w > .5) cold.warned = 0;
       if (cold.w <= 0) { const b = cold.last || cold.braziers[0]; state.skiff = false; hero.pos.set(b.x + 1.4, b.y + .3, b.z + .6); hero.vel.set(0, 0, 0); hero.glide = 0; look.copy(hero.pos); state.fade = 0; cold.w = .7; cold.warned = 0; S.stats.chills = (S.stats.chills || 0) + 1; toast('The cold got into you. You came round beside the brazier, with everything you were carrying.', 6500); } }
@@ -452,6 +455,31 @@ const gull = (() => {
     const el = document.getElementById('gull'); if (el) { const txt = o.away > 0 ? `Gull back in ${Math.ceil(o.away)}` : 'Gull ready'; if (txt !== shown) { shown = txt; el.hidden = false; el.className = o.away > 0 ? '' : 'ready'; el.innerHTML = `<span class="k">D-pad &#9656;</span> ${txt}`; } } });
   tick.push(() => { const el = document.getElementById('gull'); if (el && (!friend() || !state.play) && !el.hidden) { el.hidden = true; shown = ''; } });
   previewSrc.gull = bird; return o;
+})();
+// Builder's kit: crates, braziers and lamps the player sets down anywhere (S.placed) and can pick up again for the materials back.
+const kit = (() => {
+  const wood = C('#8d583f'), dark = C('#6d4440'), st = C('#5b4a63'), brass = C('#e0b04e');
+  const GEO = { crate: merge([paint(move(new T.BoxGeometry(.9, .7, .7), 0, .37, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .76), 0, .74, 0), dark), paint(move(new T.BoxGeometry(.96, .08, .76), 0, .06, 0), dark), paint(move(new T.BoxGeometry(.12, .7, .74), 0, .37, 0), C('#56698c')), paint(move(CYL(.03, .03, 1.1, 5), .4, 1.1, -.3), dark), paint(move(new T.BoxGeometry(.34, .22, .02), .57, 1.5, -.3), C('#d8433a'))]),
+    fire: merge([paint(move(CYL(.4, .5, .4, 8), 0, .2, 0), st), paint(move(CYL(.5, .34, .24, 8), 0, .5, 0), C('#3d3346')), paint(move(ICO(.24, 1), 0, .74, 0), C('#ffb52e'), 2.2), paint(move(ICO(.14, 1), .1, .92, .04), C('#ffe98a'), 2.6)]),
+    lamp: merge([paint(move(CYL(.06, .09, 2.3, 6), 0, 1.15, 0), dark), paint(move(CYL(.2, .2, .06, 6), 0, .03, 0), dark), paint(move(new T.BoxGeometry(.5, .06, .06), .22, 2.26, 0), dark), paint(move(ICO(.16, 1), .44, 2.02, 0), C('#ffd27a'), 2.4), paint(move(CYL(.19, .12, .1, 6), .44, 2.2, 0), brass)]) };
+  const live = [], o = { live };
+  const add = (e, quiet) => { const def = KITS.find(q => q.k === e.k); if (!def) return; const m = new T.Mesh(GEO[e.k], MAT.prop); m.position.set(e.x, e.y, e.z); m.rotation.y = e.r || 0; m.castShadow = true; scene.add(m);
+    const col = { x: e.x, z: e.z, r: e.k === 'lamp' ? .2 : .55, y0: e.y - 1, y1: e.y + (e.k === 'lamp' ? 2.3 : .9) }; colliders.push(col);
+    const it = { e, m, col, x: e.x, y: e.y, z: e.z, lit: e.k !== 'crate', warm: e.k === 'fire', h: e.k === 'lamp' ? 2 : 1.1 }; if (it.lit) fires.push(it);
+    it.st = { id: 'kit', name: def.name, x: e.x, z: e.z, y: e.y, r: 1.9, prompt: () => e.k === 'crate' && packCount() ? 'Unload your pack into the supply crate' : `Pick up the ${def.name.toLowerCase()}`, use: () => { if (e.k === 'crate' && packCount()) unloadPack(); else remove(it); } }; stations.push(it.st); live.push(it); return it; };
+  const remove = it => { const def = KITS.find(q => q.k === it.e.k); scene.remove(it.m); it.col.y1 = it.col.y0 - 5; const ci = colliders.indexOf(it.col); if (ci >= 0) colliders.splice(ci, 1); let i = stations.indexOf(it.st); if (i >= 0) stations.splice(i, 1); i = fires.indexOf(it); if (i >= 0) fires.splice(i, 1); live.splice(live.indexOf(it), 1); i = S.placed.indexOf(it.e); if (i >= 0) S.placed.splice(i, 1);
+    for (const k in def.mats) give(S.stock, k, def.mats[k]); Save.tick(true); sfx('drop'); UI.bump(); toast(`Picked up the ${def.name.toLowerCase()}. Its materials are back in the stockpile.`, 3500); };
+  o.count = k => S.placed.filter(e => e.k === k).length;
+  o.place = k => { const def = KITS.find(q => q.k === k); if (!def || !ST.kit) return false; if (S.placed.length >= KIT_MAX) { toast(`You have all ${KIT_MAX} pieces out. Pick one up first.`, 4000); return false; }
+    for (const m in def.mats) if (have(m) < def.mats[m]) { toast(`Not enough ${ITEMS[m].name.toLowerCase()} for a ${def.name.toLowerCase()}.`, 3500); return false; }
+    const p = hero.pos, x = p.x + Math.sin(hero.yaw) * 1.7, z = p.z + Math.cos(hero.yaw) * 1.7, y = groundAt(x, z, p.y + 1.2); let ok = hero.grounded && !state.zip && !state.skiff && y > -1e3 && Math.abs(y - p.y) < 1;
+    for (let i = 0; i < 6 && ok; i++) { const h = groundAt(x + Math.cos(i * 1.05) * .7, z + Math.sin(i * 1.05) * .7, p.y + 1.2); if (h < -1e3 || Math.abs(h - y) > .6) ok = false; }
+    if (ok) for (const s of stations) if (!s.hidden?.() && Math.hypot(s.x - x, s.z - z) < Math.min(s.r, 2.2) && Math.abs((s.y ?? y) - y) < 4) ok = false;
+    if (ok) for (const c of colliders) if (c.y1 > y && c.y0 < y + 2 && Math.hypot(c.x - x, c.z - z) < c.r + .9) ok = false;
+    if (!ok) { toast('No room for it there. Try flat, clear ground a step away from rocks and machines.', 4500); sfx('clink'); return false; }
+    for (const m in def.mats) take(m, def.mats[m]); const e = { k, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2), r: +(hero.yaw + Math.PI).toFixed(2) }; S.placed.push(e); add(e); Save.tick(true); sfx('ding'); UI.bump(); toast(`${def.name} set down. Press X beside it to ${k === 'crate' ? 'unload, or with an empty pack to pick it up' : 'pick it up again'}.`, 5000); return true; };
+  o.load = () => { while (live.length) { const it = live[0]; scene.remove(it.m); const ci = colliders.indexOf(it.col); if (ci >= 0) colliders.splice(ci, 1); let i = stations.indexOf(it.st); if (i >= 0) stations.splice(i, 1); i = fires.indexOf(it); if (i >= 0) fires.splice(i, 1); live.shift(); } if (!Array.isArray(S.placed)) S.placed = []; for (const e of S.placed) add(e); };
+  return o;
 })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
@@ -622,7 +650,7 @@ function startGame(save) {
   for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
   for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
   if (!S.seen.autoPic) { S.seen.autoPic = 1; S.settings.quality = -1; } // once: back to Automatic, which now steps the picture up and down by itself
-  if (!S.seen.gadgets) { S.seen.gadgets = 1; for (const u of UPGRADES) if (u.gadget && S.up[u.id] && !S.equip.includes(u.id) && S.equip.length < S.slots) S.equip.push(u.id); }
+  kit.load(); if (!S.seen.gadgets) { S.seen.gadgets = 1; for (const u of UPGRADES) if (u.gadget && S.up[u.id] && !S.equip.includes(u.id) && S.equip.length < S.slots) S.equip.push(u.id); }
   S.equip = S.equip.filter(id => S.up[id]);
   computeStats(); pileKey = '';
   HOME.y = main.local(HOME.x, HOME.z);
