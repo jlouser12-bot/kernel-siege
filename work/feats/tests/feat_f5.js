@@ -1,0 +1,12 @@
+tap(0); run(.5); tap(0); run(2); await new Promise(r => setTimeout(r, 1600)); document.getElementById('toast').style.display = 'none';
+const own = ids => { ids.forEach(id => S.up[id] = 1); computeStats(); };
+const BASEUP = ['t_pick1','t_pick2','t_pick3','t_pick4','t_pick5','t_pick6','p_pack1','p_pack2','p_pack3','p_pack4','p_pack5','p_pack6','g_engine1','g_engine2','g_engine3','g_beacon1','g_beacon2','a_glider1','a_glider2','a_glider3','a_glider4','a_balloon','a_storm','f_spring','f_trail','f_gust','f_stride','f_storm','f_gale'];
+own(BASEUP); S.clock = .3; const o = {};
+window.put = (x, z) => { hero.pos.set(x, 0, z); hero.pos.y = groundAt(x, z, 999); hero.vel.set(0, 0, 0); hero.grounded = true; look.copy(hero.pos); };
+o.cap0 = ST.packCap; own(['p_float']); o.cap1 = ST.packCap;
+const I = ISLES.belt1; put(I.x - 6, I.z); state.camYaw = Math.PI / 2 + .7; state.camPitch = .12; state.dist = 9; run(.2);
+S.pack.storm_ore = 60; run(.5); o.at60 = feats.balloons; S.pack.storm_ore = 63; run(.5); o.at63 = feats.balloons; S.pack.storm_ore = 84; run(.3); o.at84 = feats.balloons;
+hero.pos.set(I.x - 30, I.y + 40, I.z + 30); hero.vel.set(0, 0, 0); hero.grounded = false; hero.yaw = Math.PI / 2; state.camYaw = -Math.PI / 2; look.copy(hero.pos); run(.2); tap(0); run(.1); B(0, 1); pad.axes[1] = -1; run(2.2);
+state.camYaw = -Math.PI / 2 + 1.0; state.camPitch = .1; state.dist = 9; run(.4); await shot('f5_float'); state.camYaw = -Math.PI / 2 + 2.2; state.dist = 12; run(.3); await shot('f5_float_still'); B(0, 0); pad.axes[1] = 0; o.pos = Pos();
+S.pack.storm_ore = 90; run(.3); o.at90 = feats.balloons; o.room = packRoom(); S.pack = {}; run(.3); o.empty = feats.balloons;
+return o;
