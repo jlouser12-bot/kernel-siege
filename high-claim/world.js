@@ -110,7 +110,7 @@ const farPatches = []; // patches of small things that are hidden once they are 
 function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, thin = 0 } = {}) {
   if (!list.length) return;
   // big sets are split into patches of ground, so patches off screen are skipped instead of drawn
-  if (list.length > 5) { const cells = {}; for (const o of list) (cells[Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { last = scatterOne(geo, mat, l.filter((o, i) => i % 2), cast, depth, parent, far); scatterOne(geo, mat, l.filter((o, i) => !(i % 2)), cast, depth, parent, thin); } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
+  if (list.length > 5) { const cells = {}; for (const o of list) (cells[!far && o.gi ? 'i' + o.gi : Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); /* trees and rocks of a small island go out as one batch per kind; grass keeps small patches so far patches can be dropped */ const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { last = scatterOne(geo, mat, l.filter((o, i) => i % 2), cast, depth, parent, far); scatterOne(geo, mat, l.filter((o, i) => !(i % 2)), cast, depth, parent, thin); } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
   return scatterOne(geo, mat, list, cast, depth, parent, far);
 }
 function scatterOne(geo, mat, list, cast, depth, parent, far) {
@@ -227,7 +227,8 @@ steps.forEach((s, i) => { const y0 = s.y; tick.push(t => { s.group.position.y = 
 const lists = { t0: [], t1: [], t2: [], pine: [], r0: [], r1: [], r2: [], grass: [], pod: [], fan: [], cap: [], fl: [], c0: [], c1: [], c2: [] };
 const R = rng(77);
 const keepOut = (x, z) => Math.hypot(x - 8, z + 9) < 5.4 || Math.hypot(x - POND.x, z - POND.z) < POND.r + .6 || streamDist(x, z) < 2.1 || pathDist(x, z) < 1.7;
-function put(isl, key, px, pz, s, extra = {}, col) { const h = isl.local(px, pz); if (h < -100) return; const wx = isl.x + px, wz = isl.z + pz; lists[key].push({ x: wx, y: isl.y + h - (extra.sink || 0), z: wz, s, ry: R() * 6.28, ...extra }); if (col) colliders.push({ x: wx, z: wz, r: col * s, y0: isl.y + h - 1, y1: isl.y + h + (extra.top || 3) * s }); }
+function put(isl, key, px, pz, s, extra = {}, col) { const h = isl.local(px, pz); if (h < -100) return; const wx = isl.x + px, wz = isl.z + pz; lists[key].push({ x: wx, y: isl.y + h - (extra.sink || 0), z: wz, s, ry: R() * 6.28, gi: isl.R < 24 ? (isl.gid ||= ++put.n) : 0, ...extra }); if (col) colliders.push({ x: wx, z: wz, r: col * s, y0: isl.y + h - 1, y1: isl.y + h + (extra.top || 3) * s }); }
+put.n = 0;
 const tint = (a = .12) => { const k = 1 + (R() - .5) * a * 2; return new T.Color(k, 1 + (R() - .5) * a, 1 + (R() - .5) * a); };
 // hand-placed trees frame the opening view
 [[-7, 13, 1.25, 0], [-11, 16, 1, 2], [14, 12, 1.15, 1], [18, 8, .95, 2], [-20, -9, 1.3, 1], [-16, -14, 1.05, 0], [-5, -21, 1.2, 1], [-11, -20, .9, 2], [19, -10, 1.2, 0], [14, -17, 1.05, 1], [21, -15, .8, 2], [23, 2, 1.1, 0], [-22, 8, .95, 2], [0, 23, 1.05, 1], [10, 21, .9, 0]].forEach(([x, z, s, k]) => put(main, 't' + k, x, z, s, { c: tint(), sink: .12 }, .42));
