@@ -86,7 +86,7 @@ const rewards = (() => {
     o.motes = new T.InstancedMesh(g.mote, matMote(), 14); o.motes.frustumCulled = false; o.group.add(o.motes);
     scene.add(o.group);
     o.col = { x, z, r: .95, y0: y - 1, y1: y + 1.6 }; colliders.push(o.col);
-    o.station = { id: 'rw_' + L.id, name: 'A sealed casket', x, z, y, r: 2.7, hidden: () => !o.live, prompt: () => 'Open the casket', use: () => begin(o) }; stations.push(o.station);
+    o.station = { id: 'rw_' + L.id, name: 'A sealed casket', x, z, y, r: 2.7, hidden: () => !o.live, prompt: () => o.locked ? 'Sealed' : 'Open the casket', use: () => { if (o.locked) { toast('It will not open yet. Whatever is inside is waiting for this sky to be finished.', 5000); for (let i = 0; i < 5; i++) note(500 + i * 60, i * .06, .05, .02, 'square', .3); o.rattle = 1; return; } begin(o); } }; stations.push(o.station);
     o.live = true; poseCasket(o, 0); return o;
   }
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _s = V3(), _p = V3();
@@ -101,7 +101,8 @@ const rewards = (() => {
     o.sig.position.set(0, baseY + lerp(1.42 + Math.sin(t * 1.1) * .04, 2.35, ease3(rise)), 0); o.sig.rotation.y = t * .7 + rise * 6; const ss = lerp(1, 1.5, rise) * (1 - sp * .999); o.sig.scale.setScalar(ss);
     if (sp > 0) { o.sig.position.set(0, lerp(o.sig.position.y, .345, ease3(sp)), 0); o.sig.rotation.set(-Math.PI / 2 * ease3(sp), 0, 0); o.sig.scale.setScalar(lerp(ss, 1.7, ease3(sp))); }
     // a slow spiral of small diamonds climbs out of it: a marker that reads from across the island without any glare
-    const n = o.motes.count, vis = (1 - sp) * (o.far ? 0 : 1);
+    if (o.rattle > 0) { o.rattle = Math.max(0, o.rattle - .03); o.group.rotation.z = Math.sin(t * 45) * .05 * o.rattle; o.group.rotation.x = Math.cos(t * 39) * .04 * o.rattle; }
+    const n = o.motes.count, vis = (1 - sp) * (o.far ? 0 : 1) * (o.locked ? .55 : 1);
     for (let i = 0; i < n; i++) { const u = (i / n + t * .045) % 1, h = .5 + u * (5.5 + k * 2), ang = u * TAU * 2.2 + i, rr = (.75 - u * .35) * (1 + k * 1.2), s = .045 * Math.sin(u * Math.PI) * vis * (1 + k);
       _p.set(Math.sin(ang) * rr, h, Math.cos(ang) * rr); _e.set(t + i, t * 1.3 + i * 2, 0); _q.setFromEuler(_e); _s.set(s, s * 1.5, s); _m.compose(_p, _q, _s); o.motes.setMatrixAt(i, _m); }
     o.motes.instanceMatrix.needsUpdate = true;
@@ -113,7 +114,7 @@ const rewards = (() => {
   /* trunks have small colliders but wide crowns: keep yard pieces and the camera out from under them */
   const treeFree = (x, z, pad = 3) => { if (typeof lists === 'undefined') return true; for (const k of ['t0', 't1', 't2', 'pine']) for (const q of lists[k] || []) if (Math.abs(q.x - x) < 8 && Math.hypot(q.x - x, q.z - z) < pad * (q.s || 1)) return false; return true; };
   const clearAt = (x, z, pad = 1.15) => !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + pad) && !stations.some(s => Math.hypot(s.x - x, s.z - z) < 2.3) && !nodes.some(n => Math.hypot(n.x - x, n.z - z) < 2.4);
-  function spotNear(c, r0 = 2.8, r1 = 7) { for (let r = r0; r <= r1; r += .7) for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + r, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, h = flatAt(x, z, c.y ?? groundAt(c.x, c.z, 999)); if (h !== null && clearAt(x, z)) return { x, y: h, z }; } return null; }
+  function spotNear(c, r0 = 2.8, r1 = 7) { for (let r = r0; r <= r1; r += .7) for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + r, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, h = flatAt(x, z, c.y ?? groundAt(c.x, c.z, 999)); if (h !== null && clearAt(x, z, 1.6) && treeFree(x, z, 2.6)) return { x, y: h, z }; } for (let r = r0; r <= r1; r += .7) for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + r, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, h = flatAt(x, z, c.y ?? groundAt(c.x, c.z, 999)); if (h !== null && clearAt(x, z)) return { x, y: h, z }; } return null; }
   const YARD = [[1.6, 5.2], [8.6, 4.6], [7.2, 8.8], [1.2, 13.6], [7.6, 12.4], [-.8, 7], [8.4, 14], [12, 7], [5, 23]]; // either side of the path south of the workshop
   function homeSpot(used) { for (const [lx, lz] of YARD) { const x = main.x + lx, z = main.z + lz; if (used.some(u => Math.hypot(u.x - x, u.z - z) < 3.4)) continue; const h = flatAt(x, z, groundAt(x, z, 999)); if (h !== null && clearAt(x, z, 1.1) && treeFree(x, z, 2.4)) return { x, y: h, z }; } return spotNear({ x: main.x + 5, z: main.z + 9, y: groundAt(main.x + 5, main.z + 9, 999) }, 2, 12); }
 
@@ -123,11 +124,18 @@ const rewards = (() => {
     if (!S) return; const w = rw(), used = Object.values(R.caskets);
     for (const L of LAYERS) {
       const def = R.defs[L.id], have = R.caskets[L.id];
-      if (!def || w.got[L.id] || !isDone(L)) { if (have && !(R.cine && R.cine.o === have)) dropCasket(have); continue; }
+      const done = isDone(L);
+      if (def && !w.got[L.id] && !done) { // not earned yet: it already stands at the end of the sky he is working on, sealed, so he sees it long before it opens
+        const prev = LAYERS[L.n - 2], cur = !prev || isDone(prev);
+        if (!have && cur && hero.grounded) { let p = R.sites[L.id], yaw = p ? p.yaw || 0 : 0; if (!p) { const c = L.near && L.near(); if (c && !(c.hidden && c.hidden())) p = spotNear(c, 5.2, 10); } if (p && Math.hypot(p.x - hero.pos.x, p.z - hero.pos.z) > 3) { const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); o.locked = true; used.push(o); } }
+        else if (have && !have.locked && !(R.cine && R.cine.o === have)) dropCasket(have);
+        continue; }
+      if (!def || w.got[L.id]) { if (have && !(R.cine && R.cine.o === have)) dropCasket(have); continue; }
+      if (have && have.locked) { have.locked = false; w.home[L.id] = 0; Save.dirty = true; setTimeout(() => toast(`${L.sky}: done. The sealed casket has woken. Go and open it.`, 9000), 2600); bell(SCALE[0], 2.6, .08, 2); bell(SCALE[4], 2.8, .07, 2); }
       if (have) continue;
       if (w.home[L.id] === undefined) { w.home[L.id] = first ? 1 : 0; Save.dirty = true; if (!first) setTimeout(() => toast(`${L.sky} are done, and something has woken ${R.sites[L.id] && R.sites[L.id].where || 'where the next line begins'}. Go and see.`, 9000), 2600); }
       let p = null, yaw = 0;
-      if (w.home[L.id]) p = homeSpot(used); else if (R.sites[L.id]) { p = R.sites[L.id]; yaw = p.yaw || 0; } else { const c = L.near && L.near(); p = c && spotNear(c); }
+      if (w.home[L.id]) p = homeSpot(used); else if (R.sites[L.id]) { p = R.sites[L.id]; yaw = p.yaw || 0; } else { const c = L.near && L.near(); p = c && spotNear(c, 5.2, 10); }
       if (!p) continue; // no ground for it yet (the island may not be open): try again on the next pass
       const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); used.push(o);
     }
@@ -150,7 +158,9 @@ const rewards = (() => {
   function begin(o) {
     if (R.cine || state.panel || !hero.grounded || state.zip || state.ride) return; const def = R.defs[o.L.id]; if (!def) return;
     const dx = hero.pos.x - o.x, dz = hero.pos.z - o.z, d = Math.hypot(dx, dz) || 1, cx = camera.position.x - o.x, cz = camera.position.z - o.z;
-    const axis = Math.atan2(dx, dz), a0 = Math.atan2(cx, cz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), sA = wrap(axis + 1.25 - a0), sB = wrap(axis - 1.25 - a0), dA = Math.abs(sA) < Math.abs(sB) ? sA : sB;
+    const axis = Math.atan2(dx, dz), a0 = Math.atan2(cx, cz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), blocked = (px, pz) => (colliders.some(q => q !== o.col && Math.hypot(q.x - px, q.z - pz) < q.r + 1.1 && q.y1 > o.y + 1.2) ? 1 : 0) + (nodes.some(q => q.mesh.visible && Math.hypot(q.x - px, q.z - pz) < 1.2 + q.size) ? 1 : 0) + (treeFree(px, pz, 2.3) ? 0 : 1);
+    let dA = 0, bestS = 1e9; const mx0 = lerp(o.x, hero.pos.x, .42), mz0 = lerp(o.z, hero.pos.z, .42);
+    for (const off of [1.25, -1.25, .8, -.8, 1.7, -1.7, 2.2, -2.2, .35, -.35]) { const d = wrap(axis + off - a0), ang = a0 + d; let sc = Math.abs(d) * .12; for (const [rad, wgt] of [[4.3, 3], [5.2, 2], [3, 2], [1.8, 1.5]]) sc += wgt * blocked(mx0 + Math.sin(ang) * rad, mz0 + Math.cos(ang) * rad); if (sc < bestS) { bestS = sc; dA = d; } }
     R.cine = { o, def, t: 0, k: 0, hx: o.x + dx / d * 2.15, hz: o.z + dz / d * 2.15, a0, a1: a0 + dA, given: false, carded: false, out: 0, notes: 0, burst: 0, emblem: null, dir: Math.sign(dA) || 1 };
     state.panel = 'reward'; UI.rows = []; UI.bump(); hero.vel.set(0, 0, 0); note(196, 0, 2.2, .05, 'triangle', 1.5);
   }
@@ -425,10 +435,12 @@ rewards.mod((() => {
     for (const [x, y, z] of dirs) { const d = V3(x, y, z).normalize(), q = new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), d), g = new T.ConeGeometry(.17, .62, 4); g.translate(0, .55, 0); g.applyQuaternion(q); P.push(paint(g, (v, c) => c.set('#ffb52e').lerp(C('#fff0b8'), clamp(v.length() - .45)), .32)); }
     return merge(P); };
   M.emblem = () => { const m = new T.Mesh(starGeo(), MAT.prop); m.scale.setScalar(.5); m.userData.own = 1; const g = new T.Group(); g.add(m); return g; };
-  function build() { if (star) return; star = new T.Mesh(starGeo(), MAT.prop); star.castShadow = true; star.userData.keep = true; star.visible = false; scene.add(star); motes = new T.InstancedMesh(rewards.sparkGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes); }
-  function clear() { if (station) { const i = stations.indexOf(station); if (i >= 0) stations.splice(i, 1); station = null; } if (col) { const j = colliders.indexOf(col); if (j >= 0) colliders.splice(j, 1); col = null; } if (star) star.visible = motes.visible = false; st = null; }
+  const craterGeo = () => { const P = [paint(move(CYL(1.05, 1.15, .05, 14), 0, .02, 0), (v, c) => c.set('#3a2c3f').lerp(C('#6b5568'), clamp(Math.hypot(v.x, v.z) - .4)))]; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + (i % 2) * .2, r = 1.05 + (i % 3) * .08, sz = .16 + (i * 37 % 10) / 10 * .14; P.push(paint(move(ICO(sz, 0), Math.sin(a) * r, sz * .45, Math.cos(a) * r, i, i * 2, 0, 1, .75, 1), (v, c) => c.set('#4b3f55').lerp(C('#9a8aa0'), clamp(v.y * 4)))); } for (let i = 0; i < 6; i++) P.push(paint(move(new T.OctahedronGeometry(.05, 0), Math.sin(i * 1.05 + .4) * .62, .1, Math.cos(i * 1.05 + .4) * .62, 0, i, 0, 1, 1.8, 1), C('#ffcf6a'), .35)); return merge(P); };
+  let crater = null;
+  function build() { if (star) return; crater = new T.Mesh(craterGeo(), MAT.prop); crater.receiveShadow = true; crater.userData.keep = true; crater.visible = false; scene.add(crater); star = new T.Mesh(starGeo(), MAT.prop); star.castShadow = true; star.userData.keep = true; star.visible = false; scene.add(star); motes = new T.InstancedMesh(rewards.sparkGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes); }
+  function clear() { if (station) { const i = stations.indexOf(station); if (i >= 0) stations.splice(i, 1); station = null; } if (col) { const j = colliders.indexOf(col); if (j >= 0) colliders.splice(j, 1); col = null; } if (star) star.visible = motes.visible = crater.visible = false; st = null; }
   function land(x, y, z, quiet) {
-    st = { phase: 'down', t: quiet ? 9 : 0, x, y, z }; star.visible = motes.visible = true; rewards.save().starPos = [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)]; Save.dirty = true;
+    st = { phase: 'down', t: quiet ? 9 : 0, x, y, z }; star.visible = motes.visible = crater.visible = true; crater.position.set(x, y, z); crater.rotation.y = x * 3; rewards.save().starPos = [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)]; Save.dirty = true;
     col = { x, z, r: .55, y0: y - 1, y1: y + .9 }; colliders.push(col);
     station = { id: 'rw_star', name: 'A fallen star', x, z, y, r: 2.6, hidden: () => !st || st.phase !== 'down', prompt: () => 'Crack the star open', use: crack }; stations.push(station);
     if (!quiet) { sfx('blast', 1.7, .35); [0, 7, 12, 19].forEach((sN, i) => rewards.bell(330 * Math.pow(2, sN / 12), .05 + i * .11, .06, 2)); toast('The star is down. Go and crack it open.', 5000); }
@@ -454,11 +466,11 @@ rewards.mod((() => {
       st.trail.unshift(star.position.clone()); st.trail.length = Math.min(st.trail.length, N * 2);
       for (let i = 0; i < N; i++) { const q = st.trail[Math.min(st.trail.length - 1, i * 2)], sc = (.62 - k * .3) * (1 - i / N) * (.7 + .3 * Math.sin(t * 20 + i)); _e.set(t * 3 + i, t * 2 + i * 2, 0); _q.setFromEuler(_e); _s.set(sc, sc, sc); _p.copy(q); _p.x += Math.sin(i * 7.1) * i * .012; _p.y += Math.cos(i * 5.3) * i * .012; _m.compose(_p, _q, _s); motes.setMatrixAt(i, _m); } motes.instanceMatrix.needsUpdate = true;
       if (k >= 1) land(st.x, st.y, st.z, false); return; }
-    if (st.phase === 'down') { const k = clamp(st.t / .5), bounce = 1 + Math.sin(Math.min(st.t, 1.2) * 9) * .22 * Math.exp(-st.t * 3), pulse = 1 + Math.sin(t * 2.4) * .04; star.position.set(st.x, st.y + .34, st.z); star.rotation.set(.35, t * .35, .2); star.scale.set(pulse * bounce, pulse * (2 - bounce), pulse * bounce);
+    if (st.phase === 'down') { crater.scale.setScalar(rewards.back(clamp(st.t / .45))); const k = clamp(st.t / .5), bounce = 1 + Math.sin(Math.min(st.t, 1.2) * 9) * .22 * Math.exp(-st.t * 3), pulse = 1 + Math.sin(t * 2.4) * .04; star.position.set(st.x, st.y + .34, st.z); star.rotation.set(.35, t * .35, .2); star.scale.set(pulse * bounce, pulse * (2 - bounce), pulse * bounce);
       for (let i = 0; i < N; i++) { let sc, x, y, z; if (st.t < 1.1 && i >= 8) { const a = i * 2.399, u = st.t / 1.1, r = u * (2.2 + (i % 4) * .7); x = st.x + Math.sin(a) * r; z = st.z + Math.cos(a) * r; y = st.y + .2 + Math.sin(u * Math.PI) * (1 + (i % 3) * .6); sc = .1 * (1 - u); }
         else { const u = (i / N + t * .05) % 1, a = u * TAU * 2.4 + i; x = st.x + Math.sin(a) * (.7 - u * .3); z = st.z + Math.cos(a) * (.7 - u * .3); y = st.y + .6 + u * 7; sc = .05 * Math.sin(u * Math.PI) * k; }
         _p.set(x, y, z); _e.set(t + i, t * 1.3 + i * 2, 0); _q.setFromEuler(_e); _s.set(sc, sc * 1.4, sc); _m.compose(_p, _q, _s); motes.setMatrixAt(i, _m); } motes.instanceMatrix.needsUpdate = true; return; }
-    if (st.phase === 'burst') { const u = clamp(st.t / .9); star.scale.setScalar((1 + u * .8) * (1 - u * u)); star.rotation.y += dt * 14;
+    if (st.phase === 'burst') { const u = clamp(st.t / .9); crater.scale.setScalar(Math.max(.001, 1 - u * u)); star.scale.setScalar((1 + u * .8) * (1 - u * u)); star.rotation.y += dt * 14;
       for (let i = 0; i < N; i++) { const a = i * 2.399, r = u * (1.5 + (i % 5) * .5), sc = .11 * (1 - u); _p.set(st.x + Math.sin(a) * r, st.y + .5 + Math.sin(u * Math.PI) * (1.2 + (i % 3) * .7), st.z + Math.cos(a) * r); _e.set(t * 4 + i, i, 0); _q.setFromEuler(_e); _s.set(sc, sc, sc); _m.compose(_p, _q, _s); motes.setMatrixAt(i, _m); } motes.instanceMatrix.needsUpdate = true;
       if (u >= 1) clear(); }
   };

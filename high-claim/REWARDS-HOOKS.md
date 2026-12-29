@@ -49,3 +49,10 @@ baseline (my baseline run failed), figures above are counted from the meshes.
 ## API for other threads
 rewards.def(id, {name, line, grant(c), has, emblem}), rewards.place(id, x, y, z, yaw), rewards.when(id, fn),
 rewards.mod(m), rewards.got(id), rewards.extra[id] = fn (runs after the grant), rewards.treeFree(x, z, pad).
+
+## Update: ship commit 6 of this file's history named in the thread message (second and third pass)
+- Foreshadowing: the casket of the sky he is working on now stands SEALED near that sky's last station from the
+  start (5 to 10 m from it; prompt "Sealed", X rattles it and says it is waiting for this sky). When the last piece is
+  built it wakes with a toast and can be opened. On his save it stands by the Frost mast now (test c9).
+- The moment's camera picks the side with a clear view (trees, rocks, big props) and pushes in; casket rattles first.
+- Starfall leaves a small crater ring; stormglass has splashes and a rainbow; firefly jar larger with a dusk chime.
