@@ -27,7 +27,10 @@ const GRIFFIN = {
   does: { strong: 'builds it strong', swift: 'builds it swift', keen: 'builds it keen' },
   hungry: 360,                // seconds between meals
   fledge: 150,                // growing points before it is ready to fledge
-  nose: 480,                  // seconds its nose rests between buried finds
+  nose: 480,
+  perchCost: { bronze: 6, iron: 4 }, // the fledging perch: what it asks for before it will try its wings
+  young: 300,                 // growing points as a fledgling before it is nearly grown
+  fetch: { reach: 18, rest: 5, cost: .16, regain: .02 }, // how far it goes for a loose piece, the pause between trips, and how much breath each one takes                  // seconds its nose rests between buried finds
 };
 const griffin = (() => {
   const G = () => (S.griffin = S.griffin || {}), born = () => !!(S && S.griffin && S.griffin.born), nm = () => (S.griffin && S.griffin.name) || 'The hatchling';
@@ -52,7 +55,7 @@ const griffin = (() => {
 
   /* ---------- the animal's body ---------- */
   // Built from soft shapes on a small skeleton, the same way as the prospector: eagle in front, lion cub behind, all head and feet.
-  function build(coatI, mark, scarf) {
+  function build(coatI, mark, scarf, st = 0) {
     const P = GRIFFIN.coats[coatI] || GRIFFIN.coats[0], down = C(P.down), belly = C(P.belly), fur = C(P.fur), dk = C(P.dark), beak = C(P.beak), legc = C(P.leg), horn = C('#6b4326');
     const bone = (parent, x, y, z, parts, mat = GM) => { const g = new T.Group(); g.position.set(x, y, z); g.userData.home = [x, y, z]; if (parts && parts.length) { const m = new T.Mesh(merge(parts), mat); m.castShadow = true; g.add(m); g.mesh = m; } parent.add(g); return g; };
     const tint = (part, base, low) => (v, c) => { c.copy(base); if (low) c.lerp(low, smooth(.02, -.09, v.y) * .8); const k = marked(mark, part, v); if (k) c.lerp(dk, k * .9); return c; };
@@ -85,6 +88,11 @@ const griffin = (() => {
       w.add(new T.Mesh(merge(parts), FM)); w.children[0].castShadow = true;
       const hp = []; for (let i = 0; i < 4; i++) { const u = i / 3; hp.push(move(leaf(lerp(.095, .125, Math.sin(u * 2.4)), .085, tipc(i + 4, 5)), 0, .02 - u * .045, 0, lerp(.28, -.45, u), s * .08, s * 1.57)); }
       w.hand = bone(w, s * .016, -.004, -.1, hp, FM); return w; });
+    // from the fledgling on: real flight wings, an arm and a hand of long feathers, kept folded away until it flies
+    if (st) g.fly = [1, -1].map(s => { const w = bone(g.body, s * .085, .1, .1), fan = (n, x0, x1, l0, l1, a0, a1, off, wd) => { const out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1); out.push(move(leaf(lerp(l0, l1, Math.sin(u * 2.2 + .5)), wd, tipc(i + off, n)), s * lerp(x0, x1, u), -.004 * i, .01, 0, -s * lerp(a0, a1, u), s * .12)); } return out; };
+      const cov = (n, x0, x1, l) => [...Array(n)].map((_, i) => move(leaf(l, .085, (u, c) => c.copy(belly).lerp(down, u)), s * lerp(x0, x1, i / (n - 1)), .012, .02, 0, -s * lerp(.05, .5, i / (n - 1)), s * .12));
+      w.add(new T.Mesh(merge([paint(blob(2, s * .13, 0, .02, .15, .03, .045), tint('body', down)), ...fan(6, .03, .27, .17, .24, .0, .25, 0, .085), ...cov(6, .03, .27, .1)]), FM)); w.children[0].castShadow = true;
+      w.hand = bone(w, s * .28, 0, .02, [paint(blob(1, s * .08, 0, 0, .1, .022, .035), tint('body', down)), ...fan(7, .0, .19, .25, .3, .3, 1.3, 6, .075), ...cov(5, .0, .17, .1)], FM); w.visible = false; return w; });
     // front legs are a bird's: fluffy thigh, bare shank, four toes with dark talons
     const toe = (a, len) => [paint(move(new T.CapsuleGeometry(.0125, len, 3, 6), Math.sin(a) * len * .6, .012, Math.cos(a) * len * .6, Math.PI / 2 - .12, a, 0), legc), paint(move(new T.ConeGeometry(.0085, .02, 6), Math.sin(a) * (len * 1.2 + .016), .008, Math.cos(a) * (len * 1.2 + .016), Math.PI / 2 + .35, a, 0), C(P.beak).lerp(horn, .35))];
     g.front = [1, -1].map(s => { const l = bone(g.body, s * .064, -.045, .175, [paint(blob(1, 0, -.012, 0, .05, .062, .052), tint('body', down, belly)), paint(move(CYL(.017, .02, .06, 8), 0, -.08, .004), legc)]); l.foot = bone(l, 0, -.115, .004, [...toe(0, .034), ...toe(.62, .03), ...toe(-.62, .03), ...toe(Math.PI, .018), paint(blob(0, 0, .012, 0, .018, .014, .02), legc)]); return l; });
@@ -135,8 +143,14 @@ const griffin = (() => {
   const sparks = [...Array(6)].map(() => { const m = new T.Mesh(merge([paint(move(new T.OctahedronGeometry(.03), 0, 0, 0, 0, 0, 0, .35, 1.6, .35), C('#fff4d6'), 2), paint(move(new T.OctahedronGeometry(.03), 0, 0, 0, 0, 0, 0, 1.6, .35, .35), C('#fff4d6'), 2)]), GM); m.visible = false; scene.add(m); return { m, t: 9, v: V3() }; });
   const sparkle = (p, n = 3) => { let k = 0; for (const s of sparks) if (s.t > 1 && k < n) { k++; s.t = -k * .12; s.m.position.set(p.x + (Math.random() - .5) * .25, p.y + .35, p.z + (Math.random() - .5) * .25); s.v.set((Math.random() - .5) * .3, .55 + Math.random() * .3, (Math.random() - .5) * .3); } };
 
+  // what it carries home in its beak, and the perch it fledges from
+  const carry = new T.Mesh(new T.BufferGeometry(), MAT.prop); carry.visible = false; carry.position.set(0, .02, .27); carry.scale.setScalar(.5);
+  const carryShow = item => { carry.geometry = chunkGeo[item] || chunkGeo.stone; carry.visible = true; };
+  const px = hx + .95, pz = hz - .5, perchTop = hy + 1.5;
+  const perchPost = P_(new T.Mesh(merge([paint(move(CYL(.05, .07, 1.5, 8), 0, .75, 0), tw), paint(move(CYL(.035, .035, .7, 6), 0, 1.47, 0, 0, 0, Math.PI / 2), tw2), paint(move(CYL(.09, .11, .1, 8), 0, .05, 0), stc), ...[-1, 1].map(k => paint(move(TOR(.05, .014, 5, 10), k * .3, 1.47, 0, 0, Math.PI / 2, 0), C('#e6a94c'))), paint(move(new T.ConeGeometry(.05, .16, 4), .12, 1.2, 0, Math.PI, 0, -.4, 1, 1, .3), C('#ff5f57'))]), MAT.prop), px, hy, pz); perchPost.visible = false;
+
   /* ---------- its voice ---------- */
-  const voice = (kind, pitch = 1) => { if (!S?.settings.sound || typeof actx === 'undefined' || !actx || actx.state !== 'running') return; try { const t = actx.currentTime, out = actx.createGain(); out.gain.value = .5; out.connect(actx.destination);
+  const voice = (kind, pitch = 1) => { if (S && S.griffin && S.griffin.stage) pitch *= .74; if (!S?.settings.sound || typeof actx === 'undefined' || !actx || actx.state !== 'running') return; try { const t = actx.currentTime, out = actx.createGain(); out.gain.value = .5; out.connect(actx.destination);
     const tone = (f0, f1, d, at = 0, v = .1, type = 'sine') => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f0 * pitch, t + at); o.frequency.exponentialRampToValueAtTime(f1 * pitch, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + d * .25); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .03); };
     if (kind === 'peep') tone(2300, 3100, .09);
     else if (kind === 'chirp') { tone(2100, 3300, .08); tone(2500, 3700, .09, .11); }
@@ -155,8 +169,8 @@ const griffin = (() => {
   /* ---------- growing ---------- */
   const tally = (set, k, n = 1) => { const g = G(); g[set] = g[set] || {}; g[set][k] = (g[set][k] || 0) + n; };
   const top = (set, names) => { const g = (S.griffin || {})[set] || {}, t = names.reduce((a, b) => (g[b] || 0) > (g[a] || 0) ? b : a, names[0]); return (g[t] || 0) > 0 ? t : ''; };
-  const growth = () => clamp((G().grow || 0) / GRIFFIN.fledge), size = () => lerp(1.05, 1.35, growth());
-  const grow = n => { const g = G(); if (!g.born) return; const was = growth(); g.grow = Math.min(GRIFFIN.fledge, (g.grow || 0) + n); Save.dirty = true; if (was < 1 && growth() >= 1) { sfx('fanfare'); say('$N has outgrown the hatching nest. It keeps climbing onto high things, stretching its wings and looking at the edge.', 9000); } };
+  const stage = () => (S && S.griffin && S.griffin.stage) | 0, growth = () => stage() ? clamp((G().grow2 || 0) / GRIFFIN.young) : clamp((G().grow || 0) / GRIFFIN.fledge), size = () => stage() ? lerp(1.5, 1.85, growth()) : lerp(1.05, 1.35, growth());
+  const grow = n => { const g = G(); if (!g.born) return; const was = growth(); if (g.stage) g.grow2 = Math.min(GRIFFIN.young, (g.grow2 || 0) + n); else g.grow = Math.min(GRIFFIN.fledge, (g.grow || 0) + n); Save.dirty = true; if (was < 1 && growth() >= 1) { sfx('fanfare'); say(g.stage ? '$N is nearly as tall as your belt now, and its wings no longer look borrowed.' : '$N has outgrown the hatching nest. It keeps climbing onto high things, stretching its wings and looking at the edge. It wants a perch to leap from: look at the nest.', 9000); } };
   const temper = () => top('temper', ['bold', 'curious', 'gentle']);
   const hungry = () => (G().fedAt || 0) <= S.playtime;
   const feed = (item, byHand) => { const g = G(), tr = GRIFFIN.foods[item]; if (!tr || have(item) < 1) return false; if (byHand && (S.pack[item] || 0) > 0) { S.pack[item]--; if (!S.pack[item]) delete S.pack[item]; } else take(item, 1);
@@ -167,11 +181,11 @@ const griffin = (() => {
   const spell = g => Math.min(2, Math.floor((g.hatch || 0) / 300)), waiting = g => (g.hatch || 0) < GRIFFIN.hatch && (g.gate | 0) < spell(g) ? GRIFFIN.gates[g.gate | 0] : null;
   const chip = (item, n) => `<span class="chip ${have(item) >= n ? 'ok' : 'no'}"><img class="mi" data-pv="item:${item}" alt=""><b style="color:${ITEMS[item].color}">${n} ${esc(ITEMS[item].name.toLowerCase())}</b> <i>${have(item) >= n ? '✓' : `${have(item)} of ${n}`}</i></span>`;
   const cyc = (k, n, d) => { const g = G(); g[k] = (((g[k] | 0) + d) % n + n) % n; if (k === 'nameI') g.name = GRIFFIN.names[g.nameI]; relook(); Save.dirty = true; };
-  const o = { pos: V3(hx, hy, hz), yaw: 0, mode: 'nest', act: '', actT: 0, t: 0 };
+  const o = { pos: V3(hx, hy, hz), yaw: 0, mode: 'nest', act: '', actT: 0, t: 0, wind: 1, fv: V3() };
   o.panel = ui => { const g = G(), rows = []; let title = 'Hatching nest', head = '', foot = `${key('A', 'Enter')} choose · ${key('B', 'Esc')} close`;
     const pick = (label, k, list, sub) => rows.push({ html: label, sub, right: `◀ ${esc(list[g[k] | 0])} ▶`, left: () => cyc(k, list.length, -1), rightAct: () => cyc(k, list.length, 1), act: () => cyc(k, list.length, 1) });
     const looks = () => { pick('Name', 'nameI', GRIFFIN.names); pick('Markings', 'mark', GRIFFIN.marks, 'Plain, barred, speckled or masked: each is a different shape.'); pick('Coat', 'coat', GRIFFIN.coats.map(c => c.name)); rows.push({ html: 'Red scarf like yours', right: g.scarf ? 'wearing it' : 'off', act: () => { g.scarf = g.scarf ? 0 : 1; relook(); Save.dirty = true; } }); };
-    const pic = `<img class="pv gpic" data-pv="grif:${g.born || o.naming ? 'c' : 'e'}:${g.coat | 0}:${g.mark | 0}:${g.scarf | 0}" alt="">`;
+    const pic = `<img class="pv gpic" data-pv="grif:${g.born || o.naming ? 'c' : 'e'}:${g.coat | 0}:${g.mark | 0}:${g.scarf | 0}:${g.stage | 0}" alt="">`;
     if (!g.nest) { const need = GRIFFIN.nestCost, ok = Object.keys(need).every(k => have(k) >= need[k]);
       head = 'The egg is warm against your back, and now and then something inside it shifts. It needs a proper nest: a ring of stones warmed at the smelter, a woven bowl, and something soft to sit in.';
       rows.push({ img: 'grif:e:0:2:0', html: `<span class="tick">${ok ? '★' : '•'}</span>Build the hatching nest`, sub: Object.keys(need).map(k => chip(k, need[k])).join(' '), ready: ok, act: () => { if (!ok) return toast('Still missing: ' + Object.keys(need).filter(k => have(k) < need[k]).map(k => `${need[k] - have(k)} ${ITEMS[k].name.toLowerCase()}`).join(', '));
@@ -184,14 +198,16 @@ const griffin = (() => {
       rows.push({ html: '<span class="tick">★</span>Welcome it into the world', ready: true, act: () => { g.born = 1; g.name = GRIFFIN.names[g.nameI | 0]; g.grow = 0; g.fedAt = S.playtime + 120; g.bornAt = S.playtime; g.digAt = S.playtime + 240; g.giftAt = S.playtime + 600; o.naming = 0; relook(); o.pos.set(hx, hy + .5, hz); hopTo(V3(hx + .9, hy, hz + 1.1), 'greet'); o.greetT = 4; Save.tick('big'); sfx('fanfare'); ui.close();
         toast(`${g.name} tumbles out of the nest, shakes itself, and decides you are its whole flock. It will follow you now, and ride on your pack when you run or fly.`, 9000); } });
     } else { title = g.name; const bu = top('build', ['strong', 'swift', 'keen']), te = temper(), gr = growth(), hg = hungry(), age = Math.floor((S.playtime - (g.bornAt || 0)) / 60);
-      head = `${pic}<b>${esc(g.name)}</b> the hatchling · ${GRIFFIN.marks[g.mark | 0].toLowerCase()} ${GRIFFIN.coats[g.coat | 0].name.toLowerCase()} · ${age < 60 ? age + ' min' : Math.floor(age / 60) + ' h ' + age % 60 + ' min'} old${bu || te ? `<br>Growing up <b>${[te, bu].filter(Boolean).join('</b> and <b>')}</b>` : ''}<br>Growing <span class="bar"><i style="width:${Math.round(gr * 100)}%"></i></span> ${gr >= 1 ? 'ready to fledge' : Math.round(gr * 100) + '%'}<br><i>${gr >= 1 ? 'It keeps climbing onto high things and looking at the edge.' : hg ? 'It is following your hands with great interest.' : 'Full, pleased with itself, and trying to preen a wing it can barely reach.'}</i><br>It grows from meals, from a scratch behind the ear tufts, from what it finds, and from time out with you. What it eats shapes its build; how you spend your days together shapes its temper.`;
+      head = `${pic}<b>${esc(g.name)}</b> the ${g.stage ? 'fledgling' : 'hatchling'} · ${GRIFFIN.marks[g.mark | 0].toLowerCase()} ${GRIFFIN.coats[g.coat | 0].name.toLowerCase()} · ${age < 60 ? age + ' min' : Math.floor(age / 60) + ' h ' + age % 60 + ' min'} old${bu || te ? `<br>Growing up <b>${[te, bu].filter(Boolean).join('</b> and <b>')}</b>` : ''}<br>Growing <span class="bar"><i style="width:${Math.round(gr * 100)}%"></i></span> ${gr >= 1 ? (g.stage ? 'nearly grown' : 'ready to fledge') : Math.round(gr * 100) + '%'}<br><i>${g.stage ? (o.wind < .3 ? 'It is getting its breath back, beak open, wings drooping.' : 'It follows every loose stone with its eyes, as if each one were a personal insult.') : gr >= 1 ? (g.perch ? 'It is ready. Take it somewhere high and open your wings: it will do the rest.' : 'It keeps climbing onto high things and looking at the edge.') : hg ? 'It is following your hands with great interest.' : 'Full, pleased with itself, and trying to preen a wing it can barely reach.'}</i><br>It grows from meals, from a scratch behind the ear tufts, from what it finds, and from time out with you. What it eats shapes its build; how you spend your days together shapes its temper.`;
+      if (!g.stage && gr >= 1 && !g.perch) { const need = GRIFFIN.perchCost, ok = Object.keys(need).every(k => have(k) >= need[k]); rows.push({ html: `<span class="tick">${ok ? '★' : '•'}</span>Raise a fledging perch`, sub: 'A tall post by the nest for it to leap from. ' + Object.keys(need).map(k => chip(k, need[k])).join(' '), ready: ok, act: () => { if (!ok) return toast('Still missing: ' + Object.keys(need).filter(k => have(k) < need[k]).map(k => `${need[k] - have(k)} ${ITEMS[k].name.toLowerCase()}`).join(', ')); for (const k in need) take(k, need[k]); g.perch = 1; Save.tick('big'); sfx('fanfare'); say('You set the perch beside the nest. $N is up it before you have let go, wings out, looking at the sky. Take it somewhere high and open your own wings.', 10000); } }); }
+      if (g.stage) rows.push({ html: 'Fetching loose pieces', sub: 'It brings back pieces that rolled out of reach, one at a time, and rests between trips. It never breaks rock for you.', right: g.noFetch ? 'off' : 'on', act: () => { g.noFetch = g.noFetch ? 0 : 1; Save.dirty = true; } });
       const foods = Object.keys(GRIFFIN.foods).filter(k => have(k) > 0);
       if (!foods.length) rows.push({ html: 'Nothing here it can eat', sub: 'Chicks eat ore like grit: copper or iron for strength, tin or stormsilver for speed, skyglass or sunstone for sharp eyes.', dim: true, act: () => { } });
       for (const k of foods) { const tr = GRIFFIN.foods[k]; rows.push({ img: 'item:' + k, html: `Feed it ${esc(ITEMS[k].name.toLowerCase())}`, sub: `${GRIFFIN.does[tr]} · you have ${have(k)}`, right: hg ? 'hungry' : `full for ${fmtT(g.fedAt - S.playtime)}`, ready: hg, dim: !hg, act: () => { if (!hungry()) return say('$N looks at it, looks at you, and burps.'); if (feed(k)) { voice('gulp'); say(['$N crunches it up with terrible table manners.', '$N swallows it whole, then looks around for the rest.', '$N carries it off a little way to eat it in private.'][g.meals % 3]); } } }); }
       rows.push({ html: g.stay ? 'Call it to come with you' : 'Ask it to wait at the nest', sub: g.stay ? 'It is waiting here. It is not pleased about it.' : 'It follows you everywhere unless you ask.', act: () => { g.stay = g.stay ? 0 : 1; if (g.stay) { g.leftAt = S.playtime; } else { o.greetT = 2.5; voice('trill'); } Save.dirty = true; } });
       looks(); }
     return { title, head, rows, foot }; };
-  o.preview = id => { const [, kind, coat, mark, scarf] = id.split(':'); if (kind === 'e') { const e = mkEgg(); return [e, .5, .2]; } const b = build(+coat, +mark, +scarf); b.neck.rotation.set(-.12, .4, .1); b.wings.forEach((w, i) => { w.rotation.set(0, (i ? 1 : -1) * .5, (i ? -1 : 1) * .2); }); b.tail.forEach((j, i) => j.rotation.set(-.35, .3, 0)); return [b.root, .7, .2]; };
+  o.preview = id => { const [, kind, coat, mark, scarf] = id.split(':'); if (kind === 'e') { const e = mkEgg(); return [e, .5, .2]; } const st = +(id.split(':')[5] || 0), b = shape(build(+coat, +mark, +scarf, st), st); b.wings.forEach(w => st ? w.scale.set(1.35, 1.3, 1.7) : w.scale.setScalar(1)); b.head.scale.setScalar(HK[st]); b.neck.rotation.set(-.12, .4, .1); b.wings.forEach((w, i) => { w.rotation.set(0, (i ? 1 : -1) * .5, (i ? -1 : 1) * .2); }); b.tail.forEach((j, i) => j.rotation.set(-.35, .3, 0)); return [b.root, .7, .2]; };
 
   /* ---------- stations ---------- */
   stations.push({ id: 'gwild', name: 'High nest', x: wx, z: wz, y: wy, r: 2.2, hidden: () => !!(S.griffin && S.griffin.egg), prompt: () => 'Look in the nest', use: () => { const g = G(); g.egg = 1; g.coat = g.coat | 0; g.mark = g.mark === undefined ? 0 : g.mark; g.nameI = g.nameI | 0; Save.tick('big'); sfx('fanfare'); voice('tap'); UI.bump();
@@ -212,17 +228,29 @@ const griffin = (() => {
   stations.push(digSt);
 
   /* ---------- looks ---------- */
+  // The fledgling is the same animal grown: longer in the leg, tail and wing, the head smaller for its body.
+  const WK = [1, 1.75], HK = [1, .86];
+  function shape(b, st) { if (st) { b.tail[0].scale.setScalar(1.25); b.crest.scale.setScalar(1.35); b.front.forEach(l => l.scale.set(1, 1.3, 1)); b.back.forEach(l => l.scale.set(1.05, 1.22, 1.05)); b.ears.forEach(e => e.scale.setScalar(1.15)); b.neck.position.y += .012; b.neck.position.z += .012; } b.st = st; return b; }
   let rig = null, lookKey = '';
-  function relook() { const g = G(), k = (g.coat | 0) + ':' + (g.mark | 0) + ':' + (g.scarf | 0); if (k === lookKey && rig) return; lookKey = k; const was = rig; rig = build(g.coat | 0, g.mark | 0, g.scarf | 0); if (was) { rig.root.position.copy(was.root.position); rig.root.quaternion.copy(was.root.quaternion); rig.root.scale.copy(was.root.scale); scene.remove(was.root); was.root.traverse(c => c.geometry && c.geometry.dispose()); } else rig.root.visible = false; scene.add(rig.root); }
+  function relook() { const g = G(), k = (g.coat | 0) + ':' + (g.mark | 0) + ':' + (g.scarf | 0) + ':' + (g.stage | 0); if (k === lookKey && rig) return; lookKey = k; if (carry.parent) carry.parent.remove(carry); const was = rig; rig = shape(build(g.coat | 0, g.mark | 0, g.scarf | 0, g.stage | 0), g.stage | 0); if (was) { rig.root.position.copy(was.root.position); rig.root.quaternion.copy(was.root.quaternion); rig.root.scale.copy(was.root.scale); scene.remove(was.root); was.root.traverse(c => c.geometry && c.geometry.dispose()); } else rig.root.visible = false; scene.add(rig.root); }
 
   /* ---------- moving about ---------- */
-  const tmp = V3(), tmp2 = V3(), perch = V3(), perchQ = new T.Quaternion(), qy = new T.Quaternion(), UP = V3(0, 1, 0);
+  const tmp = V3(), tmp2 = V3(), perch = V3(), perchQ = new T.Quaternion(), qy = new T.Quaternion(), UP = V3(0, 1, 0), eul = new T.Euler();
   const onGround = (x, z, y) => { const gy = groundAt(x, z, y + 1.3); return gy > -1e3 && Math.abs(gy - y) < 1.5 ? gy : null; };
   function hopTo(to, then, T_ = .45, onPack = false) { o.mode = 'hop'; o.hop = { from: rig ? rig.root.position.clone() : o.pos.clone(), to: to ? to.clone() : null, onPack, t: 0, T: T_, then }; }
   // walk toward a spot, staying on the ground and out of machines and rocks. Returns how far is left.
   function walk(tx, tz, stop, top, dt) { const dx = tx - o.pos.x, dz = tz - o.pos.z, d = Math.hypot(dx, dz), want = d > stop ? clamp((d - stop * .7) * 3.4, 0, top) : 0; o.speed = ease(o.speed || 0, want, 9, dt);
     if (o.speed > .04 && d > .01) { let nx = o.pos.x + dx / d * o.speed * dt, nz = o.pos.z + dz / d * o.speed * dt; for (const c of colliders) { const cx = nx - c.x, cz = nz - c.z, r = c.r + .16, q = Math.hypot(cx, cz); if (q < r && o.pos.y < c.y1 && o.pos.y > c.y0 - 1) { const f = r / Math.max(q, .001); nx = c.x + cx * f; nz = c.z + cz * f; } }
       const gy = onGround(nx, nz, o.pos.y); if (gy !== null) { o.pos.set(nx, gy, nz); o.blocked = 0; } else { o.speed = 0; o.blocked = (o.blocked || 0) + dt; } o.yawWant = Math.atan2(dx, dz); o.gait += o.speed * dt * 9; } return d; }
+  // fly toward a point in the air; bv is a speed to match (his, when it flies beside him). Returns how far is left.
+  function flyStep(tx, ty, tz, top_, dt, bv) { tmp.set(tx - o.pos.x, ty - o.pos.y, tz - o.pos.z); const d = tmp.length(), want = Math.min(top_, d * 3.2); tmp.multiplyScalar(d > .001 ? want / d : 0); if (bv) tmp.add(bv); o.fv.lerp(tmp, 1 - Math.exp(-6 * dt)); o.pos.addScaledVector(o.fv, dt);
+    const gy = groundAt(o.pos.x, o.pos.z, o.pos.y + 1.5); if (gy > -1e3 && o.pos.y < gy + .2) { o.pos.y = gy + .2; if (o.fv.y < 0) o.fv.y = 0; }
+    const h = Math.hypot(o.fv.x, o.fv.z); if (h > 1) o.yawWant = Math.atan2(o.fv.x, o.fv.z); o.fpW = clamp(-o.fv.y / Math.max(5, h + 3), -.7, .8); o.speed = 0; return d; }
+  // a loose piece worth going for: one that has come to rest out of his reach, or one going over the edge
+  function tryFetch(g, p, dt) { if (!g.stage || g.noFetch || o.wind < .2 || state.panel || state.falling || (o.fetchCd = (o.fetchCd || 0) - dt) > 0) return false; o.fetchCd = .5; if (packRoom() <= 0) return false; let best = null, bd = 1e9, bf = false;
+    for (const c of chunks) { if (c.debris || c.age < 1.2) continue; const q = c.m.position, d = Math.hypot(q.x - p.x, q.z - p.z), falling = !c.rest && q.y < p.y - 2.5; if (falling ? d > 26 : (!c.rest || d < ST.magnet + 1 || d > GRIFFIN.fetch.reach || Math.abs(q.y - p.y) > 12)) continue; const w = falling ? d * .3 : d; if (w < bd) { bd = w; best = c; bf = falling; } }
+    if (!best) return false; if (bf) chunks.splice(chunks.indexOf(best), 1); o.fetch = { c: best, st: 0, fall: bf, t: 0 }; o.mode = 'fetch'; o.act = ''; o.flyTo = null; if (o.fv.lengthSq() < 1) o.fv.set(0, 3, 0); voice('chirp', 1.1); return true; }
+  const dropFetch = () => { const f = o.fetch; if (f && f.st === 0 && f.fall) scene.remove(f.c.m); o.fetch = null; carry.visible = false; };
   // somewhere to scratch: flat open ground a short walk away
   function findSpot() { const p = hero.pos; for (let t = 0; t < 14; t++) { const a = Math.random() * 6.28, d = 5 + Math.random() * 6, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = onGround(x, z, p.y); if (y === null || [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].some(([u, v]) => onGround(x + u, z + v, y) === null) || colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1) || stations.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1.2)) continue;
       const isl = islands.reduce((b, i) => Math.hypot(i.x - x, i.z - z) - i.R < Math.hypot(b.x - x, b.z - z) - b.R ? i : b, islands[0]), local = [...new Set(nodes.filter(n => n.isl === isl && nodeOpen(n)).map(n => n.d.item))]; return { x, y, z, loot: local.length ? [...local, ...local, 'relic'] : ['stone', 'copper_ore', 'relic'], t: 0, ready: false }; } return null; }
@@ -235,7 +263,7 @@ const griffin = (() => {
     const g = S.griffin || {}, p = hero.pos, play = state.play, dp = Math.max(0, Math.min(.2, S.playtime - lastPT)); lastPT = S.playtime; // dp: play time that really passed (nothing grows on the pause screen)
     for (const s of sparks) { if (s.t > 1) { s.m.visible = false; continue; } s.t += dt; s.m.visible = s.t > 0; if (s.t > 0) { s.m.position.addScaledVector(s.v, dt); s.m.rotation.y += dt * 4; s.m.scale.setScalar(Math.sin(Math.min(1, s.t) * Math.PI) * 1.2); } }
     // the nest and the egg
-    hcol.y1 = g.nest ? hy + .45 : hy - 5; wildEgg.visible = !g.egg; carried.visible = sling.visible = !!g.egg && !g.nest; home.visible = !!g.nest; plate.visible = !!g.nest && (g.gate | 0) > 0; lamp.visible = !!g.nest && (g.gate | 0) > 1;
+    hcol.y1 = g.nest ? hy + .45 : hy - 5; wildEgg.visible = !g.egg; carried.visible = sling.visible = !!g.egg && !g.nest; home.visible = !!g.nest; plate.visible = !!g.nest && (g.gate | 0) > 0; lamp.visible = !!g.nest && (g.gate | 0) > 1; perchPost.visible = !!g.perch;
     const inEgg = !!g.nest && !g.born; egg.visible = inEgg || !!g.born; egg.top.visible = inEgg && !o.naming && !(o.hatching > 2.6);
     if (!g.egg && play) { const dw = Math.hypot(p.x - wx, p.z - wz); if (dw < 9 && Math.abs(p.y - wy) < 6) { if (!o.toldWild) { o.toldWild = 1; toast('There is a big untidy nest at the edge of the spire, and something pale in it.', 6000); } }
       else if (!o.hinted && (hintT += dp) > 45 && !state.panel && S.stats.spire) { o.hinted = 1; const gg = G(); if ((gg.hints | 0) < 3) { gg.hints = (gg.hints | 0) + 1; Save.dirty = true; toast('A thin, lonely cry carries down from the spire. Something is up there, in a nest near the edge.', 7000); voice('ask', .8); } } }
@@ -257,7 +285,7 @@ const griffin = (() => {
     if (o.shell) { const s = o.shell; s.v.y -= 9 * dt; s.p.addScaledVector(s.v, dt); s.r += dt * 7; const gy = groundAt(s.p.x, s.p.z, s.p.y + 1); if (s.p.y < gy + .1 && s.v.y < 0) { s.p.y = gy + .1; s.v.set(0, 0, 0); s.done = 1; } }
     if (!rig && (g.born || o.hatching || o.naming)) relook();
     if (!rig) return; const R = rig, chick = !!g.born || o.hatching > 2.6 || !!o.naming; R.root.visible = chick; if (!chick) return;
-    const sc = g.born ? size() : .95; R.root.scale.setScalar(sc); o.t += dt; if (state.panel === 'griffin' && g.born && ((o.rf = (o.rf || 0) + dt) > 1)) { o.rf = 0; UI.render(); }
+    const fl = g.born ? g.stage | 0 : 0, sc = g.born ? size() : .95; R.root.scale.setScalar(sc); o.t += dt; if (state.panel === 'griffin' && g.born && ((o.rf = (o.rf || 0) + dt) > 1)) { o.rf = 0; UI.render(); }
     // pose targets; each behaviour below sets the ones it cares about
     let crouch = 0, pitch = 0, headYaw = 0, headPit = 0, headTilt = 0, wing = 0, flap = 0, tailUp = .2, eyeShut = 0, beakOpen = 0, puff = 0, sit = 0, curl = 0, paw = 0, earBack = 0, shiver = 0, hopY = 0, lookAt = null, snap = false;
     const hs = Math.hypot(hero.vel.x, hero.vel.z), night = U.uNight.value > .6;
@@ -265,6 +293,7 @@ const griffin = (() => {
     if (!g.born) { // just out of the shell, still sitting in it
       o.pos.set(hx, hy + .34, hz); o.yaw = Math.atan2(p.x - hx, p.z - hz); sit = 1; crouch = 1; puff = -.3; lookAt = p; headTilt = Math.sin(t * 1.3) * .25; beakOpen = Math.max(0, Math.sin(t * 5)) * .5; wing = .15 + Math.max(0, Math.sin(t * 3.1)) * .2; snap = true;
     } else {
+      if (o.fetch && o.mode !== 'fetch') dropFetch(); if (g.carry && o.mode !== 'fetch' && play && hero.grounded) { spawnChunk(g.carry, p.x, p.y + 1, p.z, null); G().carry = null; carry.visible = false; } o.wind = Math.min(1, o.wind + GRIFFIN.fetch.regain * dp);
       if (!play) { o.mode = 'nest'; wasPlay = false; }
       else if (!wasPlay || (wasFalling && !state.falling)) { if (!g.stay) { o.pos.copy(p); const a = hero.yaw + 2.2; o.pos.x += Math.sin(a) * 2.5; o.pos.z += Math.cos(a) * 2.5; const gy = onGround(o.pos.x, o.pos.z, p.y); if (gy === null) o.pos.copy(p); else o.pos.y = gy; R.root.position.copy(o.pos); o.mode = 'follow'; o.greetT = 3; voice('trill'); } }
       wasPlay = play; wasFalling = state.falling; if (state.falling && !o.squawked) { o.squawked = 1; voice('squawk'); } if (!state.falling) o.squawked = 0;
@@ -272,11 +301,15 @@ const griffin = (() => {
       if (play && !g.stay && dp > 0) { g.together = (g.together || 0) + dp; if (g.together > 60) { g.together -= 60; grow(1); if (hero.pos.y > 60) tally('temper', 'bold', .5); } if (hero.glide > .5) { o.glideT = (o.glideT || 0) + dp; if (o.glideT > 20) { o.glideT = 0; tally('temper', 'bold'); } } }
       o.idle = hs < .3 && hero.grounded && !(hero.mine > .3) ? (o.idle || 0) + dt : 0; o.airT = hero.grounded ? 0 : (o.airT || 0) + dt; o.runT = hs > 7.2 ? (o.runT || 0) + dt : 0; o.slowT = hero.grounded && hs < 3.2 ? (o.slowT || 0) + dt : 0;
       const far = Math.hypot(p.x - o.pos.x, p.z - o.pos.z), storm = lightning.phase === 1 && Math.hypot(lightning.x - p.x, lightning.z - p.z) < 16;
-      const wantRide = play && !g.stay && (!!state.zip || !!state.skiff || hero.glide > .3 || o.airT > .4 || o.runT > .5 || state.falling || cold.on || storm || (o.mode === 'follow' && (far > 9 || o.blocked > .6)));
-      if (g.stay && !['nest', 'hop'].includes(o.mode)) { if (o.mode === 'ride') hopTo(tmp.set(p.x + 1, p.y, p.z), 'nest'); else o.mode = 'nest'; }
-      else if (!g.stay && o.mode === 'nest' && play) o.mode = 'follow';
+      const moving = !!state.zip || !!state.skiff || hero.glide > .3 || o.airT > .4 || o.runT > .5 || state.falling || (o.mode === 'follow' && (far > 9 || o.blocked > .6));
+      const wantRide = play && !g.stay && (fl ? cold.on || storm : moving || cold.on || storm), wantFly = play && !g.stay && !!fl && moving && !wantRide;
+      if (g.stay && !['nest', 'hop'].includes(o.mode)) { if (o.mode === 'fly' || o.mode === 'fetch') { const gy = groundAt(o.pos.x, o.pos.z, o.pos.y + 1); if (gy > -1e3 && o.pos.y - gy < 6) o.pos.y = gy; else o.pos.set(hx + 1, hy, hz + 1); } if (o.mode === 'ride') hopTo(tmp.set(p.x + 1, p.y, p.z), 'nest'); else o.mode = 'nest'; }
+      else if (!g.stay && o.mode === 'nest' && play) { if (o.perched) { o.perched = 0; o.mode = 'fly'; o.flyTo = null; o.fv.set(0, 2, 0); } else o.mode = 'follow'; }
+      // the first flight: it has grown, it has its perch, and he opens his wings with it on his back
+      if (!fl && g.perch && (g.grow || 0) >= GRIFFIN.fledge && o.mode === 'ride' && hero.glide > .5) { if ((o.ffT = (o.ffT || 0) + dt) > 1.2) { const gg = G(); gg.stage = 1; gg.grow2 = 0; o.pos.copy(perch); relook(); o.mode = 'fly'; o.flyTo = null; o.fv.copy(hero.vel); o.fv.y += 3; Save.tick('big'); sfx('fanfare'); voice('trill'); sparkle(o.pos, 5); say('$N lets go of your pack. For one terrible moment it drops, and then its wings catch and it is flying beside you, shrieking with joy. It has fledged. It will fly with you now, and fetch what rolls out of your reach.', 12000); return; } } else o.ffT = 0;
       if (o.find && (o.find.t += dp) > 240) { o.find = null; mound.visible = dart.visible = false; G().digAt = S.playtime + 120; if (o.mode === 'dig') o.mode = 'follow'; }
-      if (wantRide && ['follow', 'nap', 'point', 'watch'].includes(o.mode) || (wantRide && o.mode === 'dig' && far > 14)) { if (far > 30) { o.mode = 'ride'; } else hopTo(null, 'ride', .42, true); voice('peep'); o.act = ''; }
+      if (wantRide && ['follow', 'nap', 'point', 'watch', 'fly'].includes(o.mode) || (wantRide && o.mode === 'dig' && far > 14)) { if (far > 30) { o.mode = 'ride'; } else hopTo(null, 'ride', .42, true); voice('peep'); o.act = ''; }
+      else if (wantFly && (['follow', 'nap', 'point', 'watch'].includes(o.mode) || (o.mode === 'dig' && far > 14))) { o.mode = 'fly'; o.flyTo = null; o.fv.set(0, 3.5, 0); o.act = ''; voice('peep'); }
       else if (o.mode === 'ride' && !wantRide && o.slowT > 1 && !state.panel) { for (const da of temper() === 'bold' ? [.9, -.9, 2.3, -2.3, 3.14] : [2.3, -2.3, 3.14, .9, -.9]) { const a = hero.yaw + da, to = tmp.set(p.x + Math.sin(a) * 1.1, 0, p.z + Math.cos(a) * 1.1), gy = onGround(to.x, to.z, p.y); if (gy !== null) { to.y = gy; hopTo(to, 'follow', .4); break; } } }
 
       if (o.mode === 'hop') { const h = o.hop; h.t += dt; const k = clamp(h.t / h.T), to = h.onPack ? perch : h.to; R.root.position.lerpVectors(h.from, to, smooth(0, 1, k)); R.root.position.y += Math.sin(k * Math.PI) * (.35 + h.from.distanceTo(to) * .12); o.pos.copy(R.root.position); o.yawWant = h.onPack ? hero.yaw : Math.atan2(to.x - h.from.x, to.z - h.from.z);
@@ -290,7 +323,20 @@ const griffin = (() => {
         const vent = hero.glide > .5 && hero.vel.y > 3; if (vent && !o.vented) { o.vented = 1; voice('trill', 1.3); tally('temper', 'bold'); } if (!vent && hero.grounded) o.vented = 0; if (vent) { wing = 1; flap = .5; beakOpen = .5; }
         // it still notices things from up there
         if (o.target && o.target.alive && Math.hypot(o.target.x - p.x, o.target.z - p.z) < 30) { lookAt = o.target; headPit = 0; paw = 1; } }
-      else if (o.mode === 'nest') { const d = walk(hx + .15, hz + .1, .12, 4, dt); if (d < .5) { o.pos.set(hx, hy + .4, hz); sit = 1; const back = far < 7; if (g.stay && back && !o.sulked && S.playtime - (g.leftAt || 0) > 240) { o.sulked = 1; o.sulkT = 4; once('sulk', '$N has seen you. $N is not looking at you.', 5000); } if (far > 14) o.sulked = 0;
+      else if (o.mode === 'fly') { wing = 1; tailUp = .5; earBack = .6;
+        if (o.flyTo) { const d = flyStep(o.flyTo.x, o.flyTo.y + .08, o.flyTo.z, 10, dt); flap = .75; pitch = -.2; if (d < .3) { o.pos.copy(o.flyTo); o.flyTo = null; o.mode = 'follow'; o.land = .25; o.fv.set(0, 0, 0); } }
+        else { const side = temper() === 'bold' ? 1.9 : -1.9, a = hero.yaw + side, gl = hero.glide > .5; flyStep(p.x + Math.sin(a) * 1.9, p.y + 1.5 + Math.sin(t * 1.3) * .15, p.z + Math.cos(a) * 1.9, 14, dt, hero.vel);
+          flap = gl && hs > 5 ? (Math.sin(t * .8) > .55 ? .6 : .1) : .7; if (state.zip || (hero.dive || 0) > .5) beakOpen = .5; if (gl && dp > 0 && (o.flyG = (o.flyG || 0) + dp) > 30) { o.flyG = 0; grow(1); }
+          if (!wantFly && o.slowT > .7 && hero.grounded && !state.panel) { for (const da of [2.3, -2.3, 3.14, .9, -.9]) { const b = hero.yaw + da, x = p.x + Math.sin(b) * 1.2, z = p.z + Math.cos(b) * 1.2, gy = onGround(x, z, p.y); if (gy !== null) { o.flyTo = V3(x, gy, z); break; } } }
+          else tryFetch(g, p, dt); } }
+      else if (o.mode === 'fetch') { const f = o.fetch, c = f.c, q = c.m.position, bu = top('build', ['strong', 'swift', 'keen']), spd = 13 + (bu === 'swift' ? 4 : 0); wing = 1; flap = .8; tailUp = .5; earBack = .8; f.t += dt;
+        if (f.st === 0) { if (f.fall) { c.v.y = Math.max(c.v.y - 22 * dt, -7); c.v.x *= .98; c.v.z *= .98; q.addScaledVector(c.v, dt); c.m.rotation.x += dt * 5; }
+          if ((!f.fall && !chunks.includes(c)) || f.t > 9 || q.y < -40) { dropFetch(); o.mode = 'fly'; o.fetchCd = 2; }
+          else { const d = flyStep(q.x, q.y + .22, q.z, f.fall ? spd + 12 : spd, dt, f.fall ? c.v : null); headPit = .4; if (d < .55) { if (!f.fall) chunks.splice(chunks.indexOf(c), 1); scene.remove(c.m); f.st = 1; f.t = 0; G().carry = c.item; carryShow(c.item); voice('chirp'); Save.dirty = true; } } }
+        else { const d = flyStep(p.x, p.y + 1.25, p.z, spd + 6, dt, hero.vel); if (d < 1.1 || f.t > 12) { const gg = G(), it = gg.carry; if (it) { if (packRoom() > 0 && !state.falling) { give(S.pack, it); sfx('pick'); hero.squashV += .6; } else spawnChunk(it, p.x, p.y + 1, p.z, null); } gg.carry = null; carry.visible = false; gg.fetched = (gg.fetched | 0) + 1; grow(.4);
+            o.wind = Math.max(0, o.wind - GRIFFIN.fetch.cost * (bu === 'strong' ? .7 : 1) * (f.fall ? 1.6 : 1)); o.fetchCd = GRIFFIN.fetch.rest * (bu === 'swift' ? .7 : 1); o.fetch = null; o.mode = 'fly'; o.flyTo = null; UI.bump(); Save.dirty = true;
+            if (!once(f.fall ? 'catch' : 'fetch', f.fall ? '$N folds its wings, drops after the piece that went over the edge, and comes back up with it. It looks as surprised as you are.' : '$N has gone after a piece that rolled out of your reach, and drops it in your pack as if the idea had been its own.', 8000) && o.wind < .2) once('tired', '$N lands with its beak open and its wings drooping. It needs to get its breath back before it fetches anything else.', 7000); } } }
+      else if (o.mode === 'nest') { const d = o.perched ? 0 : walk(hx + .15, hz + .1, .12, 4, dt); if (d < 1.2 || (o.blocked > .4 && d < 3)) { if (fl && g.perch) { o.pos.set(px, perchTop, pz); o.perched = 1; } else o.pos.set(hx, hy + .4, hz); sit = 1; const back = far < 7; if (g.stay && back && !o.sulked && S.playtime - (g.leftAt || 0) > 240) { o.sulked = 1; o.sulkT = 4; once('sulk', '$N has seen you. $N is not looking at you.', 5000); } if (far > 14) o.sulked = 0;
           if ((o.sulkT = (o.sulkT || 0) - dt) > 0) { o.yawWant = Math.atan2(p.x - hx, p.z - hz) + Math.PI; headYaw = Math.sin(t * 1.5) > .9 ? 1.2 : 0; tailUp = -.2 + Math.abs(Math.sin(t * 6)) * .5; puff = .3; } else if (far > 12 || !play) { curl = 1; eyeShut = 1; } else { o.yawWant = Math.atan2(p.x - hx, p.z - hz); lookAt = p; headTilt = Math.sin(t * .8) * .2; } } }
       else if (o.mode === 'nap') { curl = 1; eyeShut = 1; sit = 1; o.speed = 0; if (o.idle < .5 || far > 5) { o.mode = 'follow'; voice('yawn'); o.act = 'stretch'; o.actT = 1.2; } }
       else if (o.mode === 'dig') { const f = o.find; if (!f) o.mode = 'follow'; else { const d = walk(f.x + .45, f.z, .15, 6.5, dt); if (d < .4) { if (!f.ready) { f.ready = true; mound.position.set(f.x, f.y, f.z); mound.visible = true; mound.scale.setScalar(.01); digSt.x = f.x; digSt.z = f.z; digSt.y = f.y; voice('ask'); UI.bump(); once('dig', '$N is scratching at the ground and looking back at you. Something is buried there.', 6500); }
@@ -337,6 +383,8 @@ const griffin = (() => {
           if (play && o.idle > 2 && !o.act && (g.giftAt || 0) <= S.playtime && !state.panel) { G().giftAt = S.playtime + 720; const pool = ['stone', 'stone', 'copper_ore', 'tin_ore', 'copper_ore', 'relic'], it = pool[Math.floor(hash(S.playtime, 1, 2) * pool.length)]; spawnChunk(it, o.pos.x, o.pos.y + .4, o.pos.z, null); o.act = 'gift'; o.actT = 3; voice('chirp'); grow(1); Save.dirty = true; say(`$N drops something at your feet and stares at you until you notice: ${ITEMS[it].name.toLowerCase()}.`, 6000); } }
         if (hungry() && still && !o.act && !mn && o.idle > 1 && Math.sin(t * .8) > .92 && !o.begged) { o.begged = 1; voice('ask'); beakOpen = 1; once('hungry', '$N is opening and shutting its beak at you. It is hungry: stand by it with ore in your pack, or feed it at the nest.', 7500); } if (Math.sin(t * .8) < 0) o.begged = 0;
         if (hungry() && still && !o.act) { beakOpen = Math.max(beakOpen, Math.max(0, Math.sin(t * 6)) * .6); headPit = -.25; }
+        if (fl && still && o.wind < .3 && !o.act) { beakOpen = .4 + Math.sin(t * 9) * .3; wing = .25; headPit = .15; }
+        if (fl && !o.act && !mn && o.greetT <= 0 && tryFetch(g, p, dt)) { /* off it goes */ }
         // its nose: ore worth having, and things in the ground
         o.senseCd = (o.senseCd || 6) - dt;
         if (play && !state.panel && !mn && o.greetT <= 0 && o.senseCd <= 0 && hero.grounded && !o.act) { o.senseCd = 1.5; const homeD = Math.hypot(p.x - HOME.x, p.z - HOME.z), keen = top('build', ['strong', 'swift', 'keen']) === 'keen' ? 6 : 0;
@@ -349,29 +397,31 @@ const griffin = (() => {
       dart.visible = !!tg && play; if (tg) { const top_ = tg.size ? tg.y + 1.5 * tg.size + .5 : tg.y + .9; dart.position.set(tg.x, top_ + Math.sin(t * 3.2) * .12, tg.z); dart.rotation.y = t * 1.6; } }
 
     /* ---------- posing ---------- */
-    const k9 = snap ? 1 : 1 - Math.exp(-9 * dt), run = clamp((o.speed || 0) / 4.5), G_ = o.gait || 0; o.land = Math.max(0, (o.land || 0) - dt);
+    const flying = o.mode === 'fly' || o.mode === 'fetch', air = flying || o.mode === 'hop', k9 = snap ? 1 : 1 - Math.exp(-9 * dt), run = clamp((o.speed || 0) / 4.5), G_ = o.gait || 0; o.land = Math.max(0, (o.land || 0) - dt);
     if (o.mode === 'ride') { R.root.position.copy(perch); R.root.quaternion.copy(perchQ); }
-    else { if (o.mode !== 'hop') { R.root.position.set(o.pos.x, o.pos.y, o.pos.z); } if (o.yawWant !== undefined) o.yaw += wrap(o.yawWant - o.yaw) * (1 - Math.exp(-(o.mode === 'hop' ? 20 : 11) * dt)); R.root.quaternion.setFromAxisAngle(UP, o.yaw); }
+    else { if (o.mode !== 'hop') { R.root.position.set(o.pos.x, o.pos.y, o.pos.z); } const dy_ = o.yawWant !== undefined ? wrap(o.yawWant - o.yaw) : 0; o.yaw += dy_ * (1 - Math.exp(-(o.mode === 'hop' ? 20 : flying ? 7 : 11) * dt)); o.fp = ease(o.fp || 0, flying ? o.fpW || 0 : 0, 6, dt); o.fr = ease(o.fr || 0, flying ? clamp(dy_ * -1.4, -.7, .7) : 0, 5, dt); if (Math.abs(o.fp) + Math.abs(o.fr) > .002) R.root.quaternion.setFromEuler(eul.set(o.fp, o.yaw, o.fr, 'YXZ')); else R.root.quaternion.setFromAxisAngle(UP, o.yaw); }
+    if (carry.visible && carry.parent !== R.head) R.head.add(carry);
     pet.x = o.pos.x; pet.z = o.pos.z; pet.y = o.pos.y;
     if (U.uPal) { if (o.mode === 'ride' || !play) U.uPal.value.set(0, -999, 0); else U.uPal.value.copy(R.root.position); }
     const Pc = pose('crouch', crouch, 9, dt), Ps = pose('sit', sit, 7, dt), Pcu = pose('curl', curl, 4, dt), Pw = pose('wing', wing, 10, dt), Pf = pose('flap', flap, 10, dt), Pt = pose('tail', tailUp, 6, dt), Pe = pose('eye', eyeShut, 14, dt), Pb = pose('beak', beakOpen, 16, dt), Pp = pose('puff', puff, 5, dt), Ppaw = pose('paw', paw, 12, dt), Pear = pose('ear', earBack, 8, dt), Ppi = pose('pitch', pitch, 9, dt), Ph = pose('hop', hopY, 22, dt);
     const bound = Math.sin(G_), hop = Math.abs(Math.sin(G_)) * run, breath = Math.sin(t * (Pcu > .5 ? 1.5 : 3.1)), shv = shiver ? Math.sin(t * 47) * .006 : 0;
     R.all.position.set(shv, (hop * .06 + Ph - (o.land > 0 ? Math.sin(o.land / .25 * Math.PI) * .03 : 0)) , 0);
-    R.body.position.y = .2 - Pc * .05 - Ps * .035 - Pcu * .07; R.body.rotation.set(-run * .16 + bound * .1 * run + Ppi - Ps * .32 + Pcu * .1, 0, Pcu * .35);
+    R.body.position.y = .2 + fl * .035 - Pc * .05 - Ps * .035 - Pcu * .07; R.body.rotation.set(-run * .16 + bound * .1 * run + Ppi - Ps * .32 + Pcu * .1, 0, Pcu * .35);
     const pf = 1 + Pp * .22 + breath * .018; R.body.scale.set(pf, pf * (1 - Pc * .06), 1 + Pp * .1); R.ruff.scale.setScalar(1 + Pp * .5 + breath * .03);
     // head: turn to look at whatever has its attention, tilt like a bird, tuck in to sleep
     if (lookAt) { tmp.set(lookAt.x - o.pos.x, 0, lookAt.z - o.pos.z); const base = o.mode === 'ride' ? hero.yaw : o.yaw, a = wrap(Math.atan2(tmp.x, tmp.z) - base); headYaw = clamp(a, -1.5, 1.5); const dy = (lookAt.y ?? 0) + (lookAt === p ? 1.4 : .4) - (o.pos.y + .4); headPit += clamp(-Math.atan2(dy, Math.max(.6, tmp.length())) * .7, -.7, .5); }
     o.dart = (o.dart || 0) - dt; if (o.dart < 0 && !lookAt && !Pcu) { o.dart = .6 + hash(t, 2) * 2.2; o.dy = (hash(t, 5) - .5) * .7; o.dp = (hash(t, 9) - .5) * .25; } // a bird's quick little glances
     const hy_ = headYaw + (lookAt || Pcu > .3 ? 0 : (o.dy || 0)) + Pcu * 2.1, hp_ = headPit + (lookAt ? 0 : (o.dp || 0)) + Ps * .3 + Pcu * .5 - run * .1 + bound * .06 * run;
     R.neck.rotation.y += (hy_ * .55 - R.neck.rotation.y) * (snap ? 1 : 1 - Math.exp(-16 * dt)); R.neck.rotation.x += (hp_ * .5 - Ppi - R.neck.rotation.x) * k9; R.head.rotation.y = R.neck.rotation.y * .8; R.head.rotation.x = R.neck.rotation.x * .9; R.head.rotation.z += (headTilt - R.head.rotation.z) * k9;
-    R.neck.position.y = .1 - Pc * .03 - Pcu * .05; R.jaw.rotation.x = Pb * .55; R.head.scale.setScalar(1 + Pp * .06);
+    R.neck.position.y = .1 - Pc * .03 - Pcu * .05; R.jaw.rotation.x = Pb * .55; R.head.scale.setScalar(HK[fl] * (1 + Pp * .06));
     o.blink = (o.blink ?? 2) - dt; if (o.blink < -.11) o.blink = 1.2 + hash(t, 3, 1) * 3.4; const lid = Math.max(Pe, o.blink < 0 ? 1 : 0); R.eyes.forEach(e => e.scale.y = 1 - lid * .9);
     R.ears.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.set(.8 + Pear * .9 + Pcu * .5 - Pb * .2 + Math.sin(t * 1.3 + i) * .04 + (hash(Math.floor(t * 1.5), i) > .93 ? -.35 : 0), s * (.5 + Pear * .2), 0); }); R.crest.rotation.x = -Pear * .5 + Pp * .5 + (o.act === 'proud' || o.greetT > 0 ? .5 : 0);
     // wings: folded along the body, or opened into a fan and beaten
-    R.wings.forEach((w, i) => { const s = i ? -1 : 1, beat = Math.sin(t * 30 + i * .2) * Pf; w.rotation.set(Pw * .15, -s * Pw * 1.25, s * (.1 + Pw * .35 + beat * .7) + s * breath * .012); w.hand.rotation.y = -s * (Pw * .5 - .25 * (1 - Pw)); w.scale.setScalar(.92 + Pw * .25); });
+    R.wings.forEach((w, i) => { const s = i ? -1 : 1, beat = Math.sin(t * (fl ? 13 : 30) + i * .2) * Pf; w.rotation.set(Pw * .15, -s * Pw * 1.25, s * (.1 + Pw * .35 + beat * .7) + s * breath * .012); w.hand.rotation.y = -s * (Pw * .5 - .25 * (1 - Pw)); if (fl) { w.scale.set(1.35, 1.3, 1.7); w.visible = Pw < .5; } else w.scale.setScalar(.92 + Pw * .25); });
+    if (R.fly) R.fly.forEach((w, i) => { const s = i ? -1 : 1, open = smooth(.45, 1, Pw), slow = Math.sin(t * (flying ? 9 : 13)), beat = slow * Pf; w.visible = Pw >= .5; w.scale.setScalar(.35 + open * .65); w.rotation.set(-.08 + (flying ? 0 : -.5), s * (1 - open) * 1.1, s * (.12 + beat * .75)); w.hand.rotation.set(0, s * (1 - open) * .9, s * (-.1 - beat * .45 + Math.cos(t * (flying ? 9 : 13)) * Pf * .3)); });
     // legs: a bounding scamper, front pair then back pair; folded under when it sits or rides
-    R.front.forEach((l, i) => { const ph = G_ + (i ? .5 : 0), sw = Math.sin(ph) * .95 * run, lift = i === 0 ? Math.max(0, Ppaw) : 0, scr = 0; l.rotation.x = sw - Ps * .1 - Pcu * 1.1 - lift * .9 + (o.mode === 'hop' ? -.7 : 0) - Ppi; l.foot.rotation.x = -l.rotation.x * .8 + lift * .9 - R.body.rotation.x; l.position.y = -.05 + Math.max(0, Math.cos(ph)) * .03 * run + lift * .035 + Pc * .03 + Pcu * .05; if (o.mode === 'dig' && Ppaw) l.rotation.x += Math.sin(t * 26 + i * 3) * .5 * Math.abs(Ppaw); });
-    R.back.forEach((l, i) => { const ph = G_ + Math.PI * .8 + (i ? .4 : 0), sw = Math.sin(ph) * 1.0 * run, scr = Ppaw < 0 && i === 0 ? -Ppaw : 0; l.rotation.x = sw - Ps * 1.25 - Pc * .5 - Pcu * 1.2 + (o.mode === 'hop' ? .8 : 0) - scr * 1.6 + (scr ? Math.sin(t * 30) * .25 : 0); l.rotation.z = (i ? 1 : -1) * (Ps * .25 + scr * .5); l.low.rotation.x = Ps * 1.9 + Pc * .8 + Pcu * 1.6 + Math.max(0, -Math.sin(ph)) * .8 * run + scr * 1.2; l.foot.rotation.x = -l.rotation.x - l.low.rotation.x - R.body.rotation.x + scr * .6; });
+    R.front.forEach((l, i) => { const ph = G_ + (i ? .5 : 0), sw = Math.sin(ph) * .95 * run, lift = i === 0 ? Math.max(0, Ppaw) : 0, scr = 0; l.rotation.x = sw - Ps * .1 - Pcu * 1.1 - lift * .9 + (air ? -.7 : 0) - Ppi; l.foot.rotation.x = -l.rotation.x * .8 + lift * .9 - R.body.rotation.x; l.position.y = -.05 + Math.max(0, Math.cos(ph)) * .03 * run + lift * .035 + Pc * .03 + Pcu * .05; if (o.mode === 'dig' && Ppaw) l.rotation.x += Math.sin(t * 26 + i * 3) * .5 * Math.abs(Ppaw); });
+    R.back.forEach((l, i) => { const ph = G_ + Math.PI * .8 + (i ? .4 : 0), sw = Math.sin(ph) * 1.0 * run, scr = Ppaw < 0 && i === 0 ? -Ppaw : 0; l.rotation.x = sw - Ps * 1.25 - Pc * .5 - Pcu * 1.2 + (air ? .8 : 0) - scr * 1.6 + (scr ? Math.sin(t * 30) * .25 : 0); l.rotation.z = (i ? 1 : -1) * (Ps * .25 + scr * .5); l.low.rotation.x = Ps * 1.9 + Pc * .8 + Pcu * 1.6 + Math.max(0, -Math.sin(ph)) * .8 * run + scr * 1.2; l.foot.rotation.x = -l.rotation.x - l.low.rotation.x - R.body.rotation.x + scr * .6; });
     // tail: always moving a little; up when pleased, curled round when asleep
     R.tail.forEach((j, i) => { j.rotation.y = Math.sin(t * (2.1 + run * 7 + (Pt > .8 ? 5 : 0)) - i * .8) * (.22 + run * .2 + (Pt > .8 ? .2 : 0)) * (1 - Pcu) + Pcu * .75; j.rotation.x = (i ? .3 : -.45) * (Pt - .15) * 1.25 - (i ? 0 : Ps * .5) + (o.mode === 'point' && o.arrived ? (i ? -.05 : .35) : 0); });
     R.scarf.visible = !!g.scarf;
