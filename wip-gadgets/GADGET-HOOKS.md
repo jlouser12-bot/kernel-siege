@@ -148,7 +148,7 @@ What it does, only while worn: about one rock in three (LOUPE.share .34) has a s
 Cost: three small meshes shown at one rock at a time; a node scan every quarter second within 11 m.
 Checks (lp1 on build 76 with all my files): good side counts a split every time, wrong side never, nothing shown or paid when taken off, no errors; s70 630 panels no errors, s45 and s4 clean.
 
-## BATCH 18:25 ET for the build after 77 (built on 76, files unchanged in 77 except as below) — Josh's two wind asks, the balance rule, the seam loupe
+## BATCH 18:20 ET for the build after 77 (built on 76, files unchanged in 77 except as below) — Josh's two wind asks, the balance rule, the seam loupe
 Take from gadgets/: streams.js, gkit.js, cloudline.js, garden.js, orders.js, thumper.js, loupe.js (new, hooks in its own section above), and apply sinking-air-wisps.md to roads.js. No new hooks except loupe's three.
 1. streams.js — Josh 18:10 ET: "make the stream of air a little bit prettier... I don't like the squiggles that are moving" and "reduce the amount of these wind things I can have to only one" (coordinator reads that as wind beacons; he may correct it).
    - Streaks are now 20 soft tapered wisps (was 46 curled ribbons, up to 138): camera-facing strips with a rounded head and a long fading tail, vertex alpha, no spin, slower. Still one instanced mesh, one draw call, fewer triangles.
@@ -156,3 +156,13 @@ Take from gadgets/: streams.js, gkit.js, cloudline.js, garden.js, orders.js, thu
    - Checks: w1s flight unchanged (Great Bell 57 s, crest1 29 s, vmax 20 in glide as before, lands 1 m from the beacon), w5 (second raise moves it, old two-beacon save trimmed), no errors. Pictures pending/wind-stream-before-after.png.
 2. roads.js sinking air — same family, per the coordinator: gadgets/sinking-air-wisps.md has the two exact replacements (geometry line and material). Same count, same draw call. Picture pending/sinking-air-before-after.png. I did not touch your roads.js.
 3. Balance rule (upgrades thread, after Josh 18:03 ET on grinding): gkit.old(item) is true only for ores whose lowest island is in a sky BELOW the highest sky he has stood in (S.gadTop, by island height bands; seeded from broken rocks), and never a road-end ore (gkit.ROAD: bellquartz, glowsilk, lodestone, geyserite, northlight, ivory, skycoral, cogstone, runeslate, anchorlead). Garden plants only such ore, order parcels send only such ore, thumper geodes hold the best such ore (from a lower sky if the island's own is too new). Skip lists in all four files extended. Check bal1; g1, o1, th1, th2, gp1, c1 clean.
+
+## Surveyor's cairns (cairns.js): a discovery goal for the high skies — ready to merge (needs gkit.js); saved 18:40 ET, built and tested on build 76 with all my files
+Hooks (3):
+1. index.html: `<script src="cairns.js?v=NN"></script>` anywhere after gkit.js (I load it after loupe.js). It works out its sites on the first frame of play, so later sky files may load after it.
+2. previews.js MODELS: `t_cairn: () => cairns.preview(),`
+3. data.js BASE_STATS: `cairn: 0`
+Id t_cairn "Surveyor's kit" (track tools, after t_line2; 4 steel, 3 skyglass, 1 gear; fx cairn). Save: S.cairns {isle key: 1}, S.cairnSky {band: 1}, S.stats.cairns.
+What it does: every island of gkit band 3 and up (crystal heights upward) with R of 6 or more gets one survey stake at its highest clear, level point (49 on build 76: 21 crystal heights, 23 frost crown, 5 above; new islands are picked up by themselves). Station id 'cairn' at the stake: X stacks a cairn for 4 pieces of that island's commonest ore from his PACK (free where the island has no plain rocks). Pays 25 coins x (band - 1) per cairn and 160 x (band - 1) once for a finished sky (crystal heights in all about 1,370 coins). It spends ore and hands none out.
+Cost: two InstancedMesh (stakes, cairns), two draw calls in all; only islands within 260 m and visible are drawn.
+Checks (ca1): short of ore refuses and tells him what to carry; with ore it takes 4, pays 50, hides the stake, counts 20 left; finishing the sky pays the bonus once; nothing shown without the upgrade; no errors; s70 clean. Picture pending/cairns.png.
