@@ -1,0 +1,10 @@
+hud(0); S.clock = .3; setLevel(0, 1);
+o.cask = Object.keys(rewards.caskets).map(k => [k, +(rewards.caskets[k].x - main.x).toFixed(1), +(rewards.caskets[k].z - main.z).toFixed(1)]);
+const k = rewards.caskets.l2;
+hero.pos.set(k.x + 2.6, 0, k.z + 2.2); hero.pos.y = groundAt(hero.pos.x, hero.pos.z, 99); look.copy(hero.pos); cam(-.9, .3, 5.5); run(1.5); await shot('e_idle');
+hero.pos.set(k.x + 1.5, 0, k.z + 1.6); cam(.7, .25, 7); run(.5);
+tap(2); run(3.8); await shot('e_t4'); run(3.6); await new Promise(r => setTimeout(r, 1500)); await shot('e_t7'); tap(0); run(2.5); await new Promise(r => setTimeout(r, 900));
+hud(1); const c = rewards.save().clock; o.clock = c; at(main, c[0] + 1.6, c[1] + 1.5); cam(-.6, .22, 4.6); run(1.5); await shot('e_clock');
+tap(2); run(.3); await new Promise(r => setTimeout(r, 300)); await shot('e_menu'); o.panel = state.panel; tap(13); run(.2); tap(0); run(1.5); await shot('e_turn1'); run(1.4); await shot('e_turn2'); run(3); o.clockNow = +S.clock.toFixed(3); await new Promise(r => setTimeout(r, 300)); await shot('e_turn3'); o.rest = rewards.save().clockAt - S.playtime;
+cam(2.6, .12, 3.4); run(1); await shot('e_clock_night');
+o.errs = errs; return o;

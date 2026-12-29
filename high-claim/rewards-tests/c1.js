@@ -1,0 +1,10 @@
+hud(0); S.clock = .3; setLevel(0, 1);
+o.rw = JSON.stringify(S.rw); o.cask = Object.keys(rewards.caskets);
+const k = rewards.caskets.l1; o.at = k && [k.x - main.x, k.y, k.z - main.z].map(v => +v.toFixed(1));
+hero.pos.set(k.x + 1.5, 0, k.z + 1.6); hero.pos.y = groundAt(hero.pos.x, hero.pos.z, 99); look.copy(hero.pos); cam(.7, .25, 7); run(1.5); await shot('c_idle');
+o.calls0 = renderer.info.render.calls;
+tap(2); run(.6); await shot('c_t0'); run(1.4); await shot('c_t2'); run(1.2); await shot('c_t3'); run(.8); await shot('c_t4'); run(1); await shot('c_t5'); run(1.2); await shot('c_t6'); await new Promise(r => setTimeout(r, 1300)); run(1.4); await shot('c_t7');
+o.got = S.rw.got; o.equip = S.equip; o.lant = ST.lantern;
+tap(0); run(2.5); await new Promise(r => setTimeout(r, 900)); await shot('c_after'); o.panel = state.panel; o.cask2 = Object.keys(rewards.caskets);
+S.clock = .9; run(6); cam(.7, .3, 7); run(2); await shot('c_night');
+o.errs = errs; return o;
