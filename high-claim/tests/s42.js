@@ -1,0 +1,1 @@
+tap(0); run(.5); tap(0); run(2.5); UI.open('pack'); run(.3); const r = [...document.querySelectorAll('.row')].map(r => r.textContent.trim().slice(0, 18)); UI.close(); UI.open('pause'); run(.2); return [r, document.querySelectorAll('.row').length];

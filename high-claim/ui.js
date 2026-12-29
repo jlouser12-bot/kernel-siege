@@ -61,7 +61,7 @@ const UI = {
       if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
       const g = nextGoal(); if (g) rows.push({ img: g.id, html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
       if (S.bundle) rows.push({ html: 'Dropped ore', sub: 'What you were carrying when you fell is waiting under the tall light, where you last stood.', act: () => { } });
-      foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
+      rows.push({ html: 'Map of the claim', act: () => this.open('map') }); foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
     } else if (k === 'pause') {
       title = 'Paused'; const st = S.settings, q = st.quality;
       rows.push({ html: 'Back to the claim', act: () => this.close() });
@@ -72,9 +72,21 @@ const UI = {
       rows.push({ html: 'Sound', right: st.sound ? 'on' : 'off', act: () => { st.sound = !st.sound; } });
       rows.push({ html: 'Music', right: st.music === false ? 'off' : 'on', act: () => { st.music = st.music === false; } });
       rows.push({ html: 'Frame rate counter', right: state.stats ? 'on' : 'off', act: () => toggleStats() });
+      rows.push({ html: 'Map of the claim', act: () => this.open('map') });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
+    } else if (k === 'map') {
+      title = 'Map of the claim'; const known = { main: 1, east: 1, spire: 1, reef1: S.up.n_lift || S.stats.reef, reef2: S.up.n_cable2, reef3: S.up.n_cable3, belt1: ST.skylift, belt2: S.up.n_cable4 };
+      const NAMES = { main: 'Home', east: 'East island', spire: 'The spire', reef1: 'First reef', reef2: 'Amber stack', reef3: 'Old works', belt1: 'Storm island', belt2: 'Thunderhead' }, COL = { main: '#58c29a', east: '#8fca6a', spire: '#7fe6f0', reef1: '#e0a04e', reef2: '#ffb52e', reef3: '#d8a060', belt1: '#9fb4ff', belt2: '#b48cff' };
+      const X = x => (x + 185) * 2.05, Z = z => (z + 130) * 2.05; let svg = `<svg viewBox="0 0 520 345" style="width:100%;max-height:52vh;background:rgba(20,16,34,.55);border-radius:.6em">`;
+      for (const c of cables) { const on = !!ST[c.stat]; if (!on) continue; svg += `<line x1="${X(c.A.x)}" y1="${Z(c.A.z)}" x2="${X(c.B.x)}" y2="${Z(c.B.z)}" stroke="#e0b483" stroke-width="2.5"/>`; }
+      if (ST.bridge) svg += `<line x1="${X(main.x + 30)}" y1="${Z(main.z - 3)}" x2="${X(east.x - 9)}" y2="${Z(east.z)}" stroke="#8d583f" stroke-width="4" stroke-dasharray="3 2"/>`;
+      if (ST.glide) for (const v of vents) if (v.y1 < 60 || ST.skylift) svg += `<circle cx="${X(v.x)}" cy="${Z(v.z)}" r="6" fill="none" stroke="#eaf6ff" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+      for (const id in ISLES) { const i = ISLES[id], kn = known[id]; if (!kn && (id === 'belt1' || id === 'belt2')) continue; svg += `<circle cx="${X(i.x)}" cy="${Z(i.z)}" r="${i.R * 2.05}" fill="${kn ? COL[id] : '#4a4460'}" opacity="${kn ? .9 : .5}"/><text x="${X(i.x)}" y="${Z(i.z) + i.R * 2.05 + 13}" text-anchor="middle" fill="#f2ead8" font-size="12">${kn ? NAMES[id] : '?'}</text>`; }
+      svg += `<circle cx="${X(hero.pos.x)}" cy="${Z(hero.pos.z)}" r="4.5" fill="#ff5a4a" stroke="#fff" stroke-width="1.5"/></svg>`;
+      head = svg + '<br>Red dot: you. Lines: cables you have built. Dotted rings: updrafts for the glider. Higher islands are further up as well as further away.';
+      rows.push({ html: 'Close the map', act: () => this.close() }); foot = `${key('A', 'Enter')} close`;
     } else if (k === 'letter') {
       title = 'A letter, left on the workbench'; head = LETTER.map(esc).join('<br><br>'); rows.push({ html: 'Fold the letter away', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
     } else if (k === 'cloud') {
