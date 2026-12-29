@@ -109,3 +109,13 @@ Ids: w_orders1 "Order board" (6 iron, 8 copper, 20 stone), w_orders2 "Standing a
 What it does: a notice board with three slates (stations `orderslate`). Each slate asks for one or two things he has held before (anything with a price except stone-only orders and the road-end three), sized to a plain value of 30 coins at the first pick up to about 220 at pick tier 10, and pays 1.3 times the plain price (1.6 at tier 2). X takes the goods with take() (stockpile first, then pack) and pays. A filled slate is rewritten after 5 min of play (3 at tier 2); an unfilled one after 25 min. Every fourth order a parcel of 3 to 4 (5 to 7) pieces of one of the two dearest raw ores he has ever held drops in front of the board.
 Placement: nearest clear level ground to the cabin; with all my files loaded that is main local (8,6), next to the first garden bed. Preferred spots can go in ORDERS.yard.
 Checks (test o1): 26 orders filled in a row, 6 parcels, pay 144 to 480 coins at the top pick and tier 2; a short order takes nothing; stale rewrite; save and reload; pre.sh with all four files: s70 546 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean, s33 unchanged.
+
+## Trinkets (trinkets.js): bounty bell and courier swallow — ready to merge (wearable gadgets, no movement, two tiny meshes)
+Built and tested on build 71 with the four files above. Hooks (3, no ui.js or main.js change):
+1. index.html: `<script src="trinkets.js?v=NN"></script>` after orders.js (or after thumper.js if it goes in alone)
+2. previews.js MODELS: `p_bounty: () => trinkets.previewBell(), p_courier: () => trinkets.previewBird(),`
+3. data.js BASE_STATS: `bounty: 0, courier: 0`
+Ids (track gadgets, gadget: true, after p_drone): p_bounty "Bounty bell" (4 bronze, 4 tin, 1 gear; fx bounty), p_courier "Courier swallow" (4 steel, 2 gear, 3 skyglass; fx courier). Save: S.trinkets {bellNext, birdN, birdRest}, S.seen.bountyBell/courier, S.stats.bounties/couriered.
+Bounty bell (only while worn): every 4 min of play one standing rock within 46 m on his island gets the game's own n.charged (+3 pieces) for 60 s, trembles, has a small brass ring turning over it, and pings faster and higher the nearer he is. Nothing if it runs out.
+Courier swallow (only while worn): while the pack is full and he is more than 25 m from HOME, every 2.2 s it moves 4 pieces of his most plentiful pack item into S.stock. After 60 pieces it rests 10 min of play.
+Checks (test tr1): bell rings a storm rock 12 m off, bonus counted on the break, no second bell before 4 min, runs out after a minute, silent when taken off; swallow moves 4 per beat, tires at 60, takes nothing at home; pre.sh with all five files: s70 567 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean, s33 unchanged.
