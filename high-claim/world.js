@@ -121,22 +121,35 @@ function scatterOne(geo, mat, list, cast, depth, parent, far) {
 
 /* ---------- plant and rock shapes ---------- */
 function treeGeo(seed, h, blobs, cols, det = 3) {
-  const r = rng(seed), parts = [], tr = CYL(.13, .42, h, 7, 6).translate(0, h / 2, 0), p = tr.attributes.position;
+  /* A crown of soft round puffs with flat undersides, set as a dome (a heart, a ring, a second ring, a cap) on a bending trunk with limbs reaching into it. The shading is painted in: dark where puffs meet and underneath, light on top. det 1 is the plain copy for far islands. */
+  const r = rng(seed), parts = [], far = det < 3, tr = CYL(.15, .42, h, 7, 6).translate(0, h / 2, 0), p = tr.attributes.position;
   const bx = y => Math.sin(y / h * 2.4 + seed) * .55 * (y / h), bz = y => Math.cos(y / h * 2 + seed * 2) * .4 * (y / h) - .4 * (y / h) * Math.cos(seed * 2);
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (y < .4 ? 1.35 : 1) + bx(y)); p.setZ(i, p.getZ(i) * (y < .4 ? 1.35 : 1) + bz(y)); }
-  parts.push(paint(tr, grad('#4a2f3f', '#9a6353', 0, h)));
-  for (let i = 0; i < blobs; i++) {
-    const a = i * 2.4 + r(), k = i === 0 ? 0 : .55 + r() * .75, s = i === 0 ? 1.65 : .8 + r() * .55, y = h + .35 + (i === 0 ? .35 : (r() - .55) * 1.5);
-    const g = rough(rough(new T.IcosahedronGeometry(1, det), .3, 1.3, seed + i * 3), .06, 2.4, seed + i); move(g, bx(h) + Math.cos(a) * k * 1.5, y, bz(h) + Math.sin(a) * k * 1.5, 0, r() * 6, 0, s, s * .74, s);
-    const lo = C(cols[0]), mi = C(cols[1]), hi = C(cols[2]);
-    parts.push(paint(g, (v, c) => { const t = clamp((v.y - y + s * .7) / (s * 1.45)); return c.copy(lo).lerp(mi, smooth(0, .55, t)).lerp(hi, smooth(.5, 1, t)); }));
-  }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), fl = y < .4 ? 1.35 + (.4 - y) * .9 : 1; p.setX(i, p.getX(i) * fl + bx(y)); p.setZ(i, p.getZ(i) * fl + bz(y)); }
+  parts.push(paint(tr, (v, c) => c.set('#4a2f3f').lerp(C('#9a6353'), smooth(0, h * .7, v.y)).multiplyScalar(1 - .35 * smooth(h * .72, h, v.y))));
+  const W = 1.55 + blobs * .16, cx = bx(h), cy = h + .55, cz = bz(h), puffs = [[0, .1, 0, 1.5]], n1 = far ? 3 : blobs - 1, n2 = far ? 1 : blobs > 5 ? blobs - 3 : 3, a0 = r() * 6.28;
+  for (let i = 0; i < n1; i++) { const a = a0 + i / n1 * 6.28 + (r() - .5) * .5, d = W * (.6 + r() * .14); puffs.push([Math.cos(a) * d, -.2 + (r() - .5) * .45, Math.sin(a) * d, .98 + r() * .3]); }
+  for (let i = 0; i < n2; i++) { const a = a0 + 1 + i / n2 * 6.28 + (r() - .5) * .6, d = W * (.27 + r() * .1); puffs.push([Math.cos(a) * d, .78 + r() * .25, Math.sin(a) * d, .86 + r() * .2]); }
+  if (!far) puffs.push([(r() - .5) * .5, 1.42, (r() - .5) * .5, .72]);
+  const lo = C(cols[0]), mi = C(cols[1]), hi = C(cols[2]), top = Math.max(...puffs.map(q => q[1] + q[3] * .8)), bot = Math.min(...puffs.map(q => q[1] - q[3] * .4));
+  if (!far) puffs.slice(1, 4).forEach((q, k) => { /* limbs */ const y0 = h * (.6 + k * .09), A = V3(bx(y0), y0, bz(y0)), B = V3(cx + q[0] * .8, cy + q[1] - q[3] * .25, cz + q[2] * .8), L = A.distanceTo(B), g = CYL(.045, .1, L, 5).translate(0, L / 2, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize())); g.translate(A.x, A.y, A.z); parts.push(paint(g, C('#6b4348'))); });
+  puffs.forEach((q, k) => { const s = q[3], g = rough(new T.IcosahedronGeometry(1, far ? 1 : 2), .13, 1.5, seed + k * 3), gp = g.attributes.position;
+    for (let i = 0; i < gp.count; i++) { const y = gp.getY(i); if (y < -.3) gp.setY(i, -.3 + (y + .3) * .4); }
+    move(g, cx + q[0], cy + q[1], cz + q[2], 0, r() * 6, 0, s, s * .8, s); const tone = 1 + (r() - .5) * .12, warm = (r() - .5) * .1;
+    parts.push(paint(g, (v, c) => { const t = clamp((v.y - (cy + q[1] - s * .46)) / (s * 1.25)), tc = clamp((v.y - cy - bot) / (top - bot)), u = t * .6 + tc * .4; let occ = 0;
+      for (let m = 0; m < puffs.length; m++) if (m !== k) { const o = puffs[m], d = Math.hypot(v.x - cx - o[0], (v.y - cy - o[1]) / .8, v.z - cz - o[2]) / o[3]; if (d < 1.2) occ += smooth(1.2, .75, d); }
+      c.copy(lo).lerp(mi, smooth(.05, .55, u)).lerp(hi, smooth(.5, 1, u) * .9); c.lerp(hi, .2 * smooth(.5, .8, noise(v.x * 2.1 + seed, v.y * 2.1, v.z * 2.1) * .5 + .5) * u); if (warm > 0) c.lerp(hi, warm); else c.lerp(lo, -warm);
+      return c.multiplyScalar(tone * (1 - .4 * Math.min(occ, 1)) * (.8 + .2 * smooth(0, .35, t))); })); });
   return merge(parts);
 }
 const TREES = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'])];
 // simple copies for the far-off islands nobody can walk on
 const TREES_FAR = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a'], 1), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85'], 1), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'], 1)];
-const pineGeo = (() => { const parts = [paint(CYL(.1, .24, 1.4, 6).translate(0, .7, 0), C('#5b3a45'))]; for (let i = 0; i < 4; i++) { const g = new T.ConeGeometry(1.25 - i * .27, 1.5, 18, 4).translate(0, 1.5 + i * .85, 0); rough(g, .07, 1.6, i); parts.push(paint(g, grad('#14555d', i > 2 ? '#8fd0a0' : '#3f9d86', 1 + i * .85, 2.3 + i * .85))); } return merge(parts); })();
+const pineGeo = (() => { /* five skirts of boughs, each with drooping scalloped tips; dark underneath and inside, light at the tips and the crown */
+  const parts = [paint(CYL(.09, .26, 1.6, 6).translate(0, .8, 0), grad('#4a2f3f', '#6b4550', 0, 1.6))], dark = C('#0f4650'), mid = C('#2f8f80'), tip = C('#8fd9a6'), N = 14;
+  for (let i = 0; i < 5; i++) { const R0 = 1.42 - i * .25, H = 1.5 - i * .1, y0 = 1.05 + i * .78, g = new T.ConeGeometry(R0, H, N, 2).translate(0, y0 + H / 2, 0), gp = g.attributes.position;
+    for (let k = 0; k < gp.count; k++) { const x = gp.getX(k), y = gp.getY(k), z = gp.getZ(k), rr = Math.hypot(x, z); if (rr < .01) continue; const a = Math.atan2(z, x), sc = Math.cos(a * N / 2 + i * 1.3), e = rr / R0, f = 1 + sc * .16 * e; gp.setXYZ(k, x * f, y - (sc * .5 + .5) * .3 * e * e - .1 * e, z * f); }
+    rough(g, .05, 1.6, i); parts.push(paint(g, (v, c) => { const rr = Math.hypot(v.x, v.z) / R0, up = clamp((v.y - y0 + .4) / (H + .4)); return c.copy(dark).lerp(mid, smooth(.15, .8, rr * .55 + up * .6)).lerp(tip, smooth(.72, 1.15, rr) * .55 + (i > 3 ? .3 * up : 0)).multiplyScalar(.82 + .06 * i); })); }
+  return merge(parts); })();
 const rockGeo = s => { const g = rough(ICO(1, 1), .55, 1.1, s); move(g, 0, .25, 0, 0, 0, 0, 1, .75, .9); return paint(g, grad('#5d4560', '#c99080', -.4, 1)); };
 const ROCKS = [rockGeo(2), rockGeo(5), rockGeo(9)];
 const tuftGeo = (() => { const pos = [], col = [], r = rng(3); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + r(), d = .05 + r() * .12, h = .3 + r() * .36, w = .045 + r() * .02, x = Math.cos(a) * d, z = Math.sin(a) * d, tx = x + Math.cos(a) * h * .45, tz = z + Math.sin(a) * h * .45, px = -Math.sin(a) * w, pz = Math.cos(a) * w, mx = lerp(x, tx, .35), mz = lerp(z, tz, .35), mh = h * .55;
