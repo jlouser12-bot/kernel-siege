@@ -6,7 +6,7 @@
      - rocks he has broken, which are still growing back, come up at once (not buried caches and other dig spots);
      - geodes heave up out of the ground near the piston: cracked boulders full of the best thing this island grows that
        his pick can cut. They break like any rock, last a while, and are saved;
-     - deep thumper only: standing rocks are shaken loose and give more pieces for a couple of minutes (they tremble).
+     - deep thumper only: standing rocks are shaken loose and give more pieces for a short while (they tremble).
    Then that island needs a rest (THUMP.rest seconds of play) before it answers again. Thumping a resting island still
    rings it, for the fun of it, but gives nothing and costs nothing.
    No movement comes from it at all: it does not lift, push or throw him, so it does not touch the mobility budget.
@@ -14,15 +14,15 @@
 const THUMP = {
   upgrades: [
     { id: 't_thumper1', track: 'tools', name: 'Thumper', desc: 'A brass pile-driver you carry folded in the pack. Set it down (pack menu) and it pounds the ground three times: the island rings, the nearest few rocks you have broken come straight back up, and a geode heaves out of the ground for you to crack. Its spring takes ten minutes to wind again, and an island needs most of an hour before it answers a second time.', mats: { steel: 8, stormsilver: 4, gear: 2 }, fx: { thump: 1 } },
-    { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, twice as many rocks come back, two geodes come up, and for a short while every rock it passed is shaken loose and gives three more pieces.', mats: { cloudsteel: 6, prism: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
+    { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, more rocks come back, two geodes come up, and for a short while every rock it passed is shaken loose and gives three more pieces.', mats: { cloudsteel: 6, glacier: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
   ], after: 't_pearl',
   rest: 3000,            // seconds of play before the same island answers again (Josh, 15:35 ET: "make it have a long cooldown")
   wind: 600,             // seconds of play before the thumper itself can be set down again, anywhere
   reach: [0, 22, 70],    // how far the ring wakes rocks, by tier (70 covers any island)
   geodes: [0, 1, 2],     // geodes per thump, by tier
-  wake: [0, 4, 8],       // at most this many broken rocks come back per thump (the nearest first), by tier
+  wake: [0, 4, 6],       // at most this many broken rocks come back per thump (the nearest first), by tier
   life: 900,             // seconds of play a geode waits to be cracked
-  loose: 45,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
+  loose: 20,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
   speed: 12,             // ring speed, m/s
   skip: ['bellquartz', 'glowsilk', 'lodestone'], // road-end materials are never handed out by a geode or woken early
 };

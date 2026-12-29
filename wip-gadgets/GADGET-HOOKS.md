@@ -110,7 +110,25 @@ What it does: a notice board with three slates (stations `orderslate`). Each sla
 Placement: nearest clear level ground to the cabin; with all my files loaded that is main local (8,6), next to the first garden bed. Preferred spots can go in ORDERS.yard.
 Checks (test o1): 26 orders filled in a row, 6 parcels, pay 144 to 480 coins at the top pick and tier 2; a short order takes nothing; stale rewrite; save and reload; pre.sh with all four files: s70 546 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean, s33 unchanged.
 
-## Trinkets (trinkets.js): bounty bell and courier swallow — ready to merge (wearable gadgets, no movement, two tiny meshes)
+## POLISH + RETUNE PASS (18:00 ET) — built and tested on build 75; replaces cloudline.js, garden.js, orders.js, thumper.js; adds gkit.js and trinkets.js
+Files in gadgets/: gkit.js (NEW), cloudline.js, garden.js, orders.js, thumper.js, trinkets.js. No id, stat or save key changed; saves made on build 75 load as they are.
+Hooks:
+1. index.html: `<script src="gkit.js?v=NN"></script>` BEFORE cloudline.js (cloudline, garden, orders and trinkets all use it). It adds three draw calls in all (cloud lumps, chips, and ribbons only while fishing) and sets scene.onBeforeRender (chains any earlier one) so a held thing and an arm pose can be set after hero.animate without wrapping it.
+2. index.html: `<script src="trinkets.js?v=NN"></script>` after orders.js
+3. previews.js MODELS: `p_bounty: () => trinkets.previewBell(),`
+4. data.js BASE_STATS: `bounty: 0`
+What changed to look at:
+- Cloud line: he holds the rod (three lengths that bow, a crank that turns, a tip bell that jingles on a bite), winds up and casts, the lure flies out in an arc, wisps cross on the wind, the catch comes up swinging in a net and is held up; a curio is shown turning over his hand. Line and lure tails are ribbons (the old 1 px line was nearly invisible). 18 curio models that look like what they are; the rack is a small cabinet with a star over each finished sky; the teacup steams. Reel now takes 1.7 s and a short show follows (0.7 to 2.6 s); rewards are given at the end of the reel as before. crowded() can no longer recurse (re-entry guard), whatever other stations do.
+- Rock garden: the two pieces are tossed in; knots breathe and now and then push a chip out when he is near; a dial on a stake behind each plot (in the bed mesh; one small hand per planted plot) goes once round as it grows; a pennant runs up the stake when ripe; X makes the knot swell and split for a third of a second, then burst.
+- Order board: chalk is wiped and written line by line; a brass seal is thumped onto a filled slate; the parcel comes down on a parachute in front of the board and bursts open after about 3 s.
+- Bounty bell (p_bounty only; the courier swallow is gone for good): a thin ring spreads from the ringing rock, the brass ring shrinks as the minute runs out, a flourish when found.
+Balance retune (upgrades thread's estimate, coordinator's ask):
+- thumper.js: Deep thumper wakes 6 rocks (was 8), loosening lasts 20 s (was 45).
+- orders.js: parcels 3 to 4 pieces at both tiers (tier 2 was 5 to 7) and at most one parcel per 10 min of play (S.orders.parcelT; the fourth stamp waits).
+- Second tiers a sky later: t_thumper2, t_line2, w_garden2 and w_orders2 each now need glacier ice (frost crown) in place of prism or stormsilver. Owned upgrades are untouched.
+Checks on build 75 with all files: cp1, gp1, op1 (pictures pending/polish-*.png), tr1, c1, c2, c4, g1, o1, th1 all pass with no errors; pre.sh: s70 567 panels no errors, s45, s38, s4, s37 clean, s33 unchanged; s56 and s23 report the same preview entries on the untouched live build 75 as with my files (those two tests look stale against the one-at-a-time menu pictures).
+
+## Trinkets (trinkets.js): bounty bell — see the polish section above for hooks (courier swallow REMOVED: nothing may carry his pack home)
 Built and tested on build 71 with the four files above. Hooks (3, no ui.js or main.js change):
 1. index.html: `<script src="trinkets.js?v=NN"></script>` after orders.js (or after thumper.js if it goes in alone)
 2. previews.js MODELS: `p_bounty: () => trinkets.previewBell(), p_courier: () => trinkets.previewBird(),`
