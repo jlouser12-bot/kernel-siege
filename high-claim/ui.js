@@ -32,7 +32,7 @@ const UI = {
       foot = `${key('A', 'Enter')} melt one · ${key('X', 'F')} melt as many as you can · ${key('B', 'Esc')} close`;
     } else if (k === 'catalog') {
       title = 'Workbench catalog'; tabs = TRACKS.map(t => t.name); const tr = TRACKS[this.tab];
-      head = `You have <b>${S.coin} coin</b>. Materials are counted from your pack and the stockpile together.`;
+      head = 'Everything here is built from materials alone, counted from your pack and the stockpile together.';
       for (const v of trackView(tr.id)) { const u = v.u;
         if (v.state === 'owned') rows.push({ img: u.id, html: `<span class="tick">✓</span>${esc(u.name)}`, right: u.gadget ? (S.equip.includes(u.id) ? 'on your pack' : 'not on your pack') : 'yours', sub: esc(u.desc), dim: true, act: () => { } });
         else if (v.state === 'silhouette') rows.push({ img: u.id, sil: 1, html: '<span class="tick">?</span>Something more', sub: 'You will see what this is once you have the step before it.', dim: true, shadow: true, act: () => toast('Make the step before it first.') });
@@ -40,7 +40,7 @@ const UI = {
         else { const miss = missingFor(u); rows.push({ img: u.id, html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
       }
       if (tr.id === 'gadgets') { const cost = SLOT_COSTS[S.slots - 1]; head += ` Gadgets only work while they sit in a slot on your pack: <b>${S.equip.length} of ${S.slots}</b> slots in use. Swap them from the pack menu.`;
-        if (cost !== undefined) rows.push({ html: `<span class="tick">${S.coin >= cost ? '★' : '+'}</span>Another gadget slot`, sub: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span> · slots are bought with coin alone`, ready: S.coin >= cost, act: () => buySlot() }); }
+        if (cost !== undefined) rows.push({ html: `<span class="tick">${S.coin >= cost ? '★' : '+'}</span>Another gadget slot`, sub: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span> · you have ${S.coin} · coin comes from selling what you do not need`, ready: S.coin >= cost, act: () => buySlot() }); }
       foot = `${key('LB / RB', '← →')} change page · ${key('A', 'Enter')} make it · ${key('B', 'Esc')} close`;
     } else if (k === 'pack') {
       title = 'Pack and stockpile'; const list = bag => Object.keys(bag).length ? Object.entries(bag).map(([i, n]) => `${esc(ITEMS[i].name)} × ${n}`).join(' · ') : 'empty';
