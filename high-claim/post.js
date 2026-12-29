@@ -10,13 +10,15 @@ const renderer = (() => {
 })();
 renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.setPixelRatio(1); renderer.info.autoReset = false;
 const camera = new T.PerspectiveCamera(50, 16 / 9, .25, 3000);
-const sunLight = new T.DirectionalLight('#fff', 1); sunLight.castShadow = true; const sc = sunLight.shadow; sc.camera.near = 1; sc.camera.far = 240; Object.assign(sc.camera, { left: -46, right: 46, top: 46, bottom: -46 }); sc.camera.updateProjectionMatrix(); sc.bias = -.0004; sc.normalBias = .06; sc.radius = 2.2; scene.add(sunLight, sunLight.target);
+const sunLight = new T.DirectionalLight('#fff', 1); sunLight.castShadow = true; const sc = sunLight.shadow; sc.camera.near = 1; sc.camera.far = 240; Object.assign(sc.camera, { left: -34, right: 34, top: 34, bottom: -34 }); sc.camera.updateProjectionMatrix(); sc.bias = -.0004; sc.normalBias = .06; sc.radius = 2.2; scene.add(sunLight, sunLight.target);
 const hemi = new T.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
 
 const LEVELS = [
   { name: 'Lightest', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 },
   { name: 'Light', h: 1080, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 }, // only sharper than Lightest: the levels above this one lost the 3D view on an Xbox
   { name: 'Sharp', h: 1440, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 }, // as Light, drawn larger so a 4K screen stretches it less
+  { name: 'Rich', h: 1440, msaa: 0, shadow: 1024, ao: 8, vol: 0, bloom: .35, shaft: 16 }, // adds soft contact shading where things meet
+  { name: 'Rich clouds', h: 1440, msaa: 0, shadow: 1024, ao: 8, vol: 22, volScale: .33, bloom: .35, shaft: 16 }, // adds the drifting cloud layer you can fly through
   { name: 'Medium', h: 900, msaa: 2, shadow: 2048, ao: 6, vol: 22, volScale: .33, bloom: .5, shaft: 20 },
   { name: 'High', h: 1080, msaa: 4, shadow: 4096, ao: 10, vol: 40, volScale: .5, bloom: .5, shaft: 32 },
   { name: 'Ultra', h: 1440, msaa: 4, shadow: 4096, ao: 14, vol: 56, volScale: .5, bloom: .5, shaft: 40 },

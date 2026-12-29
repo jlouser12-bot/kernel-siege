@@ -15,8 +15,9 @@ function applyLook() {
 }
 // Crash guard: consoles have tight graphics memory. We start gently there, remember the highest picture level that
 // has run safely on this device, and step down by itself if the 3D view is ever lost or a start-up does not survive.
+const AUTO_MAX = onXbox ? 4 : -1; // consoles may step themselves up as far as 'Rich clouds'; the levels above use features that lost the 3D view on an Xbox
 const GFX_KEY = 'highclaim.gfx5';
-const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 2 : 4, scale: 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
+const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 2 : 6, scale: 1 }; if (g.booting) { g.no = [...new Set([...(g.no || []), g.cap])]; if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
 const saveGfx = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify(gfx)); } catch { } };
 saveGfx(); setTimeout(() => { gfx.booting = false; saveGfx(); }, 12000);
 function applyQuality() { let q = S.settings.quality; fps.reset(); if (gfx.lowered && q > gfx.cap) q = S.settings.quality = -1; if (q < 0) { state.auto = true; setLevel(gfx.cap, gfx.scale || 1); } else { state.auto = false; setLevel(q, 1); } }
@@ -25,7 +26,7 @@ function toggleStats() { state.stats = !state.stats; $('stats').hidden = !state.
 function start() {
   if (state.play) return; state.play = true; document.body.classList.add('play'); state.camYaw = hero.yaw + Math.PI;
   if (!S.seen.letter) UI.open('letter');
-  setTimeout(() => toast(`Picture: ${LEVELS[level].name}, ${canvas.width} × ${canvas.height}` + (gfx.lowered ? ' (lowered: the higher one was too heavy)' : ''), 5000), 1500);
+  setTimeout(() => toast(`${Save.status()} · Picture: ${LEVELS[level].name}`, 5000), 1500);
 }
 
 /* ---------- keyboard, mouse, touch ---------- */
@@ -145,10 +146,17 @@ function moveCamera(dt, t) {
 const fps = { a: [], bad: 0, avg: 16.7, warm: 0, reset() { this.a.length = 0; this.bad = 0; this.warm = 0; }, push(ms) {
   this.warm += ms; if (this.warm < 1500 || ms > 400) return; this.a.push(ms); if (this.a.length < 60) return; const s = [...this.a].sort((x, y) => x - y); this.avg = this.a.reduce((x, y) => x + y) / 60; this.worst = s[57]; this.a.length = 0;
   $('stats').textContent = `${Math.round(1000 / this.avg)} fps · slowest ${Math.round(1000 / this.worst)} · ${LEVELS[level].name} ${canvas.width} × ${canvas.height} · ${(renderer.info.render.triangles / 1e6).toFixed(1)}M triangles · ${state.pad ? 'controller on' : 'no controller seen'}`;
-  if (!state.auto || this.stuck) return;
+  if (!state.auto) return;
+  // On trial: a richer level the game stepped up to by itself. It stays only if the console holds about 30 frames a second or better.
+  if (this.trial) { if (++this.trialT < 3) return; if (this.avg > 30.5) { const bad = level; gfx.no = [...new Set([...(gfx.no || []), bad])]; gfx.cap = bad - 1; gfx.booting = false; saveGfx(); setLevel(bad - 1, 1); this.trial = 0; this.good = 0; this.warm = 0; toast('The richer picture was too slow here, so the game went back.', 4000); } else if (this.trialT >= 12) { this.trial = 0; this.good = 0; gfx.booting = false; saveGfx(); toast(`Picture is now: ${LEVELS[level].name}`, 4000); } return; }
+  if (this.stuck) return;
   // a smaller picture only helps when the picture size is what is slow: if the last step down did not speed things up, undo it and stop trying
   if (this.tried) { const t = this.tried; this.tried = null; if (this.avg > t.avg * .9) { this.stuck = true; setLevel(t.level, t.scale); this.warm = 0; return; } }
-  this.bad = this.avg > 20.5 ? this.bad + 1 : 0; if (this.bad >= 2) { this.bad = 0; this.tried = { avg: this.avg, level, scale: resScale }; if (resScale > .8) setLevel(level, resScale * .85); else if (level > 0) setLevel(level - 1, 1); else if (resScale > .55) setLevel(0, resScale * .85); else this.tried = null; this.warm = 0; } } };
+  this.bad = this.avg > 33 ? this.bad + 1 : 0; this.good = this.avg < 26 ? (this.good || 0) + 1 : 0;
+  if (this.bad >= 3) { this.bad = 0; this.tried = { avg: this.avg, level, scale: resScale }; if (resScale > .8) setLevel(level, resScale * .85); else if (level > 0) { gfx.cap = level - 1; saveGfx(); setLevel(level - 1, 1); } else if (resScale > .55) setLevel(0, resScale * .85); else this.tried = null; this.warm = 0; }
+  // stepping up: after half a minute of smooth play, try the next richer level once. A level that failed before is never tried again on this device.
+  else if (this.good >= 30 && state.play && !state.panel && resScale >= 1 && level < AUTO_MAX && !(gfx.no || []).includes(level + 1)) { gfx.cap = level + 1; gfx.booting = true; saveGfx(); this.trial = level + 1; this.trialT = 0; this.warm = 0; toast('Trying a richer picture…', 3000); setLevel(level + 1, 1); } } };
+
 
 let last = 0, frames = 0;
 function frame(now) { requestAnimationFrame(frame); if (state.freeze) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
@@ -161,7 +169,7 @@ function advance(dt) {
   for (const f of tick) f(t, dt);
   if (!paused) { let left = dt; if (dt > .025) { step(dt / 2, pad, mining); left = dt / 2; } step(left, pad, mining); }
   hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); UI.hud();
-  const c = state.play ? hero.pos : V3(3, 0, -4), s = 92 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
+  const c = state.play ? hero.pos : V3(3, 0, -4), s = 68 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
 }
 
 /* ---------- start ---------- */
@@ -176,7 +184,7 @@ addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.wr
 addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault(); if (S) Save.writeLocal();
-  if (level > 0) gfx.cap = level - 1; else gfx.scale = Math.max(.55, resScale * .8); gfx.booting = false; gfx.lowered = true; saveGfx();
+  gfx.no = [...new Set([...(gfx.no || []), level])]; if (level > 0) gfx.cap = level - 1; else gfx.scale = Math.max(.55, resScale * .8); gfx.booting = false; gfx.lowered = true; saveGfx();
   $('fail').hidden = false; $('fail').textContent = 'The picture was too heavy for this device, so the game is restarting at a lighter setting. Your progress is saved.';
   setTimeout(() => location.reload(), 1800);
 });
