@@ -152,6 +152,7 @@ const fanGeo = (() => { const parts = []; for (let i = 0; i < 9; i++) { const a 
 const capGeo = (() => { const parts = []; [[0, 0, 1], [.42, .16, .6], [-.3, .32, .48]].forEach(([x, z, s]) => { parts.push(paint(move(CYL(.09, .15, .6, 7).translate(0, .3, 0), x, 0, z, 0, 0, 0, s), grad('#e9cfc0', '#fff0dd', 0, .6))); parts.push(paint(move(new T.SphereGeometry(.36, 9, 5, 0, 6.3, 0, 1.75), x, .5 * s, z, 0, 0, 0, s, s * .85, s), (v, c) => { const t = clamp(Math.hypot(v.x - x, v.z - z) / (.36 * s)); return c.copy(C('#4ce0d0')).lerp(C('#2a6fae'), t); }, v => .15 + .35 * (1 - clamp(Math.hypot(v.x - x, v.z - z) / (.36 * s))))); }); return merge(parts); })();
 const flowerGeo = (() => { const parts = [paint(CYL(.015, .025, .45, 4).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(new T.IcosahedronGeometry(.085, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, 0, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(ICO(.055, 0), 0, .5, 0), C('#ffcf5a'), .5)); return merge(parts); })();
 const crystalGeo = (seed, n, a = '#1553c9', b = '#5df2ff') => { const r = rng(seed), parts = []; for (let i = 0; i < n; i++) { const h = i ? .7 + r() * 1.3 : 2.6, w = i ? .16 + r() * .16 : .42, ang = r() * 6.28, tilt = i ? .25 + r() * .6 : .08, g = CYL(w * .82, w, h, 6).translate(0, h / 2, 0), tip = CYL(0, w * .82, w * 1.7, 6).translate(0, h + w * .85, 0), d = i ? .25 + r() * .35 : 0; for (const q of [g, tip]) parts.push(paint(move(q, Math.cos(ang) * d, -.2, Math.sin(ang) * d, Math.sin(ang) * tilt, 0, -Math.cos(ang) * tilt), grad(a, b, 0, i ? 1.6 : 3), v => .25 + .75 * clamp(v.y / 2.4))); } return merge(parts); };
+const SUNSTONES = [crystalGeo(4, 6, '#c9541a', '#ffe98a'), crystalGeo(9, 5, '#d9641a', '#fff0a0')];
 const CRYSTALS = [crystalGeo(3, 7), crystalGeo(8, 5), crystalGeo(5, 6, '#7a1fa0', '#ff8ad0')];
 
 /* ---------- lay out the islands ---------- */
@@ -159,6 +160,10 @@ const main = makeIsland({ R: 30, depth: 34, detail: 46, seed: 3, main: true });
 const east = makeIsland({ x: 50, y: 3.2, z: -4, R: 10.5, depth: 17, detail: 22, seed: 11, hill: .7, warm: .28 });
 const steps = [[21, 7.0, -24.5, 2.0], [23.5, 8.6, -30, 1.8], [21, 10.3, -35, 1.9], [15.5, 12, -38, 1.8]].map((s, i) => makeIsland({ x: s[0], y: s[1], z: s[2], R: s[3], depth: 3.4, detail: 6, seed: 30 + i, hill: .12 }));
 const spire = makeIsland({ x: 6, y: 13.2, z: -44, R: 7.5, depth: 20, detail: 18, seed: 21, hill: .5, warm: .1 });
+// second layer: the canyon reefs, rust-red islands above and behind the spire
+const reef1 = makeIsland({ x: -34, y: 27, z: -62, R: 13, depth: 22, detail: 22, seed: 71, hill: .8, warm: .55 });
+const reef2 = makeIsland({ x: -64, y: 36, z: -36, R: 9.5, depth: 18, detail: 18, seed: 72, hill: .6, warm: .7 });
+const reef3 = makeIsland({ x: -92, y: 47, z: -66, R: 12, depth: 24, detail: 20, seed: 73, hill: .5, warm: .45 });
 const far = [[-70, 9, -95, 17, 24], [70, -4, -110, 22, 30], [-120, 24, -190, 34, 46], [35, 32, -170, 20, 34], [140, 14, -60, 20, 28], [-95, -6, 20, 15, 22], [120, 40, -230, 42, 60], [-60, 4, 90, 18, 26], [60, 14, 85, 14, 24], [-210, 6, -90, 36, 44], [220, 0, -150, 40, 48], [-20, 46, -300, 50, 80]].map((a, i) => makeIsland({ x: a[0], y: a[1], z: a[2], R: a[3], depth: a[4], detail: 15, seed: 50 + i, warm: i % 3 * .15 }));
 far.forEach((f, i) => { const y0 = f.y; tick.push(t => { f.group.position.y = y0 + Math.sin(t * .22 + i * 2) * .8; }); });
 steps.forEach((s, i) => { const y0 = s.y; tick.push(t => { s.group.position.y = y0 + Math.sin(t * .8 + i * 1.3) * .14; }); });
@@ -185,11 +190,11 @@ function dress(isl, nT, nP, nG) {
   }
 }
 const lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent); // phones and tablets
-dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400);
+dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200);
 steps.forEach(s => dress(s, 0, 1, 160)); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
-scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant });
+scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant, far: 85 }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant, far: 85 }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant, far: 85 });
 MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 80, thin: 38 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 60, thin: 26 });
 tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d; });
 

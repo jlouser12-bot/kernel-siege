@@ -93,9 +93,9 @@ function step(dt, pad, mining) {
   state.camYaw -= camV.x * dt + (fp ? touch.lx * .0042 * sens : 0); state.camPitch = clamp(state.camPitch + camV.y * dt + (fp ? touch.ly * .0034 * sens * (S.settings.invertY ? -1 : 1) : 0), -.6, 1.3); touch.lx = touch.ly = 0;
   const v = hero.vel, p = hero.pos;
   if (state.zip) { // riding the cable
-    const z = state.zip, len = zip.A.distanceTo(zip.B); z.t += z.dir * dt * 15 / len; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p); p.y -= 2.25;
-    hero.yaw = Math.atan2((zip.B.x - zip.A.x) * z.dir, (zip.B.z - zip.A.z) * z.dir); v.set(Math.sin(hero.yaw) * 9, 0, Math.cos(hero.yaw) * 9); hero.grounded = false; hero.glide = 0;
-    if (done) { const e = z.dir > 0 ? zip.B : zip.A; p.set(e.x - Math.sin(hero.yaw) * -1.2, 0, e.z - Math.cos(hero.yaw) * -1.2); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); if (z.dir > 0) S.stats.spire = 1; }
+    const z = state.zip, zc = z.c || zip, len = zc.A.distanceTo(zc.B); z.t += z.dir * dt * Math.max(15, len / 6) / len; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p, zc); p.y -= 2.25;
+    hero.yaw = Math.atan2((zc.B.x - zc.A.x) * z.dir, (zc.B.z - zc.A.z) * z.dir); v.set(Math.sin(hero.yaw) * 9, 0, Math.cos(hero.yaw) * 9); hero.grounded = false; hero.glide = 0;
+    if (done) { const e = z.dir > 0 ? zc.B : zc.A; p.set(e.x - Math.sin(hero.yaw) * -1.2, 0, e.z - Math.cos(hero.yaw) * -1.2); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); lastCamp = p.clone(); if (z.dir > 0) S.stats.spire = 1; }
     return;
   }
   const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
@@ -119,8 +119,8 @@ function step(dt, pad, mining) {
     if (Math.hypot(v.x, v.z) > 1 && [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) safe.copy(p);
   } else hero.grounded = false;
   // a fall: wake at the workshop; carried ore is left where you last stood
-  if (p.y < -30 && !state.falling) { state.falling = true; state.lost = dropBundle(safe); }
-  if (state.falling) { state.fade -= dt * 2.4; if (state.fade <= 0) { state.falling = false; state.fade = 0; p.copy(HOME); p.y += .3; v.set(0, 0, 0); hero.glide = 0; hero.yaw = 2.2; state.camYaw = hero.yaw + Math.PI; look.copy(p); toast(state.lost ? 'You fell. Your carried ore is waiting where you last stood, under the tall light.' : 'You fell, and woke up back at the workshop.', 5000); UI.bump(); } }
+  if (p.y < -30 && !state.falling) { state.falling = true; state.lost = ST.keepOnFall ? 0 : dropBundle(safe); }
+  if (state.falling) { state.fade -= dt * 2.4; if (state.fade <= 0) { state.falling = false; state.fade = 0; p.copy(lastCamp && Math.hypot(lastCamp.x - safe.x, lastCamp.z - safe.z) < 45 ? lastCamp : HOME); p.y += .3; v.set(0, 0, 0); hero.glide = 0; hero.yaw = 2.2; state.camYaw = hero.yaw + Math.PI; look.copy(p); toast(state.lost ? 'You fell. Your carried ore is waiting where you last stood, under the tall light.' : 'You fell, and woke up back at the workshop.', 5000); UI.bump(); } }
   else state.fade = Math.min(1, state.fade + dt * 1.6);
 }
 

@@ -25,6 +25,11 @@ const Preview = (() => {
     p_spur: () => [mesh([paint(move(new T.ConeGeometry(.2, .7, 4), 0, .35, 0, Math.PI), C('#d9b45a')), paint(move(box(.36, .14, .36, .03), 0, .76, 0), C('#8fa3b0')), paint(move(ico(.16, 0), .42, .16, .1), C('#a58a93')), paint(move(ico(.13, 0), -.4, .12, -.05), C('#a58a93'))]), .7, .3],
     p_flare: () => [mesh([paint(move(cyl(.11, .11, .7), 0, .4, 0, 0, 0, .35), C('#e2664f')), paint(move(cyl(.115, .115, .12), .1, .68, 0, 0, 0, .35), C('#f2dcbc')), paint(move(ico(.13), .2, .95, 0), C('#ffd27a'), 2), paint(move(ico(.07, 0), .36, 1.2, .05), C('#ffe9a8'), 2), paint(move(ico(.05, 0), .22, 1.32, -.08), C('#ffe9a8'), 2)]), .3, .15],
   };
+  const AS = { t_pick4: 4, t_pick5: 5, p_pack4: 'p_pack3', p_pack5: 'p_pack3', f_stride: 'f_trail', f_storm: 'f_gust', a_glider4: 'a_glider3', a_balloon: 'a_glider3', w_hopper: 'w_bellows', w_blast: 'w_smelter', w_triple: 'w_twin', p_seed: 'p_lantern', p_tether: 'p_magnet' };
+  const cableOf = stat => () => [show(cables.find(c => c.stat === stat).group), 1.2, .15];
+  Object.assign(MODELS, { n_lift: cableOf('lift'), n_home: cableOf('homeline'), n_cable2: cableOf('cable2'), n_cable3: cableOf('cable3'),
+    w_crusher: () => [mesh([paint(move(box(1, .7, .8), 0, .35, 0), C('#5b4a63')), ...[-1, 1].map(s => paint(move(cyl(.3, .3, .82, 12), s * .28, .82, 0, Math.PI / 2), C('#9aa3b5'))), paint(move(box(1.2, .5, 1, .05), 0, 1.3, 0, 0, 0, 0), C(wood)), paint(move(ico(.12, 0), .1, 1.62, .1), C('#c8624a')), paint(move(ico(.1, 0), -.2, 1.6, -.1), C('#c8624a'))]), .6, .35],
+    g_engine1: () => [group(...[0].map(() => show(engineFx[0]))), .7, .2], g_engine2: () => [show(engineFx[1]), .3, .1], g_engine3: () => [mesh([paint(move(ico(.75, 2), 0, .8, 0), C('#ffb52e'), 2.2), paint(move(cyl(.5, .7, .3, 12), 0, .1, 0), C('#6f86a8'))]), .5, .3] });
   const parcel = () => [mesh([paint(move(box(.8, .6, .6, .05), 0, .3, 0), C('#6b5a7a')), paint(move(box(.82, .1, .62, .02), 0, .3, 0), C('#4a3d5c')), paint(move(box(.1, .62, .62, .02), 0, .3, 0), C('#4a3d5c')), paint(move(ico(.1), 0, .68, 0), C('#b9a6d6'), .6)]), .6, .35];
   function glider(level) {
     const parts = [], cols = ['#e2664f', '#f2dcbc', '#e9a23b', '#f2dcbc', '#3b7f86'];
@@ -44,7 +49,7 @@ const Preview = (() => {
   }
   function draw(id, locked) {
     if (!scn) init();
-    const [obj, around, up] = id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : MODELS[id] || parcel)();
+    const [obj, around, up] = id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
     const inner = new T.Group(), holder = new T.Group(); inner.add(obj); holder.add(inner); scn.add(holder); holder.updateMatrixWorld(true);
     const bb = new T.Box3().setFromObject(holder), ctr = bb.getCenter(V3()), r = bb.getSize(V3()).length() / 2 || 1; inner.position.copy(ctr).multiplyScalar(-1); holder.scale.setScalar(1 / r); holder.updateMatrixWorld(true);
     const dist = 1 / Math.sin(15 * Math.PI / 180) * .74;
