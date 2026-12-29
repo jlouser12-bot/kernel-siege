@@ -1,0 +1,4 @@
+tap(0); run(.5); tap(0); run(2); const need = {}; const addNeed = (k, n) => { need[k] = (need[k] || 0) + n; const r = RECIPES.find(q => q.out === k); if (r) for (const i in r.in) addNeed(i, r.in[i] * n); };
+for (const u of UPGRADES) if (!u.locked) for (const k in u.mats || {}) addNeed(k, u.mats[k]);
+const sup = {}; for (const n of nodes) { if (n.d.loot) continue; const k = n.d.item; sup[k] = sup[k] || { nodes: 0, per: 0, regrow: n.d.regrow }; sup[k].nodes++; sup[k].per += n.d.drops + (n.d.crystal ? 2 : n.d.dig ? 0 : 2); }
+const out = {}; for (const k in sup) if (need[k]) out[k] = { need: need[k], perCycle: sup[k].per, cycles: +(need[k] / sup[k].per).toFixed(1), regrowMin: Math.round(sup[k].regrow / 60), waitMin: Math.round(Math.max(0, Math.ceil(need[k] / sup[k].per) - 1) * sup[k].regrow / 60) }; return out;

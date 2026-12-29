@@ -481,6 +481,11 @@ const kit = (() => {
   o.load = () => { while (live.length) { const it = live[0]; scene.remove(it.m); const ci = colliders.indexOf(it.col); if (ci >= 0) colliders.splice(ci, 1); let i = stations.indexOf(it.st); if (i >= 0) stations.splice(i, 1); i = fires.indexOf(it); if (i >= 0) fires.splice(i, 1); live.shift(); } if (!Array.isArray(S.placed)) S.placed = []; for (const e of S.placed) add(e); };
   return o;
 })();
+// Scenery only: a small flock of sky birds wheeling above wherever you are. Five tiny meshes, no shadows.
+{ const geo = merge([paint(move(new T.BoxGeometry(.7, .03, .22), -.33, .1, 0, 0, 0, -.32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.7, .03, .22), .33, .1, 0, 0, 0, .32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.14, .1, .5), 0, 0, 0), C('#c9d3e6'))]);
+  const birds = [0, 1, 2, 3, 4].map(i => { const m = new T.Mesh(geo, MAT.prop); m.frustumCulled = true; scene.add(m); return m; }), c = V3(0, 0, 0); let init = false;
+  tick.push((t, dt) => { if (!state.play) { for (const b of birds) b.visible = false; return; } const p = hero.pos; if (!init || c.distanceTo(p) > 140) { c.copy(p); init = true; } c.lerp(p, 1 - Math.exp(-.12 * dt));
+    for (let i = 0; i < 5; i++) { const b = birds[i], a = t * (.16 + i * .012) + i * 1.3, R = 34 + i * 4 + Math.sin(t * .11 + i) * 6; b.visible = true; b.position.set(c.x + Math.cos(a) * R, c.y + 17 + i * 1.6 + Math.sin(t * .3 + i * 2) * 2.5, c.z + Math.sin(a) * R * .8); b.rotation.y = -a; b.scale.set(2.2, .3 + Math.abs(Math.sin(t * 3.2 + i * 1.7)) * 2, 2.2); } }); }
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
   const N = 5, rings = [], mat = new T.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .22, depthWrite: false, fog: false, side: T.DoubleSide }), geo = new T.TorusGeometry(1, .035, 4, 28).rotateX(Math.PI / 2);
