@@ -127,7 +127,7 @@ const rewards = (() => {
       const done = isDone(L);
       if (def && !w.got[L.id] && !done) { // not earned yet: it already stands at the end of the sky he is working on, sealed, so he sees it long before it opens
         const prev = LAYERS[L.n - 2], cur = !prev || isDone(prev);
-        if (!have && cur && hero.grounded) { let p = R.sites[L.id], yaw = p ? p.yaw || 0 : 0; if (!p) { const c = L.near && L.near(); if (c && !(c.hidden && c.hidden())) p = spotNear(c, 5.2, 10); } if (p && Math.hypot(p.x - hero.pos.x, p.z - hero.pos.z) > 3) { const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); o.locked = true; used.push(o); } }
+        if (!have && cur && hero.grounded && !R.sites[L.id]) { /* a sky with its own placed site (the frost crown's cradle) foreshadows itself */ let p = null, yaw = 0; { const c = L.near && L.near(); if (c && !(c.hidden && c.hidden())) p = spotNear(c, 5.2, 10); } if (p && Math.hypot(p.x - hero.pos.x, p.z - hero.pos.z) > 3) { const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); o.locked = true; used.push(o); } }
         else if (have && !have.locked && !(R.cine && R.cine.o === have)) dropCasket(have);
         continue; }
       if (!def || w.got[L.id]) { if (have && !(R.cine && R.cine.o === have)) dropCasket(have); continue; }
@@ -486,7 +486,7 @@ rewards.mod((() => {
    says where the casket stands (rewards.place) and when the sky counts as done (rewards.when). */
 if (!rewards.defs.l5) rewards.def('l5', { name: 'Fire wings', line: 'You will have to find out in the air what they do.', grant: () => { if (typeof feats !== 'undefined' && feats.earnWings) feats.earnWings('ember'); } });
 rewards.extra.l5 = () => { if (typeof frostRoad !== 'undefined' && frostRoad.grantEmber) frostRoad.grantEmber(); if ('ignite' in hero || hero.setPlume) { hero.ignite = 0; let k = 0; const f = (t, dt) => { k = Math.min(1, k + dt / 3.2); hero.ignite = k * k * (3 - 2 * k); if (k >= 1) { const i = tick.indexOf(f); if (i >= 0) tick.splice(i, 1); } }; tick.push(f); } };
-rewards.defs.l5.emblem = rewards.defs.l5.emblem || (() => { const P = [], TAU = Math.PI * 2; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const g = new T.ConeGeometry(.045, .34 - i * .035, 4); g.translate(0, .17, 0); P.push(paint(move(g, s * .05, -.06 + i * .01, 0, 0, 0, -s * (.5 + i * .32), 1, 1, .4), (v, c) => c.set('#ff5a1f').lerp(C('#ffe08a'), clamp(1 - v.length() * 2.4)), .5)); } const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; });
+rewards.defs.l5.emblem = rewards.defs.l5.emblem || (() => { /* the real wings, folded, as the looks thread built them; the small brass pair below only if that is missing */ try { const fw = typeof hero.foldedWings === 'function' && hero.foldedWings('fire'); if (fw && fw.isObject3D) { const gr = new T.Group(); fw.position.set(0, -.55, 0); gr.add(fw); return gr; } } catch (e) {} const P = [], TAU = Math.PI * 2; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const g = new T.ConeGeometry(.045, .34 - i * .035, 4); g.translate(0, .17, 0); P.push(paint(move(g, s * .05, -.06 + i * .01, 0, 0, 0, -s * (.5 + i * .32), 1, 1, .4), (v, c) => c.set('#ff5a1f').lerp(C('#ffe08a'), clamp(1 - v.length() * 2.4)), .5)); } const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; });
 
 /* ================= Layer 6, the sunken ruins: the builders' regalia =================
    Built by the griffin thread (griffin.regalia in griffin.js). This joins it to the casket: the regalia rises out of

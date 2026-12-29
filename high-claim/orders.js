@@ -22,7 +22,7 @@ const ORDERS = {
   parcel: [[0, 0], [3, 4], [3, 4]], // pieces in a parcel, by tier
   parcelGap: 600,            // at most one parcel in this many seconds of play, so the board never becomes a tap for his dearest ore
   value: [30, 220],          // plain value of an order: from this at the start to this at the top pick
-  skip: ['bellquartz', 'glowsilk', 'lodestone'],
+  skip: ['bellquartz', 'glowsilk', 'lodestone', 'geyserite', 'northlight', 'ivory', 'skycoral', 'cogstone', 'runeslate', 'anchorlead'],
   yard: [],                  // preferred home island spots for the board (local to the home island); otherwise the nearest clear ground to the cabin
   buyers: ['the reef pilots', 'a storm belt rigger', 'the bell tuners', 'a frost crown smith', 'the lamp keepers', 'an old-house clockmaker', 'a barge captain', 'the ember founders'],
 };
@@ -53,7 +53,7 @@ const orders = (() => {
     const miss = short(o); if (miss.length) return toast(`${o.who[0].toUpperCase() + o.who.slice(1)} want${o.who.startsWith('the ') ? '' : 's'} ${list(o)}. Still short: ${miss.map(w => `${w[1] - have(w[0])} ${ITEMS[w[0]].name.toLowerCase()}`).join(', ')}. It can come from the stockpile or your pack.`, 6500);
     for (const w of o.want) take(w[0], w[1]); const pay = payOf(o); S.coin += pay; S.stats.earned = (S.stats.earned || 0) + pay; S.stats.orders = (S.stats.orders || 0) + 1; s.n++; s.stamps++; o.done = S.playtime + ORDERS.fresh[Math.max(1, tier())]; sfx('coin'); slots[i].thump = 0;
     if (s.stamps >= ORDERS.every && S.playtime - (s.parcelT || -1e9) < ORDERS.parcelGap) { s.stamps = ORDERS.every - 1; toast(`Paid ${pay} coins by ${o.who}. A parcel is on its way with the next order.`, 4500); }
-    else if (s.stamps >= ORDERS.every) { s.stamps = 0; s.parcelT = S.playtime; const known = Object.keys(s.known).filter(k => ok(k) && ITEMS[k].natural && k !== 'stone'), q = ORDERS.parcel[Math.max(1, tier())]; if (known.length) { known.sort((a, b) => ITEMS[b].price - ITEMS[a].price); const it = known[Math.min(known.length - 1, Math.random() * 2 | 0)], n = Math.round(rnd(q[0], q[1])); drop = { t: 0, it, n }; sfx('fanfare'); /* it comes down on a little parachute in front of the board (see the tick) */ toast(`Paid ${pay} coins. And look up: a parcel is coming down with thanks from ${o.who}.`, 6500); } else toast(`Paid ${pay} coins.`, 3000); }
+    else if (s.stamps >= ORDERS.every) { s.stamps = 0; s.parcelT = S.playtime; const known = Object.keys(s.known).filter(k => ok(k) && ITEMS[k].natural && k !== 'stone' && gkit.old(k)), q = ORDERS.parcel[Math.max(1, tier())]; if (known.length) { known.sort((a, b) => ITEMS[b].price - ITEMS[a].price); const it = known[Math.min(known.length - 1, Math.random() * 2 | 0)], n = Math.round(rnd(q[0], q[1])); drop = { t: 0, it, n }; sfx('fanfare'); /* it comes down on a little parachute in front of the board (see the tick) */ toast(`Paid ${pay} coins. And look up: a parcel is coming down with thanks from ${o.who}.`, 6500); } else toast(`Paid ${pay} coins.`, 3000); }
     else toast(`Paid ${pay} coins by ${o.who}. ${ORDERS.every - s.stamps} more order${ORDERS.every - s.stamps > 1 ? 's' : ''} until a parcel.`, 4500);
     Save.dirty = true; Save.tick && Save.tick(true); }
 

@@ -193,7 +193,8 @@ const fps = { a: [], bad: 0, avg: 16.7, warm: 0, reset() { this.a.length = 0; th
 
 
 let last = 0, frames = 0;
-function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
+let menuF = 0;
+function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); /* while a menu is open the world behind it is paused and mostly covered, so it is redrawn only every fourth frame, and not at all for the first few frames while the browser lays the menu out: the picture has dropped half a second after a menu opened */ menuF = state.panel ? menuF + 1 : 0; if (!menuF || (menuF > 8 && menuF % 4 === 0)) renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
 function advance(dt) {
   state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
   const paused = state.panel === 'pause' || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';

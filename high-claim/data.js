@@ -43,6 +43,9 @@ const ITEMS = {
 };
 
 // tier = the pick needed to break it
+// road-end ores of skies five to seven: no charm, wedge or crusher bonus pieces, so each road end is worth a return trip
+const SCARCE = new Set(['geyserite', 'northlight', 'ivory', 'skycoral', 'cogstone', 'runeslate', 'anchorlead', 'sunglass', 'emery', 'pumice']);
+const SLOW_TIER = 7, SLOW_REGROW = 1.4; // rocks of pick tier 7 and up take 40% longer to grow back
 const NODE_TYPES = {
   stone:    { name: 'Stone',      item: 'stone',      hp: 6,  drops: 5, tier: 0, regrow: 1200, base: ['#6b5068', '#b98f8a'], vein: null },
   copper:   { name: 'Copper ore', item: 'copper_ore', hp: 9,  drops: 6, tier: 0, regrow: 1200, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
@@ -142,8 +145,8 @@ const RECIPES = [
   { id: 'stormsilver', name: 'Stormsilver bar', in: { storm_ore: 1 }, out: 'stormsilver', time: 12, needs: 'furnace', needsName: 'the blast furnace' },
   { id: 'cloudsteel', name: 'Cloudsteel bar', in: { stormsilver: 2, prism: 1 }, out: 'cloudsteel', time: 26, needs: 'furnace', needsName: 'the blast furnace' },
   { id: 'embersteel', name: 'Embersteel bar', in: { ember: 2, sunbrass: 1 }, out: 'embersteel', time: 40, needs: 'furnace', needsName: 'the blast furnace' },
-  { id: 'sunbrass', name: 'Sunbrass bar', in: { brass_ore: 2, sunstone: 1 }, out: 'sunbrass', time: 36, needs: 'furnace', needsName: 'the blast furnace' },
-  { id: 'starmetal', name: 'Starmetal bar', in: { cloudsteel: 1, glacier: 2 }, out: 'starmetal', time: 32, needs: 'furnace', needsName: 'the blast furnace' },
+  { id: 'sunbrass', name: 'Sunbrass bar', in: { brass_ore: 3, sunstone: 1 }, out: 'sunbrass', time: 36, needs: 'furnace', needsName: 'the blast furnace' },
+  { id: 'starmetal', name: 'Starmetal bar', in: { cloudsteel: 1, glacier: 3 }, out: 'starmetal', time: 32, needs: 'furnace', needsName: 'the blast furnace' },
   { id: 'steel', name: 'Steel bar', in: { iron: 2, tin: 1 }, out: 'steel', time: 20, needs: 'furnace', needsName: 'the blast furnace' },
 ];
 
@@ -173,6 +176,7 @@ const UPGRADES = [
   { id: 'w_drill1', bp: 200, track: 'workshop', name: 'Deep drill', desc: 'A wind-driven drill behind the workshop. It brings up stone, copper and tin ore by itself while you are out.', mats: { iron: 12, bronze: 8, gear: 2 }, fx: { drill: 1 } },
   { id: 'w_drill2', track: 'workshop', name: 'Drill: steel bit', desc: 'The drill goes deeper and faster, and starts to find iron.', mats: { steel: 10, sunstone: 3 }, fx: { drill: 2 } },
   { id: 'w_drill3', track: 'workshop', name: 'Drill: storm bit', desc: 'Faster again, and now and then it finds sunstone or stormsilver.', mats: { stormsilver: 10, heart: 2 }, fx: { drill: 3 } },
+  { id: 'w_drill4', track: 'workshop', name: 'Drill: starmetal bit', desc: 'A cold-forged bit that reaches the storm seam under the island. No faster, but it brings up stormsilver ore and prism crystal by itself, and no more copper or tin.', mats: { starmetal: 4, glacier: 6 }, needs: 'w_drill3', fx: { drill: 4 } },
   { id: 'w_sorter', bp: 200, track: 'workshop', name: 'Sorter', desc: 'A machine by the stockpile that sends old relics, and stone beyond 80, to the merchant by itself. Coin while you work. Switch it off at the trade post if you would rather keep them.', mats: { steel: 10, gear: 3, bronze: 10 }, needs: 'w_hopper', fx: { sorter: 1 } },
   { id: 'w_works', track: 'workshop', name: 'Prism crucible', desc: 'Six batches at once, at twice the heat of the storm crucible.', mats: { cloudsteel: 8, prism: 4 }, needs: 'w_quad', fx: { smeltSlots: 6, smeltSpeed: 10 } },
   { id: 'w_bell', track: 'workshop', name: 'Singing bell', desc: 'Cast from singing crystal and hung over the yard. Its note keeps the rock growing: everything you mine grows back a fifth sooner.', mats: { chime: 10, cloudsteel: 3 }, needs: 'w_blast', fx: { regrowMul: .8 } },
@@ -305,7 +309,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
-const BASE_STATS = { bounty: 0, cloudLine: 0, garden: 0, orders: 0, stream: 0, thump: 0, anvilLine: 0, mastHead: 0, grapple: 0, grappleLen: 0, grappleLift: 0, deepLine: 0, mastRope: 0, safeLine: 0, bellLine: 0, mastCollar: 0, shatter: 0, ventLift: 0, drumPower: 0, aurora: 0, brine: 1, packBonus2: 0, sinkMul2: 1, powerMul: 1, jumpMul: 1, magnetMul: 1, chime: 0, regrowMul: 1, chargeFast: 0, warmMul: 1, sinkMul: 1, packBonus: 0, crystalPower: 1, ride: 0, lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { loupe: 0, bounty: 0, cloudLine: 0, garden: 0, orders: 0, stream: 0, thump: 0, anvilLine: 0, mastHead: 0, grapple: 0, grappleLen: 0, grappleLift: 0, deepLine: 0, mastRope: 0, safeLine: 0, bellLine: 0, mastCollar: 0, shatter: 0, ventLift: 0, drumPower: 0, aurora: 0, brine: 1, packBonus2: 0, sinkMul2: 1, powerMul: 1, jumpMul: 1, magnetMul: 1, chime: 0, regrowMul: 1, chargeFast: 0, warmMul: 1, sinkMul: 1, packBonus: 0, crystalPower: 1, ride: 0, lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
