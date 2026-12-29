@@ -34,13 +34,19 @@ const UI = {
       foot = `${key('A', 'Enter')} sell all · ${key('X', 'F')} sell one · ${key('B', 'Esc')} close`;
     } else if (k === 'smelter') {
       title = 'Smelter'; const q = S.smelt.length;
-      if (q) { const cur = S.smelt[0], cr = RECIPES.find(x => x.id === cur.r), pct = cr ? Math.round(clamp(1 - cur.left / cr.time) * 100) : 0, wait = {}; S.smelt.slice(1).forEach(x => { wait[x.r] = (wait[x.r] || 0) + 1; });
-        const secs = Math.ceil(S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / ST.smeltSlots), waiting = Object.entries(wait).map(([id, n]) => `${n} × ${esc(RECIPES.find(x => x.id === id)?.name.toLowerCase() || id)}`).join(', ');
-        head = `<b>Melting: ${esc(cr?.name || '')}</b> <span class="bar"><i style="width:${pct}%"></i></span> ${Math.ceil(cur.left / ST.smeltSpeed)} s<br>${waiting ? `Waiting: ${waiting}. ` : 'Nothing else waiting. '}All done in about ${secs} s. Ingots go to the stockpile.`; }
-      else head = 'The smelter is idle. Ore from your pack and the stockpile goes in. Ingots come out into the stockpile.';
+      { const slots = ST.smeltSlots, act = S.smelt.slice(0, slots), wait = {}, shown = Math.min(slots, 6); S.smelt.slice(slots).forEach(x => { wait[x.r] = (wait[x.r] || 0) + 1; });
+        const rec = id => RECIPES.find(x => x.id === id), fmt = s => s >= 90 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.ceil(s)} s`;
+        let tiles = ''; for (let n = 0; n < shown; n++) { const b = act[n], r = b && rec(b.r);
+          tiles += r ? `<div class="cru on"><img class="mi big" data-pv="item:${r.out}" alt=""><b style="color:${ITEMS[r.out].color}">${esc(r.name)}</b><span class="bar"><i style="width:${Math.round(clamp(1 - b.left / r.time) * 100)}%"></i></span><i>${fmt(b.left / ST.smeltSpeed)}</i></div>` : `<div class="cru"><span class="mi big empty"></span><b>Empty</b><i>${slots > 1 ? 'crucible ' + (n + 1) : 'ready for ore'}</i></div>`; }
+        const more = act.length - shown, waitHtml = Object.entries(wait).map(([id, n]) => { const r = rec(id); return r ? `<span class="chip"><img class="mi" data-pv="item:${r.out}" alt=""><b style="color:${ITEMS[r.out].color}">${n} × ${esc(r.name.toLowerCase())}</b></span>` : ''; }).join('');
+        const secs = q ? S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / Math.min(slots, q) : 0, bars = Object.keys(ITEMS).filter(id => ITEMS[id].bar && (S.stock[id] || 0) > 0).map(id => `<span class="chip ok"><img class="mi" data-pv="item:${id}" alt=""><b style="color:${ITEMS[id].color}">${S.stock[id]} ${esc(ITEMS[id].name.toLowerCase())}</b></span>`).join('');
+        head = `<div class="crus">${tiles}</div>${more > 0 ? `<div class="sline">and ${more} more melting</div>` : ''}` +
+          `<div class="sline"><b>${q ? 'Waiting:' : 'Idle.'}</b> ${q ? (waitHtml || 'nothing else') : 'Pick something below to melt.'}${q ? ` <span class="when">All done in about ${fmt(secs)}</span>` : ''}</div>` +
+          `<div class="sline"><b>In the stockpile:</b> ${bars || 'no ingots yet'}</div>`; }
       for (const r of RECIPES) { if (r.needs && !ST[r.needs] && !S.stats.reef) continue; const ins = Object.entries(r.in).map(([i, n]) => matChip(i, n)).join(' ') + (r.needs && !ST[r.needs] ? ` <span class="no">needs ${r.needsName}</span>` : ''); const ok = canSmelt(r);
-        rows.push({ html: `<img class="mi" data-pv="item:${r.out}" alt=""> ${esc(r.name)}`, right: ins, dim: !ok, act: () => { if (!queueSmelt(r)) toast('Not enough ore for that yet.'); }, alt: () => { let n = 0; while (n < 40 && queueSmelt(r)) n++; if (!n) toast('Not enough ore for that yet.'); } }); }
-      foot = `${key('A', 'Enter')} melt one · ${key('X', 'F')} melt as many as you can · ${key('B', 'Esc')} close`;
+        const can = (!r.needs || ST[r.needs]) ? Math.min(...Object.entries(r.in).map(([i, n]) => Math.floor(have(i) / n))) : 0;
+        rows.push({ html: `<img class="mi" data-pv="item:${r.out}" alt=""> ${esc(r.name)}`, right: ins, dim: !ok, sub: can ? `<span class="ok">You can make ${can} now.</span> ${key('A', 'Enter')} melt 1${can > 1 ? ` · ${key('X', 'F')} melt all ${can}` : ''}` : (r.needs && !ST[r.needs] ? '' : '<span class="no">Not enough for one yet.</span>'), act: () => { if (!queueSmelt(r)) toast('Not enough ore for that yet.'); }, alt: () => { let n = 0; while (n < 200 && queueSmelt(r, n > 0)) n++; toast(n ? `${n} × ${r.name.toLowerCase()} set melting.` : 'Not enough ore for that yet.'); } }); }
+      foot = `${key('A', 'Enter')} melt 1 · ${key('X', 'F')} melt all you can · ${key('B', 'Esc')} close`;
     } else if (k === 'catalog') {
       title = 'Workbench catalog'; tabs = TRACKS.map(t => t.name); const tr = TRACKS[this.tab];
       head = 'Everything here is built from materials alone, counted from your pack and the stockpile together.';

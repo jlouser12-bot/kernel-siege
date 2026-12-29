@@ -1,0 +1,2 @@
+tap(0); run(.5); tap(0); run(3); document.getElementById('title').style.display = 'none'; run(1); const o = { pos: [hero.pos.x, hero.pos.y, hero.pos.z].map(v => +v.toFixed(1)), size: [renderer.domElement.width, renderer.domElement.height], v: [] };
+for (const a of [0, .785, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5]) { state.camYaw = a; run(.6); renderFrame(); renderFrame(); o.v.push([renderer.info.render.triangles, renderer.info.render.calls]); } o.max = Math.max(...o.v.map(x => x[0])); o.avg = Math.round(o.v.reduce((s, x) => s + x[0], 0) / 8); return o;
