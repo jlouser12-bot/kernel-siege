@@ -1,0 +1,4 @@
+tap(0); run(.5); tap(0); run(2.5); for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; computeStats(); const out = [];
+for (const c of cables) for (const [q, dir] of [[c.A, 1], [c.B, -1]]) { hero.pos.set(q.x + .9, groundAt(q.x + .9, q.z + .5, q.y) , q.z + .5); hero.grounded = true; state.zip = null; run(.4); const txt = document.querySelector('#prompt').textContent; tap(2); run(.3); const riding = !!state.zip && state.zip.c === c; run(14); const end = dir > 0 ? c.B : c.A; out.push([c.stat, dir, /Ride/.test(txt), riding, +Math.hypot(hero.pos.x - end.x, hero.pos.z - end.z).toFixed(1), hero.grounded]); }
+for (const id of ['cart', 'engine', 'beacon']) { const s = stations.find(q => q.id === id); hero.pos.set(s.x, groundAt(s.x, s.z, 500), s.z); hero.grounded = true; run(.4); out.push([id, document.querySelector('#prompt').textContent.slice(0, 30)]); }
+return out;
