@@ -64,5 +64,12 @@ const Preview = (() => {
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = (y * SIZE + x) * 4, acc = [0, 0, 0, 0]; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const s = ((BIG - 1 - (y * SS + j)) * BIG + x * SS + i) * 4; for (let k = 0; k < 4; k++) acc[k] += buf[s + k]; } for (let k = 0; k < 3; k++) { const v = acc[k] / (SS * SS) / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = acc[3] / (SS * SS); }
     ctx.putImageData(img, 0, 0); return cvs.toDataURL('image/png');
   }
-  return { get(id, locked) { const k = locked ? '_locked' : id; try { return cache[k] || (cache[k] = draw(id, locked)); } catch (e) { console.warn('preview failed', id, e); return cache[k] = ''; } } };
+  /* Each picture costs a draw plus a read-back from the graphics card, tens of milliseconds apiece. A menu that asks for forty new ones at once used to stall the game for seconds (a stall that long is what came just before the console lost its 3D picture). Now one is made straight away, the rest one at a time between frames, and the menu's images fill in as they arrive. */
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', pend = []; let lastAt = -1e9, timer = 0;
+  const make = (id, locked) => { const k = locked ? '_locked' : id; try { cache[k] = draw(id, locked); } catch (e) { console.warn('preview failed', id, e); cache[k] = ''; } return cache[k]; };
+  function pump() { timer = 0; const j = pend.shift(); if (!j) return; const k = j[1] ? '_locked' : j[0]; const src = cache[k] !== undefined ? cache[k] : make(j[0], j[1]); lastAt = performance.now();
+    document.querySelectorAll('img[data-pv]').forEach(im => { if (im.dataset.pv === j[0] && !!im.dataset.lock === !!j[1]) { if (src) im.src = src; else im.remove(); } });
+    if (pend.length) timer = setTimeout(pump, 34); }
+  return { get(id, locked) { const k = locked ? '_locked' : id; if (cache[k] !== undefined) return cache[k]; const now = performance.now(); if (window.PV_SYNC || (now - lastAt > 120 && !pend.length)) { lastAt = now; return make(id, locked); }
+      if (!pend.some(j => j[0] === id && !!j[1] === !!locked)) pend.push([id, locked]); if (!timer) timer = setTimeout(pump, 34); return BLANK; }, pending: () => pend.length };
 })();
