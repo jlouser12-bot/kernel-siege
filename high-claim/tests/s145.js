@@ -1,0 +1,2 @@
+tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1;
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 300; run(.05); B(0, 1); pad.axes[1] = -1; run(4); B(6, 1); run(1.6); B(6, 0); const o = []; for (let i = 0; i < 30; i++) { run(.1); o.push([+hero.pos.y.toFixed(1), +hero.vel.y.toFixed(1), +hero.pulling.toFixed(2), +hero.glide.toFixed(2)].join('/')); } return o.join(' ');
