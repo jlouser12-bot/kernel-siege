@@ -217,6 +217,13 @@ const frost2 = makeIsland({ x: -90, y: 198, z: -15, R: 9.5, depth: 18, detail: 1
 const frost3 = makeIsland({ x: -118, y: 176, z: -86, R: 9, depth: 17, detail: 16, seed: 103, hill: .3, warm: .3, cold: .5, coldCol: new T.Color('#bfe8e0') });
 const frost4 = makeIsland({ x: -128, y: 204, z: -18, R: 8.5, depth: 17, detail: 16, seed: 104, hill: .45, warm: 0, cold: .95, coldCol: FROST });
 const frost5 = makeIsland({ x: -78, y: 186, z: -72, R: 9.5, depth: 18, detail: 16, seed: 105, hill: .35, warm: 0, cold: .85, coldCol: new T.Color('#dfe6f5') });
+// The frost crown's long roads (frost.js). Keys start with "frost"; all ground stays between 176 and 200 m.
+const mkF = (x, y, z, R, seed, hill = .2, cold = .9, col = FROST) => makeIsland({ x, y, z, R, depth: R * 1.8, detail: Math.round(6 + R * .75), seed, hill, warm: 0, cold, coldCol: col });
+const frostn2 = mkF(-122.8, 183, -104.7, 6.5, 131), frostn3 = mkF(-114.1, 189, -119.8, 7, 132, .25), frostn4 = mkF(-123, 187, -148.5, 7.5, 133, .3, .8, new T.Color('#bfdcf5')), frostn5 = mkF(-112.7, 196, -164.1, 7.5, 134, .2), frostn6 = mkF(-123.2, 189, -192.3, 7, 135, .25), frostn7 = mkF(-114.2, 197, -213, 12, 136, .08, .7, new T.Color('#cfe8e4')), frostnx = mkF(-146, 184, -170, 4.5, 137, .3);
+const frostl2 = mkF(-118, 199, 18, 6, 141, .15), frostl3 = mkF(-96, 196, 46, 7, 142, .2), frostlx = mkF(-128, 192, 72, 5.5, 143, .3, .7, new T.Color('#cfe0ff')), frostl4 = mkF(-66, 189, 72, 6.5, 144, .25), frostl4t = makeIsland({ x: -64.5, y: 198, z: 73, R: 2.3, depth: 2.8, detail: 7, seed: 145, hill: .04, warm: 0, cold: .95, coldCol: FROST }), frostl5 = mkF(-76, 193, 108, 6.5, 146, .2), frostl6 = mkF(-44, 195, 134, 7, 147, .2), frostl7 = mkF(-52, 190, 172, 12, 148, .1);
+const frostw2 = mkF(-44, 196, -112, 7, 151, .12), frostw3 = mkF(10, 192.5, -136, 6.5, 152, .12), frostw4 = mkF(68, 189, -120, 7, 153, .12), frostw5 = mkF(124, 185.5, -146, 7.5, 154, .12), frostwx = mkF(146, 181, -98, 5, 155, .25), frostw6 = mkF(182, 182, -172, 7, 156, .12), frostw7 = mkF(244, 178.5, -158, 12, 157, .1, .85, new T.Color('#e6e9f2'));
+const FROSTROAD = [frostn2, frostn3, frostn4, frostn5, frostn6, frostn7, frostnx, frostl2, frostl3, frostlx, frostl4, frostl4t, frostl5, frostl6, frostl7, frostw2, frostw3, frostw4, frostw5, frostwx, frostw6, frostw7];
+const walks = []; // extra ground other files add (frost.js light bridges): { at(x, z) } returning a height or -1e4
 const AURORAS = [crystalGeo(51, 4, '#3fcf9a', '#e6fff4'), crystalGeo(56, 3, '#7f9cf0', '#f2f6ff')].map(g => g.scale(.6, 1.7, .6));
 // The three highest skies share one gating table: each is hidden, with its plants, until its gate stat is set.
 const HI = { ruin: () => !!ST.cable8, ember: () => ST.gate >= 2, quiet: () => !!ST.lens }, hiKey = id => id.replace(/\d+$/, ''), hiOpen = id => { const f = HI[hiKey(id)]; return f ? f() : undefined; };
@@ -240,7 +247,9 @@ steps.forEach((s, i) => { const y0 = s.y; tick.push(t => { s.group.position.y = 
 const lists = { t0: [], t1: [], t2: [], pine: [], r0: [], r1: [], r2: [], grass: [], pod: [], fan: [], cap: [], fl: [], c0: [], c1: [], c2: [] };
 const R = rng(77);
 const keepOut = (x, z) => Math.hypot(x - 8, z + 9) < 5.4 || Math.hypot(x - POND.x, z - POND.z) < POND.r + .6 || streamDist(x, z) < 2.1 || pathDist(x, z) < 1.7;
-function put(isl, key, px, pz, s, extra = {}, col) { const h = isl.local(px, pz); if (h < -100) return; const wx = isl.x + px, wz = isl.z + pz; lists[key].push({ x: wx, y: isl.y + h - (extra.sink || 0), z: wz, s, ry: R() * 6.28, gi: isl.R < 24 ? (isl.gid ||= ++put.n) : 0, ...extra }); if (col) colliders.push({ x: wx, z: wz, r: col * s, y0: isl.y + h - 1, y1: isl.y + h + (extra.top || 3) * s }); }
+/* trees and rocks of small islands are batched by neighbourhood (140 m squares, one sky layer each) instead of per island: a road of ten islets with a tree or two apiece was ten separate things to draw per kind, now it is two or three */
+put.cell = (x, y, z) => (y > 290 ? 6 : y > 250 ? 5 : y > 212 ? 4 : y > 170 ? 3 : y > 120 ? 2 : y > 75 ? 1 : 0) + '_' + Math.floor(x / 140) + '_' + Math.floor(z / 140);
+function put(isl, key, px, pz, s, extra = {}, col) { const h = isl.local(px, pz); if (h < -100) return; const wx = isl.x + px, wz = isl.z + pz; lists[key].push({ x: wx, y: isl.y + h - (extra.sink || 0), z: wz, s, ry: R() * 6.28, gi: isl.R < 24 || isl.batch ? put.cell(wx, isl.y + h, wz) : 0, ...extra }); if (col) colliders.push({ x: wx, z: wz, r: col * s, y0: isl.y + h - 1, y1: isl.y + h + (extra.top || 3) * s }); }
 put.n = 0;
 const tint = (a = .12) => { const k = 1 + (R() - .5) * a * 2; return new T.Color(k, 1 + (R() - .5) * a, 1 + (R() - .5) * a); };
 // hand-placed trees frame the opening view
@@ -261,7 +270,7 @@ function dress(isl, nT, nP, nG) {
 }
 const lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent); // phones and tablets
 dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800); dress(crest1, 5, 18, lean ? 1600 : 4600); dress(crest2, 3, 10, lean ? 900 : 2600); dress(crest3, 1, 5, lean ? 700 : 2000); dress(crest4, 3, 12, lean ? 800 : 2400); dress(crest5, 1, 3, lean ? 500 : 1500); dress(crests2, 1, 5, lean ? 400 : 1100); dress(crests3, 2, 6, lean ? 500 : 1300); dress(crests4, 1, 9, lean ? 600 : 1600); dress(crests5a, 1, 5, lean ? 500 : 1400); dress(crestsr, 0, 1, 100); dress(crests5b, 1, 4, lean ? 400 : 1100); dress(crests6, 2, 6, lean ? 600 : 1600); dress(crests7, 0, 8, lean ? 800 : 2200); dress(crestsm, 1, 5, lean ? 300 : 800); dress(crestn2, 1, 4, lean ? 400 : 1100); dress(crestn3a, 0, 1, 100); dress(crestn3b, 0, 1, 100); dress(crestn3, 1, 2, lean ? 300 : 800); dress(crestn4, 0, 3, lean ? 300 : 900); dress(crestn5, 2, 5, lean ? 500 : 1400); dress(crestn6, 0, 1, 100); dress(crestn7, 0, 0, 0); dress(crestw2, 1, 4, lean ? 500 : 1400); dress(crestw3a, 1, 2, lean ? 300 : 800); dress(crestw3b, 1, 2, lean ? 300 : 800); dress(crestw4, 0, 5, lean ? 600 : 1600); dress(crestw4t, 0, 1, 120); dress(crestw5, 1, 3, lean ? 500 : 1400); dress(crestw6, 2, 4, lean ? 500 : 1300); dress(crestwl, 1, 3, lean ? 300 : 800); dress(crestw7, 1, 4, lean ? 800 : 2200); dress(frost1, 4, 10, lean ? 1200 : 3400); dress(frost2, 2, 6, lean ? 700 : 2000); dress(frost3, 2, 8, lean ? 700 : 2000); dress(frost4, 1, 4, lean ? 600 : 1700); dress(frost5, 1, 5, lean ? 700 : 1900); dress(ruin1, 5, 12, lean ? 1400 : 3800); dress(ruin2, 3, 8, lean ? 900 : 2400); dress(ember1, 4, 10, lean ? 1300 : 3600); dress(ember2, 3, 7, lean ? 900 : 2400); dress(quiet1, 5, 14, lean ? 1600 : 4400);
-steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
+for (const i of FROSTROAD) dress(i, 0, i.R > 3 ? 1 + (i.R / 4 | 0) : 0, Math.round((lean ? 9 : 26) * i.R * i.R)); steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => { f.batch = 1; dress(f, 9 + f.R / 3 | 0, 0, 0); });
 const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFrom[i]));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
 // the four islands the skiff can land on get some grass of their own (own random stream, so nothing else moves). It is only drawn from close by.
@@ -275,7 +284,7 @@ for (let i = beltPatches.length - 1; i >= 0; i--) { const c = beltPatches[i].m.b
 tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d;
   const open = typeof ST !== 'undefined' && !!ST.skylift; belt1.group.visible = belt2.group.visible = open; for (const p of beltPatches) { if (!open) p.m.visible = false; else if (!p.far) p.m.visible = true; }
   const hi = typeof ST !== 'undefined' && ST.beacon >= 2; crest1.group.visible = crest2.group.visible = crest3.group.visible = crest4.group.visible = crest5.group.visible = hi; for (const i of WEST) i.group.visible = hi; for (const i of SOUTH) i.group.visible = hi; for (const i of NORTH) i.group.visible = hi; for (const p of crestPatches) { if (!hi) p.m.visible = false; else if (!p.far) p.m.visible = true; }
-  const fr = typeof ST !== 'undefined' && !!ST.cable6; frost1.group.visible = frost2.group.visible = frost3.group.visible = frost4.group.visible = frost5.group.visible = fr; for (const p of frostPatches) { if (!fr) p.m.visible = false; else if (!p.far) p.m.visible = true; }
+  const fr = typeof ST !== 'undefined' && !!ST.cable6; frost1.group.visible = frost2.group.visible = frost3.group.visible = frost4.group.visible = frost5.group.visible = fr; for (const i of FROSTROAD) i.group.visible = fr; for (const p of frostPatches) { if (!fr) p.m.visible = false; else if (!p.far) p.m.visible = true; }
   for (const k in HI) { const on = typeof ST !== 'undefined' && !!HI[k](); for (const i of hiIsles[k]) i.group.visible = on; for (const p of hiPatches[k]) { if (!on) p.m.visible = false; else if (!p.far) p.m.visible = true; } } });
 
 /* ---------- bridge to the east island ---------- */
@@ -290,7 +299,7 @@ const bridge = (() => {
   const em = new T.Mesh(merge(ends), MAT.prop); em.castShadow = em.receiveShadow = true; scene.add(em);
   return { built: false, mesh: m, at(x, z) { if (!this.built) return -1e4; const px = x - A.x, pz = z - A.z, t = (px * dx + pz * dz) / len, s = Math.abs(-px * dz + pz * dx); return t < -.01 || t > 1.01 || s > 1.05 ? -1e4 : yAt(clamp(t)); }, A, B };
 })();
-function groundAt(x, z, feet) { let b = -1e4; for (const i of islands) { if (Math.abs(x - i.x) > i.R * 1.3 || Math.abs(z - i.z) > i.R * 1.3) continue; const h = i.at(x, z); if (h <= feet && h > b) b = h; } const h = bridge.at(x, z); if (h <= feet && h > b) b = h; return b; }
+function groundAt(x, z, feet) { let b = -1e4; for (const i of islands) { if (Math.abs(x - i.x) > i.R * 1.3 || Math.abs(z - i.z) > i.R * 1.3) continue; const h = i.at(x, z); if (h <= feet && h > b) b = h; } const h = bridge.at(x, z); if (h <= feet && h > b) b = h; for (const w of walks) { const q = w.at(x, z); if (q <= feet && q > b) b = q; } return b; }
 
 /* ---------- the old workshop ---------- */
 const mill = new T.Group();
@@ -367,16 +376,16 @@ const waterMat = (frag, vert = '') => new T.ShaderMaterial({ transparent: true, 
     c = mix(c, (uAmb + uSunCol * .3), foam * .5); gl_FragColor = vec4(c, mix(.94, .6, smoothstep(.7, 1., d))); }`)); pond.position.set(POND.x, POND.y, POND.z); scene.add(pond);
   // stream and the fall over the edge, as one ribbon
   const pts = []; let ex = POND.x - 3; while (main.local(ex, POND.z + Math.sin((ex - POND.x) * .3) * 1.4) > -100 && ex > -45) ex -= .2;
-  for (let i = 0; i <= 10; i++) { const x = lerp(POND.x - 3.6, ex + .2, i / 10); pts.push(V3(x, lerp(POND.y - .02, POND.y - .32, i / 10), POND.z + Math.sin((x - POND.x) * .3) * 1.4)); }
+  for (let i = 0; i <= 10; i++) { const x = lerp(POND.x - 3.6, ex + .2, i / 10); pts.push(V3(x, POND.y - .04 - .2 * smooth(0, .3, i / 10) - .14 * i / 10, POND.z + Math.sin((x - POND.x) * .3) * 1.4)); } /* the surface sits down in its channel and reaches into both banks, so it reads as water in a bed and not as a strip laid over a groove */
   const e = pts[10]; for (let i = 1; i <= 26; i++) { const t = i * .125; pts.push(V3(e.x - 1.7 * t - .3, e.y - .25 * t - 4.6 * t * t, e.z)); }
-  const pos = [], uv = [], ix = []; let L = 0; pts.forEach((p, i) => { if (i) L += p.distanceTo(pts[i - 1]); const w = i < 11 ? 1.25 : 1.15 + (i - 10) * .055; for (let j = 0; j <= 6; j++) { const s = j / 6 * 2 - 1; pos.push(p.x - (i > 10 ? (1 - s * s) * .35 : 0), p.y - (i < 11 ? 0 : s * s * .1), p.z + s * w); uv.push(j / 6, L); } if (i) for (let j = 0; j < 6; j++) { const a = (i - 1) * 7 + j; ix.push(a, a + 1, a + 7, a + 1, a + 8, a + 7); } });
+  const pos = [], uv = [], ix = []; let L = 0; pts.forEach((p, i) => { if (i) L += p.distanceTo(pts[i - 1]); const w = i < 11 ? lerp(1.3, 1.75, smooth(0, 3, i)) : Math.max(1.75 - (i - 10) * .2, 1.15 + (i - 10) * .055); for (let j = 0; j <= 6; j++) { const s = j / 6 * 2 - 1; pos.push(p.x - (i > 10 ? (1 - s * s) * .35 : 0), p.y - (i < 11 ? 0 : s * s * .1), p.z + s * w); uv.push(j / 6, L); } if (i) for (let j = 0; j < 6; j++) { const a = (i - 1) * 7 + j; ix.push(a, a + 1, a + 7, a + 1, a + 8, a + 7); } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
   const m = new T.Mesh(g, waterMat(`void main(){ float e = abs(vU.x * 2. - 1.), fall = smoothstep(${(POND.y - .3).toFixed(2)}, ${(POND.y - 3).toFixed(2)}, vW.y);
     float s = uTime * mix(1.4, 7., fall), n = vn(vec2(vU.x * 9., vU.y * mix(1.2, .55, fall) - s)), n2 = vn(vec2(vU.x * 22. + 5., vU.y * mix(2., .9, fall) - s * 1.25));
-    float foam = smoothstep(.45, .8, n * .65 + n2 * .45 + fall * .16 + e * e * .25);
+    float foam = smoothstep(.45, .8, n * .65 + n2 * .45 + fall * .16 + e * e * .25 - (1. - fall) * .16);
     vec3 base = vec3(.10,.42,.46) * (uAmb * 1.5 + uSunCol * .16), lit = uAmb * 1.1 + uSunCol * .32;
     vec3 v = normalize(vW - cameraPosition); base = mix(base, skyGrad(vec3(v.x, abs(v.y), v.z)), .3);
-    float fade = smoothstep(-44., -12., vW.y); gl_FragColor = vec4(mix(base, lit, foam), (mix(.8, .55 + foam * .45, fall)) * fade * smoothstep(1., .82, e + (n2 - .5) * .3 * fall)); }`)); m.renderOrder = 2; scene.add(m);
+    float fade = smoothstep(-44., -12., vW.y); gl_FragColor = vec4(mix(base, lit, foam), (mix(.8, .55 + foam * .45, fall)) * fade * smoothstep(.2, 2.4, vU.y) * smoothstep(1., mix(.6, .82, fall), e + (n2 - .5) * .3 * fall)); }`)); m.renderOrder = 2; scene.add(m);
 })();
 
 /* ---------- sky dome, cloud sea ---------- */

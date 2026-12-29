@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, crests2, crests3, crests4, crests5a, crestsr, crests5b, crests6, crests7, crestsm, crestw2, crestw3a, crestw3b, crestw4, crestw4t, crestw5, crestw6, crestwl, crestw7, crestn2, crestn3a, crestn3b, crestn3, crestn4, crestn5, crestn6, crestn7, frost1, frost2, frost3, frost4, frost5, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, crests2, crests3, crests4, crests5a, crestsr, crests5b, crests6, crests7, crestsm, crestw2, crestw3a, crestw3b, crestw4, crestw4t, crestw5, crestw6, crestwl, crestw7, crestn2, crestn3a, crestn3b, crestn3, crestn4, crestn5, crestn6, crestn7, frost1, frost2, frost3, frost4, frost5, frostn2, frostn3, frostn4, frostn5, frostn6, frostn7, frostnx, frostl2, frostl3, frostlx, frostl4, frostl4t, frostl5, frostl6, frostl7, frostw2, frostw3, frostw4, frostw5, frostwx, frostw6, frostw7, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -56,7 +56,7 @@ function rockNodeGeo(type, seed) {
 ['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember', 'star', 'pearl'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 // lodestone: the boulder wears a horseshoe of dark iron bristling with filings (the shape is the tell, not the colour)
 nodeGeo.lode = [1, 2].map(s => merge([rockNodeGeo('lode', s * 7 + 4), paint(move(new T.TorusGeometry(.62, .19, 6, 14, 3.7), 0, 1.0, 0, 0, s, -.28), C('#1c1e30'))].concat(Array.from({ length: 8 }, (_, i) => { const e = i < 4 ? 0 : 3.7, a = e - .28, cx = Math.cos(a) * .62, cy = Math.sin(a) * .62, k = (i % 4) - 1.5; return paint(move(new T.ConeGeometry(.04, .34, 4), cx * Math.cos(s) + k * .07, 1.0 + cy + (i < 4 ? -.2 : .12), -cx * Math.sin(s) + k * .07, k * .35, 0, (i < 4 ? 1 : -1) * 1.2 + k * .2), C('#dfe6ff')); }))));
-nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS; nodeGeo.chime = CHIMES; nodeGeo.bellquartz = [0, 1].map(i => paint(merge([CYL(.3, .36, 1.9 + i * .4, 6).translate(0, .95 + i * .2, 0), CYL(0, .3, .45, 6).translate(0, 2.1 + i * .4, 0), move(TOR(.4, .09, 6, 12), 0, 1.05 + i * .15, 0, 1.5708), CYL(.2, .24, 1.0, 6).translate(.45, .4, .2)]), (v, c) => c.set('#7fc4e8').lerp(C('#f4fdff'), clamp(v.y / 2.2)), .55)); nodeGeo.aurora = AURORAS;
+nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS; nodeGeo.chime = CHIMES; nodeGeo.bellquartz = [0, 1].map(i => paint(merge([CYL(.3, .36, 1.9 + i * .4, 6).translate(0, .95 + i * .2, 0), CYL(0, .3, .45, 6).translate(0, 2.1 + i * .4, 0), move(TOR(.4, .09, 6, 12), 0, 1.05 + i * .15, 0, 1.5708), CYL(.2, .24, 1.0, 6).translate(.45, .4, .2)]), (v, c) => c.set('#7fc4e8').lerp(C('#f4fdff'), clamp(v.y / 2.2)), .55)); nodeGeo.aurora = AURORAS; Object.assign(nodeGeo, FROST_NODEGEO());
 // spring salt: a crust of pale cubes round the hot spring, broken off by hand
 nodeGeo.salt = [0, 1].map(s => merge([0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.1 + s * .7, r = i ? .22 + (i % 3) * .13 : 0, k = .2 + (i % 3) * .08; return paint(move(new T.BoxGeometry(k, k, k), Math.cos(a) * r, k * .45, Math.sin(a) * r, .1 * i, a, .12 * (i % 2)), (v, c) => c.set('#d9d3c4').lerp(C('#ffffff'), clamp(v.y * 3)), 0); })));
 // lantern caps: a cluster of little glowing mushrooms, picked by hand
@@ -106,7 +106,7 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
-const nodeOpen = n => n.type === 'star' && n.isle === 'crestn4' ? ST.beacon >= 2 && !!(S && S.road && S.road.n && S.road.n.star) : n.type === 'glowsilk' ? ST.beacon >= 2 && !!(S && S.road && S.road.s && S.road.s.cap) : n.type === 'bellquartz' ? ST.beacon >= 2 && !!(S && S.road && S.road.w.bell) : HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
+const nodeOpen = n => n.d.open ? !!n.d.open(n) : n.d.road5 ? frostNodeOpen(n) : n.type === 'star' && n.isle === 'crestn4' ? ST.beacon >= 2 && !!(S && S.road && S.road.n && S.road.n.star) : n.type === 'glowsilk' ? ST.beacon >= 2 && !!(S && S.road && S.road.s && S.road.s.cap) : n.type === 'bellquartz' ? ST.beacon >= 2 && !!(S && S.road && S.road.w.bell) : HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
 function setNodeAlive(n, alive) {
   n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
@@ -141,6 +141,7 @@ const FORM = (() => {
   const up = (e, y) => (e.computeBoundingBox(), e.translate(0, y - e.boundingBox.min.y, 0));
   const flat = pts => { const e = ext(pts, .11); e.rotateY(-Math.PI / 2); e.rotateX(-Math.PI / 2); return up(e, -.06); }; // a shape lying flat, like a coin
   return {
+    ...FROST_FORMS(),
     lump: id => rough(ICO(.17, 0), .35, 2.5, id.length * 3),
     bar: () => new T.BoxGeometry(.34, .13, .17),
     stone: () => move(new T.CylinderGeometry(.11, .19, .17, 5), 0, 0, 0, 0, .3, 0),                 // a squat five-sided block
@@ -322,6 +323,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable7', post(crest2, 6.5, -2.5), post(frost1, -6, 6), 'Frost line');
   more('aurora', post(frost1, -3, 10.4), post(frost4, 3.4, -5.6), 'Aurora line');
   more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Upper frost cable');
+  more('kettleLine', post(frost1, .5, -11.5), post(frostn7, 4.5, 8.5), 'Kettle line'); more('loomLine', post(frost1, 2, 9), post(frostl7, -8, -4), 'Loom line'); more('jawLine', post(frost1, 9.3, -1.5), post(frostw7, -3.5, 7), 'Jaw line');
   more('cable9', post(frost2, 5.5, -2.8), post(ruin1, -5.5, 3.8), 'Ruin line');
   more('cable10', post(ruin1, 3.5, -4.5), post(ruin2, -5, 3.2), 'Colonnade cable');
   more('cable11', post(ruin2, 4.5, -3.5), post(ember1, -5.5, 3.5), 'Ember line');
