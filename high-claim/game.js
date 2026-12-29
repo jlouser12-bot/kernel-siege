@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, crestw2, crestw3a, crestw3b, crestw4, crestw4t, crestw5, crestw6, crestwl, crestw7, frost1, frost2, frost3, frost4, frost5, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, crests2, crests3, crests4, crests5a, crestsr, crests5b, crests6, crests7, crestsm, crestw2, crestw3a, crestw3b, crestw4, crestw4t, crestw5, crestw6, crestwl, crestw7, frost1, frost2, frost3, frost4, frost5, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -58,6 +58,7 @@ nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORM
 // spring salt: a crust of pale cubes round the hot spring, broken off by hand
 nodeGeo.salt = [0, 1].map(s => merge([0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.1 + s * .7, r = i ? .22 + (i % 3) * .13 : 0, k = .2 + (i % 3) * .08; return paint(move(new T.BoxGeometry(k, k, k), Math.cos(a) * r, k * .45, Math.sin(a) * r, .1 * i, a, .12 * (i % 2)), (v, c) => c.set('#d9d3c4').lerp(C('#ffffff'), clamp(v.y * 3)), 0); })));
 // lantern caps: a cluster of little glowing mushrooms, picked by hand
+nodeGeo.glowsilk = [0, 1].map(s => merge([0, 1, 2].map(i => { const a = i * 2.1 + s, r = i ? .34 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, k = 1 - i * .18; return paint(merge([move(new T.SphereGeometry(.2, 8, 6), 0, .42, 0, 0, 0, 0, k, 2.1 * k, k), move(TOR(.17, .025, 4, 10), 0, .3, 0, 1.5708, 0, 0, k, k, k), move(TOR(.19, .025, 4, 10), 0, .45, 0, 1.3, 0, 0, k, k, k), move(TOR(.15, .025, 4, 10), 0, .6, 0, 1.75, 0, 0, k, k, k)].map(q => move(q, x, 0, z, 0, a, .15 * i))), (v, c) => c.set('#f6f0d8').lerp(C('#bfe9ff'), clamp(v.y * 1.2)), .55); })));
 nodeGeo.lamp = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => { const a = i * 1.3 + s, r = i ? .3 + (i % 2) * .12 : 0, h = .32 + (i % 3) * .16, x = Math.cos(a) * r, z = Math.sin(a) * r, cap = new T.SphereGeometry(.2 + (i % 2) * .05, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1);
   return [paint(move(CYL(.035, .05, h, 5), x, h / 2, z), C('#f3e6cf')), paint(move(cap, x, h, z), (v, c) => c.set('#ffd27a').lerp(C('#ff9a4a'), clamp((v.y - h) * 4)), 1.35)]; }).flat()));
 nodeGeo.moss = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => paint(move(rough(ICO(.2 + (i % 3) * .06, 1), .12, 3, 40 + i + s), Math.cos(i * 1.3 + s) * .28, .16 + (i % 2) * .08, Math.sin(i * 1.3 + s) * .28), (v, c) => c.set('#f4f7fb').lerp(C('#bcd3ea'), clamp(.6 - v.y * 2))))));
@@ -103,7 +104,7 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
-const nodeOpen = n => n.type === 'bellquartz' ? ST.beacon >= 2 && !!(S && S.road && S.road.w.bell) : HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
+const nodeOpen = n => n.type === 'glowsilk' ? ST.beacon >= 2 && !!(S && S.road && S.road.s && S.road.s.cap) : n.type === 'bellquartz' ? ST.beacon >= 2 && !!(S && S.road && S.road.w.bell) : HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
 function setNodeAlive(n, alive) {
   n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
@@ -156,6 +157,7 @@ const FORM = (() => {
     aurora: () => move(new T.TorusGeometry(.15, .045, 5, 10, 3.6), 0, 0, 0, 0, 0, .9), // an open crescent
     pearl: () => merge([new T.SphereGeometry(.13, 10, 7), move(new T.TorusGeometry(.15, .025, 4, 12), 0, -.02, 0, Math.PI / 2, 0, 0)]), // a ball in a ring
     star_iron: () => move(new T.TetrahedronGeometry(.21, 0), 0, 0, 0, .6, .3, 0),          // a four-cornered pyramid
+    glowsilk: () => merge([move(new T.SphereGeometry(.1, 8, 6), 0, 0, 0, 0, 0, 0, 1, 2.1, 1), move(new T.TorusGeometry(.09, .02, 4, 10), 0, .06, 0, 1.5708), move(new T.TorusGeometry(.09, .02, 4, 10), 0, -.06, 0, 1.5708)]), // a spindle wound with thread
     lampcap: () => { const cap = new T.SphereGeometry(.15, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1); return merge([move(cap, 0, .02, 0), move(new T.CylinderGeometry(.035, .045, .2, 5), 0, -.08, 0)]); }, // a little mushroom
     bellquartz: () => merge([move(new T.CylinderGeometry(.09, .09, .34, 6), 0, 0, 0), move(new T.TorusGeometry(.12, .035, 5, 10), 0, 0, 0, 1.57)]), // a six-sided column with a raised ring round its middle
     prism: () => merge([move(new T.CylinderGeometry(.08, .08, .22, 6), 0, 0, 0, 0, 0, 1.57), move(new T.ConeGeometry(.08, .1, 6), .16, 0, 0, 0, 0, -1.57), move(new T.ConeGeometry(.08, .1, 6), -.16, 0, 0, 0, 0, 1.57)]), // a rod pointed at both ends
@@ -312,6 +314,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable5', post(belt2, -6.5, .5), post(crest1, 3.5, -7.2), 'Beacon line');
   more('cable6', post(crest1, 8.5, 5.5), post(crest2, -6.5, -3), 'Crown cable');
   more('chime', post(crest1, -10, -5.5), post(crest3, 6.2, 1.8), 'Chime line');
+  more('deepLine', post(crest1, -7.6, 8.6), post(crests7, 4, -9.5), 'Deep line');
   more('bellLine', post(crest1, -11.3, 1.2), post(crestw7, 8.6, 2.5), 'Bell line');
   more('cable7', post(crest2, 6.5, -2.5), post(frost1, -6, 6), 'Frost line');
   more('aurora', post(frost1, -3, 10.4), post(frost4, 3.4, -5.6), 'Aurora line');
@@ -732,7 +735,7 @@ function updateSmelter(dt) {
   if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
   for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
-  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); const sm = stations.find(q => q.id === 'smelter'); sfx('ding', 1, sm ? .4 * clamp(1 - (Math.hypot(hero.pos.x - sm.x, hero.pos.z - sm.z, hero.pos.y - (sm.y || 0)) - 10) / 30, 0, 1) : .4); } Save.dirty = true; UI.refresh(); }
+  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; const sm = stations.find(q => q.id === 'smelter'); sfx('ding', 1, sm ? .4 * clamp(1 - (Math.hypot(hero.pos.x - sm.x, hero.pos.z - sm.z, hero.pos.y - (sm.y || 0)) - 10) / 30, 0, 1) : .4); } Save.dirty = true; UI.refresh(); }
   const k = busy ? 1 : ST.smelter ? .25 : 0, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
   smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
   smelterWork(dt, busy);
