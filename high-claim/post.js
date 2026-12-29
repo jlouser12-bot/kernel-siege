@@ -129,9 +129,32 @@ tick.push((t, dt) => lampStep(dt));
 /* ---------- far and tiny things ----------
    The console is held back by how many separate things are drawn, not by how big the picture is. Anything that would cover
    only a few pixels (a workbench bar 300 m away, a post on another sky) is skipped until it is big enough to see. */
+/* ---------- shared corners ----------
+   Nearly every shape in the world was stored as loose triangles: each corner written out again for every triangle that
+   touches it, three to six times over. weld() keeps one copy of each distinct corner (same place, same shading, same
+   colour, bit for bit) and lets the triangles point at it. The picture is exactly the same; the shapes take a fraction
+   of the memory and the graphics chip has far fewer corners to work through. */
+const WELD = { done: new WeakSet(), bytes0: 0, bytes1: 0, n: 0, ms: 0 };
+function weld(g) {
+  if (WELD.done.has(g)) return 0; WELD.done.add(g); if (g.index || !g.attributes.position || Object.keys(g.morphAttributes).length || g.userData.noWeld) return 0;
+  const names = Object.keys(g.attributes), at = names.map(k => g.attributes[k]), n = at[0].count; if (n < 96 || n % 3) return 0;
+  for (const a of at) if (!(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute || a.version > 0 || a.usage !== T.StaticDrawUsage || a.count !== n) return 0; /* anything already rewritten once is being animated: leave it alone */
+  const views = at.map(a => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), sizes = at.map(a => a.itemSize), na = at.length;
+  let cap = 1024; while (cap < n * 2) cap <<= 1; const mask = cap - 1, table = new Int32Array(cap).fill(-1), first = new Uint32Array(n), idx = new Uint32Array(n); let u = 0;
+  for (let i = 0; i < n; i++) {
+    let h = 2166136261; for (let k = 0; k < na; k++) { const v = views[k], sz = sizes[k], o = i * sz; for (let c = 0; c < sz; c++) h = Math.imul(h ^ v[o + c], 16777619); }
+    let s = (h ^ (h >>> 15)) & mask, hit = -1;
+    for (;;) { const t = table[s]; if (t < 0) break; const j = first[t]; let same = true; for (let k = 0; k < na && same; k++) { const v = views[k], sz = sizes[k], oi = i * sz, oj = j * sz; for (let c = 0; c < sz; c++) if (v[oi + c] !== v[oj + c]) { same = false; break; } } if (same) { hit = t; break; } s = (s + 1) & mask; }
+    if (hit < 0) { table[s] = u; first[u] = i; hit = u++; } idx[i] = hit;
+  }
+  if (u > n * .8) return 0; let b0 = 0, b1 = 0;
+  names.forEach((k, q) => { const a = at[q], sz = a.itemSize, out = new Float32Array(u * sz), src = a.array; for (let t = 0; t < u; t++) { const o = first[t] * sz; for (let c = 0; c < sz; c++) out[t * sz + c] = src[o + c]; } b0 += src.byteLength; b1 += out.byteLength; if (window.WELD_DEBUG) (WELD.old ||= []).push([a, k, n]); const nb = new T.BufferAttribute(out, sz, a.normalized); nb.name = a.name; g.setAttribute(k, nb); });
+  const ix = u < 65536 ? new Uint16Array(idx) : idx; g.setIndex(new T.BufferAttribute(ix, 1)); b1 += ix.byteLength; WELD.bytes0 += b0; WELD.bytes1 += b1; WELD.n++; return b0 - b1;
+}
+function weldScene() { if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (o.isMesh && o.geometry && !o.isSkinnedMesh) weld(o.geometry); }); WELD.ms += performance.now() - t0; }
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
 function cullStep() {
-  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
+  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; if (!WELD.first) { WELD.first = 1; weldScene(); } scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
   const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1; const jump = !CULL.cp || CULL.cp.distanceToSquared(cp) > 64 || CULL.scan === 90; (CULL.cp || (CULL.cp = new T.Vector3())).copy(cp); /* after a jump (respawn, fast travel, a fresh scan) everything is checked at once, so the world never shows a frame late */
   for (let i = jump ? 0 : CULL.flip; i < l.length; i += jump ? 1 : 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
