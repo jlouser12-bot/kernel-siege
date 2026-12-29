@@ -83,7 +83,7 @@ const grapple = (() => {
   const hand = V3(), G = V3(), up = V3(0, 1, 0), u = V3(0, 1, 0), q4 = new T.Quaternion();
   const busy = () => !state.play || state.panel || state.falling || state.zip || state.skiff || state.launch || (typeof launchers !== 'undefined' && launchers.aim) || state.build;
   const chest = out => out.copy(hero.pos).setY(hero.pos.y + 1.2);
-  function valid(h, c) { if (!h) return false; const d = h.point.distanceTo(c); if (d > len() || d < 3) return false; if (hero.grounded && h.point.y < hero.pos.y + 2.2) return false; if (state.grapple && h.point.distanceTo(state.grapple.a) < 3) return false; return true; }
+  function valid(h, c) { if (!h) return false; const d = h.point.distanceTo(c); if (d > len() || d < 3) return false; if (hero.grounded && h.point.y < hero.pos.y + 2.2) return false; if (state.grapple && h.point.distanceTo(state.grapple.a) < 3) return false; if (api.block && api.block(c, h.point)) return false; /* a gate other files may set: block(from, to) true = the claw will not bite there */ return true; }
   function findAim() { // straight down the view first; then a little above and to the sides, so a controller does not need to be exact
     camera.updateMatrixWorld(); const o = camera.position, f = V3(0, .24, .5).unproject(camera).sub(camera.position).normalize(), c = chest(V3()) /* the view line runs a little above the middle of the screen, so the mark shows over his head and not behind his back */, far = o.distanceTo(c) + len() + 1, near = o.distanceTo(c) * .7;
     const tryDir = d => { const h = cast(o, d, far); return h && h.distance > near && valid(h, c) ? h : null; };
@@ -179,5 +179,6 @@ const grapple = (() => {
   /* ----- the catalog picture ----- */
   function preview() { const g = new T.Group(), c = new T.Mesh(clawGeo, MAT.prop); c.rotation.set(-.9, .5, 0); c.position.set(.1, .55, 0); c.scale.setScalar(1.5);
     const coil = new T.Mesh(merge([...[0, 1, 2, 3, 4].map(i => paint(move(TOR(.3 - (i % 2) * .02, .035, 6, 20), 0, i * .06 - .1, 0, Math.PI / 2), C(i % 2 ? '#9e6b4c' : '#edcc99'))), paint(move(CYL(.1, .1, .5, 10), 0, .03, 0), C(dark)), paint(move(CYL(.34, .34, .04, 16), 0, -.2, 0), C(brass)), paint(move(CYL(.34, .34, .04, 16), 0, .24, 0), C(brass))]), MAT.prop); g.add(c, coil); return [g, .6, .3]; }
-  return { fire, fly, release, cast, preview, get aim() { return aim; }, get shot() { return shot; }, get baseY() { return baseY; }, set baseY(v) { baseY = v; }, findAim };
+  const api = { fire, fly, release, cast, preview, get aim() { return aim; }, get shot() { return shot; }, get baseY() { return baseY; }, set baseY(v) { baseY = v; }, findAim, block: null };
+  return api;
 })();

@@ -45,3 +45,21 @@ No other shared file is touched. grapple.js does these things to shared state by
 - tests/gr1 (two-shot climb onto the spire), gr2 (swing, reel, leap into a glide), gr3 (fall off the home island, catch, haul back up), gr4, gr5, gr6 (cost per frame: advance 0.40 ms with the grapple owned, 0.31 ms without, headless), gr7 (the pictures).
 - pre.sh set on build 67: s70, s45, s38, s56, s4, s23 clean. s33 (n 284 of 285) and s37 ("prism,crests4,5,3.5,1") give the same output on build 67 without grapple.js, so they are not from the grapple. s59 not run (I have no copy of Josh's save here): please run it.
 - Not checked: a real controller, the Xbox, touch buttons (none added), sound by ear.
+
+## Grapple gate (asked for by the main thread, 15:29 ET)
+grapple.js now has `grapple.block`, null by default. Set `grapple.block = (from, to) => true/false`; when it returns true the claw will not bite at `to` (both are world Vector3; `from` is his chest). Two changed lines in grapple.js: `valid()` and the return object (now `const api = {...}`). Test gr8.js: marks show, vanish while block returns true, come back. Take the whole file from this folder; nothing else in it changed since build 69.
+
+## 2. Thumper (thumper.js): built and tested, WAITING for Josh's answer on the pictures. Do not merge before he says yes.
+What it is: Pack menu row "Thump the ground here". A brass piston stands up in front of him and pounds three times. The third blow rolls a ring of stones out over the island: rocks he has broken come straight back up, geodes (cracked bowls holding the best thing that island grows that his pick can cut) rise near the piston, and with the second tier standing rocks are shaken loose (the game's own `n.charged` bonus, +3 pieces) for two minutes. Then that island rests 30 minutes of play. It gives no movement at all, so no mobility budget.
+
+Hooks (four, all one line):
+- index.html: `<script src="thumper.js?v=NN"></script>` after grapple.js.
+- ui.js, pack menu, after the ventRow line: `if (ST.thump) rows.push(thumper.packRow(() => this.close()));`
+- data.js BASE_STATS: `thump: 0` (s56 flags it otherwise).
+- previews.js MODELS: `t_thumper1: () => thumper.preview(), t_thumper2: () => thumper.preview(),`
+
+Ids (never rename): t_thumper1 "Thumper" (8 steel, 4 stormsilver, 2 gear; reach 22 m, 2 geodes), t_thumper2 "Deep thumper" (6 cloudsteel, 3 prism, 2 storm crystal; whole island, 3 geodes, loosens rocks). Tools tab after t_pearl. Stat `thump`. Save: `S.thump = { rest: { isleKey: playtime }, geo: [{ k, x, z, t, u }] }`, `S.seen.thump`, `S.stats.thumps`. All additive.
+Geodes are real entries in `nodes` with ids `geode@isle:x,z` and a `geode` field, added and removed by thumper.js (it cleans S.nodes and S.nodePos after one breaks). They never hold bellquartz, glowsilk or lodestone (THUMP.skip), and those are not woken early either. Dig spots are not woken.
+Numbers are in THUMP at the top of the file.
+
+Checks: th1 (home island, tier 1: 5 rocks back, 2 geodes, second thump on a resting island gives nothing), th2 (crest1, tier 2, pictures), th3 (geodes survive a reload, expire cleanly with node and collider counts back to the start, a thump on every island: no errors; ring costs 0.19 ms a frame headless). pre.sh on build 67 + grapple + thumper: s70, s45, s38, s4, s23 clean, s56 clean once `thump: 0` is in BASE_STATS, s33 and s37 as on plain 67.
