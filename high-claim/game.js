@@ -375,6 +375,7 @@ function startGame(save) {
   for (const n of nodes) { const o = S.nodePos[n.id]; if (!o || !placeNode(n, o[0], o[1])) placeNode(n); }
   for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
   for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
+  if (!S.seen.autoPic) { S.seen.autoPic = 1; S.settings.quality = -1; } // once: back to Automatic, which now steps the picture up and down by itself
   if (!S.seen.gadgets) { S.seen.gadgets = 1; for (const u of UPGRADES) if (u.gadget && S.up[u.id] && !S.equip.includes(u.id) && S.equip.length < S.slots) S.equip.push(u.id); }
   S.equip = S.equip.filter(id => S.up[id]);
   computeStats(); pileKey = '';
