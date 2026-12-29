@@ -1,0 +1,45 @@
+# New gadgets (thread "Build new gadget upgrades"): hand over to the main build thread
+
+Each gadget is one file of its own. Nothing here is released; the main build thread merges and releases. Built and tested against build 63 as in /mnt/project-files/high-claim/.
+
+## 1. Grapple line (grapple.js): ready, waiting for Josh's go from the pictures
+
+Pictures: pending/grapple-aim.png, grapple-fire.png, grapple-haul.png, grapple-swing.png, grapple-over.png.
+
+### Hooks (four small edits)
+- index.html: `<script src="grapple.js?v=NN"></script>` right after launch.js (it must load after launch.js and before main.js).
+- main.js step(), directly after the line `if (state.launch) return launchers.fly(dt, held);`:
+  `if (state.grapple && grapple.fly(dt, held, mx, mz)) return; /* on the grapple line (grapple.js) */`
+- data.js BASE_STATS: add `grapple: 0, grappleLen: 0, grappleLift: 0` (tests/s56 flags the stats otherwise).
+- previews.js, in the `Object.assign(MODELS, { ...` line: add `f_grapple1: () => grapple.preview(), f_grapple2: () => grapple.preview(),`
+
+No other shared file is touched. grapple.js does these things to shared state by itself, so you know where to look:
+- replaces the global `blast` with a wrapper (RB / key Q): the line when a target mark is showing, otherwise the thunder charge exactly as before.
+- wraps `hero.animate` (hanging pose, casting arm). The griffin's wrap wants to be outermost: grapple.js loads before griffin wraps at run time only if griffin wraps lazily; if griffin wraps at load, load order griffin.js, launch.js, grapple.js already puts mine outside it, same as launch.js does today. Nothing broke in tests with both in.
+- pushes one sphere into `canopies` (the camera's own pull-in rule) and moves it to where rock sits between him and the camera while he hangs.
+- inserts `f_grapple1`, `f_grapple2` into UPGRADES after `f_climb` (On foot tab). Ids never to be renamed.
+- adds `i.rayGrid` to each island object the first time a ray comes near it (a grid of its triangles; about 0.02 to 0.09 ms a ray; the three.js raycaster took 2 ms a ray on the home island).
+- save: S.seen.grapple, S.seen.grappleAim, S.seen.grapple2, S.stats.grapples. Nothing else; the line itself is never saved (a reload drops it).
+- reads pad buttons 5 (RB, through blast), 7 (RT reel), 6 (LT pay out), 1 (B let go), 0 (A leap) and keys Q, R, Shift, C, Space. RT still mines while he hangs if a rock is in reach.
+
+### How it plays
+- Look at rock: a white target mark (ring, dot, four ticks) shows where the claw will bite. It needs rock within the line's reach, and when he stands on the ground the spot must be at least 2.2 m above his feet (so RB next to ordinary rocks is still the thunder charge). The view line runs a little above the middle of the screen, and if it finds nothing it tries a few lines above and beside it, so a controller does not need to be exact.
+- RB fires. Standing: the line is out, he can still walk; hold RT and he is hauled off his feet, or step off an edge and swing. In the air: he swings at once.
+- On the line: RT reels in, LT lets line out, the stick swings, A leaps off (hold A and the wings open), B lets go. RB at a new mark swaps to it (that is how he climbs an overhang in two shots).
+- Reeled in under an edge with RT held, he hauls himself over it (up to 6 m above the claw) and stands on top. That spot becomes his fall-back footing (safe, lastCamp).
+- A fall can be caught: fire at the flank of the island he fell from and reel back up.
+
+### Numbers (GRAPPLE at the top of grapple.js)
+- f_grapple1 "Grapple line": 8 stormsilver, 6 steel, 2 storm crystal. Reach 20 m, hauls up to 10 m above where he last stood, reels 9 m/s.
+- f_grapple2 "Stormsilver reel": 6 cloudsteel, 4 prism, 3 storm crystal. Reach 30 m, up to 15 m, reels 13.5 m/s.
+
+### The mobility budget, measured
+- The ceiling is `top = max(last ground he stood on + grappleLift, his height when the claw bit)`. On the line his feet never pass it; a ledge may be up to 0.8 m above it for the haul-over; letting go cuts his upward speed so he cannot coast over it, and takes the air jump. A second shot from the line keeps the same ceiling. No firing during a drum throw.
+- tests/gr5.js (worst case: he hangs in the air beside the higher island, as high as his last footing allows, re-fires at the best mark, reels, leaps): reef3>belt1, belt2>crest4, belt2>crest1, crest5>frost3, crest2>frost1, frost4>ruin1, frost2>ruin1, ruin2>ember1, ember2>quiet1 all NOT reached, highest point exactly 15.0 m above his footing. Inside a sky it does reach: crest4>crest1 (10.7 m), crest1>crest3, crest1>crest2 (12.4 m), frost5>frost2 (11.3 m).
+- FOR YOU TO KNOW (not caused by the grapple): since frost4 "Aurora ledge" was added, the smallest step up to the next sky is frost4 (top 204.2) to ruin1 (rim 220.9 to 221.3): about 16.7 to 17.1 m, not 21.7. A 16 m bellows on frost4 plus climbing spikes (catch up to 2.4 m) could skip the Ruin line cable (ruin1 is only visible once cable8 is built). The grapple stays under it at 15 + 0.8.
+- tests/gr4.js: random buttons for 10 minutes of play on seven islands: no error, no NaN, never more than 7.6 m above his last footing.
+
+### Checks run on build 63 with grapple.js in
+- tests/gr1 (two-shot climb onto the spire), gr2 (swing, reel, leap into a glide), gr3 (fall off the home island, catch, haul back up), gr4, gr5, gr6 (cost per frame: advance 0.40 ms with the grapple owned, 0.31 ms without, headless), gr7 (the pictures).
+- pre.sh set: s70, s45, s38, s56, s4, s33, s37, s23 all clean. s59 not run (I have no copy of Josh's save here).
+- Not checked: a real controller, the Xbox, touch buttons (none added), sound by ear.
