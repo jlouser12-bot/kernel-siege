@@ -17,6 +17,9 @@ const ITEMS = {
   // third layer: the storm belt
   storm_ore:  { name: 'Stormsilver ore', price: 20, color: '#8fb6d9', natural: true },
   stormsilver:{ name: 'Stormsilver bar', price: 55, color: '#cfe6ff', bar: true },
+  glacier:    { name: 'Glacier ice', price: 320, color: '#bfe4ff', natural: true, glow: 1 },
+  frostwool:  { name: 'Frostwool', price: 60, color: '#f4f7fb', natural: true },
+  starmetal:  { name: 'Starmetal bar', price: 700, color: '#d6f0ff', bar: true },
   prism:      { name: 'Prism crystal', price: 240, color: '#ff9ad8', natural: true, glow: 1 },
   cloudsteel: { name: 'Cloudsteel bar', price: 420, color: '#f2e6ff', bar: true },
   heart:      { name: 'Storm crystal', price: 150, color: '#b48cff', natural: true, glow: 1 },
@@ -32,6 +35,8 @@ const NODE_TYPES = {
   tin:      { name: 'Tin ore',    item: 'tin_ore',    hp: 12, drops: 6, tier: 1, regrow: 1300, base: ['#4b5570', '#8f9ab0'], vein: '#d8f0ff' },
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 1800, crystal: true },
   storm:    { name: 'Stormsilver ore', item: 'storm_ore', hp: 40, drops: 6, tier: 5, regrow: 1200, base: ['#3c4660', '#7f93b5'], vein: '#bfeaff' },
+  glacier:  { name: 'Glacier ice', item: 'glacier', hp: 180, drops: 4, tier: 7, regrow: 1500, crystal: true },
+  moss:     { name: 'Frostwool tuft', item: 'frostwool', hp: 6, drops: 3, tier: 0, regrow: 600, dig: true },
   prism:    { name: 'Prism crystal', item: 'prism',   hp: 110, drops: 4, tier: 6, regrow: 1500, crystal: true },
   heart:    { name: 'Storm crystal', item: 'heart',   hp: 60, drops: 4, tier: 6, regrow: 1500, crystal: true },
   soft:     { name: 'Soft ground', item: 'stone', hp: 8, drops: 4, tier: 0, regrow: 900, dig: true, loot: [['stone', 4], ['copper_ore', 4], ['tin_ore', 2], ['relic', 1]] },
@@ -66,6 +71,9 @@ const NODES = [
   // the crystal heights, above the storms
   ['prism', 'crest1', 2, 2, 1.2], ['prism', 'crest1', -5, -3, 1.0], ['prism', 'crest1', 6, -4, 1.1], ['prism', 'crest1', -3, 7, 1.0], ['prism', 'crest1', -8, 1, 1.0], ['storm', 'crest1', -3, 3, 1.1], ['storm', 'crest1', 7, 4, 1.0], ['storm', 'crest1', -6, -7, 1.0], ['heart', 'crest1', 4, 8, 1.0], ['heart', 'crest1', -9, 5, .9], ['sunstone', 'crest1', 9, 0, 1.0], ['iron', 'crest1', 0, -4, 1.1], ['vault', 'crest1', -2, -1, 1], ['pit', 'crest1', 8.3, -3.8, 1],
   ['prism', 'crest2', 0, 1, 1.3], ['prism', 'crest2', 4, -3, 1.0], ['prism', 'crest2', -4, -2, 1.0], ['prism', 'crest2', -2, 5, 1.0], ['heart', 'crest2', 3, 4, 1.0], ['heart', 'crest2', -5, 3, .9], ['storm', 'crest2', 6, 0, 1.0], ['storm', 'crest2', 1, -4.5, 1.0],
+  // the frost crown
+  ['moss', 'frost1', 6, 0, 1], ['moss', 'frost1', 1, 2.5, 1], ['moss', 'frost1', -2, -4, 1], ['moss', 'frost1', -5, 2.5, 1], ['moss', 'frost1', 3, -5, 1], ['glacier', 'frost1', -.5, 6, 1.2], ['glacier', 'frost1', -3.5, -1, 1.0], ['glacier', 'frost1', 2, -8, 1.1], ['glacier', 'frost1', 9, -3.5, 1.0], ['prism', 'frost1', -3, -7.5, 1.0], ['heart', 'frost1', .5, 4.5, 1.0], ['storm', 'frost1', -4.5, -4, 1.0],
+  ['glacier', 'frost2', 1, .5, 1.3], ['glacier', 'frost2', 5, -2.5, 1.0], ['glacier', 'frost2', -3.5, 0, 1.0], ['glacier', 'frost2', 0, 5.5, 1.0], ['moss', 'frost2', 4, 3, 1], ['moss', 'frost2', -4, 4, 1], ['prism', 'frost2', 5, .5, 1.0],
   // far islands only the skiff can reach
   ['wreck', 'wreck1', 6, -5, 1.2], ['wreck', 'wreck1', -5, 4, 1], ['wreck', 'wreck2', 2, 3, 1.2], ['wreck', 'wreck2', -4, -3, 1], ['wreck', 'wreck3', 7, -3, 1.2], ['wreck', 'wreck3', -5, -4, 1], ['wreck', 'wreck4', 3, 3, 1.2], ['wreck', 'wreck4', -4, 4, 1], ['wreck', 'wreck4', 2, -6, 1],
   // dig zones: patches of loose ground where anything might turn up
@@ -87,6 +95,7 @@ const RECIPES = [
   { id: 'iron', name: 'Iron ingot', in: { iron_ore: 1 }, out: 'iron', time: 9 },
   { id: 'stormsilver', name: 'Stormsilver bar', in: { storm_ore: 1 }, out: 'stormsilver', time: 12, needs: 'furnace', needsName: 'the blast furnace' },
   { id: 'cloudsteel', name: 'Cloudsteel bar', in: { stormsilver: 2, prism: 1 }, out: 'cloudsteel', time: 26, needs: 'furnace', needsName: 'the blast furnace' },
+  { id: 'starmetal', name: 'Starmetal bar', in: { cloudsteel: 1, glacier: 2 }, out: 'starmetal', time: 32, needs: 'furnace', needsName: 'the blast furnace' },
   { id: 'steel', name: 'Steel bar', in: { iron: 2, tin: 1 }, out: 'steel', time: 20, needs: 'furnace', needsName: 'the blast furnace' },
 ];
 
@@ -111,7 +120,8 @@ const UPGRADES = [
   { id: 'w_drill3', track: 'workshop', name: 'Drill: storm bit', desc: 'Faster again, and now and then it finds sunstone or stormsilver.', mats: { stormsilver: 10, heart: 2 }, fx: { drill: 3 } },
   { id: 'w_sorter', bp: 200, track: 'workshop', name: 'Sorter', desc: 'A machine by the stockpile that sends old relics, and stone beyond 80, to the merchant by itself. Coin while you work. Switch it off at the trade post if you would rather keep them.', mats: { steel: 10, gear: 3, bronze: 10 }, needs: 'w_hopper', fx: { sorter: 1 } },
   { id: 'w_works', track: 'workshop', name: 'Prism crucible', desc: 'Six batches at once, at twice the heat of the storm crucible.', mats: { cloudsteel: 8, prism: 4 }, needs: 'w_quad', fx: { smeltSlots: 6, smeltSpeed: 10 } },
-  { id: 'w_forge', track: 'workshop', name: 'Something bigger', desc: 'For a later update.', locked: true },
+  { id: 'w_forge', track: 'workshop', name: 'Star forge', desc: 'Eight batches at once, and nothing takes long.', mats: { starmetal: 8, glacier: 4 }, needs: 'w_works', fx: { smeltSlots: 8, smeltSpeed: 16 } },
+  { id: 'w_last', track: 'workshop', name: 'Something bigger', desc: 'For a later update.', locked: true },
 
   { id: 't_pick1', track: 'tools', name: 'Copper pick', desc: 'Breaks rock twice as fast. Hard enough for tin.', mats: { copper: 3 }, fx: { pickTier: 1, pickPower: 2 } },
   { id: 't_pick2', track: 'tools', name: 'Bronze pick', desc: 'Faster again, and the first pick that can cut skyglass.', mats: { bronze: 4, copper: 2 }, fx: { pickTier: 2, pickPower: 3, swing: .5 } },
@@ -121,7 +131,8 @@ const UPGRADES = [
   { id: 't_pick6', track: 'tools', name: 'Storm pick', desc: 'Stormsilver holds a charge. It cuts storm crystal, and everything else in a blink.', mats: { stormsilver: 8, sunstone: 4 }, fx: { pickTier: 6, pickPower: 26, swing: .28 } },
   { id: 't_charge', bp: 300, track: 'tools', name: 'Thunder charge', desc: 'Press RB to let the pick go with a crack that breaks into every rock within six paces at once. It takes 25 seconds to charge again.', mats: { stormsilver: 10, heart: 2, steel: 6 }, needs: 't_pick5', fx: { charge: 1 } },
   { id: 't_pick7', track: 'tools', name: 'Prism pick', desc: 'A cloudsteel head with a prism edge. Nothing in these skies stands up to it for more than a moment.', mats: { cloudsteel: 6, prism: 4 }, needs: 't_pick6', fx: { pickTier: 7, pickPower: 44, swing: .25 } },
-  { id: 't_pick8', track: 'tools', name: 'Something sharper', desc: 'For a later update.', locked: true },
+  { id: 't_pick8', track: 'tools', name: 'Starmetal pick', desc: 'Cold-forged and very nearly weightless. Rock simply comes apart.', mats: { starmetal: 6, glacier: 4 }, needs: 't_pick7', fx: { pickTier: 8, pickPower: 70, swing: .22 } },
+  { id: 't_pick9', track: 'tools', name: 'Something sharper', desc: 'For a later update.', locked: true },
 
   { id: 'f_spring', track: 'foot', name: 'Spring-heel boots', desc: 'Jump a good deal higher.', mats: { copper: 2, stone: 6 }, fx: { jump: 1.22 } },
   { id: 'f_trail', track: 'foot', name: 'Trail soles', desc: 'Walk and run faster.', mats: { tin: 3, copper: 2 }, fx: { speed: 1.18 } },
@@ -131,7 +142,9 @@ const UPGRADES = [
   { id: 'f_gale', track: 'foot', name: 'Gale boots', desc: 'Faster again, with three extra jumps in the air.', mats: { stormsilver: 6, heart: 2 }, fx: { speed: 1.5, airJumps: 3, jump: 1.42 } },
   { id: 'f_climb', track: 'foot', name: 'Climbing spikes', desc: 'Just miss a jump and you catch the edge and haul yourself up. Works on any ledge up to about your own height above you.', mats: { steel: 8, bronze: 6 }, fx: { climb: 1 } },
   { id: 'f_wind', track: 'foot', name: 'Windrunner boots', desc: 'The fastest boots there are, with four extra jumps in the air.', mats: { cloudsteel: 5, heart: 3 }, needs: 'f_gale', fx: { speed: 1.75, airJumps: 4, jump: 1.5 } },
-  { id: 'f_sky', track: 'foot', name: 'Skywalker boots', desc: 'For a later update.', locked: true },
+  { id: 'f_sky', track: 'foot', name: 'Frostwool coat', desc: 'Lined with frostwool from the first white island. The cold takes three times as long to get into you.', mats: { frostwool: 8, cloudsteel: 2 }, fx: { warm: 3 } },
+  { id: 'f_sun', track: 'foot', name: 'Sunstone lining', desc: 'Warm stones sewn into the coat. You are never cold again, anywhere.', mats: { sunstone: 12, frostwool: 12, starmetal: 3 }, needs: 'f_sky', fx: { warm: 999 } },
+  { id: 'f_last', track: 'foot', name: 'Skywalker boots', desc: 'For a later update.', locked: true },
 
   { id: 'a_glider1', track: 'air', name: 'Patchwork glider', desc: 'Hold jump in the air to glide. A fall off the edge is no longer the end of the trip.', mats: { copper: 5 }, fx: { glide: 1, glideSink: 2.6, glideSpeed: 9.5 } },
   { id: 'a_glider2', track: 'air', name: 'Tin-rib glider', desc: 'Lighter ribs: glide faster and sink more slowly.', mats: { tin: 4, bronze: 2 }, fx: { glide: 2, glideSink: 1.7, glideSpeed: 11.5 } },
@@ -153,6 +166,8 @@ const UPGRADES = [
   { id: 'n_cable4', track: 'network', name: 'Thunderhead cable', desc: 'On from the first storm island to the thunderhead, where storm crystal grows.', mats: { stormsilver: 6, steel: 6 }, fx: { cable4: 1 } },
   { id: 'n_cable5', track: 'network', name: 'Beacon line', desc: 'The lit beacon shows two islands above the storms. Run a line from the thunderhead up to the first of them.', mats: { stormsilver: 14, steel: 12 }, needs: 'g_beacon2', fx: { cable5: 1 } },
   { id: 'n_cable6', track: 'network', name: 'Crown cable', desc: 'On from the first crystal island to the crown, the highest ground anyone has stood on.', mats: { cloudsteel: 4, stormsilver: 8 }, needs: 'n_cable5', fx: { cable6: 1 } },
+  { id: 'n_cable7', track: 'network', name: 'Frost line', desc: 'From the crown, white islands show higher still. Run a line up to the first. It is cold up there: stay near the braziers until you have a coat.', mats: { cloudsteel: 6, prism: 4 }, needs: 'n_cable6', fx: { cable7: 1 } },
+  { id: 'n_cable8', track: 'network', name: 'Summit cable', desc: 'On to the last white island.', mats: { starmetal: 4, cloudsteel: 4 }, needs: 'n_cable7', fx: { cable8: 1 } },
   { id: 'n_ferry', track: 'network', name: 'Sky ferry', desc: 'A way up into the storm belt, in a later update.', locked: true },
 
   { id: 'p_pack1', track: 'pack', name: 'Side pouches', desc: 'Carry 10 pieces instead of 6.', mats: { copper: 2 }, fx: { packCap: 10, packLevel: 1 } },
@@ -163,7 +178,8 @@ const UPGRADES = [
   { id: 'p_pack6', track: 'pack', name: 'Stormrunner pack', desc: 'Carry 60 pieces.', mats: { stormsilver: 8, steel: 6 }, fx: { packCap: 60, packLevel: 3 } },
   { id: 'p_smelter', bp: 200, track: 'pack', name: 'Pack smelter', desc: 'A little furnace on your pack. It melts the ore you carry into ingots while you walk, which also frees up room.', mats: { steel: 6, sunstone: 2 }, fx: { packSmelt: 1 } },
   { id: 'p_pack7', track: 'pack', name: 'Cloud hauler', desc: 'Carry 90 pieces.', mats: { cloudsteel: 6, stormsilver: 10 }, needs: 'p_pack6', fx: { packCap: 90, packLevel: 3 } },
-  { id: 'p_pack8', track: 'pack', name: 'Something roomier', desc: 'For a later update.', locked: true },
+  { id: 'p_pack8', track: 'pack', name: 'Sky sledge pack', desc: 'Carry 130 pieces.', mats: { starmetal: 5, frostwool: 8 }, needs: 'p_pack7', fx: { packCap: 130, packLevel: 3 } },
+  { id: 'p_pack9', track: 'pack', name: 'Something roomier', desc: 'For a later update.', locked: true },
 ];
 
 // Pack gadgets clip onto the pack and only work while they sit in a gadget slot. Slots are bought with coin.
@@ -192,7 +208,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
@@ -219,7 +235,11 @@ const GUIDE = [
   { text: 'Prism crystal and stormsilver make cloudsteel in the smelter. Forge a prism pick', done: s => s.up.t_pick7 },
   { text: 'String the crown cable to the highest island', done: s => s.up.n_cable6 },
   { text: 'Maren left a last page on the crown. Find it', done: s => s.seen && s.seen.note4 },
-  { text: 'You stand on the highest ground anyone has reached. The rest of the answer is higher, in the cold: more sky is coming. Everything here keeps growing back', done: () => false },
+  { text: 'White islands show above the crown. Run the frost line up (Network)', done: s => s.up.n_cable7 },
+  { text: 'It is cold here. Warm up at a brazier when the warmth bar runs low, and pick frostwool tufts to make a coat (On foot)', done: s => s.up.f_sky },
+  { text: 'Glacier ice needs the prism pick. With cloudsteel it makes starmetal', done: s => s.up.t_pick8 || s.up.n_cable8 },
+  { text: 'String the summit cable. Someone was up here before Maren', done: s => s.seen && s.seen.note5 },
+  { text: 'The builders went on up, and so will you: more sky is coming. Everything here keeps growing back', done: () => false },
 ];
 
 // Pages Maren left along her way up. One on each of five islands.
@@ -229,6 +249,7 @@ const NOTES = [
   { isle: 'reef3', x: 1, z: -4, text: ['Somebody was here long before me. This engine is older than the claim and older than any map I own.', 'Whoever built it wanted to go up, and wanted to take a great deal with them. I found three of its gears. The rest are buried, and my back is not what it was.'] },
   { isle: 'belt2', x: -1, z: -3, text: ['The storm never moves. I watched it for a month. It sits on these islands like a hen on her eggs.', 'The crystals hum when the lightning comes down. I do not think this storm is weather at all. I think it is what the islands are tied to.'] },
   { isle: 'crest2', x: -3, z: 1, text: ['Above the storm it is quiet. The crystal here sings one note, and it is the same note as the stone under the workshop at home. I have put my ear to both.', 'So that is half the answer. The islands hold each other up, every one of them, like hands.', 'The other half is higher still, where it is cold, and I am too old for cold. You got further than I thought anyone would. Go and look.', 'Maren'] },
+  { isle: 'frost2', x: 2.8, z: -5, title: 'A plate of old metal, set in the stones', text: ['The letters are cut deep, in a hand that is not Maren\'s.', 'WE TIED THE ISLANDS TO THE STORM SO THAT THEY WOULD NOT DRIFT APART.', 'WE WENT ON UP. FOLLOW, IF THE ENGINE STILL TURNS.'] },
 ];
 const LETTER = [
   'To whoever opens this,',
