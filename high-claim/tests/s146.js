@@ -1,0 +1,3 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1; for (const id of ['guide', 'goal', 'toast', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 300; run(.3); B(0, 1); pad.axes[1] = -.6;
+for (let i = 0; i < 8; i++) { run(i ? .1 : .06); renderFrame(); await shot('u' + i); } run(2); renderFrame(); await shot('u8'); return { errs };

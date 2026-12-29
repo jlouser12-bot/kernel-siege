@@ -1,0 +1,4 @@
+tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1; for (const id of ['guide', 'goal', 'toast', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 300; B(0, 1); pad.axes[1] = -1; run(4); B(6, 1); run(1.5);
+const view = async (n, side, up, back, d = 4) => { const f = V3(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)), r = V3(f.z, 0, -f.x), c = hero.pos.clone().add(V3(0, 1, 0)); camera.position.copy(c).addScaledVector(r, side * d).addScaledVector(f, -back * d).add(V3(0, up * d, 0)); camera.lookAt(c); camera.updateMatrixWorld(); renderFrame(); await shot(n); };
+await view('z_side', 1, 0, 0); await view('z_top', 0, 1, .02); await view('z_back', 0, .5, 1, 3.4); renderFrame(); return 1;
