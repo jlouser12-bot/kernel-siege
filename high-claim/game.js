@@ -97,7 +97,7 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
-const nodeOpen = n => HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.skiff : true;
+const nodeOpen = n => HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
 function setNodeAlive(n, alive) {
   n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
@@ -330,7 +330,7 @@ const cart = (() => {
 for (const k in HI) { let was = null; tick.push(() => { const open = !!HI[k](); if (open === was) return; was = open; for (const n of nodes) if (hiKey(n.isle) === k) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.cable6; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('frost')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = ST.beacon >= 2; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('crest')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
-{ let was = null; tick.push(() => { const open = !!ST.skiff; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('wreck')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
+{ let was = null; tick.push(() => { const open = !!ST.ride; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('wreck')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.skylift; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('belt')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 // Storm beacon: the second great work, on the thunderhead.
 const beaconFx = (() => {
@@ -381,14 +381,35 @@ const skiff = (() => {
   const side = s => { const q = new T.PlaneGeometry(1.5, .9, 1, 1); q.rotateX(-Math.PI / 2); return paint(move(q, s * 1.15, .55, -.1, 0, 0, s * .5), C('#f2ead8')); };
   const body = new T.Mesh(merge([paint(hull, (v, c) => c.copy(C('#5b3a45')).lerp(wood, clamp(v.y * 2.4 + .9))), paint(rim, C('#6d4440')), paint(move(new T.BoxGeometry(1.1, .06, .22), 0, .1, .55), C('#e0b04e')), side(1), side(-1), paint(move(CYL(.03, .03, 1.3, 5), .62, .4, -.1, 0, 0, -.9), C('#6d4440')), paint(move(CYL(.03, .03, 1.3, 5), -.62, .4, -.1, 0, 0, .9), C('#6d4440')),
     paint(move(CYL(.035, .045, 1.5, 6), 0, .8, -1.2), C('#6d4440')), paint(move(new T.BoxGeometry(.02, .3, .55), 0, 1.4, -.9), C('#d8433a')), paint(move(ICO(.11, 1), 0, .42, 1.5), C('#ffc45e'), 1.5), paint(move(new T.BoxGeometry(.05, .55, .32), 0, -.15, -1.4), C('#6d4440'))]), MAT.prop); body.castShadow = true; grp.add(body); grp.visible = false; scene.add(grp);
-  const HOME_DOCK = () => V3(main.x + 3, main.y + main.local(3, 21) + .1, main.z + 21);
-  const st = { id: 'skiff', name: 'Skiff', x: 0, z: 0, y: 0, r: 2.6, hidden: () => !ST.skiff || state.skiff, prompt: () => 'Board the skiff', use: () => { state.skiff = true; hero.grounded = false; hero.vel.set(0, 0, 0); hero.pos.set(grp.position.x, grp.position.y + .25, grp.position.z); sfx('zip'); toast('Stick to steer, hold A to rise, LB to sink. Press X over land to step off.', 6000); } }; stations.push(st);
-  const o = { grp, st, park(p) { S.skiff = { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }; Save.dirty = true; },
-    leave() { const p = hero.pos, g = groundAt(p.x, p.z, p.y + .5); if (g < -1000 || p.y - g > 3.2) { toast('Bring the skiff down over land first.'); return; } state.skiff = false; o.park(V3(p.x, g + .35, p.z)); p.set(p.x + Math.cos(hero.yaw) * 1.3, 0, p.z - Math.sin(hero.yaw) * 1.3); const g2 = groundAt(p.x, p.z, g + 2); p.y = g2 > -1000 ? g2 : g; if (g2 < -1000) { p.x = S.skiff.x; p.z = S.skiff.z; } hero.vel.set(0, 0, 0); hero.grounded = true; sfx('drop'); },
-    whistle() { if (!ST.skiff) return; if (state.skiff) return toast('You are in it.'); if (!hero.grounded) return toast('Stand on solid ground to call the skiff.'); o.park(V3(hero.pos.x - Math.sin(hero.yaw) * 1.6, hero.pos.y + .35, hero.pos.z - Math.cos(hero.yaw) * 1.6)); toast('The skiff drifts over to you.'); sfx('wake'); } };
-  tick.push(t => { grp.visible = !!ST.skiff; if (!grp.visible) return; if (!S.skiff) o.park(HOME_DOCK());
-    if (state.skiff) { grp.position.set(hero.pos.x, hero.pos.y - .12 + Math.sin(t * 2) * .04, hero.pos.z); grp.rotation.set(0, hero.yaw, Math.sin(t * 1.3) * .03 - (hero.lean || 0) * .5); }
-    else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
+  const load = new T.Mesh(merge([paint(move(new T.BoxGeometry(.62, .5, .62), 0, .42, .35), wood), paint(move(new T.BoxGeometry(.56, .44, .56), .05, .4, -.45), C('#b98a5e')), paint(move(new T.BoxGeometry(.5, .4, .5), -.04, .88, .0), C('#6d4440')), paint(move(new T.BoxGeometry(.66, .06, .66), 0, .68, .35), C('#56698c'))]), MAT.prop); load.castShadow = true; grp.add(load);
+  const HOME_DOCK = () => V3(main.x - .6, main.y + main.local(-.6, -9.6) + 1.5, main.z - 9.6);
+  const CAP = () => [0, 120, 200, 300][Math.min(3, ST.skiff | 0)], SPEED = () => [0, 4, 5.5, 7][Math.min(3, ST.skiff | 0)];
+  const B = () => { if (!S.barge) { const d = HOME_DOCK(); S.barge = { mode: 'home', k: 0, f: [d.x, d.y, d.z], t: [d.x, d.y, d.z], items: {} }; } return S.barge; };
+  const aboard = () => Object.values(B().items).reduce((a, n) => a + n, 0), r2 = v => +v.toFixed(2);
+  const dist = b => Math.max(1, Math.hypot(b.t[0] - b.f[0], b.t[1] - b.f[1], b.t[2] - b.f[2])), left = b => Math.ceil((1 - b.k) * dist(b) / SPEED());
+  const go = (b, mode, to) => { const p = grp.position; b.f = [r2(p.x), r2(p.y), r2(p.z)]; b.t = [r2(to.x), r2(to.y), r2(to.z)]; b.k = 0; b.mode = mode; Save.tick(true); };
+  const st = { id: 'skiff', name: 'Cargo barge', x: 0, z: 0, y: 0, r: 3, hidden: () => !ST.skiff || (B().mode !== 'wait' && B().mode !== 'home'),
+    prompt: () => B().mode === 'home' ? 'Cargo barge: call it to you anywhere with D-pad right' : aboard() >= CAP() ? `The barge is full (${CAP()}). D-pad right sends it home` : packCount() ? `Load your pack into the barge (${aboard()} of ${CAP()} aboard)` : `Barge: ${aboard()} of ${CAP()} aboard. D-pad right sends it home`,
+    use: () => { const b = B(); if (b.mode !== 'wait') { toast('The barge rests here until you call it. Press D-pad right (or G) anywhere and it flies out to you.', 6000); return; }
+      let room = CAP() - aboard(), n = 0; if (room <= 0) { toast(`The barge is full at ${CAP()} pieces. Press D-pad right to send it home.`); return; } if (!packCount()) { toast('Your pack is empty.'); return; }
+      for (const k of Object.keys(S.pack)) { const q = Math.min(S.pack[k], room); if (q <= 0) continue; give(b.items, k, q); S.pack[k] -= q; if (!S.pack[k]) delete S.pack[k]; room -= q; n += q; }
+      Save.tick(true); sfx('drop'); UI.bump(); toast(`Loaded ${n} piece${n > 1 ? 's' : ''}. The barge holds ${aboard()} of ${CAP()}. Press D-pad right when you want it to go home.`, 5000); } }; stations.push(st);
+  const o = { grp, st, leave() { state.skiff = false; }, whistle() { o.call(); },
+    call() { if (!ST.skiff || !state.play || state.panel) return; const b = B(), p = hero.pos, near = Math.hypot(p.x - grp.position.x, p.z - grp.position.z, p.y - grp.position.y) < 10;
+      if (b.mode === 'out') return toast(`The barge is on its way to you. About ${left(b)} s.`); if (b.mode === 'back') return toast(`The barge is on its way home with ${aboard()} piece${aboard() === 1 ? '' : 's'}. About ${left(b)} s.`);
+      if (b.mode === 'wait' && near) { go(b, 'back', HOME_DOCK()); sfx('wake'); return toast(`The barge casts off for home with ${aboard()} piece${aboard() === 1 ? '' : 's'}. About ${left(b)} s.`, 5000); }
+      if (b.mode === 'home' && near) return toast('The barge is right here. Call it when you are out on the islands.');
+      if (!hero.grounded) return toast('Stand on solid ground to call the barge.');
+      go(b, 'out', V3(p.x + Math.cos(hero.yaw) * 2.4, p.y + 1.1, p.z - Math.sin(hero.yaw) * 2.4)); sfx('wake'); toast(`You call the barge. It is slow: about ${left(b)} s to reach you.`, 5000); } };
+  let shown = '';
+  tick.push((t, dt) => { const el = document.getElementById('gull'); grp.visible = !!(S && ST.skiff); if (!grp.visible || !state.play) { if (el && !el.hidden) { el.hidden = true; shown = ''; } return; } const b = B();
+    if (b.mode === 'out' || b.mode === 'back') { b.k = Math.min(1, b.k + SPEED() * dt / dist(b)); Save.dirty = true;
+      if (b.k >= 1) { if (b.mode === 'out') { b.mode = 'wait'; sfx('ding'); toast('The barge is here. Press X beside it to load your pack.', 5000); } else { const n = aboard(); for (const k in b.items) give(S.stock, k, b.items[k]); b.items = {}; b.mode = 'home'; if (n) { S.stats.barge = (S.stats.barge || 0) + n; toast(`The barge is home. ${n} piece${n > 1 ? 's are' : ' is'} in the stockpile.`, 5000); UI.bump(); } } Save.tick(true); } }
+    const k = b.mode === 'out' || b.mode === 'back' ? b.k : 1, e = k * k * (3 - 2 * k), flying = k < 1, arc = flying ? Math.sin(k * Math.PI) * Math.min(14, dist(b) * .12) : 0, px = grp.position.x, pz = grp.position.z;
+    grp.position.set(lerp(b.f[0], b.t[0], e), lerp(b.f[1], b.t[1], e) + arc + Math.sin(t * 1.6) * .06, lerp(b.f[2], b.t[2], e));
+    if (flying) { const dx = grp.position.x - px, dz = grp.position.z - pz; if (Math.hypot(dx, dz) > .0005) { let d = Math.atan2(dx, dz) - grp.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); grp.rotation.y += d * Math.min(1, dt * 3); } }
+    grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = grp.position.x; st.z = grp.position.z; st.y = grp.position.y - 1.1; const fill = aboard() / CAP(); load.visible = fill > 0; load.scale.setScalar(lerp(.55, 1, Math.min(1, fill)));
+    if (el) { const txt = b.mode === 'home' ? 'Barge at home' : b.mode === 'out' ? `Barge coming, ${left(b)} s` : b.mode === 'back' ? `Barge home in ${left(b)} s` : `Barge waiting, ${aboard()} of ${CAP()}`; if (txt !== shown) { shown = txt; el.hidden = false; el.className = b.mode === 'home' || b.mode === 'wait' ? 'ready' : ''; el.innerHTML = `<span class="k">D-pad &#9656;</span> ${txt}`; } } });
   return o;
 })();
 // Maren's notes: a small cairn with a page under the top stone, one on each of five islands.
@@ -524,33 +545,8 @@ const drone = (() => {
 })();
 // The storm gull: a creature, not a machine. It nests on the storm island, takes to you for a gift of skyglass,
 // then follows you everywhere and will carry a full pack home to the stockpile (D-pad right), so you can keep working.
-const gull = (() => {
-  const W = C('#f2f4f8'), G = C('#56698c'), O = C('#ff9d2e'), mkBird = () => { const grp = new T.Group();
-    const body = new T.Mesh(merge([paint(move(ICO(.3, 2), 0, 0, 0), (v, c) => c.copy(W).lerp(G, clamp(v.y * 2.2 + .15))), paint(move(ICO(.19, 2), 0, .22, .25), W), paint(move(CYL(.0, .06, .2, 6), 0, .2, .47, Math.PI / 2), O), paint(move(ICO(.035, 0), .09, .28, .38), C('#2b2233')), paint(move(ICO(.035, 0), -.09, .28, .38), C('#2b2233')), paint(move(new T.BoxGeometry(.3, .03, .34), 0, .02, -.38, .25), G), paint(move(new T.BoxGeometry(.2, .16, .14), 0, -.3, .02), C('#8d583f'))]), MAT.prop); body.castShadow = true; body.scale.z = 1.25;
-    const wing = s => { const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(.62, .04, .3), s * .31, 0, 0), W), paint(move(new T.BoxGeometry(.34, .035, .22), s * .76, 0, -.03), G)]), MAT.prop); m.position.set(s * .2, .1, 0); m.castShadow = true; return m; };
-    const l = wing(-1), r = wing(1); grp.add(body, l, r); grp.l = l; grp.r = r; scene.add(grp); return grp; };
-  const nx = belt1.x + 8.5, nz = belt1.z - 5.5, ny = belt1.y + belt1.local(8.5, -5.5), tw = C('#8d583f');
-  const nest = new T.Mesh(merge([paint(move(TOR(.62, .2, 6, 12), 0, .16, 0, Math.PI / 2), tw), paint(move(CYL(.6, .5, .12, 10), 0, .06, 0), C('#6d4440')), ...[0, 1, 2, 3, 4, 5, 6].map(i => paint(move(CYL(.025, .025, .9, 4), Math.cos(i * .9) * .6, .22, Math.sin(i * .9) * .6, 1.4, i * 1.7, .3), i % 2 ? tw : C('#b98a5e'))), paint(move(ICO(.1, 1), .2, .2, .1), C('#7fe6f0'), 1.2)]), MAT.prop); nest.position.set(nx, ny, nz); nest.castShadow = nest.receiveShadow = true; nest.visible = false; scene.add(nest);
-  const bird = mkBird(); bird.visible = false; const want = V3(); const o = { away: 0, bird, nest };
-  const friend = () => !!(S && S.friends && S.friends.gull);
-  stations.push({ id: 'nest', name: 'Storm gull', x: nx, z: nz, y: ny, r: 2.6, hidden: () => !ST.skylift || friend(), prompt: () => 'Offer the gull something shiny', use: () => {
-    if (have('skyglass') < 4) { toast(`The gull tilts its head at you. It keeps a piece of skyglass in its nest. It might take to you for 4 pieces (you have ${have('skyglass')}).`, 6500); sfx('clink'); return; }
-    take('skyglass', 4); S.friends = S.friends || {}; S.friends.gull = 1; bird.position.set(nx, ny + .4, nz); Save.tick('big'); sfx('fanfare'); UI.bump();
-    toast('The storm gull takes the skyglass, then takes to you. It will follow you now. Press D-pad right (or G) and it carries your pack home to the stockpile.', 9000); } });
-  o.send = () => { if (!friend() || !state.play || state.panel) return; if (o.away > 0) { toast(`The gull is still on its way back (${Math.ceil(o.away)} s).`); return; } const n = packCount(); if (!n) { toast('Your pack is empty. The gull looks unimpressed.'); return; }
-    for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; S.stats.gull = (S.stats.gull || 0) + n; o.away = 50; Save.tick(true); sfx('drop'); UI.bump(); toast(`The gull takes your ${n} piece${n > 1 ? 's' : ''} home to the stockpile. Back in under a minute.`, 4500); };
-  let shown = '', hinted = 0;
-  tick.push((t, dt) => { const open = !!ST.skylift, f = friend(); nest.visible = open; if (!S || !state.play) { bird.visible = false; return; } const p = hero.pos;
-    if (open && !f && !hinted && !S.seen.gullcall && Math.hypot(p.x - belt1.x, p.z - belt1.z) < 16 && Math.abs(p.y - belt1.y) < 8) { hinted = 1; S.seen.gullcall = 1; toast('Something is calling from a nest on this island.', 5000); }
-    bird.visible = open || f; if (!bird.visible) return; const flap = f ? Math.sin(t * (o.away > 0 ? 13 : 9)) * .55 : -1.15 + Math.sin(t * 1.3) * .04; bird.l.rotation.z = -flap; bird.r.rotation.z = flap; bird.l.scale.x = bird.r.scale.x = f ? 1 : .5;
-    if (!f) { bird.position.set(nx, ny + .42 + Math.sin(t * 1.3) * .015, nz); bird.rotation.y = Math.atan2(p.x - nx, p.z - nz); return; }
-    if (o.away > 0) { o.away -= dt; const k = o.away > 44 ? (50 - o.away) / 6 : o.away < 6 ? o.away / 6 : 1; want.set(p.x + 30 * k, p.y + 2.4 + 26 * k, p.z + 18 * k); bird.visible = k < 1; if (o.away <= 0) sfx('ding'); }
-    else want.set(p.x - Math.sin(hero.yaw - 1.1) * 1.3, p.y + 2.7 + Math.sin(t * 1.7) * .18, p.z - Math.cos(hero.yaw - 1.1) * 1.3);
-    if (bird.position.distanceTo(want) > 60) bird.position.copy(want); const before = bird.position.clone(); bird.position.lerp(want, 1 - Math.exp(-3.2 * dt)); const dx = bird.position.x - before.x, dz = bird.position.z - before.z; bird.rotation.y = Math.hypot(dx, dz) > .004 ? Math.atan2(dx, dz) : hero.yaw;
-    const el = document.getElementById('gull'); if (el) { const txt = o.away > 0 ? `Gull back in ${Math.ceil(o.away)}` : 'Gull ready'; if (txt !== shown) { shown = txt; el.hidden = false; el.className = o.away > 0 ? '' : 'ready'; el.innerHTML = `<span class="k">D-pad &#9656;</span> ${txt}`; } } });
-  tick.push(() => { const el = document.getElementById('gull'); if (el && (!friend() || !state.play) && !el.hidden) { el.hidden = true; shown = ''; } });
-  previewSrc.gull = bird; return o;
-})();
+// The storm gull is gone (Josh: carrying the pack home by itself was too strong). A save that befriended it gets its skyglass back, once.
+{ let done = 0; tick.push(() => { if (done || !S || !state.play) return; done = 1; if (S.friends && S.friends.gull) { delete S.friends.gull; give(S.stock, 'skyglass', 4); Save.tick(true); toast('The storm gull has flown on with the season. The 4 skyglass you gave it are back in your stockpile.', 8000); } }); }
 // Builder's kit: crates, braziers and lamps the player sets down anywhere (S.placed) and can pick up again for the materials back.
 const kit = (() => {
   const wood = C('#8d583f'), dark = C('#6d4440'), st = C('#5b4a63'), brass = C('#e0b04e');
@@ -629,6 +625,17 @@ function unloadPack() {
   const n = packCount(); if (!n) { toast('Your pack is empty.'); return; }
   for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; Save.tick(true); sfx('drop'); toast(`Unloaded ${n} piece${n > 1 ? 's' : ''} into the stockpile`); UI.bump();
 }
+// Walking up to the stockpile unloads what you dug up by itself. Ingots and built parts stay in the pack, so they can still be carried to a machine by hand; X unloads everything.
+const MADE = new Set(RECIPES.map(r => r.out));
+{ const fly = [], pool = []; let armed = true;
+  tick.push((t, dt) => { if (!S || !state.play) return; const s = stations.find(q => q.id === 'stock'); if (!s) return; const p = hero.pos, d = Math.hypot(p.x - s.x, p.z - s.z), py = s.pile.position.y;
+    if (d > 5.5) armed = true;
+    if (armed && d < 3.4 && Math.abs(p.y - py) < 3 && !state.panel && S.settings.autoUnload !== false) { const ks = Object.keys(S.pack).filter(k => !MADE.has(k)); if (ks.length) { armed = false; let n = 0, i = 0;
+        for (const k of ks) { const q = S.pack[k]; n += q; give(S.stock, k, q); delete S.pack[k]; for (let j = 0; j < Math.min(3, q) && i < 10; j++, i++) { const m = pool.pop() || new T.Mesh(chunkGeo[k], MAT.prop); m.geometry = chunkGeo[k]; m.visible = true; scene.add(m); fly.push({ m, t: -i * .07, x: p.x, y: p.y + 1.25, z: p.z, r: Math.random() * 6 }); } }
+        S.stats.unloaded++; Save.tick(true); sfx('drop'); UI.bump(); s.pop = 1; toast(`${n} piece${n > 1 ? 's' : ''} unloaded into the stockpile`, 2600); } }
+    for (let i = fly.length - 1; i >= 0; i--) { const f = fly[i]; f.t += dt * 2.2; const k = clamp(f.t, 0, 1); f.m.visible = f.t > 0; f.m.position.set(lerp(f.x, s.pile.position.x, k), lerp(f.y, py + .6, k) + Math.sin(k * Math.PI) * 1.5, lerp(f.z, s.pile.position.z, k)); f.m.rotation.set(f.r + k * 5, f.r, k * 4); f.m.scale.setScalar(1 - k * .35);
+      if (f.t >= 1) { f.m.visible = false; scene.remove(f.m); pool.push(f.m); fly.splice(i, 1); s.pop = 1; sfx('clink', 1.2 + Math.random() * .3, .35); } }
+    if (s.pop > 0) { s.pop = Math.max(0, s.pop - dt * 3.5); const b = 1 + Math.sin(s.pop * Math.PI) * .16; s.pile.scale.set(1 / Math.sqrt(b), b, 1 / Math.sqrt(b)); } }); }
 const sellPrice = item => Math.round(ITEMS[item].price * (ST.harbor ? 1.34 : 1)), buyPrice = item => ITEMS[item].price * (ST.harbor ? 2 : 3);
 function sell(item, n) {
   n = Math.min(n, have(item)); if (!n) return 0; take(item, n); const c = n * sellPrice(item); S.coin += c; S.stats.sold += n; S.stats.earned += c; Save.tick(true); sfx('coin'); return c;
