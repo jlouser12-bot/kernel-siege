@@ -13,14 +13,14 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     ...[-1, 1].map(s => paint(move(box(.07, .56, .04, .015), s * .15, .36, .235, -.12, 0, s * .05), C(c.strap))),
     paint(move(box(.13, .15, .1, .03), .26, .06, .2, 0, .5), C(c.boot)),
   ]);
+  /* No backpack: he is a winged person. hero.pack is still the bone on his back that the wings, the stowed pick and the carrying gear hang from (and that the menus draw for pack upgrades): a slim leather yoke between the shoulder blades, and pouches on the belt. */
   hero.pack = bone(hero.torso, 0, .3, -.2, [
-    paint(move(box(.56, .62, .34, .1), 0, .08, -.2), grad(c.pack, c.pack2, -.25, .42)), paint(move(box(.6, .2, .38, .08), 0, .36, -.2), C('#a4552f')),
-    paint(move(box(.4, .24, .14, .05), 0, -.06, -.42), C('#b9632f')), paint(move(cyl(.12, .12, .68, 10), 0, .55, -.2, 0, 0, Math.PI / 2), C('#5a9fb0')), ...[-.2, .2].map(x => paint(move(cyl(.128, .128, .05, 10), x, .55, -.2, 0, 0, Math.PI / 2), C(c.strap))),
-    ...[-.17, .17].map(x => paint(move(box(.06, .5, .02, .008), x, .12, -.385), C(c.strap))),
-    // pickaxe strapped to the side, lantern on the other
-    paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')),
-    paint(move(ico(.085, 1), -.36, -.05, -.22), C('#ffc45e'), 1.45), paint(move(cyl(.05, .1, .06, 8), -.36, .06, -.22), C(c.brass)), paint(move(cyl(.1, .1, .04, 8), -.36, -.15, -.22), C(c.brass)),
-    paint(move(cyl(.075, .075, .4, 8), .19, .08, -.42), C('#d8e2e6')), paint(move(ico(.075, 1), .19, .28, -.42), C('#7fd6d0')),
+    paint(move(box(.3, .3, .07, .03), 0, .17, -.015, .12), grad('#6b4038', '#8a5644', 0, .34)), paint(move(box(.1, .44, .05, .02), 0, .02, -.03, .05), C(c.strap)),
+    ...[-1, 1].flatMap(s => [paint(move(box(.05, .2, .03, .01), s * .13, .34, .0, .5, 0, s * -.35), C(c.strap))]),
+    paint(move(box(.17, .19, .11, .04), -.2, -.3, -.1, 0, .25), grad('#a4552f', c.pack, -.4, -.2)), paint(move(box(.18, .07, .12, .03), -.2, -.22, -.1, 0, .25), C('#8a4628')), paint(move(box(.035, .05, .02, .008), -.215, -.27, -.16, 0, .25), C(c.brass)),
+    /* a small belt lantern, and the loop the pick hangs in */
+    paint(move(ico(.05, 1), -.36, -.36, .06), C('#ffc45e'), 1.1), paint(move(cyl(.028, .05, .035, 8), -.36, -.3, .06), C(c.brass)), paint(move(cyl(.05, .05, .02, 8), -.36, -.415, .06), C(c.brass)),
+    paint(move(TOR(.04, .014, 4, 10), .3, -.24, -.12, Math.PI / 2), C(c.strap)),
   ]);
   hero.head = bone(hero.torso, 0, .66, .02, [
     paint(move(ico(.285, 2), 0, .2, 0, 0, 0, 0, 1, .96, .95), C(c.skin)), paint(move(new T.SphereGeometry(.315, 12, 7, 0, 6.3, 0, 1.45), 0, .22, -.02, -.12), grad('#6f362f', '#a65a41', .2, .55)), // leather cap
@@ -55,11 +55,11 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     { span: 1.22, base: '#fffaf0', tip: '#ffbf3a', cov: '#ffedc2', spar: '#e0b04e', glow: .5, n: 9 },                                                  // sunstone
     { span: 1.34, base: '#f7fbff', tip: '#7ab8ff', cov: '#e2efff', spar: '#cfe6ff', glow: .65, n: 10 },                                                // storm
   ];
-  const Li = .7, Lo = .9;
+  const Li = .7, Lo = .9, FOLD = hero.FOLD = Object.assign({ k: .72, rx: -1.2, ry: .12, rz: .38, ai: -.85, ao: 2.2, pl: .8, sl: .72, px: .45, pf: -1.32, ps: .3, sf: .9, ss: .5, x: .085, y: .2, z: -.06 }, window.FOLD || {});
   /* every plumage is built twice with the same feathers: spread for soaring, and closed into a narrow blade for the dive. The second is a morph target, so the fan shuts smoothly as he tucks. */
-  const plume = (k, part) => { const g = plume1(k, part, 0), c = plume1(k, part, 1); g.morphAttributes.position = [c.attributes.position]; g.morphAttributes.normal = [c.attributes.normal]; return g; };
+  const plume = (k, part) => { const g = plume1(k, part, 0), c = plume1(k, part, 1), f = plume1(k, part, 2); g.morphAttributes.position = [c.attributes.position, f.attributes.position]; g.morphAttributes.normal = [c.attributes.normal, f.attributes.normal]; return g; };
   const plume1 = (k, part, shut) => { const L = LOOKS[k], base = C(L.base), tip = C(L.tip), cov = C(L.cov), parts = [], S = L.span, pc = i => L.patch ? C(L.patch[i % L.patch.length]) : base;
-    const fl = shut ? (part ? .84 : .7) : 1, fx = shut ? (part ? .5 : .85) : 1, fan = ry => shut ? (part ? -1.16 + (ry + .6) * .16 : -.52 + ry * .25) : ry, put = (g, x, y, z, ry) => { parts.push(move(g, x * fx, y, z, 0, fan(ry), 0)); }, spar = (r, len, x) => { const g = paint(move(new T.CapsuleGeometry(r, len, 3, 6), x, .03, .05, 0, 0, Math.PI / 2), C(L.spar)); parts.push(g); };
+    const fold = shut === 2, fl = fold ? (part ? FOLD.pl : FOLD.sl) : shut ? (part ? .84 : .7) : 1, fx = fold ? (part ? FOLD.px : 1) : shut ? (part ? .5 : .85) : 1, fan = ry => fold ? (part ? FOLD.pf + (ry + .6) * FOLD.ps : FOLD.sf + ry * FOLD.ss) : shut ? (part ? -1.16 + (ry + .6) * .16 : -.52 + ry * .25) : ry, put = (g, x, y, z, ry) => { parts.push(move(g, x * fx, y, z, 0, fan(ry), 0)); }, spar = (r, len, x) => { const q = fold && part ? .5 : 1, g = paint(move(new T.CapsuleGeometry(r, len * q, 3, 6), x * q, .03, .05, 0, 0, Math.PI / 2), C(L.spar)); parts.push(g); };
     if (part === 0) { // inner arm: broad secondaries, with two rows of coverts laid over them like tiles
       for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.62, .92, u) * S, a = pc(i); put(feather(len * fl, .2 * S, a, L.patch ? a.clone().multiplyScalar(.8) : tip.clone().lerp(base, .55), L.glow * .25), .05 + u * (Li - .04), -.006 * i, 0, lerp(-.3, .06, u)); }
       for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.3, .42, u) * S; put(feather(len * fl, .18 * S, cov, cov.clone().lerp(base, .6), 0, .1, .86), .04 + u * (Li - .04), .02, .03, lerp(-.25, .05, u)); }
@@ -72,7 +72,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
       spar(.028, Lo * .7, Lo * .37);
     }
     return merge(parts); };
-  hero.wings = [1, -1].map(s => { const side = new T.Group(); side.userData.s = s; side.position.set(s * .13, .2, -.34); hero.pack.add(side);
+  hero.wings = [1, -1].map(s => { const side = new T.Group(); side.userData.s = s; side.position.set(s * FOLD.x, FOLD.y, FOLD.z); hero.pack.add(side);
     const root = new T.Group(), inner = new T.Group(), outer = new T.Group(), tip = new T.Object3D(); side.add(root); root.add(inner); inner.add(outer); outer.position.x = Li; outer.add(tip); tip.position.set(Lo * 1.25, 0, -.75);
     const looks = LOOKS.map((L, k) => [0, 1].map(part => { const m = new T.Mesh(plume(k, part), WM); m.castShadow = true; m.visible = false; (part ? outer : inner).add(m); return m; }));
     return { side, root, inner, outer, tip, looks }; });
@@ -88,8 +88,8 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     if (s.p[1].distanceTo(anchor) > 4) s.p.forEach((q, i) => { q.copy(anchor); q.y -= i * seg; s.o[i].copy(q); });
     for (let k = 0; k < st; k++) { for (let i = 1; i < n; i++) { const q = s.p[i], o = s.o[i]; tmp.copy(q).sub(o).multiplyScalar(.93); o.copy(q); q.add(tmp); const g = Math.sin(t * 5.2 + i * .75 + si) * .5 + .5; q.x += (.9 + g * .9) * .0030 + Math.sin(t * 6 - i * 1.1 + si * 2) * .0042; q.z += .0013 + Math.cos(t * 5.3 - i * .95) * .0040; q.y -= .0021 - Math.sin(t * 6.6 - i * 1.25 + si) * .0038; }
       for (let r = 0; r < 4; r++) for (let i = 1; i < n; i++) { const a = s.p[i - 1], q = s.p[i]; tmp.copy(q).sub(a); const L = tmp.length() || 1e-4; tmp.multiplyScalar((L - seg) / L); if (i === 1) q.sub(tmp); else { q.addScaledVector(tmp, -.5); a.addScaledVector(tmp, .5); } if (i === 1) s.p[0].copy(anchor); }
-      // keep the cloth out of the backpack
-      hero.torso.getWorldPosition(tmp); tmp.y += .4; const bx = tmp.x - Math.sin(hero.yaw) * .38, bz = tmp.z - Math.cos(hero.yaw) * .38; for (let i = 1; i < n; i++) { const q = s.p[i], dx = q.x - bx, dz = q.z - bz, dy = q.y - tmp.y, d = Math.hypot(dx, dy, dz); if (d < .44) { const f = .44 / Math.max(d, .01); q.set(bx + dx * f, tmp.y + dy * f + .002, bz + dz * f); } } }
+      /* keep the cloth out of his back and the folded wings */
+      hero.torso.getWorldPosition(tmp); tmp.y += .4; const bx = tmp.x - Math.sin(hero.yaw) * .1, bz = tmp.z - Math.cos(hero.yaw) * .1; for (let i = 1; i < n; i++) { const q = s.p[i], dx = q.x - bx, dz = q.z - bz, dy = q.y - tmp.y, d = Math.hypot(dx, dy, dz); if (d < .36) { const f = .36 / Math.max(d, .01); q.set(bx + dx * f, tmp.y + dy * f + .002, bz + dz * f); } } }
     // one continuous ribbon: each point along the cloth gets a single pair of edge points, shared by the pieces on both sides of it, so it bends as one strip
     const a = s.g.attributes.position, w0 = si ? .06 : .08, prevSide = hero._ps || (hero._ps = V3());
     for (let i = 0; i < n; i++) { const A = s.p[Math.max(0, i - 1)], B = s.p[Math.min(n - 1, i + 1)], q = s.p[i]; tmp.copy(B).sub(A); side.set(tmp.z, 0, -tmp.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); side.y = .55; side.normalize();
@@ -99,31 +99,31 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     a.needsUpdate = true; s.g.computeVertexNormals();
   });
   scene.add(hero.root);
-  hero.light = new T.PointLight('#ffb765', 0, 9, 1.7); hero.light.position.set(-.5, .9, -.3); hero.root.add(hero.light);
-  // The pack stays one sensible size. Each storage upgrade changes how it is MADE instead: leather, then a brass frame, iron and
-  // steel plate, and from the storm belt up a sealed shell with a lit core in the colour of the metal it is built from.
+  hero.light = new T.PointLight('#ffb765', 0, 9, 1.7); hero.light.position.set(-.45, .75, .1); hero.root.add(hero.light);
+  /* Carrying gear instead of a pack. Each storage upgrade shows in how the harness is MADE: more pouches, brass, iron and steel fittings, and from the storm belt up a slim spine of the metal it is built from with a softly lit core. */
   const mkx = parts => { const m = new T.Mesh(merge(parts), M); m.castShadow = true; m.visible = false; hero.pack.add(m); return m; };
+  const pouch = (x, y, z, ry, a, b, w = .16) => [paint(move(box(w, .17, .1, .035), x, y, z, 0, ry), C(a)), paint(move(box(w + .01, .06, .11, .025), x, y + .07, z, 0, ry), C(b))];
   const shell = (a, trim, glowCol, extra = []) => mkx([
-    paint(move(box(.62, .74, .4, .13), 0, .13, -.2), grad(a[0], a[1], -.25, .5)), paint(move(box(.66, .09, .44, .04), 0, .46, -.2), C(trim)), paint(move(box(.66, .07, .44, .03), 0, -.2, -.2), C(trim)),
-    paint(move(cyl(.145, .145, .7, 12), 0, .57, -.2, 0, 0, Math.PI / 2), C(a[1])), ...[-.27, .27].map(x => paint(move(cyl(.155, .155, .06, 12), x, .57, -.2, 0, 0, Math.PI / 2), C(trim))),
-    paint(move(cyl(.11, .11, .04, 14), 0, .14, -.405, Math.PI / 2), C(glowCol), 1.5), paint(move(TOR(.125, .022, 5, 16), 0, .14, -.405), C(trim)),
-    ...[-.2, .2].map(x => paint(move(box(.035, .4, .02, .008), x, .14, -.405), C(glowCol), .9)), ...extra]);
+    paint(move(box(.1, .46, .06, .028), 0, .05, -.035, .06), grad(a[0], a[1], -.2, .3)), paint(move(box(.125, .04, .07, .015), 0, .27, -.022, .06), C(trim)), paint(move(box(.125, .04, .07, .015), 0, -.17, -.048, .06), C(trim)),
+    paint(move(cyl(.034, .034, .025, 12), 0, .17, -.066, Math.PI / 2 + .06), C(glowCol), 1), paint(move(TOR(.042, .011, 5, 14), 0, .17, -.068, .06), C(trim)),
+    paint(move(box(.018, .2, .012, .005), 0, -.03, -.068, .06), C(glowCol), .7),
+    ...pouch(.02, -.31, -.12, 0, a[0], trim, .15), ...extra]);
   hero.packTiers = [
-    { from: 1, to: 5, m: mkx([paint(move(box(.2, .26, .2, .05), -.36, .14, -.2), C('#b9632f')), paint(move(box(.2, .26, .2, .05), .36, -.02, -.2), C('#a4552f'))]) },                       // side pouches
-    { from: 2, to: 5, m: mkx([paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(TOR(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58'))]) },                         // the pot
-    { from: 3, to: 5, m: mkx([...[-.27, .27].map(x => paint(move(cyl(.022, .022, .86, 6), x, .16, -.39), C(c.brass))), paint(move(cyl(.022, .022, .56, 6), 0, .6, -.39, 0, 0, Math.PI / 2), C(c.brass)), paint(move(cyl(.022, .022, .56, 6), 0, -.26, -.39, 0, 0, Math.PI / 2), C(c.brass)), ...[[-.27, .6], [.27, .6], [-.27, -.26], [.27, -.26]].map(([x, y]) => paint(move(ico(.04, 1), x, y, -.39), C('#ffd27a')))]) }, // brass frame
-    { from: 4, to: 5, m: mkx([...[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, y]) => paint(move(box(.16, .16, .05, .02), x * .2, .08 + y * .22, -.385), C('#8f98ab'))), ...[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, y]) => paint(move(ico(.022, 1), x * .2, .08 + y * .22, -.415), C('#d9dee8')))]) }, // iron corner plates
-    { from: 5, to: 5, m: mkx([paint(move(box(.3, .3, .05, .02), 0, .08, -.39), C('#7f93b8')), paint(move(cyl(.05, .05, .04, 10), 0, .08, -.42, Math.PI / 2), C('#ffb52e'), 1.2)]) },         // steel plate with a sunstone lamp
-    { from: 6, to: 6, m: shell(['#5f7fa3', '#8fb6d9'], '#cfe6ff', '#8fd8ff') },                                                                                                              // stormsilver shell
-    { from: 7, to: 7, m: shell(['#cfd6ea', '#f4f6ff'], '#b9a6e8', '#d9b8ff', [paint(move(cyl(.012, .012, .34, 5), .24, .78, -.2), C('#b9a6e8')), paint(move(ico(.03, 1), .24, .96, -.2), C('#d9b8ff'), 1.4)]) }, // cloudsteel, with an aerial
-    { from: 8, to: 8, m: shell(['#b8d4ea', '#e8f6ff'], '#d6f0ff', '#bfeaff', [...[-1, 1].map(s => paint(move(box(.03, .3, .22, .01), s * .34, .2, -.2, 0, 0, s * -.25), C('#d6f0ff'), .4))]) },                 // starmetal, with fins
-    { from: 9, to: 9, m: shell(['#c9a24a', '#ffe08a'], '#fff0b8', '#ffcf5a', [...[-1, 1].map(s => paint(move(cyl(.05, .05, .05, 8), s * .2, -.1, -.405, Math.PI / 2), C('#ffcf5a'), 1.2))]) },                  // sunbrass, with twin vents
-    { from: 10, to: 99, m: shell(['#3a2a35', '#6a4048'], '#ff9a4a', '#ff7a2a', [...[-1, 1].map(s => paint(move(box(.03, .34, .26, .01), s * .34, .2, -.2, 0, 0, s * -.3), C('#ff9a4a'), .7)), paint(move(TOR(.17, .018, 5, 18), 0, .14, -.405), C('#ff7a2a'), 1.2)]) }, // ember-forged
+    { from: 1, to: 5, m: mkx(pouch(.02, -.31, -.12, 0, '#b9632f', '#8a4628', .15)) },                                                                                                   // a second belt pouch
+    { from: 2, to: 5, m: mkx([...[[.14, .12], [.16, -.02]].flatMap(([x, y]) => [paint(move(box(.085, .1, .05, .02), x, y, .425 + (y < 0 ? .03 : 0), -.1, 0, -.05), C('#a4552f')), paint(move(box(.09, .035, .055, .012), x, y + .04, .425 + (y < 0 ? .03 : 0), -.1, 0, -.05), C('#8a4628'))])]) }, // bandolier pouches on the chest strap
+    { from: 3, to: 5, m: mkx([...[[-.13, .29], [.13, .29], [-.13, .05], [.13, .05]].map(([x, y]) => paint(move(ico(.024, 1), x, y, -.055 + (y < .1 ? -.012 : .016)), C('#ffd27a'))), paint(move(box(.3, .028, .02, .008), 0, .17, -.058, .12), C(c.brass))]) },              // brass studs and a cross bar on the yoke
+    { from: 4, to: 5, m: mkx([paint(move(box(.15, .1, .02, .008), -.2, -.31, -.19, 0, .25), C('#8f98ab')), paint(move(box(.13, .1, .02, .008), .02, -.32, -.205), C('#8f98ab')), ...[-1, 1].map(s => paint(move(box(.1, .09, .025, .01), s * .1, .29, -.04, .12), C('#8f98ab')))]) }, // iron plates
+    { from: 5, to: 5, m: mkx([paint(move(box(.12, .12, .03, .012), 0, .17, -.062, .12, 0, Math.PI / 4), C('#7f93b8')), paint(move(cyl(.032, .032, .03, 10), 0, .17, -.078, Math.PI / 2 + .12), C('#ffb52e'), 1)]) },       // steel plate with a sunstone stud
+    { from: 6, to: 6, m: shell(['#5f7fa3', '#8fb6d9'], '#cfe6ff', '#8fd8ff') },                                                                                                              // stormsilver spine
+    { from: 7, to: 7, m: shell(['#cfd6ea', '#f4f6ff'], '#b9a6e8', '#d9b8ff', [paint(move(cyl(.008, .008, .22, 5), .06, .43, -.01), C('#b9a6e8')), paint(move(ico(.02, 1), .06, .55, -.01), C('#d9b8ff'), 1.2)]) }, // cloudsteel, with an aerial
+    { from: 8, to: 8, m: shell(['#b8d4ea', '#e8f6ff'], '#d6f0ff', '#bfeaff', [...[-1, 1].map(s => paint(move(box(.016, .2, .09, .006), s * .09, .02, -.09, .06, 0, s * -.2), C('#d6f0ff'), .35))]) },             // starmetal, with fins
+    { from: 9, to: 9, m: shell(['#c9a24a', '#ffe08a'], '#fff0b8', '#ffcf5a', [...[-1, 1].map(s => paint(move(cyl(.026, .026, .03, 8), s * .045, -.16, -.09, Math.PI / 2 + .06), C('#ffcf5a'), 1))]) },              // sunbrass, with twin vents
+    { from: 10, to: 99, m: shell(['#3a2a35', '#6a4048'], '#ff9a4a', '#ff7a2a', [...[-1, 1].map(s => paint(move(box(.016, .22, .1, .006), s * .09, .02, -.09, .06, 0, s * -.24), C('#ff9a4a'), .6)), paint(move(TOR(.085, .01, 5, 16), 0, .17, -.08, .06), C('#ff7a2a'), 1)]) }, // ember-forged
   ];
-  // the head of the pick strapped to the pack matches the pick you own
-  hero.packPicks = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0', '#56698c', '#ffb52e', '#bfeaff', '#ff9ad8', '#d6f0ff', '#ffcf5a', '#ff7a2a'].map((col, i) => { const m = new T.Mesh(merge([paint(move(TOR(.34, .042 + i * .006, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C(col), i === 3 ? .6 : 0)]), M); m.castShadow = true; m.visible = !i; hero.pack.add(m); return m; });
+  /* the pick hangs in a loop at his hip when he is not swinging it, and matches the pick he owns */
+  hero.packPicks = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0', '#56698c', '#ffb52e', '#bfeaff', '#ff9ad8', '#d6f0ff', '#ffcf5a', '#ff7a2a'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.022, .026, .6, 6), 0, -.26, 0), C('#8d583f')), paint(move(cyl(.036, .036, .07, 6), 0, .02, 0), C(c.brass)), paint(move(TOR(.25, .034 + i * .004, 5, 9, 1.5), 0, -.23, 0, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .6 : 0)]), M); m.position.set(.3, -.2, -.1); m.rotation.set(.5, 0, -.08); m.scale.setScalar(.72); m.castShadow = true; m.visible = !i; hero.pack.add(m); return m; });
   hero.setGear = (pickLevel, packLevel, tech = packLevel, wingLook = 0) => {
-    hero.pickLevel = pickLevel; hero.packLevel = packLevel; hero.packTech = tech; hero.wingLook = clamp(wingLook, 1, LOOKS.length) - 1;
+    hero.pickLevel = pickLevel; hero.packLevel = packLevel; hero.packTech = tech; hero.wingLook = clamp(wingLook, 1, LOOKS.length) - 1; hero.hasWings = wingLook > 0;
     hero.packTiers.forEach(p => p.m.visible = tech >= p.from && tech <= p.to);
     hero.wings.forEach(w => w.looks.forEach((pair, k) => pair.forEach(m => m.userData.on = k === hero.wingLook)));
   };
@@ -202,16 +202,16 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     hero.pack.rotation.x = hero.packLag - q * .5 + W * .03; hero.pack.position.y = .3 + hero.packLag * .12;
     hero.pack.rotation.z = -Q * .03 * W;
 
-    // wings: out of the pack and open as the glide takes hold, lifted in a flare. In a dive they lie back along the body like a falcon's: wrists out, feathers shut and trailing to the feet.
-    { const D = hero.dive, F = hero.flare, o = hero.open = clamp(hero.open + (G > .5 ? 1.65 : -3.4) * dt, 0, 1), show = G > .02 || o > .02, pitch = b.rotation.x, e = smooth(0, .7, o), eo0 = smooth(.25, .9, o), eo = eo0 + Math.sin(eo0 * Math.PI) * .1 * (G > .5 ? 1 : 0), fanO = smooth(.5, 1, o), Dm = Math.max(smooth(.15, .9, D), 1 - fanO - Math.sin(fanO * Math.PI) * .14 * (G > .5 ? 1 : 0)), LK = LOOKS[hero.wingLook] || LOOKS[0], Dt = clamp(Dm, 0, 1);
-      for (const w of hero.wings) { w.looks.forEach(pair => pair.forEach(m => { m.visible = show && !!m.userData.on; if (m.visible) m.morphTargetInfluences[0] = Dm; })); if (!show) continue;
-        w.tip.position.set(lerp(.855 + 1.076 * LK.span, .43 + .93 * LK.span, Dt), -.08, lerp(-.445, -.31, Dt) * LK.span); const k = lerp(.28, 1.3, smooth(0, .55, o)) * (1 - .12 * D) * (1 + .06 * vnt); w.side.scale.set(w.side.userData.s * k, k, k);
+    // wings: folded on his back when he walks, unfolding from the shoulders and open as the glide takes hold, lifted in a flare. In a dive they lie back along the body like a falcon's: wrists out, feathers shut and trailing to the feet.
+    { const D = hero.dive, F = hero.flare, o = hero.open = clamp(hero.open + (G > .5 ? 1.65 : -3.4) * dt, 0, 1), show = hero.hasWings || G > .02 || o > .02, Fm = 1 - smooth(0, .45, o), FO = hero.FOLD, pitch = b.rotation.x, e = smooth(0, .7, o), eo0 = smooth(.25, .9, o), eo = eo0 + Math.sin(eo0 * Math.PI) * .1 * (G > .5 ? 1 : 0), fanO = smooth(.5, 1, o), Dm = Math.max(smooth(.15, .9, D), 1 - fanO - Math.sin(fanO * Math.PI) * .14 * (G > .5 ? 1 : 0)), LK = LOOKS[hero.wingLook] || LOOKS[0], Dt = clamp(Dm, 0, 1);
+      for (const w of hero.wings) { w.looks.forEach(pair => pair.forEach(m => { m.visible = show && !!m.userData.on; if (m.visible) { m.morphTargetInfluences[0] = Dm * (1 - Fm); m.morphTargetInfluences[1] = Fm; } })); if (!show) continue;
+        w.tip.position.set(lerp(.855 + 1.076 * LK.span, .43 + .93 * LK.span, Dt), -.08, lerp(-.445, -.31, Dt) * LK.span); const k = lerp(FO.k / Math.pow(LK.span, .7), 1.3, smooth(0, .55, o)) * (1 - .12 * D) * (1 + .06 * vnt); w.side.scale.set(w.side.userData.s * k, k, k);
         // the wings hold the air rather than sit stiff: each one is on a soft spring, loaded by speed, tilted by turns, with the tips trailing a beat behind
         const s = w.side.userData.s, sp = clamp(Math.hypot(hero.vel.x, hero.vel.z) / 12, 0, 2), sink = clamp(-hero.vel.y / 6, -.5, 2), turn = clamp(hero.lean * 2.6, -1, 1) * s, ph = t * 2.1 + s * .6;
-        const zT = lerp(1.15, .2, e) + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * .34 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * .34 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
+        const rest = (1 - e) * (Math.sin(t * 1.6 + s * .4) * .012 + A * .1 + W * Math.sin(p * 2 + .9) * .02), zT = lerp(FO.rz, .2, e) + rest + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * .34 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * .34 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
         if (w.z === undefined || dt > .1) { w.z = zT; w.tz = tipT; w.vz = w.vt = 0; } w.vz += ((zT - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tipT - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
-        w.root.rotation.set(lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D) + Math.sin(ph * .7) * .02 * e, lerp(.5, 0, e) + turn * .08 * e, w.z);
-        w.inner.rotation.set(-.04 * sp * e, lerp(1.35, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(-2.4, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz); } }
+        w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z);
+        w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz); } }
     hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
