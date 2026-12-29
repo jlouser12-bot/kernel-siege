@@ -110,7 +110,7 @@ What it does: a notice board with three slates (stations `orderslate`). Each sla
 Placement: nearest clear level ground to the cabin; with all my files loaded that is main local (8,6), next to the first garden bed. Preferred spots can go in ORDERS.yard.
 Checks (test o1): 26 orders filled in a row, 6 parcels, pay 144 to 480 coins at the top pick and tier 2; a short order takes nothing; stale rewrite; save and reload; pre.sh with all four files: s70 546 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean, s33 unchanged.
 
-## POLISH + RETUNE PASS (18:00 ET) — built and tested on build 75; replaces cloudline.js, garden.js, orders.js, thumper.js; adds gkit.js and trinkets.js
+## POLISH + RETUNE PASS (17:49 ET) — built and tested on build 75; replaces cloudline.js, garden.js, orders.js, thumper.js; adds gkit.js and trinkets.js
 Files in gadgets/: gkit.js (NEW), cloudline.js, garden.js, orders.js, thumper.js, trinkets.js. No id, stat or save key changed; saves made on build 75 load as they are.
 Hooks:
 1. index.html: `<script src="gkit.js?v=NN"></script>` BEFORE cloudline.js (cloudline, garden, orders and trinkets all use it). It adds three draw calls in all (cloud lumps, chips, and ribbons only while fishing) and sets scene.onBeforeRender (chains any earlier one) so a held thing and an arm pose can be set after hero.animate without wrapping it.
@@ -123,7 +123,7 @@ What changed to look at:
 - Order board: chalk is wiped and written line by line; a brass seal is thumped onto a filled slate; the parcel comes down on a parachute in front of the board and bursts open after about 3 s.
 - Bounty bell (p_bounty only; the courier swallow is gone for good): a thin ring spreads from the ringing rock, the brass ring shrinks as the minute runs out, a flourish when found.
 Balance retune (upgrades thread's estimate, coordinator's ask):
-- thumper.js: Deep thumper wakes 6 rocks (was 8), loosening lasts 20 s (was 45). Also (18:10 ET) dust lumps at each blow and chips where a rock comes back or a geode heaves up, through gkit when it is loaded (the file still runs without it).
+- thumper.js: Deep thumper wakes 6 rocks (was 8), loosening lasts 20 s (was 45). Also (17:51 ET) dust lumps at each blow and chips where a rock comes back or a geode heaves up, through gkit when it is loaded (the file still runs without it).
 - orders.js: parcels 3 to 4 pieces at both tiers (tier 2 was 5 to 7) and at most one parcel per 10 min of play (S.orders.parcelT; the fourth stamp waits).
 - Second tiers a sky later: t_thumper2, t_line2, w_garden2 and w_orders2 each now need glacier ice (frost crown) in place of prism or stormsilver. Owned upgrades are untouched.
 Checks on build 75 with all files: cp1, gp1, op1 (pictures pending/polish-*.png), tr1, c1, c2, c4, g1, o1, th1 all pass with no errors; pre.sh: s70 567 panels no errors, s45, s38, s4, s37 clean, s33 unchanged; s56 and s23 report the same preview entries on the untouched live build 75 as with my files (those two tests look stale against the one-at-a-time menu pictures).
@@ -137,3 +137,13 @@ Ids (track gadgets, gadget: true, after p_drone): p_bounty "Bounty bell" (4 bron
 Bounty bell (only while worn): every 4 min of play one standing rock within 46 m on his island gets the game's own n.charged (+3 pieces) for 60 s, trembles, has a small brass ring turning over it, and pings faster and higher the nearer he is. Nothing if it runs out.
 Courier swallow (only while worn): while the pack is full and he is more than 25 m from HOME, every 2.2 s it moves 4 pieces of his most plentiful pack item into S.stock. After 60 pieces it rests 10 min of play.
 Checks (test tr1): bell rings a storm rock 12 m off, bonus counted on the break, no second bell before 4 min, runs out after a minute, silent when taken off; swallow moves 4 per beat, tires at 60, takes nothing at home; pre.sh with all five files: s70 567 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean, s33 unchanged.
+
+## Seam loupe (loupe.js): wearable mining gadget — ready to merge AFTER the polish pass (needs gkit.js); saved 18:10 ET, built and tested on build 76
+Hooks (3):
+1. index.html: `<script src="loupe.js?v=NN"></script>` after trinkets.js and BEFORE feats.js (it wraps hitNode; feats' own wrap must sit on top of it)
+2. previews.js MODELS: `p_loupe: () => loupe.preview(),`
+3. data.js BASE_STATS: `loupe: 0`
+Id p_loupe "Seam loupe" (track gadgets, gadget: true, after p_drone; 4 skyglass, 3 bronze, 1 gear; fx loupe). Save: S.seen.loupeSeam/loupeSplit, S.stats.splits. Nothing else stored (a rock's seam lives on the node object until it breaks).
+What it does, only while worn: about one rock in three (LOUPE.share .34) has a seam. At the nearest such rock within 11 m a brass needle over the rock points to one side, a wedge taps the rock there and an arc marks the ground. If his own pick lands the breaking blow while he stands within about 55 degrees of that side, the rock gives 1 more piece (LOUPE.bonus) with a crack of chips. Own pick only: it needs mining.target === n and hero.mine, and ignores shatter chains. Yield: about +1 piece on a third of rocks, roughly +6% when always used.
+Cost: three small meshes shown at one rock at a time; a node scan every quarter second within 11 m.
+Checks (lp1 on build 76 with all my files): good side counts a split every time, wrong side never, nothing shown or paid when taken off, no errors; s70 630 panels no errors, s45 and s4 clean.
