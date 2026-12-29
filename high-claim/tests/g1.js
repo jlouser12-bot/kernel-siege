@@ -7,4 +7,5 @@ const rigs = []; for (let i = 0; i < 5; i++) { const r = griffin.build(i, i % 4,
 await cam(bx, by + .25, bz, .6, .35, 2.3, 'g_sheet_front'); await cam(bx, by + .25, bz, -1.9, .5, 1.2, 'g_sheet_side'); await cam(bx, by + .25, bz, 1.2, .9, -2.0, 'g_sheet_back');
 const r = rigs[2]; await cam(r.root.position.x, by + .3, bz, .35, .12, .75, 'g_close'); rigs.forEach((q, i) => { q.root.position.set(bx + (i - 2) * .7, by, bz); q.root.rotation.y = -1.57; }); await cam(bx, by + .25, bz, -.2, .5, 2.2, 'g_profile'); await cam(bx, by + .25, bz, 0, 2.4, .3, 'g_top');
 rigs.forEach((q, i) => { q.root.position.set(bx + (i - 2) * 3, by, bz); q.root.rotation.y = -1.1; }); for (const i of [0, 1, 3]) await cam(rigs[i].root.position.x, by + .22, bz, -.25, .12, .85, 'g_three' + i);
+rigs[0].root.rotation.y = -1.57; rigs[0].tail.forEach((j, i) => j.rotation.set(i ? .25 : -.5, 0, 0)); await cam(rigs[0].root.position.x, by + .2, bz, 0, .05, .95, 'g_side'); rigs[0].root.rotation.y = -.7; await cam(rigs[0].root.position.x, by + .2, bz, 0, .25, .95, 'g_q');
 return errs;
