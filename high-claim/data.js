@@ -30,13 +30,13 @@ const NODE_TYPES = {
   tin:      { name: 'Tin ore',    item: 'tin_ore',    hp: 12, drops: 6, tier: 1, regrow: 1300, base: ['#4b5570', '#8f9ab0'], vein: '#d8f0ff' },
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 1800, crystal: true },
   storm:    { name: 'Stormsilver ore', item: 'storm_ore', hp: 40, drops: 6, tier: 5, regrow: 1200, base: ['#3c4660', '#7f93b5'], vein: '#bfeaff' },
-  heart:    { name: 'Storm crystal', item: 'heart',   hp: 60, drops: 3, tier: 6, regrow: 2000, crystal: true },
+  heart:    { name: 'Storm crystal', item: 'heart',   hp: 60, drops: 4, tier: 6, regrow: 1500, crystal: true },
   soft:     { name: 'Soft ground', item: 'stone', hp: 8, drops: 4, tier: 0, regrow: 900, dig: true, loot: [['stone', 4], ['copper_ore', 4], ['tin_ore', 2], ['relic', 1]] },
   pit:      { name: 'Old diggings', item: 'iron_ore', hp: 18, drops: 5, tier: 3, regrow: 900, dig: true, loot: [['iron_ore', 5], ['copper_ore', 2], ['tin_ore', 2], ['relic', 2], ['sunstone', .7], ['gear', .5]] },
   wreck:    { name: 'Old wreck', item: 'relic', hp: 30, drops: 5, tier: 3, regrow: 1500, dig: true, loot: [['relic', 4], ['gear', 2], ['sunstone', 2], ['stormsilver', 2], ['heart', 1], ['steel', 2]] },
   vault:    { name: 'Buried vault', item: 'gear',     hp: 40, drops: 2, tier: 4, regrow: 1500, dig: true },
   dig:      { name: 'Buried cache', item: 'relic',    hp: 10, drops: 2, tier: 0, regrow: 1100, dig: true },
-  iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 7, tier: 3, regrow: 1100, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
+  iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 8, tier: 3, regrow: 1000, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
   sunstone: { name: 'Sunstone',   item: 'sunstone',   hp: 32, drops: 4, tier: 4, regrow: 2400, crystal: true },
 };
 
@@ -111,7 +111,8 @@ const UPGRADES = [
   { id: 't_pick4', track: 'tools', name: 'Steel pick', desc: 'Hard enough for sunstone, and quick through everything else.', mats: { steel: 5, skyglass: 3 }, fx: { pickTier: 4, pickPower: 9, swing: .38 } },
   { id: 't_pick5', track: 'tools', name: 'Sunstone pick', desc: 'A warm glowing edge. Most rock falls apart at a touch.', mats: { sunstone: 4, steel: 6 }, fx: { pickTier: 5, pickPower: 16, swing: .32 } },
   { id: 't_pick6', track: 'tools', name: 'Storm pick', desc: 'Stormsilver holds a charge. It cuts storm crystal, and everything else in a blink.', mats: { stormsilver: 8, sunstone: 4 }, fx: { pickTier: 6, pickPower: 26, swing: .28 } },
-  { id: 't_charge', track: 'tools', name: 'Small blast charge', desc: 'Something louder, for the next sky.', locked: true },
+  { id: 't_charge', track: 'tools', name: 'Thunder charge', desc: 'Press RB to let the pick go with a crack that breaks into every rock within six paces at once. It takes 25 seconds to charge again.', mats: { stormsilver: 10, heart: 2, steel: 6 }, needs: 't_pick5', fx: { charge: 1 } },
+  { id: 't_pick7', track: 'tools', name: 'Something sharper', desc: 'For a later update.', locked: true },
 
   { id: 'f_spring', track: 'foot', name: 'Spring-heel boots', desc: 'Jump a good deal higher.', mats: { copper: 2, stone: 6 }, fx: { jump: 1.22 } },
   { id: 'f_trail', track: 'foot', name: 'Trail soles', desc: 'Walk and run faster.', mats: { tin: 3, copper: 2 }, fx: { speed: 1.18 } },
@@ -175,7 +176,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

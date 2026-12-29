@@ -74,3 +74,8 @@ button { display: none; pointer-events: auto; position: absolute; border: 0; bor
 .chip i { color: #ffd0c0; opacity: 1 } .chip.ok i { color: #b9f5c0; font-weight: 800 }
 img.mi { width: 1.7em; height: 1.7em; vertical-align: middle }
 .row .r .chip { margin-top: 0 }
+
+#charge { font-size: .85em; opacity: .75; display: flex; align-items: center; gap: .4em }
+#charge.ready { opacity: 1; color: #cfe4ff }
+#charge .k { border: 1px solid currentColor; border-radius: .35em; padding: 0 .35em; font-size: .85em }
+#charge[hidden] { display: none }
