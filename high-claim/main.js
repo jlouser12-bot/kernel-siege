@@ -15,7 +15,7 @@ function applyLook() {
 }
 // Crash guard: consoles have tight graphics memory. We start gently there, remember the highest picture level that
 // has run safely on this device, and step down by itself if the 3D view is ever lost or a start-up does not survive.
-const GFX_KEY = 'highclaim.gfx3';
+const GFX_KEY = 'highclaim.gfx4';
 const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 1 : 3, scale: 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
 const saveGfx = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify(gfx)); } catch { } };
 saveGfx(); setTimeout(() => { gfx.booting = false; saveGfx(); }, 12000);
@@ -25,6 +25,7 @@ function toggleStats() { state.stats = !state.stats; $('stats').hidden = !state.
 function start() {
   if (state.play) return; state.play = true; document.body.classList.add('play'); state.camYaw = hero.yaw + Math.PI;
   if (!S.seen.letter) UI.open('letter');
+  setTimeout(() => toast(`Picture: ${LEVELS[level].name}, ${canvas.width} × ${canvas.height}` + (gfx.lowered ? ' (lowered: the higher one was too heavy)' : ''), 5000), 1500);
 }
 
 /* ---------- keyboard, mouse, touch ---------- */

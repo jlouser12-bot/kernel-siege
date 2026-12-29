@@ -61,7 +61,7 @@ const UI = {
       rows.push({ html: 'Sound', right: st.sound ? 'on' : 'off', act: () => { st.sound = !st.sound; } });
       rows.push({ html: 'Frame rate counter', right: state.stats ? 'on' : 'off', act: () => toggleStats() });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
-      head = esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
+      head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
     } else if (k === 'letter') {
       title = 'A letter, left on the workbench'; head = LETTER.map(esc).join('<br><br>'); rows.push({ html: 'Fold the letter away', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
