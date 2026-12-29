@@ -730,7 +730,18 @@ const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([
 function greatNeed() { if (!S.stats.reef) return ''; const u = UPGRADES.find(q => q.track === 'project' && !q.locked && !owned(q.id) && !blockerOf(q)); if (!u) return ''; const m = missingFor(u); return ` Great work in reach: ${u.name}. ` + (m.length ? `Still needed: ${m.join(', ')}.` : 'Everything for it is at base: build it at the workbench.'); }
 function guideStep() { let last = -1; for (let i = 0; i < GUIDE.length; i++) if (GUIDE[i].done(S)) last = i; for (let i = last + 1; i < GUIDE.length; i++) if (!GUIDE[i].done(S)) return GUIDE[i]; return null; }
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
-function updateSmelter(dt) {
+// Quick build (Josh, build 68): from a workbench row, one press starts smelting every bar the item still lacks, as long as the raw
+// materials are at hand. Steps that need a bar from an earlier step wait in S.quick (a list of recipe ids) until it is poured.
+function quickPlan(u) { const inv = {}, plan = [], lack = {}, hv = k => (k in inv ? inv[k] : (inv[k] = have(k)));
+  const need = (item, n) => { const use = Math.min(hv(item), n); inv[item] -= use; let rest = n - use; if (rest <= 0) return; const r = RECIPES.find(q => q.out === item && (!q.needs || ST[q.needs])); if (!r) { lack[item] = (lack[item] || 0) + rest; return; } while (rest-- > 0) { for (const k in r.in) need(k, r.in[k]); plan.push(r); } };
+  for (const k in u.mats || {}) need(k, u.mats[k]); const pend = {}; for (const id of S.quick || []) pend[id] = (pend[id] || 0) + 1; for (const x of S.smelt) pend[x.r] = (pend[x.r] || 0) + 1;
+  return { plan, lack: Object.keys(lack).map(k => `${lack[k]} ${ITEMS[k].name.toLowerCase()}`), secs: plan.reduce((a, r) => a + r.time, 0) / ST.smeltSpeed / Math.max(1, Math.min(ST.smeltSlots, plan.length)), busy: plan.length > 0 && plan.every(r => pend[r.id]-- > 0) }; }
+function quickBuild(u) { if (!ST.smelter) { toast('Quick build needs a smelter.'); return false; } const q = quickPlan(u); if (!q.plan.length) return false; if (q.lack.length) { toast('Quick build cannot start yet. Still to mine: ' + q.lack.join(', ') + '.', 5000); return false; } if (q.busy) { toast(`The smelter is already on it: ${u.name}.`, 3500); return false; }
+  S.quick = (S.quick || []).concat(q.plan.map(r => r.id)); S.quickFor = u.id; quickFeed(); Save.tick(true); sfx('drop'); const n = {}; for (const r of q.plan) n[r.name] = (n[r.name] || 0) + 1; toast(`Smelting for ${u.name}: ${Object.keys(n).map(k => n[k] + ' ' + k.toLowerCase()).join(', ')}. About ${q.secs >= 90 ? Math.round(q.secs / 60) + ' min' : Math.ceil(q.secs) + ' s'}.`, 6000); return true; }
+function quickFeed() { const Q = S.quick; if (!Q || !Q.length) { if (S.quickFor && !S.smelt.length) { const u = UPGRADES.find(q => q.id === S.quickFor); S.quickFor = ''; if (u && !owned(u.id) && !missingFor(u).length) { toast(`Everything for ${u.name} is poured. Build it at the workbench.`, 6000); sfx('ui'); } } return; }
+  for (let i = 0; i < Q.length; i++) { const r = RECIPES.find(q => q.id === Q[i]); if (!r) { Q.splice(i--, 1); continue; } if (canSmelt(r)) { queueSmelt(r, true); Q.splice(i--, 1); } }
+  if (Q.length && !S.smelt.length) { S.quick = []; S.quickFor = ''; } }
+function updateSmelter(dt) { quickFeed();
   // feed chute: an idle crucible takes ore from the stockpile by itself
   if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
