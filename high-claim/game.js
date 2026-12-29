@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2 };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -52,6 +52,10 @@ function rockNodeGeo(type, seed) {
 }
 ['stone', 'copper', 'tin', 'iron', 'storm'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS;
+nodeGeo.wreck = [0, 1].map(s => { const wd = C('#6d4440'), lt = C('#8d583f'), parts = [paint(move(new T.BoxGeometry(.16, .14, 2.6), 0, .12, 0, 0, 0, .06), wd)];
+  for (let i = 0; i < 5; i++) { const r = .62 - Math.abs(i - 2) * .09, t = new T.TorusGeometry(r, .05, 5, 9, Math.PI); t.rotateZ(Math.PI); t.translate(0, r + .1, 0); parts.push(paint(move(t, 0, 0, -1 + i * .5, (i + s) % 2 ? .1 : -.08, 0, .18), i % 2 ? lt : wd)); }
+  parts.push(paint(move(CYL(.05, .07, 1.5, 6), .1, .8, .2 - s * .5, .3, 0, -.25), wd), paint(move(new T.BoxGeometry(.02, .32, .5), .35, 1.35, .45 - s * .5, .3, 0, -.25), C('#d8433a')), paint(move(new T.BoxGeometry(.5, .4, .5), -.5, .2, .8, 0, .5, .2), C('#e0b04e')), paint(move(new T.BoxGeometry(1.3, .05, .4), .45, .1, -.5, 0, .3, .5), lt));
+  return merge(parts); });
 nodeGeo.vault = [0, 1].map(s => { const st = C('#5b4a63'), dk = C('#3d3346'); const m = CYL(1.05, 1.2, .5, 14); return merge([paint(rough(m, .06, 2, 60 + s).translate(0, .15, 0), (v, c) => c.copy(dk).lerp(st, clamp(v.y * 2 + .2))),
   paint(move(TOR(.55, .09, 6, 18), 0, .46, 0, Math.PI / 2, 0, 0), C('#c98a3a'), .25), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(1.05, .07, .1), 0, .46, 0, 0, i * 1.047 + s, 0), C('#c98a3a'), .25)), paint(move(CYL(.14, .14, .16, 8), 0, .5, 0), C('#e8c24a'), .5)]); });
 nodeGeo.soft = nodeGeo.pit = [0, 1, 2].map(s => { const dirt = C('#7a5a44'), dark = C('#4a332c'); const m = ICO(1, 2); m.scale(1.05, .46, 1.05); return merge([paint(rough(m, .14, 2.4, 70 + s), (v, c) => c.copy(dark).lerp(dirt, clamp(v.y * 3.5 + .35))),
@@ -90,8 +94,9 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
+const nodeOpen = n => n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.skiff : true;
 function setNodeAlive(n, alive) {
-  n.alive = alive; n.mesh.visible = alive; n.col.y1 = alive ? n.y + 1.4 * n.size : n.col.y0 - 5;
+  n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
 }
 function updateNodes(dt) {
@@ -273,6 +278,7 @@ const cart = (() => {
   return grp;
 })();
 // The storm belt stays out of the world until the lift engine runs; its rocks appear with it.
+{ let was = null; tick.push(() => { const open = !!ST.skiff; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('wreck')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.skylift; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('belt')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 // Storm beacon: the second great work, on the thunderhead.
 const beaconFx = (() => {

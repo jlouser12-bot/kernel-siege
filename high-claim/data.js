@@ -33,6 +33,7 @@ const NODE_TYPES = {
   heart:    { name: 'Storm crystal', item: 'heart',   hp: 60, drops: 3, tier: 6, regrow: 2000, crystal: true },
   soft:     { name: 'Soft ground', item: 'stone', hp: 8, drops: 4, tier: 0, regrow: 900, dig: true, loot: [['stone', 4], ['copper_ore', 4], ['tin_ore', 2], ['relic', 1]] },
   pit:      { name: 'Old diggings', item: 'iron_ore', hp: 18, drops: 5, tier: 3, regrow: 900, dig: true, loot: [['iron_ore', 5], ['copper_ore', 2], ['tin_ore', 2], ['relic', 2], ['sunstone', .7], ['gear', .5]] },
+  wreck:    { name: 'Old wreck', item: 'relic', hp: 30, drops: 5, tier: 3, regrow: 1500, dig: true, loot: [['relic', 4], ['gear', 2], ['sunstone', 2], ['stormsilver', 2], ['heart', 1], ['steel', 2]] },
   vault:    { name: 'Buried vault', item: 'gear',     hp: 40, drops: 2, tier: 4, regrow: 1500, dig: true },
   dig:      { name: 'Buried cache', item: 'relic',    hp: 10, drops: 2, tier: 0, regrow: 1100, dig: true },
   iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 7, tier: 3, regrow: 1100, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
@@ -59,6 +60,8 @@ const NODES = [
   ['storm', 'belt1', 2, 3, 1.2], ['storm', 'belt1', -4, -3, 1.1], ['storm', 'belt1', 6, -4, 1.0], ['storm', 'belt1', -3, 7, 1.1], ['storm', 'belt1', -8, 2, 1.0], ['storm', 'belt1', 1, -8, 1.2], ['storm', 'belt1', 9, 2, 1.0], ['storm', 'belt1', -7, -7, 1.0],
   ['sunstone', 'belt1', 4, 8, 1.0], ['iron', 'belt1', -9, -2, 1.1], ['iron', 'belt1', 5, 1, 1.0], ['tin', 'belt1', 0, 0, 1.0], ['dig', 'belt1', -2, -5, 1], ['vault', 'belt1', 7, 6, 1],
   ['heart', 'belt2', 0, 1, 1.3], ['heart', 'belt2', 4, -3, 1.0], ['heart', 'belt2', -4, -2, 1.0], ['heart', 'belt2', -2, 5, .9], ['storm', 'belt2', 3, 4, 1.1], ['storm', 'belt2', -5, 3, 1.0], ['storm', 'belt2', 6, 0, 1.0], ['storm', 'belt2', 0, -6, 1.1], ['sunstone', 'belt2', -6, -3, 1.0], ['dig', 'belt2', 2, -2, 1],
+  // far islands only the skiff can reach
+  ['wreck', 'wreck1', 6, -5, 1.2], ['wreck', 'wreck1', -5, 4, 1], ['wreck', 'wreck2', 2, 3, 1.2], ['wreck', 'wreck2', -4, -3, 1], ['wreck', 'wreck3', 7, -3, 1.2], ['wreck', 'wreck3', -5, -4, 1], ['wreck', 'wreck4', 3, 3, 1.2], ['wreck', 'wreck4', -4, 4, 1], ['wreck', 'wreck4', 2, -6, 1],
   // dig zones: patches of loose ground where anything might turn up
   ['soft', 'main', -15, 13, 1], ['soft', 'main', -17.5, 11, 1], ['soft', 'main', -13, 15.5, 1], ['soft', 'east', 5, 4, 1], ['soft', 'east', 3.5, 6, 1],
   ['pit', 'reef1', -5, -8.5, 1], ['pit', 'reef1', -6.5, -4.5, 1], ['pit', 'reef1', -9.5, -4.5, 1], ['pit', 'reef3', 8, 2, 1], ['pit', 'reef3', 9.5, 0, 1], ['pit', 'belt1', 3, -9, 1], ['pit', 'belt1', 5.5, -8, 1],
@@ -123,7 +126,7 @@ const UPGRADES = [
   { id: 'a_glider4', track: 'air', name: 'Reef wing', desc: 'Iron spars and a wider sail: faster, flatter glides between far islands.', mats: { iron: 6, skyglass: 4 }, fx: { glide: 3, glideSink: .85, glideSpeed: 16, glideLift: 1 } },
   { id: 'a_balloon', track: 'air', name: 'Sunstone burner', desc: 'A warm burner under the wing: pull back to climb for much longer.', mats: { steel: 5, sunstone: 3 }, fx: { glide: 3, glideSink: .7, glideSpeed: 17, glideLift: 3 } },
   { id: 'a_storm', track: 'air', name: 'Storm wing', desc: 'A stormsilver frame that barely sinks at all, and climbs for as long as you like to hold it.', mats: { stormsilver: 8, heart: 3 }, fx: { glide: 3, glideSink: .5, glideSpeed: 20, glideLift: 5 } },
-  { id: 'a_ship', track: 'air', name: 'Skiff', desc: 'A small boat that sails the sky. Board it with X, steer with the stick, hold A to rise and LB to sink, and press X over land to step off.', mats: { stormsilver: 12, heart: 4, steel: 8 }, fx: { skiff: 1 } },
+  { id: 'a_ship', track: 'air', name: 'Skiff', desc: 'A small boat that sails the sky. Board it with X, steer with the stick, hold A to rise and LB to sink, and press X over land to step off. Old wrecks lie buried on the far islands.', mats: { stormsilver: 12, heart: 4, steel: 8 }, fx: { skiff: 1 } },
   { id: 'a_ship2', track: 'air', name: 'Sky galleon', desc: 'For a later update.', locked: true },
 
   { id: 'n_bridge', track: 'network', name: 'East rope bridge', desc: 'Restring the bridge to the east island, where the tin is.', mats: { stone: 8, copper: 2 }, fx: { bridge: 1 } },
