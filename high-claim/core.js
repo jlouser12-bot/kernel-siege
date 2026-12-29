@@ -113,7 +113,7 @@ function smoothN(g, deg = 65) {
   g.setAttribute('normal', new T.BufferAttribute(out, 3)); return g;
 }
 // rounder building blocks: enough sides that curves read as curves
-const ICO = (r, d = 0) => new T.IcosahedronGeometry(r, r < .12 ? Math.max(d, 1) : Math.max(d + 1, 3));
+const ICO = (r, d = 0) => new T.IcosahedronGeometry(r, r < .12 ? Math.max(d, 1) : Math.max(d + 1, 2));
 const CYL = (a, b, h, n = 8, ...r) => new T.CylinderGeometry(a, b, h, n > 4 ? Math.max(n, 14) : n, ...r);
 const TOR = (R, r, a = 8, b = 16, ...x) => new T.TorusGeometry(R, r, Math.max(a, 8), Math.max(b, 22), ...x);
 function paint(g, fn, glow = 0) { // vertex colours from position; non-indexed, with normals smoothed across soft edges

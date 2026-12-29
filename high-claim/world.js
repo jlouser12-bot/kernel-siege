@@ -105,10 +105,17 @@ const MAT = {
 const depthFor = o => patch(new T.MeshDepthMaterial(), o);
 const DEPTH = { leaf: depthFor({ sway: .16, bendH: 5 }), plant: depthFor({ sway: .22, bendH: 1.2, push: .8 }) };
 
-function scatter(geo, mat, list, { cast = true, depth, parent = scene } = {}) {
-  if (!list.length) return; const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
+const farPatches = []; // patches of small things that are hidden once they are too far away to see
+function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0 } = {}) {
+  if (!list.length) return;
+  // big sets are split into patches of ground, so patches off screen are skipped instead of drawn
+  if (list.length > 40) { const cells = {}; for (const o of list) (cells[Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) last = scatterOne(geo, mat, cells[k], cast, depth, parent, far); return last; } }
+  return scatterOne(geo, mat, list, cast, depth, parent, far);
+}
+function scatterOne(geo, mat, list, cast, depth, parent, far) {
+  const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
   list.forEach((o, i) => { e.set(o.rx || 0, o.ry || 0, o.rz || 0); M.compose(V3(o.x, o.y, o.z), q.setFromEuler(e), V3(o.s, o.s * (o.sy || 1), o.s)); m.setMatrixAt(i, M); m.setColorAt(i, o.c || C('#fff')); });
-  m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); parent.add(m); return m;
+  m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; parent.add(m); if (far) farPatches.push({ m, c: m.boundingSphere.center.clone(), d: far + m.boundingSphere.radius }); return m;
 }
 
 /* ---------- plant and rock shapes ---------- */
@@ -119,7 +126,7 @@ function treeGeo(seed, h, blobs, cols) {
   parts.push(paint(tr, grad('#4a2f3f', '#9a6353', 0, h)));
   for (let i = 0; i < blobs; i++) {
     const a = i * 2.4 + r(), k = i === 0 ? 0 : .55 + r() * .75, s = i === 0 ? 1.65 : .8 + r() * .55, y = h + .35 + (i === 0 ? .35 : (r() - .55) * 1.5);
-    const g = rough(rough(ICO(1, 4), .3, 1.3, seed + i * 3), .06, 2.4, seed + i); move(g, bx(h) + Math.cos(a) * k * 1.5, y, bz(h) + Math.sin(a) * k * 1.5, 0, r() * 6, 0, s, s * .74, s);
+    const g = rough(rough(new T.IcosahedronGeometry(1, 3), .3, 1.3, seed + i * 3), .06, 2.4, seed + i); move(g, bx(h) + Math.cos(a) * k * 1.5, y, bz(h) + Math.sin(a) * k * 1.5, 0, r() * 6, 0, s, s * .74, s);
     const lo = C(cols[0]), mi = C(cols[1]), hi = C(cols[2]);
     parts.push(paint(g, (v, c) => { const t = clamp((v.y - y + s * .7) / (s * 1.45)); return c.copy(lo).lerp(mi, smooth(0, .55, t)).lerp(hi, smooth(.5, 1, t)); }));
   }
@@ -143,7 +150,7 @@ const podGeo = (() => { const parts = [], curve = new T.CatmullRomCurve3([V3(0, 
 const fanGeo = (() => { const parts = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, g = new T.PlaneGeometry(.52, 1.25, 2, 5).translate(0, .62, 0), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const t = p.getY(j) / 1.25, w = Math.sin(Math.min(t * 1.15 + .18, 1) * Math.PI) * .95 + .12, x = p.getX(j) * w; p.setXYZ(j, x, Math.sin(t * 2.1) * .72, .12 + t * .95 + Math.abs(x) * -.5); } parts.push(paint(move(g, 0, 0, 0, 0, a, 0, i % 2 ? 1 : .8), (v, c) => { const t = clamp(Math.hypot(v.x, v.z) / 1.05); return c.copy(C('#2b3f7a')).lerp(C('#b0488c'), smooth(0, .6, t)).lerp(C('#ffa07a'), smooth(.55, 1, t)); }, v => smooth(.8, 1.05, Math.hypot(v.x, v.z)) * .18)); } parts.push(paint(move(ICO(.17, 1), 0, .2, 0), C('#ffd070'), .6)); return merge(parts); })();
 // puff caps: squat glowing mushrooms
 const capGeo = (() => { const parts = []; [[0, 0, 1], [.42, .16, .6], [-.3, .32, .48]].forEach(([x, z, s]) => { parts.push(paint(move(CYL(.09, .15, .6, 7).translate(0, .3, 0), x, 0, z, 0, 0, 0, s), grad('#e9cfc0', '#fff0dd', 0, .6))); parts.push(paint(move(new T.SphereGeometry(.36, 9, 5, 0, 6.3, 0, 1.75), x, .5 * s, z, 0, 0, 0, s, s * .85, s), (v, c) => { const t = clamp(Math.hypot(v.x - x, v.z - z) / (.36 * s)); return c.copy(C('#4ce0d0')).lerp(C('#2a6fae'), t); }, v => .15 + .35 * (1 - clamp(Math.hypot(v.x - x, v.z - z) / (.36 * s))))); }); return merge(parts); })();
-const flowerGeo = (() => { const parts = [paint(CYL(.015, .025, .45, 4).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(ICO(.085, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, 0, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(ICO(.055, 0), 0, .5, 0), C('#ffcf5a'), .5)); return merge(parts); })();
+const flowerGeo = (() => { const parts = [paint(CYL(.015, .025, .45, 4).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(new T.IcosahedronGeometry(.085, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, 0, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(ICO(.055, 0), 0, .5, 0), C('#ffcf5a'), .5)); return merge(parts); })();
 const crystalGeo = (seed, n, a = '#1553c9', b = '#5df2ff') => { const r = rng(seed), parts = []; for (let i = 0; i < n; i++) { const h = i ? .7 + r() * 1.3 : 2.6, w = i ? .16 + r() * .16 : .42, ang = r() * 6.28, tilt = i ? .25 + r() * .6 : .08, g = CYL(w * .82, w, h, 6).translate(0, h / 2, 0), tip = CYL(0, w * .82, w * 1.7, 6).translate(0, h + w * .85, 0), d = i ? .25 + r() * .35 : 0; for (const q of [g, tip]) parts.push(paint(move(q, Math.cos(ang) * d, -.2, Math.sin(ang) * d, Math.sin(ang) * tilt, 0, -Math.cos(ang) * tilt), grad(a, b, 0, i ? 1.6 : 3), v => .25 + .75 * clamp(v.y / 2.4))); } return merge(parts); };
 const CRYSTALS = [crystalGeo(3, 7), crystalGeo(8, 5), crystalGeo(5, 6, '#7a1fa0', '#ff8ad0')];
 
@@ -183,7 +190,8 @@ steps.forEach(s => dress(s, 0, 1, 160)); far.forEach(f => dress(f, 9 + f.R / 3 |
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant });
-MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false });
+MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 95 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 70 });
+tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d; });
 
 /* ---------- bridge to the east island ---------- */
 const bridge = (() => {

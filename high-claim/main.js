@@ -145,7 +145,10 @@ function moveCamera(dt, t) {
 const fps = { a: [], bad: 0, avg: 16.7, warm: 0, reset() { this.a.length = 0; this.bad = 0; this.warm = 0; }, push(ms) {
   this.warm += ms; if (this.warm < 1500 || ms > 400) return; this.a.push(ms); if (this.a.length < 60) return; const s = [...this.a].sort((x, y) => x - y); this.avg = this.a.reduce((x, y) => x + y) / 60; this.worst = s[57]; this.a.length = 0;
   $('stats').textContent = `${Math.round(1000 / this.avg)} fps · slowest ${Math.round(1000 / this.worst)} · ${LEVELS[level].name} ${canvas.width} × ${canvas.height} · ${(renderer.info.render.triangles / 1e6).toFixed(1)}M triangles · ${state.pad ? 'controller on' : 'no controller seen'}`;
-  if (!state.auto) return; this.bad = this.avg > 20.5 ? this.bad + 1 : 0; if (this.bad >= 2) { this.bad = 0; if (resScale > .8) setLevel(level, resScale * .85); else if (level > 0) setLevel(level - 1, 1); else if (resScale > .55) setLevel(0, resScale * .85); this.warm = 0; } } };
+  if (!state.auto || this.stuck) return;
+  // a smaller picture only helps when the picture size is what is slow: if the last step down did not speed things up, undo it and stop trying
+  if (this.tried) { const t = this.tried; this.tried = null; if (this.avg > t.avg * .9) { this.stuck = true; setLevel(t.level, t.scale); this.warm = 0; return; } }
+  this.bad = this.avg > 20.5 ? this.bad + 1 : 0; if (this.bad >= 2) { this.bad = 0; this.tried = { avg: this.avg, level, scale: resScale }; if (resScale > .8) setLevel(level, resScale * .85); else if (level > 0) setLevel(level - 1, 1); else if (resScale > .55) setLevel(0, resScale * .85); else this.tried = null; this.warm = 0; } } };
 
 let last = 0, frames = 0;
 function frame(now) { requestAnimationFrame(frame); if (state.freeze) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
