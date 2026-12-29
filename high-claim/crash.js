@@ -45,7 +45,8 @@ const RunLog = (() => {
 
   /* readings; every global here belongs to a later script, so each is guarded */
   let slow = 0, lastFrame = 0;
-  const watch = t => { if (lastFrame && !document.hidden) slow = Math.max(slow, t - lastFrame); lastFrame = t; requestAnimationFrame(watch); }; requestAnimationFrame(watch);
+  const gaps = []; /* the last few gaps between frames, in ms: shows whether the game froze just before a loss */
+  const watch = t => { if (lastFrame && !document.hidden) { const g = t - lastFrame; slow = Math.max(slow, g); gaps.push(Math.round(g)); if (gaps.length > 10) gaps.shift(); } lastFrame = t; requestAnimationFrame(watch); }; requestAnimationFrame(watch);
   const read = () => {
     try { if (typeof level !== 'undefined' && typeof LEVELS !== 'undefined') cur.lvl = LEVELS[level].name; } catch { }
     try { if (typeof canvas !== 'undefined') cur.res = [canvas.width, canvas.height]; } catch { }
@@ -55,16 +56,16 @@ const RunLog = (() => {
     try { if (typeof hero !== 'undefined' && typeof state !== 'undefined' && state.play) cur.pos = hero.pos.toArray().map(Math.round); } catch { }
     cur.slow = Math.round(slow); slow = 0;
   };
-  let beats = 0;
+  let beats = 0, lostAt = 0;
   const beat = () => {
     const t = Date.now(), dt = (t - cur.t1) / 1000; cur.t1 = t; hidden();
     try { if (typeof state !== 'undefined' && state.play && !document.hidden && dt < 30) cur.play = Math.round(cur.play + dt); } catch { }
     if (cur.end === 'hide' && !document.hidden) delete cur.end; /* it came back (the page was only parked) */
-    read(); write(); share(++beats % 12 === 3);
+    read(); trialBeat(); write(); share(++beats % 12 === 3);
   };
   setInterval(beat, 5000);
   /* a copy of the last few visits rides in the save, so it reaches the account save too */
-  const share = mark => { try { if (typeof S === 'undefined' || !S) return; S.runlog = list.slice(-8); if (mark && typeof Save !== 'undefined') Save.dirty = true; } catch { } };
+  const share = mark => { try { if (typeof S === 'undefined' || !S) return; S.runlog = list.slice(-8); S.trial = trial; if (mark && typeof Save !== 'undefined') Save.dirty = true; } catch { } };
 
   /* hidAt: when the page went into the background. A reload also hides the page for an instant on its way out, so only a page hidden for a while counts as 'away' */
   const hidden = () => { if (!document.hidden) delete cur.hidAt; else if (!cur.hidAt) cur.hidAt = Date.now(); };
@@ -73,14 +74,25 @@ const RunLog = (() => {
   const err = (m, where) => { cur.errs = cur.errs || []; if (cur.errs.length < 4) { cur.errs.push({ m: String(m || 'unknown').slice(0, 140), w: where || '', s: Math.round((Date.now() - cur.t0) / 1000) }); write(); share(true); } };
   addEventListener('error', e => err(e.message, String(e.filename || '').split('/').pop() + ':' + (e.lineno || '?')));
   addEventListener('unhandledrejection', e => err(e.reason && (e.reason.message || e.reason), 'promise'));
+  /* THE TRIAL. Nobody can watch the console's graphics chip from here, so the game finds out by itself which part of the picture
+     the console cannot hold. After each lost picture ONE part is switched off (post.js reads window.SAFE_RUNG): 0 nothing off,
+     8 the picture is copied to a second target before the glow is added (the path used before build 69), 1 sun shafts off, 2 glow off,
+     4 shadows redrawn less often; the next loss moves on to the next. For each setting it adds up the seconds
+     run and the pictures lost, and that table rides in the save as S.trial. A setting that runs long without a loss is the answer. */
+  const RUNGS = [0, 8, 1, 2, 4], TKEY = 'highclaim.trial';
+  let trial = null; try { trial = JSON.parse(localStorage.getItem(TKEY)); } catch { } if (!trial || trial.v !== 1 || !RUNGS.includes(trial.rung)) trial = { v: 1, rung: 0, r: {} };
+  const row = () => trial.r[trial.rung] || (trial.r[trial.rung] = { secs: 0, lost: 0 }), saveTrial = () => { try { localStorage.setItem(TKEY, JSON.stringify(trial)); } catch { } };
+  window.SAFE_RUNG = trial.rung; cur.rung = trial.rung; let trialAt = Date.now();
+  const trialBeat = () => { const t = Date.now(), dt = (t - trialAt) / 1000; trialAt = t; if (!document.hidden && dt < 30 && !window.TRIAL_HOLD) { row().secs = Math.round(row().secs + dt); saveTrial(); } };
+  const trialLost = () => { trialBeat(); row().lost++; trial.rung = RUNGS[(RUNGS.indexOf(trial.rung) + 1) % RUNGS.length]; row(); saveTrial(); window.SAFE_RUNG = trial.rung; cur.rung = trial.rung; };
   /* breadcrumbs: the last few things the game did (menus opened, pictures drawn), with seconds since the visit began */
   const trail = [];
   const mark = tag => { trail.push([Math.round((Date.now() - cur.t0) / 100) / 10, String(tag).slice(0, 40)]); if (trail.length > 14) trail.shift(); cur.trail = trail; };
   addEventListener('load', () => { try { const o = UI.open; UI.open = function (n) { mark('open:' + n); return o.apply(this, arguments); }; } catch { } try { const o = UI.close; UI.close = function () { mark('close'); return o.apply(this, arguments); }; } catch { } });
   const cv = document.getElementById('view');
   if (cv) {
-    cv.addEventListener('webglcontextlost', () => { cur.lost = (cur.lost || 0) + 1; cur.end = 'lost'; cur.t1 = Date.now(); const sl = Math.round(slow); read(); cur.slow = Math.max(cur.slow, sl); mark('LOST'); (cur.losses = cur.losses || []).push({ s: Math.round((cur.t1 - cur.t0) / 1000), pos: cur.pos, slow: cur.slow, panel: (() => { try { return state.panel || ''; } catch { return ''; } })(), trail: trail.slice(-8) }); if (cur.losses.length > 3) cur.losses.shift(); write(); share(true); try { if (typeof Save !== 'undefined' && typeof S !== 'undefined' && S) Save.writeLocal(); } catch { } });
-    cv.addEventListener('webglcontextrestored', () => { cur.back = (cur.back || 0) + 1; write(); });
+    cv.addEventListener('webglcontextlost', () => { cur.lost = (cur.lost || 0) + 1; cur.end = 'lost'; cur.t1 = Date.now(); const sl = Math.round(slow); read(); cur.slow = Math.max(cur.slow, sl); mark('LOST'); lostAt = performance.now(); const was = trial.rung; trialLost(); (cur.losses = cur.losses || []).push({ s: Math.round((cur.t1 - cur.t0) / 1000), rung: was, gaps: gaps.slice(), since: Math.round(lostAt - lastFrame), heap: cur.heap, pos: cur.pos, slow: cur.slow, panel: (() => { try { return state.panel || ''; } catch { return ''; } })(), trail: trail.slice(-8) }); if (cur.losses.length > 3) cur.losses.shift(); write(); share(true); try { if (typeof Save !== 'undefined' && typeof S !== 'undefined' && S) Save.writeLocal(); } catch { } });
+    cv.addEventListener('webglcontextrestored', () => { cur.back = (cur.back || 0) + 1; try { if (typeof setLevel === 'function') setLevel(level, resScale); } catch { } /* rebuild the picture targets, so a setting that changes them (8) takes hold */ try { const l = cur.losses[cur.losses.length - 1]; if (l && lostAt) l.backMs = Math.round(performance.now() - lostAt); } catch { } write(); });
   }
 
   /* a plain line on the title screen, so a restart is never mistaken for an update or the other way round */
