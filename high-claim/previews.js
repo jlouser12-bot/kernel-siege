@@ -1,7 +1,7 @@
 // Pictures of upgrades for the catalog. Each one is the real in-game model (or a small model built the
 // same way), drawn once into a little image with the main renderer and then reused.
 const Preview = (() => {
-  const SIZE = 224, cache = {}; let scn, cam, rt, buf, cvs, ctx;
+  const SIZE = 224, SS = 2, BIG = SIZE * SS, cache = {}; let scn, cam, rt, buf, cvs, ctx;
   const ico = (r, d = 1) => ICO(r, d), box = (w, h, d, r = .03) => new T.RoundedBoxGeometry(w, h, d, 1, r), cyl = (a, b, h, n = 8) => CYL(a, b, h, n);
   const mesh = (parts, mat = MAT.prop) => new T.Mesh(merge(parts), mat);
   const show = o => { o = o.clone(true); o.traverse(c => { c.visible = true; }); o.position.set(0, 0, 0); return o; };
@@ -47,7 +47,7 @@ const Preview = (() => {
 
   function init() {
     scn = new T.Scene(); scn.fog = scene.fog; const h = new T.HemisphereLight('#ffffff', '#8a7a9a', 1.25), d = new T.DirectionalLight('#fff6e6', 2.1); d.position.set(2, 4, 3); scn.add(h, d);
-    cam = new T.PerspectiveCamera(30, 1, .05, 400); rt = new T.WebGLRenderTarget(SIZE, SIZE, { samples: 4 }); buf = new Uint8Array(SIZE * SIZE * 4);
+    cam = new T.PerspectiveCamera(30, 1, .05, 400); rt = new T.WebGLRenderTarget(BIG, BIG); buf = new Uint8Array(BIG * BIG * 4); /* no multisampling here: that path has lost the 3D picture on the Xbox. The picture is drawn at twice the size and averaged down instead, which smooths edges the same way */
     cvs = document.createElement('canvas'); cvs.width = cvs.height = SIZE; ctx = cvs.getContext('2d');
   }
   function draw(id, locked) {
@@ -58,10 +58,10 @@ const Preview = (() => {
     const dist = 1 / Math.sin(15 * Math.PI / 180) * .74;
     cam.position.set(Math.sin(around) * Math.cos(up) * dist, Math.sin(up) * dist, Math.cos(around) * Math.cos(up) * dist); cam.near = .1; cam.far = 20; cam.updateProjectionMatrix(); cam.lookAt(0, 0, 0);
     const prevT = renderer.getRenderTarget(), col = new T.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(col);
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.readRenderTargetPixels(rt, 0, 0, SIZE, SIZE, buf);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.readRenderTargetPixels(rt, 0, 0, BIG, BIG, buf);
     renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder);
     const img = ctx.createImageData(SIZE, SIZE), o = img.data; // flip, tone and gamma
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const s = ((SIZE - 1 - y) * SIZE + x) * 4, t = (y * SIZE + x) * 4; for (let k = 0; k < 3; k++) { const v = buf[s + k] / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = buf[s + 3]; }
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = (y * SIZE + x) * 4, acc = [0, 0, 0, 0]; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const s = ((BIG - 1 - (y * SS + j)) * BIG + x * SS + i) * 4; for (let k = 0; k < 4; k++) acc[k] += buf[s + k]; } for (let k = 0; k < 3; k++) { const v = acc[k] / (SS * SS) / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = acc[3] / (SS * SS); }
     ctx.putImageData(img, 0, 0); return cvs.toDataURL('image/png');
   }
   return { get(id, locked) { const k = locked ? '_locked' : id; try { return cache[k] || (cache[k] = draw(id, locked)); } catch (e) { console.warn('preview failed', id, e); return cache[k] = ''; } } };

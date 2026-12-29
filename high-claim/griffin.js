@@ -557,7 +557,7 @@ const griffin = (() => {
 
   // Hang the per-frame work off the prospector's own animation step, so the pack it rides on has already moved this frame.
   const heroAnimate = hero.animate;
-  hero.animate = (t, dt) => { if (o.mode === 'mount' && o.ride && S) ridePre(dt); else if (state.ride) state.ride = false; heroAnimate(t, dt); const py = (hero.packTech | 0) >= 6 ? .8 : .74; perch.set(0, py, -.2); hero.pack.localToWorld(perch); hero.pack.getWorldQuaternion(perchQ); late(t, dt); shellFrame(); if (rig) rig.root.updateMatrixWorld(true); if (o.mode === 'mount' && o.ride) ridePost(); };
+  hero.animate = (t, dt) => { if (o.mode === 'mount' && o.ride && S) ridePre(dt); else if (state.ride) state.ride = false; heroAnimate(t, dt); const py = (hero.packTech | 0) >= 6 ? .8 : .74; perch.set(.2, .46, .02); hero.pack.localToWorld(perch); hero.pack.getWorldQuaternion(perchQ); late(t, dt); shellFrame(); if (rig) rig.root.updateMatrixWorld(true); if (o.mode === 'mount' && o.ride) ridePost(); };
   Object.defineProperty(o, 'rig', { get: () => rig }); o.build = build; o.hopTo = hopTo; o.endRide = endRide; o.rideInfo = () => ({ flaps: rideN(), air: rideT(), ceil: rideCeil() }); o.voice = voice; o.relook = relook; o.home = { x: hx, y: hy, z: hz }; o.wild = { x: wx, y: wy, z: wz };
   return o;
 })();
