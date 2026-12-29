@@ -11,7 +11,7 @@ try {
 at(H.x - .1, H.z + 1.6); run(1.5); tap(2); run(.4); await shot('g8_panel_harness'); const hi = UI.rows.findIndex(r => /harness/.test(r.html)); log.push('row ' + hi); UI.rows[hi].act(); run(.5); log.push('stage ' + S.griffin.stage + ' steel ' + S.stock.steel + ' silver ' + S.stock.stormsilver + ' panel ' + state.panel);
 at(3, 6); run(4); log.push('mode ' + G.mode); await snapAt('g8_young_stand', Math.cos(G.yaw) * 2.2, .5, -Math.sin(G.yaw) * 2.2); await back('g8_with_him', 4, 1.6, .7, .9);
 // lift in a glide
-const y0 = groundAt(3, 6, 30) + 18; hero.pos.set(3, y0, 6); hero.grounded = false; hero.vel.set(0, 0, 6); hero.yaw = 0; B(0, 1); run(.2); B(0, 0); run(.1); B(0, 1); run(.1); B(0, 0); run(.05); B(0, 1); run(1.5); log.push('glide ' + hero.glide.toFixed(2) + ' mode ' + G.mode + ' liftOK ' + G.liftOK);
+const y0 = groundAt(3, 6, 30) + 10; hero.pos.set(3, y0, 6); hero.grounded = false; hero.vel.set(0, 0, 6); hero.yaw = 0; B(0, 1); run(.2); B(0, 0); run(.1); B(0, 1); run(.1); B(0, 0); run(.05); B(0, 1); run(1.5); log.push('glide ' + hero.glide.toFixed(2) + ' mode ' + G.mode + ' liftOK ' + G.liftOK);
 const yb = hero.pos.y; B(14, 1); run(.1); B(14, 0); log.push('after press mode ' + G.mode); run(.9); await back('g8_lift', 3.6, 1.2, 2.4, 1.6); await back('g8_lift_side', 3.4, .6, 1.4, 1.6); let n = 0; while (G.mode === 'carry' && n++ < 40) run(.2); log.push('lifted ' + (hero.pos.y - yb).toFixed(1) + ' m, liftAt in ' + Math.round(S.griffin.liftAt - S.playtime) + ' s, mode ' + G.mode);
 B(14, 1); run(.1); B(14, 0); run(.3); log.push('second press mode ' + G.mode + ' (should stay fly)'); B(0, 0); run(5); log.push('landed ' + hero.grounded + ' pack copper ' + S.pack.copper_ore);
 // fall catch: run off the edge with wings shut

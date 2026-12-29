@@ -32,7 +32,8 @@ const GRIFFIN = {
   harnessCost: { steel: 4, stormsilver: 3 }, // the flight harness: straps it can grip him by
   grown: 500,                 // growing points as a young griffin before it is nearly big enough to ride
   catchRest: 600,             // seconds before it can catch him from a fall again
-  lift: { low: 5, high: 8, rest: 60, speed: 3.2 }, // metres it can carry him up in a glide (grows with it), and the rest after; once per flight
+  lift: { low: 5, high: 8, rest: 60, speed: 3.2, ceil: 16 }, // ceil: the rise never leaves him more than this many metres above the ground he last stood on (the game tunes this one number)
+  // metres it can carry him up in a glide (grows with it), and the rest after; once per flight
   young: 300,                 // growing points as a fledgling before it is nearly grown
   fetch: { reach: 18, rest: 5, cost: .16, regain: .02 }, // how far it goes for a loose piece, the pause between trips, and how much breath each one takes                  // seconds its nose rests between buried finds
 };
@@ -323,7 +324,7 @@ const griffin = (() => {
       const wantsLift = liftPressed();
       if (fl > 1 && play && !g.stay && !o.carry) { if (hero.grounded && (g.liftAt || 0) <= S.playtime) o.liftOK = 1;
         if (!state.falling && (g.catchAt || 0) <= S.playtime && hero.glide < .5 && hero.vel.y < -20 && (p.y < -22 || (typeof safe !== 'undefined' && p.y < safe.y - 32 && groundAt(p.x, p.z, p.y) < -1000))) startCatch();
-        else if (wantsLift && hero.glide > .5 && !state.zip && o.mode === 'fly' && !o.flyTo) { if (o.liftOK) { o.liftOK = 0; o.carry = { kind: 'lift', t: 0, h: liftH(), done: 0 }; o.mode = 'carry'; voice('trill', .9); once('lift', '$N drops onto your harness, takes hold, and beats upward. It can do this once each flight, and needs a minute on the ground after.', 8000); } else { voice('ask'); if ((g.liftAt || 0) > S.playtime) say(`$N needs ${fmtT(g.liftAt - S.playtime)} more rest before it can lift you again.`, 3500); else say('$N can lift you once each flight. Land first.', 3500); } } }
+        else if (wantsLift && hero.glide > .5 && !state.zip && o.mode === 'fly' && !o.flyTo) { const room = typeof safe !== 'undefined' ? safe.y + GRIFFIN.lift.ceil - p.y : liftH(), h = Math.min(liftH(), room); if (o.liftOK && h < .5) { voice('ask'); say('$N will not take you any higher than this from where you last stood.', 3500); } else if (o.liftOK) { o.liftOK = 0; o.carry = { kind: 'lift', t: 0, h, done: 0 }; o.mode = 'carry'; voice('trill', .9); once('lift', '$N drops onto your harness, takes hold, and beats upward. It can do this once each flight, and needs a minute on the ground after.', 8000); } else { voice('ask'); if ((g.liftAt || 0) > S.playtime) say(`$N needs ${fmtT(g.liftAt - S.playtime)} more rest before it can lift you again.`, 3500); else say('$N can lift you once each flight. Land first.', 3500); } } }
       if (wantRide && ['follow', 'nap', 'point', 'watch', 'fly'].includes(o.mode) || (wantRide && o.mode === 'dig' && far > 14)) { if (far > 30) { o.mode = 'ride'; } else hopTo(null, 'ride', .42, true); voice('peep'); o.act = ''; }
       else if (wantFly && (['follow', 'nap', 'point', 'watch'].includes(o.mode) || (o.mode === 'dig' && far > 14))) { o.mode = 'fly'; o.flyTo = null; o.fv.set(0, 3.5, 0); o.act = ''; voice('peep'); }
       else if (o.mode === 'ride' && !wantRide && o.slowT > 1 && !state.panel) { for (const da of temper() === 'bold' ? [.9, -.9, 2.3, -2.3, 3.14] : [2.3, -2.3, 3.14, .9, -.9]) { const a = hero.yaw + da, to = tmp.set(p.x + Math.sin(a) * 1.1, 0, p.z + Math.cos(a) * 1.1), gy = onGround(to.x, to.z, p.y); if (gy !== null) { to.y = gy; hopTo(to, 'follow', .4); break; } } }
