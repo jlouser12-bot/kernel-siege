@@ -5,9 +5,9 @@ let emberEnd_spot = null;
 const emberEnd = (() => {
   const { pale, brass, wood } = L6.COLS;
   const PARTS = [
-    { id: 'g_lens_blank', stat: 'lensBlank', name: 'Sky lens: the blank', desc: 'A lens that size cannot be cut from crystal. It has to be cast in one piece, from glass that holds the sun. Sunglass lies round the Great kiln at the end of the Glassworks, far to the east.', mats: { sunglass: 10, skyglass: 20 } },
-    { id: 'g_lens_grind', stat: 'lensGrind', name: 'Sky lens: the grinding', desc: 'A cast blank is a lump. Emery brings it to a curve. Emery is in the stalls of the Roundhouse at the end of the Cinder railway, far to the west.', mats: { emery: 10, gear: 6 } },
-    { id: 'g_lens_polish', stat: 'lensPolish', name: 'Sky lens: the polish', desc: 'Ground glass is frosted glass. Pumice takes the frost off. Pumice rose through the floor of the Caldera, at the foot of the Slag river.', mats: { pumice: 10, glacier: 4 } }];
+    { id: 'g_lens_blank', stat: 'lensBlank', name: 'Sky lens: the blank', desc: 'A lens that size cannot be cut from crystal. It has to be cast in one piece, from glass that holds the sun. Sunglass lies round the Great kiln at the end of the Glassworks, far to the east.', mats: { sunglass: 16, skyglass: 20 } },
+    { id: 'g_lens_grind', stat: 'lensGrind', name: 'Sky lens: the grinding', desc: 'A cast blank is a lump. Emery brings it to a curve. Emery is in the stalls of the Roundhouse at the end of the Cinder railway, far to the west.', mats: { emery: 16, gear: 6 } },
+    { id: 'g_lens_polish', stat: 'lensPolish', name: 'Sky lens: the polish', desc: 'Ground glass is frosted glass. Pumice takes the frost off. Pumice rose through the floor of the Caldera, at the foot of the Slag river.', mats: { pumice: 16, glacier: 4 } }];
   L6.upgrades('g_lens1', PARTS.map(p => ({ id: p.id, track: 'project', name: p.name, desc: p.desc, mats: p.mats, needs: 'g_lens1', fx: { [p.stat]: 1 } }))); for (const p of PARTS) BASE_STATS[p.stat] = 0;
   const key = UPGRADES.find(u => u.id === 'g_lens2'), allLive = () => L7.live.w && L7.live.e && L7.live.s;
   // the glass waits for all three, but never for a save that already set it
@@ -27,3 +27,6 @@ const emberEnd = (() => {
   return { PARTS, rule, allLive, get spot() { return emberEnd_spot; } };
 })();
 window.emberEnd = emberEnd;
+// the map's Long roads list (qol.js loads later, so wait for it)
+{ let put = false; tick.push(() => { if (put || !window.QOL_ROADS || !S) return; put = true; const any = k => { const b = S.ember && S.ember[k]; return !!b && Object.keys(b).some(q => b[q]); }, fin = k => !!(S.ember && S.ember[k] && S.ember[k].done);
+  QOL_ROADS.push({ sky: 'Ember drift', name: 'West, the Cinder railway', started: () => any('w'), done: () => fin('w') }, { sky: 'Ember drift', name: 'East, the Glassworks', started: () => any('e'), done: () => fin('e') }, { sky: 'Ember drift', name: 'South-west, the Slag river', started: () => any('s'), done: () => fin('s') }); }); }

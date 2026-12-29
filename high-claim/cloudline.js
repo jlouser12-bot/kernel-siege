@@ -21,7 +21,7 @@ const CLOUD = {
   curio: [0, .2, .3],                 // chance of a curio per catch, by tier (while that sky still has one he lacks)
   crate: .22,                         // chance of a coin crate
   pieces: [[0, 0], [2, 3], [3, 4]],   // pieces of ore per catch, by tier
-  skip: ['bellquartz', 'glowsilk', 'lodestone'], // road-end materials never come up on a line
+  skip: ['bellquartz', 'glowsilk', 'lodestone', 'geyserite', 'northlight', 'ivory', 'skycoral', 'cogstone', 'runeslate', 'anchorlead'], // road-end materials never come up on a line
   yard: [[-6.5, -9], [10.5, 4.5], [-9, 3], [12, -9], [-3, 12], [14, 10], [-14, -4], [-12, 14], [18, -2], [0, 16], [-18, 8]], // home island spots tried for the curio rack
   heights: [20, 70, 100, 160, 215],   // island height where each next band of curios begins (reefs, storm belt, crystal heights, frost crown, above)
   // three curios to a sky; the band is chosen by the height of the island he fishes from

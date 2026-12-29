@@ -122,11 +122,11 @@ function updateNodes(dt) {
 const lootOf = n => { const L = n.d.loot; if (!L) return n.d.item; let t = 0; for (const [, w] of L) t += w; let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return L[0][0]; };
 function hitNode(n, mult = 1) {
   n.hp -= ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1); n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
-  const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
+  const drops = n.d.drops + (SCARCE.has(n.d.item) ? 0 : n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
-  if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
-  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; if (n.isle.startsWith('crest')) S.stats.crest = 1; if (n.isle.startsWith('frost')) S.stats.frost = 1; if (HI[hiKey(n.isle)]) S.stats[hiKey(n.isle)] = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+  if (n.hp <= 0 && !SCARCE.has(n.d.item) && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
+  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow * (n.d.tier >= SLOW_TIER && n.d.regrow < 1e8 ? SLOW_REGROW : 1); if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; if (n.isle.startsWith('crest')) S.stats.crest = 1; if (n.isle.startsWith('frost')) S.stats.frost = 1; if (HI[hiKey(n.isle)]) S.stats[hiKey(n.isle)] = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
   if (n.hp <= 0 && n.d.crystal && ST.shatter && !hitNode.chain && (hitNode.rest || 0) < S.playtime) { hitNode.rest = S.playtime + 40; hitNode.chain = 1; let k = 0; for (const o of nodes) if (o !== n && o.alive && o.d.crystal && nodeOpen(o) && o.d.tier <= ST.pickTier && Math.hypot(o.x - n.x, o.z - n.z) < 8 && Math.abs(o.y - n.y) < 5) { hitNode(o, 1e6); k++; } hitNode.chain = 0; if (k) { sfx('clink', .5); if (window.road) road.shock(n.x, n.y + .5, n.z); toast(`Shatter note: ${k} more crystal${k > 1 ? 's' : ''} broke with it. It rests for 40 seconds.`, 4000); } else hitNode.rest = 0; }
 }
 
@@ -370,7 +370,7 @@ const beaconFx = (() => {
   return [tower, lamp];
 })();
 // Deep drill: a machine behind the workshop that brings up ore by itself. It holds up to 40 pieces; with the feed chute built it is linked to the stockpile and empties itself.
-const DRILL = { every: [0, 18, 11, 7], cap: 40, loot: [[], [['stone', 4], ['copper_ore', 4], ['tin_ore', 3]], [['stone', 2], ['copper_ore', 4], ['tin_ore', 3], ['iron_ore', 4]], [['copper_ore', 3], ['tin_ore', 3], ['iron_ore', 5], ['storm_ore', 2], ['sunstone', .6]]] };
+const DRILL = { every: [0, 18, 11, 7, 7], cap: 40, loot: [[], [['stone', 4], ['copper_ore', 4], ['tin_ore', 3]], [['stone', 2], ['copper_ore', 4], ['tin_ore', 3], ['iron_ore', 4]], [['copper_ore', 3], ['tin_ore', 3], ['iron_ore', 5], ['storm_ore', 2], ['sunstone', .6]], [['iron_ore', 4], ['storm_ore', 5], ['prism', 2.5], ['sunstone', 1]]] };
 const drillHeld = () => Object.values(S.drill?.n || {}).reduce((a, b) => a + b, 0);
 function drillCollect() { const n = drillHeld(); if (!n) return 0; for (const k in S.drill.n) give(S.stock, k, S.drill.n[k]); S.drill.n = {}; Save.dirty = true; return n; }
 const drill = (() => {

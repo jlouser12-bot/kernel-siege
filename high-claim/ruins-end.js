@@ -5,10 +5,10 @@ const ruinEnd = (() => {
   const { stone, stoneD, brass, dark, pale, wood } = L6.COLS;
   /* ---------- the gate: four parts, one from each road ---------- */
   const PARTS = [
-    { id: 'g_gate_mortar', stat: 'gateMortar', name: 'Builders\' gate: living mortar', desc: 'The pillars stand, but dry stone will not carry a keystone. The builders bedded theirs in sky coral, which goes on growing into every joint. Sky coral grows where the Waterstair ends, far to the east.', mats: { skycoral: 10, stone: 40 } },
-    { id: 'g_gate_lock', stat: 'gateLock', name: 'Builders\' gate: the turning lock', desc: 'A lock of cogstone set in the right pillar, so the gate can be turned to face what it was built to show. Cogstone lies under the Great Orrery, far to the north.', mats: { cogstone: 10, gear: 6 } },
-    { id: 'g_gate_lintel', stat: 'gateLintel', name: 'Builders\' gate: the rune lintel', desc: 'The beam the keystone hangs from, cut from runeslate so it reads true. Runeslate is inside the Sealed mountain, at the end of the Sleeper\'s walk, far to the south.', mats: { runeslate: 10, sunbrass: 4 } },
-    { id: 'g_gate_foot', stat: 'gateFoot', name: 'Builders\' gate: the footing', desc: 'Two feet of anchor lead, so the gate stays where it is put when the wind leans on it. Anchor lead lies under the anchor at the bottom of the Plumb line.', mats: { anchorlead: 10, starmetal: 4 } }];
+    { id: 'g_gate_mortar', stat: 'gateMortar', name: 'Builders\' gate: living mortar', desc: 'The pillars stand, but dry stone will not carry a keystone. The builders bedded theirs in sky coral, which goes on growing into every joint. Sky coral grows where the Waterstair ends, far to the east.', mats: { skycoral: 16, stone: 40 } },
+    { id: 'g_gate_lock', stat: 'gateLock', name: 'Builders\' gate: the turning lock', desc: 'A lock of cogstone set in the right pillar, so the gate can be turned to face what it was built to show. Cogstone lies under the Great Orrery, far to the north.', mats: { cogstone: 16, gear: 6 } },
+    { id: 'g_gate_lintel', stat: 'gateLintel', name: 'Builders\' gate: the rune lintel', desc: 'The beam the keystone hangs from, cut from runeslate so it reads true. Runeslate is inside the Sealed mountain, at the end of the Sleeper\'s walk, far to the south.', mats: { runeslate: 16, sunbrass: 4 } },
+    { id: 'g_gate_foot', stat: 'gateFoot', name: 'Builders\' gate: the footing', desc: 'Two feet of anchor lead, so the gate stays where it is put when the wind leans on it. Anchor lead lies under the anchor at the bottom of the Plumb line.', mats: { anchorlead: 16, starmetal: 4 } }];
   L6.upgrades('g_gate1', PARTS.map(p => ({ id: p.id, track: 'project', name: p.name, desc: p.desc, mats: p.mats, needs: 'g_gate1', fx: { [p.stat]: 1 } }))); for (const p of PARTS) BASE_STATS[p.stat] = 0;
   const key = UPGRADES.find(u => u.id === 'g_gate2'), allLive = () => L6.live.e && L6.live.n && L6.live.s && L6.live.d;
   // the keystone waits for all four parts, but never for a save that already set it
@@ -57,3 +57,8 @@ const ruinEnd = (() => {
   return { PARTS, gateRule, spots, allLive };
 })();
 window.ruinEnd = ruinEnd;
+// the map's Long roads list (qol.js loads later, so wait for it)
+{ let put = false; tick.push(() => { if (put || !window.QOL_ROADS || !S) return; put = true; const any = k => { const b = S.ruin && S.ruin[k]; return !!b && Object.keys(b).some(q => b[q]); }, fin = (k, f) => !!(S.ruin && S.ruin[k] && S.ruin[k][f]);
+  QOL_ROADS.push({ sky: 'The ruins', name: 'East, the Waterstair', started: () => any('e'), done: () => fin('e', 'spring') }, { sky: 'The ruins', name: 'North, the Orrery road', started: () => any('n'), done: () => fin('n', 'done') }, { sky: 'The ruins', name: 'South, the Sleeper\'s walk', started: () => any('s'), done: () => fin('s', 'done') }, { sky: 'The ruins', name: 'Down, the Plumb line', started: () => any('d'), done: () => fin('d', 'done') }); }); }
+// he steps onto these on his own feet: a griffin under him is set down first (covers layer 7's rides too, once at first tick)
+{ let put = false; tick.push(() => { if (put || !S) return; put = true; for (const s of stations) if (/^(wfwd|wback|epipe\w+|dup|ddown|yardbubble|spalm|smount)$/.test(s.id || '') && !s._afoot) { s._afoot = 1; const u = s.use; s.use = function () { try { if (state.ride && typeof griffin !== 'undefined' && griffin.endRide) griffin.endRide(); } catch (e) {} return u.apply(this, arguments); }; } }); }

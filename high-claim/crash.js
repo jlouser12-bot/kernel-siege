@@ -73,6 +73,15 @@ const RunLog = (() => {
   addEventListener('visibilitychange', () => { hidden(); cur.t1 = Date.now(); write(); });
   const err = (m, where) => { cur.errs = cur.errs || []; if (cur.errs.length < 4) { cur.errs.push({ m: String(m || 'unknown').slice(0, 140), w: where || '', s: Math.round((Date.now() - cur.t0) / 1000) }); write(); share(true); } };
   addEventListener('error', e => err(e.message, String(e.filename || '').split('/').pop() + ':' + (e.lineno || '?')));
+  /* When the browser refuses to start 3D at all (it does that for a while after several lost pictures), do not leave him on a dead
+     screen: wait and try again by itself, a few times, before asking him to quit the browser. */
+  addEventListener('error', e => { if (!/3D graphics would not start/.test(e.message || '') || err.retry) return; err.retry = 1;
+    let n = 0; try { n = +sessionStorage.getItem('highclaim.retry3d') || 0; } catch { } const f = document.getElementById('fail');
+    if (n >= 6) { cur.gave = 1; write(); return; } /* after six tries the full message with the way to quit the browser stays up */
+    try { sessionStorage.setItem('highclaim.retry3d', n + 1); } catch { } cur.retry = n + 1; write(); let left = 15 + n * 10;
+    const tickDown = () => { if (f) { f.hidden = false; f.textContent = `The console is taking a moment to get its 3D picture back. Trying again in ${left} seconds… (try ${n + 1} of 6). Your progress is saved.`; } if (left-- <= 0) location.reload(); else setTimeout(tickDown, 1000); };
+    setTimeout(tickDown, 50); });
+  addEventListener('load', () => setTimeout(() => { try { if (typeof renderer !== 'undefined') sessionStorage.removeItem('highclaim.retry3d'); } catch { } }, 8000));
   addEventListener('unhandledrejection', e => err(e.reason && (e.reason.message || e.reason), 'promise'));
   /* THE TRIAL. Nobody can watch the console's graphics chip from here, so the game finds out by itself which part of the picture
      the console cannot hold. After each lost picture ONE part is switched off (post.js reads window.SAFE_RUNG): 0 nothing off,
@@ -83,8 +92,10 @@ const RunLog = (() => {
   let trial = null; try { trial = JSON.parse(localStorage.getItem(TKEY)); } catch { } if (!trial || trial.v !== 1 || !RUNGS.includes(trial.rung)) trial = { v: 1, rung: 0, r: {} };
   const row = () => trial.r[trial.rung] || (trial.r[trial.rung] = { secs: 0, lost: 0 }), saveTrial = () => { try { localStorage.setItem(TKEY, JSON.stringify(trial)); } catch { } };
   window.SAFE_RUNG = trial.rung; cur.rung = trial.rung; let trialAt = Date.now();
-  const trialBeat = () => { const t = Date.now(), dt = (t - trialAt) / 1000; trialAt = t; if (!document.hidden && dt < 30 && !window.TRIAL_HOLD) { row().secs = Math.round(row().secs + dt); saveTrial(); } };
-  const trialLost = () => { trialBeat(); row().lost++; trial.rung = RUNGS[(RUNGS.indexOf(trial.rung) + 1) % RUNGS.length]; row(); saveTrial(); window.SAFE_RUNG = trial.rung; cur.rung = trial.rung; };
+  /* the same count per build (seconds on screen, pictures lost), so each release can be judged by its loss rate */
+  const brow = () => { trial.b = trial.b || {}; const k = Object.keys(trial.b); if (!trial.b[B] && k.length > 7) delete trial.b[k[0]]; return trial.b[B] || (trial.b[B] = { secs: 0, lost: 0 }); };
+  const trialBeat = () => { const t = Date.now(), dt = (t - trialAt) / 1000; trialAt = t; if (!document.hidden && dt < 30 && !window.TRIAL_HOLD) { row().secs = Math.round(row().secs + dt); brow().secs = Math.round(brow().secs + dt); saveTrial(); } };
+  const trialLost = () => { trialBeat(); row().lost++; brow().lost++; trial.rung = RUNGS[(RUNGS.indexOf(trial.rung) + 1) % RUNGS.length]; row(); saveTrial(); window.SAFE_RUNG = trial.rung; cur.rung = trial.rung; };
   /* breadcrumbs: the last few things the game did (menus opened, pictures drawn), with seconds since the visit began */
   const trail = [];
   const mark = tag => { trail.push([Math.round((Date.now() - cur.t0) / 100) / 10, String(tag).slice(0, 40)]); if (trail.length > 14) trail.shift(); cur.trail = trail; };

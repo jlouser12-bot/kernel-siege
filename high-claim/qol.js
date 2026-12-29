@@ -7,7 +7,7 @@
   const wanted = () => { const w = {}; for (const { u } of openUps()) for (const k in u.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); e.n += u.mats[k]; e.names.push(u.name); } return w; };
   const chips = bag => { const ids = Object.keys(ITEMS).filter(i => bag[i] > 0); return ids.length ? ids.map(i => `<span class="chip">${pic(i)}<b>${bag[i]}</b> ${esc(ITEMS[i].name.toLowerCase())}</span>`).join('') : 'empty'; };
 
-  let ctrlText = '', mapZoom = null, mapOre = 'all', spareSure = null, spareSel = -1;
+  let packTabs = false, lastPlace = '', tabStash = null, ctrlText = '', mapZoom = null, mapOre = 'all', spareSure = null, spareSel = -1;
   // Long roads for the map. Other threads can add theirs: QOL_ROADS.push({ sky, name, end (the last island's map name, optional), started: () => bool, done: () => bool })
   const ROADS = window.QOL_ROADS = [
     { sky: 'Crystal heights', name: 'West, the Chime road', end: 'The Great Bell', started: () => S.seen.crestw2, done: () => S.road && S.road.w && S.road.w.bell },
@@ -16,6 +16,9 @@
   ];
   // after making something you have to go and use, say where it is (the stock line said "in use straight away, nothing to equip")
   const WHERE = { n_stream1: 'Raise a beacon from the pack menu when you are far from home, then fly the stream from the wind vane in your yard.', t_line1: 'Stand at the rim of any island and press X to cast.', w_garden1: 'It stands in the yard: walk up to a plot and press X to plant raw ore.', w_orders1: 'It stands in the yard: walk up to a slate to see what the buyers want.', t_thumper1: 'Set it down from the pack menu.', a_vent1: 'Set one down from the pack menu.', n_drum1: 'Build one from the pack menu, at the edge you want to cross.', w_kit: 'Set pieces down from the pack menu.' };
+  // what each pick does beyond breaking rock (feats.js: exact tier only, a new pick replaces the old ability). Keep in step with FEAT in feats.js.
+  const ABIL = { 5: ['Vein burst', 'the breaking blow fountains the pieces and they fly into your pack'], 6: ['Arcs', 'the breaking blow jumps as lightning to the two nearest rocks and softens them'], 7: ['The lance', 'hold the trigger with no rock in reach and a beam cuts a rock some way off'], 8: ['Starlight twin', 'walk away from a rock you have started and a twin of the pick finishes it'], 9: ['Bell blow', 'every fourth blow rings, and up to four rocks of the same kind nearby give a piece each'], 10: ['Ember heat', 'four rocks broken by hand fill the heat, and the fifth erupts with a second helping'] };
+  const abilLine = t => ABIL[t] ? `<b>${ABIL[t][0]}</b>: ${ABIL[t][1]}.` : 'This pick has no ability of its own yet; the sunstone pick is the first that does.';
   const tweak = {
     trade(p, ui) {
       if (spareSel !== ui.sel) spareSure = null; spareSel = ui.sel;
@@ -36,13 +39,23 @@
     },
     pack(p, ui) {
       for (const r of p.rows) { if (!r.html) continue; if (r.html.startsWith('In your pack')) r.sub = chips(S.pack); else if (r.html === 'In the stockpile') r.sub = chips(S.stock); }
+      { const r = p.rows.find(r => (r.html || '').startsWith('Your pick:')); if (r) { r.sub = String(r.sub || '').replace(' Tools and boots work as soon as they are made. Only gadgets need a slot.', '') + `<br>Its ability: ${abilLine(ST.pickTier)} Each pick has only its own ability.`; } } // he did not know which pick he held or why the lightning had stopped
       // more than one pair of special wings earned: a row to choose which pair he wears (upgrades thread's feats.wings; named in words, never by colour)
       try { const W = typeof feats !== 'undefined' && feats.wings, own = W && W.owned ? W.owned() : []; if (own.length >= 2) { const cur = W.worn(), nice = n => n ? n.charAt(0).toUpperCase() + n.slice(1) + ' wings' : 'None', step = d => { const i = own.indexOf(W.worn()); W.wear(own[(i + d + own.length) % own.length]); };
         p.rows.push({ html: 'Wings you wear', right: `◀ ${esc(nice(cur))} ▶`, sub: `Only the pair you wear is active. You have ${own.length} pairs: ${own.map(n => esc(nice(n))).join(', ')}.`, left: () => step(-1), rightAct: () => step(1), act: () => { step(1); ui.render(); } }); } } catch (e) { }
       // out on the far islands the things he opens this menu for (drum, bellows, barge, kit, map) sat under a dozen tall rows: bring them up
-      const top = ['In your pack', 'Dropped ore', 'Wings you wear', 'Call the cargo barge', 'Build a bounce drum', 'Set a wind bellows', 'Set something down', 'Fire the merchant flare', 'Map of the claim'], rank = r => { const i = top.findIndex(t => (r.html || '').startsWith(t)); return i < 0 ? top.length : i; };
+      const top = ['In your pack', 'Dropped ore', 'Your pick:', 'Wings you wear', 'Call the cargo barge', 'Build a bounce drum', 'Set a wind bellows', 'Set something down', 'Fire the merchant flare', 'Map of the claim'], rank = r => { const i = top.findIndex(t => (r.html || '').startsWith(t)); return i < 0 ? top.length : i; };
       p.rows = p.rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(x => x.r);
       p.foot = `${key('A', 'Enter')} choose, or put a gadget on or take it off · ${key('B', 'Esc')} close`;
+      // Josh, 18:23 ET: everything he places or uses from the pack gets its own page of tiles, first, instead of sitting in the long list
+      const isInfo = r => { const h = r.html || ''; return /^(In your pack|In the stockpile|Your pick:|Within reach:|Dropped ore|Wings you wear)/.test(h) || h.includes('class="tick"'); };
+      const acts = p.rows.filter(r => !isInfo(r)); packTabs = acts.length >= 2;
+      if (packTabs) { p.tabs = ['Place and use', 'Pack and gadgets']; ui.tab = ui.tab === 1 ? 1 : 0;
+        if (ui.tab === 0) { const cur = acts[Math.max(0, Math.min(acts.length - 1, ui.sel))], full = cur ? String(cur.qfull || cur.sub || '') : '';
+          for (const r of acts) { if (r.qfull === undefined) { r.qfull = String(r.sub || ''); const t = r.qfull.replace(/<[^>]+>/g, ' '), n = /(\d+ of \d+ [a-z]+)\.?\s*$/.exec(t), c = /Takes ([^.]+)\./.exec(t); r.sub = [n && n[1], c && 'takes ' + c[1]].filter(Boolean).join(' · '); const a0 = r.act; r.act = () => { lastPlace = r.html; a0(); }; } r.next = r.html === lastPlace; }
+          p.rows = acts; p.cols = 2; p.head += (cur ? ` · <b>${cur.html.replace(/<[^>]+>/g, '')}</b>` + (full ? `: ${full}` : '') : '');
+          p.foot = `${key('A', 'Enter')} place or use it · ${key('LB / RB', '← →')} pack and gadgets · ${key('B', 'Esc')} close`;
+        } else { p.rows = p.rows.filter(isInfo); p.foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('LB / RB', '← →')} place and use · ${key('B', 'Esc')} close`; } }
     },
     catalog(p) {
       if (p.tabs) p.tabs = p.tabs.map((name, i) => trackView(TRACKS[i].id).some(v => v.state === 'next' && !missingFor(v.u).length) ? name + ' ★' : name);
@@ -61,6 +74,7 @@
       const mark = '<b style="color:#ffcf7a">To do</b>', at = p.head.startsWith(mark) ? p.head.indexOf('<br><br>') : -1, rest = at >= 0 ? p.head.slice(at + 8) : p.head;
       const g = guideStep(), lines = []; if (g) lines.push(`${GOLD}To do</b> ${esc(!state.pad && g.keys || g.text)}`);
       const gn = greatNeed().replace(/^\s*Great work in reach:\s*/, ''); if (gn) lines.push(`${GOLD}Great work</b> ${esc(gn)}`);
+      lines.push(`${GOLD}Your pick</b> ${esc(PICK_NAMES[ST.pickTier])}. ${abilLine(ST.pickTier)}`);
       const ups = openUps(), ready = ups.filter(o => !missingFor(o.u).length);
       if (ready.length) lines.push(`${GOLD}Ready to make</b> ${ready.slice(0, 4).map(o => `${esc(o.u.name)} <i>(${esc(o.t.name)})</i>`).join(', ')}${ready.length > 4 ? ` and ${ready.length - 4} more` : ''}`);
       else { const near = ups.filter(o => o.u.track !== 'project').map(o => ({ o, m: missingFor(o.u) })).sort((a, b) => a.m.length - b.m.length)[0]; if (near) lines.push(`${GOLD}Closest</b> ${esc(near.o.u.name)} <i>(${esc(near.o.t.name)})</i>: still needs ${esc(near.m.slice(0, 3).join(', '))}${near.m.length > 3 ? ' and more' : ''}`); }
@@ -97,10 +111,16 @@
     },
   };
   { const st = document.createElement('style'); st.textContent = '.k-pack .row img.pv { width: 3.4em; height: 3.4em; margin: 0 }'; document.head.appendChild(st); } // pack menu rows half as tall: same pictures, drawn smaller
+  // the pack menu borrows the tab strip the catalog uses; keep the catalog's own page safe while it does
+  const open0 = UI.open, close0 = UI.close, input0 = UI.input;
+  UI.open = function (kind) { if (kind === 'pack') { if (tabStash === null) tabStash = this.tab; this.tab = 0; } else if (tabStash !== null) { this.tab = tabStash; tabStash = null; } return open0.call(this, kind); };
+  UI.close = function () { const r = close0.call(this); if (tabStash !== null && !state.panel) { this.tab = tabStash; tabStash = null; } return r; };
+  UI.input = function (i) { if (state.panel === 'pack' && packTabs && (i.lb || i.rb)) { this.tab = this.tab === 1 ? 0 : 1; this.sel = 0; this.jump = true; sfx('ui'); i = { ...i, lb: 0, rb: 0 }; this.render(); if (!Object.values(i).some(Boolean)) return; } return input0.call(this, i); };
+  { const st = document.createElement('style'); st.textContent = '.k-pack .rows.grid .row { flex-direction: row; align-items: center; gap: .7em; min-height: 4.2em } .k-pack .rows.grid .row .l small { opacity: .85 }'; document.head.appendChild(st); }
   const build0 = UI.build;
   UI.build = function () { const p = build0.call(this); try { tweak[state.panel]?.(p, this); if (state.pad && p.rows.length > 8 && p.foot) p.foot += ` · ${key('LT / RT', '')} jump`; } catch (e) { console.error('qol', e); } return p; };
   // after making something the workbench moves on to the next thing that is open, instead of resting on the row just finished
-  const craft0 = craft; craft = function (u) { const ok = craft0(u); if (ok && state.panel === 'catalog') UI.jump = true; if (ok && WHERE[u.id]) toast(`Made: ${u.name}. ${WHERE[u.id]}`, 9000); return ok; };
+  const craft0 = craft; craft = function (u) { const t0 = ST.pickTier, ok = craft0(u); if (ok && state.panel === 'catalog') UI.jump = true; if (ok && WHERE[u.id]) toast(`Made: ${u.name}. ${WHERE[u.id]}`, 9000); if (ok && u.fx && u.fx.pickTier && ABIL[u.fx.pickTier]) { const a = ABIL[u.fx.pickTier], b = ABIL[t0]; toast(`Made: ${u.name}. New ability, ${a[0]}: ${a[1]}.` + (b ? ` It replaces your old pick's ability, ${b[0]}.` : ''), 11000); } return ok; };
 
   // "Pack is full" used to come back every 5 seconds beside loose ore; now every 20, and it names the barge once he owns it
   const toast0 = toast; let fullAt = -1e9;
@@ -120,7 +140,10 @@
     smelter: () => { const q = S.smelt.length; if (!ST.smelter) return ''; if (!q) return ' · idle'; const t = S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / Math.min(ST.smeltSlots, q); return ` · ${q} melting, about ${fmtT(t)} left`; },
     trade: () => blueprintsOnOffer().some(b => S.coin >= b.bp) ? ' · a blueprint you can afford' : '',
   };
-  let wrapped = false; const wrap = () => { wrapped = true; for (const st of stations) { const f = extra[st.id]; if (!f || st.qol) continue; const p0 = st.prompt; st.qol = 1; st.prompt = () => { let t = p0(); try { t += f(); } catch (e) { } return t; }; } };
+  // ice mirrors on the Lightway: say the goal in the prompt, and explain them once
+  const once = (k, text, ms) => { try { if (localStorage.getItem('highclaim.qol.' + k)) return; localStorage.setItem('highclaim.qol.' + k, 1); } catch (e) { return; } setTimeout(() => toast(text, ms), 50); };
+  const mirrorMore = t => { if (t !== 'Turn the mirror one notch') return ''; once('mirror', 'Ice mirrors hand a beam of sky light from island to island. Press X to turn one a notch, and keep turning until its beam lands on the next mirror. The first one is on the Aurora ledge.', 12000); return ': aim its beam at the next mirror'; };
+  let wrapped = false; const wrap = () => { wrapped = true; for (const st of stations) { const f = extra[st.id] || (String(st.id).startsWith('mir_') ? mirrorMore : null); if (!f || st.qol) continue; const p0 = st.prompt; st.qol = 1; st.prompt = () => { let t = p0(); try { t += f(t); } catch (e) { } return t; }; } };
   // after his first 60 rocks the "RT hold to break the" reminder goes: the prompt just names the rock (a rock too hard for his pick still says so)
   const hud0 = UI.hud;
   UI.hud = function () {

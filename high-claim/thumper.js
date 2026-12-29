@@ -24,7 +24,7 @@ const THUMP = {
   life: 900,             // seconds of play a geode waits to be cracked
   loose: 20,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
   speed: 12,             // ring speed, m/s
-  skip: ['bellquartz', 'glowsilk', 'lodestone'], // road-end materials are never handed out by a geode or woken early
+  skip: ['bellquartz', 'glowsilk', 'lodestone', 'geyserite', 'northlight', 'ivory', 'skycoral', 'cogstone', 'runeslate', 'anchorlead'], // road-end materials are never handed out by a geode or woken early
 };
 { for (const u of THUMP.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === (u.needs || THUMP.after)); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); } }
 
@@ -95,7 +95,8 @@ const thumper = (() => {
     for (const q of L) if (!built.some(b => b.q === q)) { if (S.playtime > q.u || !build(q, false)) { L.splice(L.indexOf(q), 1); break; } }
   }
   // what this island's geodes hold: the hardest thing growing here that his pick can cut (crystal first on a tie), stone if nothing does
-  function prize(k) { let best = null; for (const n of nodes) { if (n.isle !== k || n.geode || n.d.dig || THUMP.skip.includes(n.type) || n.d.tier > ST.pickTier || !nodeOpen(n)) continue; const sc = n.d.tier * 1000 + (n.d.crystal ? 500 : 0) + (ITEMS[n.d.item] ? ITEMS[n.d.item].price : 0); if (!best || sc > best.sc) best = { sc, t: n.type }; } return best ? best.t : 'stone'; }
+  function prize(k) { const g = K(); let best = prizeOn(k, g); if (!best && g) best = prizeOn(null, g); /* a geode never holds the ore of the highest sky he has reached: then it brings up the best from the skies below */ return best ? best.t : 'stone'; }
+  function prizeOn(k, g) { let best = null; for (const n of nodes) { if ((k && n.isle !== k) || (g && !g.old(n.d.item)) || n.geode || n.d.dig || THUMP.skip.includes(n.type) || n.d.tier > ST.pickTier || !nodeOpen(n)) continue; const sc = n.d.tier * 1000 + (n.d.crystal ? 500 : 0) + (ITEMS[n.d.item] ? ITEMS[n.d.item].price : 0); if (!best || sc > best.sc) best = { sc, t: n.type }; } return best; }
   function spots(k, cx, cz, want) {
     const isl = ISLES[k], wy0 = isl.y, out = [], lx0 = cx - isl.x, lz0 = cz - isl.z, h0 = isl.local(lx0, lz0);
     for (let t = 0; t < 240 && out.length < want; t++) { const a = hash3(t, S.playtime | 0, 3) * 6.283, d = 3.6 + hash3(t, S.playtime | 0, 8) * (t < 120 ? 7 : 12), lx = +(lx0 + Math.sin(a) * d).toFixed(1), lz = +(lz0 + Math.cos(a) * d).toFixed(1), h = isl.local(lx, lz);

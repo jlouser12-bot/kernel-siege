@@ -14,6 +14,8 @@
 const FEAT = {
   burstTier: 5, burstRange: 45,            // how far the streaking pieces will chase him
   arcTier: 6, arcRange: 9, arcCount: 2, arcHit: .3, arcFloor: .5,   // an arc hits at under a third of the pick's blow and never takes a rock below half: it softens, it does not break
+  fanRange: 12, fanCount: 3, fanHit: .4, fanFloor: .4,   // prism pick, on a breaking blow of the pick itself: three rays, each under half a blow, never taking a rock below 40%
+  twinHop: 10, twinHopTime: 2, twinFloor: .35,   // starmetal pick: after his own breaking blow the twin works the nearest rock within 10 m for two blows and never takes it below 35%
   lanceTier: 7, lanceRange: 14, lanceEvery: .34, lanceHit: .6,
   meteorVy: 12, meteorMin: 4, meteorMax: 8, meteorHit: 1.5, meteorRim: .4,   // ring radius grows with the speed of the dive
   dashSpeed: 30, dashTime: .2, dashCool: 2.5,                // about 6 m, level
@@ -55,13 +57,13 @@ const FEAT = {
     p_pack7: ' Tumbler: a drum on the frame turns as you walk. Every two hundred paces on foot, one piece you carry becomes two.',
     p_pack8: ' Counting reel: every twenty-fifth piece you pick up brings one more of the richest ore you are carrying.',
     p_pack9: ' Clean sweep: break the last standing rock of its kind on an island and it pays out a second time.',
-    p_pack10: ' Kiln: when the pack is full, loose pieces near you are burned straight into coin, a little under their price.',
+    p_pack10: ' Ember grate: when the pack is full, loose pieces near you are burned straight into coin, a little under their price.',
     t_pick5: ' Vein burst: the blow that breaks a rock throws its pieces into the air, and they fly to your pack by themselves.',
     t_pick6: ' Arcs: when a rock breaks, the charge jumps to the two nearest rocks and cracks into them as well.',
     t_pick8: ' Star twin: leave a rock half broken and a starlight twin of the pick stays behind to finish it, sending the pieces after you.',
     t_pick9: ' Bell note: every fourth blow rings out, and rocks of the same kind nearby answer by shaking a piece loose.',
     t_pick10: ' Ember heat: each rock you break by hand stokes the head. Four breaks and it glows white; the next rock erupts, gives its pieces twice over and sends them all to your pack.',
-    t_pick7: ' The lance: hold the trigger with no rock in reach and the prism throws a beam that cuts a rock up to fourteen paces away.',
+    t_pick7: ' Light fan: the blow that breaks a rock splits into three rays that cut into the nearest rocks. The lance: hold the trigger with no rock in reach and the prism throws a beam that cuts a rock up to fourteen paces away.',
   },
 };
 const feats = (() => {
@@ -106,10 +108,25 @@ const feats = (() => {
     near.forEach((m, i) => { const A = arcs.find(a => a.t > ARCT) || arcs[i]; A.t = 0; A.hit = false; A.n = m; A.a.set(n.x, n.y + .8 * n.size, n.z); A.b.set(m.x, m.y + .7 * m.size, m.z); });
     if (near.length) { sfx('blast', 2.2, .35); if (!seen('featArc')) toast('Arcs. The storm in your pick jumps to the nearest rocks whenever one breaks.', 6500); }
   }
+  /* ----- light fan (prism pick): the breaking blow splits into three straight rays that cut into the nearest rocks ----- */
+  const rays = [0, 1, 2].map(() => ({ r: ribbon(2, '#fff4fb', 1, 2.8), h: ribbon(2, '#f0b4dc', .55), t: 9, a: V3(), b: V3(), n: null, hit: false })), RAYT = .5;
+  function fanFrom(n) {
+    const near = nodes.filter(m => m !== n && canBreak(m) && m.hp > m.d.hp * (FEAT.fanFloor + .03) && Math.abs(m.y - n.y) < 6 && Math.hypot(m.x - n.x, m.z - n.z) - m.r < FEAT.fanRange).sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z)).slice(0, FEAT.fanCount);
+    near.forEach((m, i) => { const A = rays[i]; A.t = -i * .06; A.hit = false; A.n = m; A.a.set(n.x, n.y + .9 * n.size, n.z); A.b.set(m.x, m.y + .7 * m.size, m.z); });
+    for (let i = 0; i < 14; i++) sparks.add(q.set(n.x, n.y + .9 * n.size, n.z), rv(3, 4), .5, 1.3, i % 2 ? COL.prism : COL.white, 6);
+    if (near.length) { sfx('ding', 2.1, .5); if (!seen('featFan')) toast('Light fan. The prism splits the breaking blow into rays that cut into the nearest rocks.', 6500); }
+  }
+  function fanStep(dt) {
+    for (const A of rays) { if (A.t > RAYT) { A.r.m.visible = A.h.m.visible = false; continue; } A.t += dt; if (A.t < 0) continue; const k = A.t / RAYT, grow = Math.min(1, A.t / .08);
+      A.r.pts[0].copy(A.a); A.r.pts[1].lerpVectors(A.a, A.b, grow); A.h.pts[0].copy(A.a); A.h.pts[1].copy(A.r.pts[1]); A.r.m.visible = A.h.m.visible = true; A.r.draw(.05 * (1 - k) + .012); A.h.draw(.2 * (1 - k) + .03);
+      if (grow >= 1 && Math.random() < .8) sparks.add(A.b, rv(3, 2.5), .35, 1, Math.random() < .5 ? COL.prism : COL.white, 7); if (Math.random() < .5) sparks.add(q.lerpVectors(A.a, A.b, Math.random() * grow), rv(.6, .4), .3, .7, COL.prism, 0);
+      if (!A.hit && grow >= 1) { A.hit = true; if (A.n && canBreak(A.n) && packRoom() > 0) { arcing = true; try { softHit(A.n, FEAT.fanHit, FEAT.fanFloor); } finally { arcing = false; } } } }
+  }
   /* ----- ember heat (ember pick) ----- */
   const heat = { n: 0, idle: 0, shown: null, el: null }; let own = false; // own: the blow is his own hand or lance, not a helper, an arc or a ring
+  const scarce = n => typeof SCARCE !== 'undefined' && SCARCE.has(n.d.item); // road-end ores of skies five to seven get no bonus pieces (balance, 2026-12-29)
   function eruption(n) {
-    heat.n = 0; const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop);
+    heat.n = 0; if (scarce(n)) return; const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop);
     for (let i = 0; i < drops; i++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
     for (let i = 0; i < 38; i++) sparks.add(q.set(n.x + (Math.random() - .5) * .5, n.y + .5, n.z + (Math.random() - .5) * .5), q2.set((Math.random() - .5) * 4.5, 9 + Math.random() * 9, (Math.random() - .5) * 4.5), .8 + Math.random() * .6, 1.4, Math.random() < .5 ? COL.ember : COL.sun, 20);
     for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; puffs.add(q.set(n.x + Math.sin(a) * .5, n.y + .2, n.z + Math.cos(a) * .5), q2.set(Math.sin(a) * 4, 1.5, Math.cos(a) * 4), .7, .9, COL.dust, 0, .6); }
@@ -133,6 +150,8 @@ const feats = (() => {
       for (let i = 0; i < 26; i++) sparks.add(q.set(n.x, n.y + .8 * n.size, n.z), rv(3.5, 7), .5 + Math.random() * .4, 1.5, itemCol(n.d.item), 14);
       if (k && !seen('featBurst')) toast('Vein burst. The breaking blow throws the pieces up, and they find their own way to your pack.', 6500); }
     if (own && ST.pickTier === FEAT.arcTier && !arcing) arcFrom(n);
+    if (own && ST.pickTier === FEAT.lanceTier && !arcing) fanFrom(n);
+    if (own && ST.pickTier === FEAT.twinTier && !arcing) twinHop(n);
     gear.broke(n);
   };
   function chunkStep(dt) {
@@ -158,13 +177,17 @@ const feats = (() => {
     const ph = (twin.t += dt / FEAT.twinEvery) % 1, sw = ph < .55 ? -1.1 * smooth(0, .55, ph) : -1.1 + 2.1 * smooth(.55, .7, ph) - 1 * smooth(.7, 1, ph);
     twin.g.position.set(n.x + Math.sin(twin.yaw) * (n.r + .75), n.y + 1.25 * n.size + .35 + Math.sin(state.t * 3) * .05, n.z + Math.cos(twin.yaw) * (n.r + .75)); twin.g.rotation.y = twin.yaw + Math.PI; twin.arm.rotation.x = sw;
     if (Math.random() < .5) sparks.add(q.copy(twin.g.position).add(rv(.5)), rv(.5, .6), .45, .8, COL.star);
-    if (ph > .68 && !twin.hit) { twin.hit = true; for (let i = 0; i < 8; i++) sparks.add(q.set(n.x, n.y + .9 * n.size, n.z), rv(4, 3), .4, 1.1, COL.star, 10); const c0 = chunks.length; arcing = true; try { hitNode(n, FEAT.twinHit); } finally { arcing = false; } for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris && !chunks[i].fly) { chunks[i].fly = 1; chunks[i].v.set(0, 7, 0); } } if (ph < .2) twin.hit = false;
+    if (ph > .68 && !twin.hit) { twin.hit = true; for (let i = 0; i < 8; i++) sparks.add(q.set(n.x, n.y + .9 * n.size, n.z), rv(4, 3), .4, 1.1, COL.star, 10); const c0 = chunks.length; arcing = true; try { if (twin.soft) softHit(n, FEAT.twinHit, FEAT.twinFloor); else hitNode(n, FEAT.twinHit); } finally { arcing = false; } for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris && !chunks[i].fly) { chunks[i].fly = 1; chunks[i].v.set(0, 7, 0); } } if (ph < .2) twin.hit = false;
   }
   function twinLeave(n) { // he has just stopped working on n
     if (ST.pickTier !== FEAT.twinTier || !n || !n.alive || n.hp >= n.d.hp || !canBreak(n) || twin.n === n) return;
     if (twin.tier !== ST.pickTier) { if (twin.m) twin.arm.remove(twin.m); twin.m = hero.pickLevels[ST.pickTier].clone(); twin.m.visible = true; twin.m.position.set(0, 0, 0); twin.m.rotation.set(0, 0, 0); twin.arm.add(twin.m); twin.tier = ST.pickTier; }
-    twin.n = n; twin.life = FEAT.twinTime; twin.t = .2; twin.hit = false; twin.yaw = Math.atan2(hero.pos.x - n.x, hero.pos.z - n.z) + .9; sfx('ding', 1.9, .5);
+    twin.soft = false; twin.n = n; twin.life = FEAT.twinTime; twin.t = .2; twin.hit = false; twin.yaw = Math.atan2(hero.pos.x - n.x, hero.pos.z - n.z) + .9; sfx('ding', 1.9, .5);
     if (!seen('featTwin')) toast('Star twin. Walk on: a starlight twin of your pick stays to finish that rock, and the pieces follow you.', 7000);
+  }
+  function twinHop(n) { // he has just broken n with the pick itself: the twin goes on ahead to the nearest rock for a few blows
+    if (twin.n) return; const m = nodes.filter(x => x !== n && canBreak(x) && Math.abs(x.y - n.y) < 6 && Math.hypot(x.x - n.x, x.z - n.z) - x.r < FEAT.twinHop).sort((p, r) => Math.hypot(p.x - n.x, p.z - n.z) - Math.hypot(r.x - n.x, r.z - n.z))[0]; if (!m) return;
+    const h = m.hp; m.hp = Math.min(m.hp, m.d.hp - .01); twinLeave(m); if (twin.n === m) { twin.soft = true; twin.life = FEAT.twinHopTime; if (twin.last === m) twin.last = null; } else m.hp = h;
   }
   /* ----- bell note (sunbrass pick): every fourth blow rings, and rocks of the same kind answer ----- */
   const bell = { blows: 0, q: [], rings: [0, 1, 2, 3, 4, 5].map(() => { const m = new T.Mesh(new T.TorusGeometry(1, .01, 5, 56).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: C('#ffe9b0').multiplyScalar(1.4), transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return { m, t: 9, R: 1, d: .7 }; }) };
@@ -316,7 +339,7 @@ const feats = (() => {
     g.earn = name => { S.plumes = S.plumes || {}; if (S.plumes[name]) return false; S.plumes[name] = 1; S.plume = name; Save.tick('big'); g.worn = null; return true; };
     g.broke = n => { // builders' frame: the last standing rock of its kind on this island pays twice
       if (g.pack !== FEAT.sweepPack || !own || n.d.dig) return; let all = 0, up = 0; for (const m of nodes) if (m.isle === n.isle && m.type === n.type && nodeOpen(m)) { all++; if (m.alive) up++; }
-      if (all < FEAT.sweepMin || up > 0) return; const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : ST.extraDrop), c0 = chunks.length;
+      if (all < FEAT.sweepMin || up > 0 || scarce(n)) return; const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : ST.extraDrop), c0 = chunks.length;
       for (let i = 0; i < drops; i++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos); for (let i = c0; i < chunks.length; i++) { chunks[i].fly = 1; chunks[i].v.set((Math.random() - .5) * 5, 10 + Math.random() * 4, (Math.random() - .5) * 5); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; sparks.add(q.set(n.x, n.y + .4, n.z), q2.set(Math.sin(a) * 5, 7, Math.cos(a) * 5), .8, 1.6, COL.brass, 16); } rings[0].t = 0; rings[0].R = 4; rings[0].m.position.set(n.x, n.y + .25, n.z);
       sfx('fanfare', 1.2, .5); g.sweeps++; S.stats.sweeps = (S.stats.sweeps || 0) + 1; toast('Clean sweep. That was the last ' + n.d.name.toLowerCase() + ' rock standing here, so it pays twice.', 5000);
@@ -351,7 +374,7 @@ const feats = (() => {
       if ((g.pack === FEAT.flapPack || g.pack === FEAT.kilnPack) && packRoom() <= 0 && !state.falling) { g.flapT -= dt;
         for (let i = chunks.length - 1; i >= 0; i--) { const c = chunks[i]; if (c.debris || c.out || c.age < .45) continue; const p = c.m.position, dx = hp.x - p.x, dy = hp.y + .9 - p.y, dz = hp.z - p.z, d = Math.hypot(dx, dy, dz); if (d > ST.magnet) continue;
           if (g.pack === FEAT.kilnPack) { c.rest = false; const pull = 9 + c.age * 4; c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
-            if (d < .6) { const coin = Math.max(1, Math.round(sellPrice(c.item) * FEAT.kilnRate)); S.coin += coin; S.stats.earned = (S.stats.earned || 0) + coin; g.burned += coin; Save.dirty = true; UI.bump(); atPack(q); for (let k = 0; k < 9; k++) sparks.add(q, rv(1.5, 3.5), .5 + Math.random() * .3, 1.2, k % 2 ? COL.ember : COL.sun, -3); if (g.flapT <= 0) { g.flapT = .12; sfx('coin', 1.2, .5); } scene.remove(c.m); chunks.splice(i, 1); if (!seen('featKiln')) toast('Kiln. The pack is full, so loose pieces are burned straight into coin.', 6000); } }
+            if (d < .6) { const coin = Math.max(1, Math.round(sellPrice(c.item) * FEAT.kilnRate)); S.coin += coin; S.stats.earned = (S.stats.earned || 0) + coin; g.burned += coin; Save.dirty = true; UI.bump(); atPack(q); for (let k = 0; k < 9; k++) sparks.add(q, rv(1.5, 3.5), .5 + Math.random() * .3, 1.2, k % 2 ? COL.ember : COL.sun, -3); if (g.flapT <= 0) { g.flapT = .12; sfx('coin', 1.2, .5); } scene.remove(c.m); chunks.splice(i, 1); if (!seen('featKiln')) toast('Ember grate. The pack is full, so loose pieces are burned straight into coin.', 6000); } }
           else if (g.flapT <= 0) { const cheap = natural().sort((a, b) => ITEMS[a].price - ITEMS[b].price)[0]; if (!cheap || ITEMS[cheap].price >= ITEMS[c.item].price) continue; g.flapT = .2;
             if (--S.pack[cheap] <= 0) delete S.pack[cheap]; g.prev[cheap] = S.pack[cheap] || 0; const c0 = chunks.length; atPack(q); spawnChunk(cheap, q.x, q.y, q.z, null); const o = chunks[c0]; o.out = 1; o.v.set(-Math.sin(hero.yaw) * 3.5, 3.5, -Math.cos(hero.yaw) * 3.5); for (let k = 0; k < 4; k++) puffs.add(q, rv(1, 1), .4, .45, COL.dust, 0, .4); sfx('pick', .7); Save.dirty = true;
             if (!seen('featFlap')) toast('Sorting flap. The pack is full, so the cheapest piece makes way for a better one.', 6000); break; } } }
@@ -400,16 +423,31 @@ const feats = (() => {
     let b = false; try { let g = null; for (const pd of navigator.getGamepads()) if (pd?.connected && pd.buttons.length >= 10 && (!g || pd.mapping === 'standard')) { g = pd; if (pd.mapping === 'standard') break; } b = !!g && (g.buttons[1].pressed || g.buttons[1].value > .5); } catch { }
     b = b || (typeof keys !== 'undefined' && keys.has('KeyC')); if (b && !dash.prev) tryDash(); dash.prev = b;
     if (state.play && !state.panel) dash.cd = Math.max(0, dash.cd - dt); dashHud();
-    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); gear.step(dt); more.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
+    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); fanStep(dt); gear.step(dt); more.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
     for (const r of rings) { if (r.t > .6) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) continue; const k = r.t / .6; r.m.visible = true; const sc = .6 + (r.R * 1.1) * (1 - Math.pow(1 - k, 2.4)); r.m.scale.set(sc, sc * 1.5, sc); r.m.material.opacity = .9 * (1 - k * k); }
   });
 
   /* ----- catalog pictures ----- */
   const boot = col => merge([paint(move(new T.RoundedBoxGeometry(.3, .2, .62, 1, .06), 0, .1, .08), C('#6d4440')), paint(move(CYL(.15, .17, .5, 12), 0, .42, -.08), C('#8d583f')), paint(move(new T.RoundedBoxGeometry(.32, .06, .66, 1, .02), 0, -.02, .08), C(col)), paint(move(TOR(.16, .03, 6, 14), 0, .64, -.08, Math.PI / 2), C('#e0b04e'))]);
+  const PV = (parts, around, up) => [new T.Mesh(merge(parts.map(([g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1]) => paint(move(g, x, y, z, rx, ry, rz, sx, sy, sz), C(col)))), MAT.prop), around, up];
+  // the builders' gate with one part picked out: 0 mortar joints, 1 lock, 2 lintel, 3 feet
+  const gate = k => PV([[new T.BoxGeometry(.34, 1.7, .34), '#8a8496', -.7, .95, 0], [new T.BoxGeometry(.34, 1.7, .34), '#8a8496', .7, .95, 0], [new T.BoxGeometry(2, .3, .4), k === 2 ? '#5b6f9a' : '#8a8496', 0, 1.95, 0], [new T.BoxGeometry(.5, .2, .5), k === 3 ? '#4a4f6a' : '#7a7486', -.7, .1, 0], [new T.BoxGeometry(.5, .2, .5), k === 3 ? '#4a4f6a' : '#7a7486', .7, .1, 0],
+    ...(k === 0 ? [.5, .95, 1.4].flatMap(y => [-.7, .7].map(x => [new T.BoxGeometry(.37, .05, .37), '#f08a9a', x, y, 0])) : []), ...(k === 1 ? [[TOR(.17, .045, 6, 18), '#e0b04e', .7, 1.05, .19], [CYL(.07, .07, .08, 10), '#d8c48a', .7, 1.05, .2, Math.PI / 2]] : []), ...(k === 2 ? [-.6, -.2, .2, .6].map(x => [new T.BoxGeometry(.1, .14, .03), '#cfe6ff', x, 1.95, .21]) : []), ...(k === 3 ? [[new T.OctahedronGeometry(.12), '#bcd4f2', 0, .14, .3]] : [])], .5, .35);
+  // a return cable: two posts, a sagging line, and a token of where it goes
+  const line = (col, token) => PV([[CYL(.07, .09, 1.4, 8), '#6d4440', -.8, .7, 0], [CYL(.07, .09, 1.4, 8), '#6d4440', .8, .7, 0], [new T.BoxGeometry(.44, .08, .44), '#8d583f', -.8, .04, 0], [new T.BoxGeometry(.44, .08, .44), '#8d583f', .8, .04, 0], [TOR(1.6, .02, 6, 26, 1.0472), col, 0, 1.36 + 1.386, 0, 0, 0, -Math.PI / 2 - .5236], [new T.BoxGeometry(.16, .2, .1), '#e0b04e', -.2, 1.02, 0], [token[0], token[1], 0, .32, .55, ...token.slice(5)]], .6, .35);
   const models = {
     a_meteor: () => [new T.Mesh(merge([paint(move(TOR(1, .05, 6, 40), 0, .04, 0, Math.PI / 2), C('#f0dcc0')), paint(move(TOR(.62, .035, 6, 32), 0, .04, 0, Math.PI / 2), C('#e0b04e')), paint(move(new T.ConeGeometry(.2, .9, 14), 0, .75, 0, Math.PI), C('#ffb52e'), 1.2), paint(move(ICO(.2, 1), 0, .28, 0), C('#9aa3b5')), ...[0, 1, 2, 3, 4].map(i => paint(move(ICO(.1, 0), Math.sin(i * 1.26) * .8, .14, Math.cos(i * 1.26) * .8), C('#b98f8a')))]), MAT.prop), .5, .5],
     f_dash: () => [new T.Mesh(merge([boot('#cfe6ff'), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(.03, .03, .42 - i * .08), (i - 1) * .13, .12 + i * .14, -.55 - i * .05), C('#e4e8f0')))]), MAT.prop), 1.1, .25],
     f_cloud: () => [new T.Mesh(merge([boot('#f2e6ff'), paint(move(ICO(.22, 1), .05, -.2, .2, 0, 0, 0, 1.3, .6, 1.2), C('#eef2f8')), paint(move(ICO(.17, 1), -.12, -.2, -.1, 0, 0, 0, 1.2, .6, 1.2), C('#eef2f8')), paint(move(ICO(.14, 1), .16, -.2, -.22, 0, 0, 0, 1.2, .6, 1.2), C('#eef2f8'))]), MAT.prop), 1.1, .2],
+    // pictures for upgrades that had none (they showed the plain parcel). Small merged models, drawn through the same one-per-frame preview queue.
+    t_charge: () => PV([[CYL(.05, .06, 1.5, 8), '#8d583f', 0, .75, 0], [new T.BoxGeometry(.7, .16, .16), '#bcd4f2', .12, 1.45, 0], [new T.ConeGeometry(.09, .34, 8), '#bcd4f2', .62, 1.45, 0, 0, 0, -Math.PI / 2], [TOR(.42, .03, 6, 28), '#e6f0ff', 0, 1.45, 0, Math.PI / 2], [TOR(.7, .022, 6, 34), '#e6f0ff', 0, 1.45, 0, Math.PI / 2], ...[0, 1, 2, 3, 4].map(i => [new T.OctahedronGeometry(.07), '#fff6c8', Math.cos(i * 1.26) * .56, 1.45 + (i % 2) * .12, Math.sin(i * 1.26) * .56])], .9, .3),
+    f_climb: () => PV([[new T.RoundedBoxGeometry(.3, .2, .62, 1, .06), '#6d4440', 0, .1, .08], [CYL(.15, .17, .5, 12), '#8d583f', 0, .42, -.08], ...[-.1, 0, .1].map(x => [new T.ConeGeometry(.035, .22, 6), '#c9d2de', x, .06, .46, Math.PI / 2 + .5]), ...[-.1, .1].map(x => [new T.ConeGeometry(.03, .14, 6), '#c9d2de', x, -.07, .1, Math.PI]), [new T.BoxGeometry(.9, .5, .3), '#8a7c8c', 0, .25, .8], [new T.BoxGeometry(.9, .08, .34), '#6fae7a', 0, .54, .8]], 1.1, .25),
+    w_sundial: () => PV([[CYL(.7, .8, .22, 20), '#8a8496', 0, .11, 0], [CYL(.62, .62, .06, 28), '#d8c48a', 0, .25, 0], ...[...Array(12)].map((_, i) => [new T.BoxGeometry(.035, .03, i % 3 ? .1 : .18), '#5b4a63', Math.sin(i * .5236) * .5, .29, Math.cos(i * .5236) * .5, 0, i * .5236]), [new T.ConeGeometry(.3, .6, 3), '#e0b04e', 0, .58, -.05, 0, 0, 0, .18, 1, 1], [TOR(.5, .03, 6, 30, Math.PI), '#b9a6d6', 0, .28, 0, 0, 0, 0]], .7, .5),
+    w_coralbed: () => PV([[new T.RoundedBoxGeometry(1.5, .22, 1, 1, .05), '#8a8496', 0, .11, 0], [new T.BoxGeometry(1.3, .04, .8), '#7fc6d6', 0, .23, 0], ...[[-.4, 0, .5], [0, .15, .7], [.38, -.1, .42], [-.15, -.22, .35], [.2, .25, .3]].map(([x, z, h], i) => [CYL(.03, .06, h, 6), i % 2 ? '#f08a9a' : '#f2b6a0', x, .25 + h / 2, z]), ...[[-.4, 0, .5], [0, .15, .7], [.38, -.1, .42]].flatMap(([x, z, h]) => [[CYL(.02, .035, .26, 5), '#f08a9a', x + .09, .2 + h, z, 0, 0, -.8], [CYL(.02, .035, .22, 5), '#f2b6a0', x - .08, .16 + h, z, 0, 0, .8], [ICO(.045), '#ffd9d0', x, .27 + h, z]])], .6, .5),
+    w_littlesleeper: () => PV([[ICO(.42, 1), '#8a7c8c', 0, .5, 0, 0, 0, 0, 1, .85, .9], [ICO(.24, 1), '#9a8c9c', 0, 1.02, .05], [ICO(.06), '#7fe6c8', -.09, 1.06, .25], [ICO(.06), '#7fe6c8', .09, 1.06, .25], [new T.BoxGeometry(.2, .16, .26), '#5b5f72', -.2, .08, .05], [new T.BoxGeometry(.2, .16, .26), '#5b5f72', .2, .08, .05], [ICO(.13, 1), '#8a7c8c', -.46, .52, .05], [ICO(.13, 1), '#8a7c8c', .46, .52, .05], [new T.OctahedronGeometry(.11), '#bcd4f2', 0, .56, .38], [ICO(.1), '#6fae7a', .1, 1.26, -.02, 0, 0, 0, 1.4, .5, 1.2]], .5, .3),
+    g_gate_mortar: () => gate(0), g_gate_lock: () => gate(1), g_gate_lintel: () => gate(2), g_gate_foot: () => gate(3),
+    n_mountain: () => line('#8a7c8c', [new T.ConeGeometry(.3, .5, 5), '#6f6478', 1.2, 1.25, 0]), n_orrery: () => line('#d8c48a', [TOR(.24, .03, 6, 22), '#e0b04e', 1.2, 1.3, 0]), n_basin: () => line('#7fc6d6', [CYL(.28, .18, .16, 14), '#8a8496', 1.2, 1.1, 0]),
+    n_kettle: () => line('#e6f4ff', [CYL(.2, .24, .3, 12), '#c9d2de', 1.2, 1.15, 0]), n_loom: () => line('#dcfff2', [new T.BoxGeometry(.4, .46, .08), '#b9a6d6', 1.2, 1.25, 0]), n_jaw: () => line('#f2ead8', [TOR(.26, .05, 6, 16, Math.PI), '#f2ead8', 1.2, 1.1, 0]),
     p_float: () => { const g = new T.Group(); [[0, 0, 0], [.55, .32, -.2], [-.5, .5, .15]].forEach(o => { const m = new T.Mesh(FL.geo, MAT.prop); m.position.set(...o); g.add(m); }); return [g, .5, .15]; },
   };
   return { gear, more, earnWings: n => gear.earn(n), wings: { owned: () => gear.owned(), worn: () => (gear.owned().includes(S.plume) ? S.plume : gear.owned()[0] || ''), wear: n => gear.wear(n) }, twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };

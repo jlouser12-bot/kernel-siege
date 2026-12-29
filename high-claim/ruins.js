@@ -100,6 +100,8 @@ const L6 = (() => {
     for (const k in NAMES) { const isl = ISLES[k]; if (!S.seen[k] && Math.hypot(p.x - isl.x, p.z - isl.z) < isl.R && Math.abs(p.y - isl.y) < 14) { S.seen[k] = 1; Save.dirty = true; toast(NAMES[k], 6500); } }
     for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall anywhere near here, you wake in this ring instead of at home.', 4500); } } } });
 
+  // keep every rock that carries its own `open` rule in step with that rule, however the save got into its state
+  { let acc = 0, list = null; tick.push((t, dt) => { if (!S || (acc += dt) < .5) return; acc = 0; if (!list || list.n !== nodes.length) { list = nodes.filter(n => n.d && n.d.open); list.n = nodes.length; } for (const n of list) if (n.alive && !!n.d.open(n) !== n.mesh.visible) setNodeAlive(n, n.alive); }); }
   return { groups, into, COL, open, bucket, at, grp, live, isles, roadOf, mine, patches, decks, deck, onDeck, carry, spans, span, item, upgrades, column, ring, rings, wheel, wheelStand, post, mesh, shock, node, plain, cable, NAMES, stoneFn, COLS: { stone, stoneD, brass, dark, pale, wood }, riding: null, get now() { return now; } };
 })();
 window.L6 = L6;
