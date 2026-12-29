@@ -40,7 +40,7 @@ const NODE_TYPES = {
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 1800, crystal: true },
   storm:    { name: 'Stormsilver ore', item: 'storm_ore', hp: 40, drops: 6, tier: 5, regrow: 1200, base: ['#3c4660', '#7f93b5'], vein: '#bfeaff' },
   ember:    { name: 'Ember stone', item: 'ember', hp: 380, drops: 5, tier: 9, regrow: 1500, base: ['#2e2026', '#5a3a3a'], vein: '#ff7a2a' },
-  brass:    { name: 'Old brass', item: 'brass_ore', hp: 260, drops: 5, tier: 8, regrow: 1500, base: ['#8a8468', '#b9b08a'], vein: '#e8b93a' },
+  brass:    { name: 'Old brass', item: 'brass_ore', hp: 260, drops: 7, tier: 8, regrow: 1200, base: ['#8a8468', '#b9b08a'], vein: '#e8b93a' },
   glacier:  { name: 'Glacier ice', item: 'glacier', hp: 180, drops: 5, tier: 7, regrow: 1500, crystal: true },
   moss:     { name: 'Frostwool tuft', item: 'frostwool', hp: 6, drops: 4, tier: 0, regrow: 600, dig: true },
   prism:    { name: 'Prism crystal', item: 'prism',   hp: 110, drops: 4, tier: 6, regrow: 1500, crystal: true },
@@ -51,7 +51,7 @@ const NODE_TYPES = {
   vault:    { name: 'Buried vault', item: 'gear',     hp: 40, drops: 2, tier: 4, regrow: 1500, dig: true },
   dig:      { name: 'Buried cache', item: 'relic',    hp: 10, drops: 2, tier: 0, regrow: 1100, dig: true },
   iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 8, tier: 3, regrow: 1000, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
-  sunstone: { name: 'Sunstone',   item: 'sunstone',   hp: 32, drops: 4, tier: 4, regrow: 2400, crystal: true },
+  sunstone: { name: 'Sunstone',   item: 'sunstone',   hp: 32, drops: 5, tier: 4, regrow: 1800, crystal: true },
 };
 
 // [type, island, x, z, size]: x and z are measured from the island's centre
