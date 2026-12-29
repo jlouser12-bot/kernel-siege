@@ -18,7 +18,8 @@ const owned = id => !!S.up[id];
 
 function computeStats() {
   ST = { ...BASE_STATS };
-  for (const u of UPGRADES) if (S.up[u.id] && u.fx) Object.assign(ST, u.fx);
+  for (const u of UPGRADES) if (S.up[u.id] && u.fx && (!u.gadget || S.equip.includes(u.id))) Object.assign(ST, u.fx);
+  hero.lantern = ST.lantern;
   bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
   zip.group.visible = !!ST.zip;
   hero.setGear(ST.pickTier, ST.packLevel);
@@ -68,6 +69,7 @@ function hitNode(n) {
   const want = n.hp <= 0 ? n.d.drops : Math.floor((1 - n.hp / n.d.hp) * n.d.drops);
   for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
+  if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   if (n.hp <= 0) { setNodeAlive(n, false); S.nodes[n.id] = S.playtime + n.d.regrow; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
@@ -237,7 +239,17 @@ function missingFor(u) {
 }
 function craft(u) {
   if (u.locked || owned(u.id) || missingFor(u).length) return false;
-  S.coin -= u.coin || 0; for (const k in u.mats || {}) take(k, u.mats[k]); S.up[u.id] = 1; computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Made: ${u.name}`, 3200); return true;
+  S.coin -= u.coin || 0; for (const k in u.mats || {}) take(k, u.mats[k]); S.up[u.id] = 1; if (u.gadget && S.equip.length < S.slots) S.equip.push(u.id); computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Made: ${u.name}`, 3200); return true;
+}
+function toggleGadget(id) {
+  const i = S.equip.indexOf(id);
+  if (i >= 0) S.equip.splice(i, 1); else if (S.equip.length < S.slots) S.equip.push(id); else { toast('Every gadget slot is in use. Take one off first, or buy another slot at the workbench.'); return; }
+  computeStats(); Save.tick(true); sfx('drop');
+}
+function buySlot() {
+  const cost = SLOT_COSTS[S.slots - 1]; if (cost === undefined) return; if (S.coin < cost) { toast(`A new slot costs ${cost} coin. You need ${cost - S.coin} more.`); return; }
+  S.coin -= cost; S.slots++; const spare = UPGRADES.find(u => u.gadget && owned(u.id) && !S.equip.includes(u.id)); if (spare) S.equip.push(spare.id);
+  computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Your pack now has ${S.slots} gadget slots`, 3200);
 }
 function nextGoal() { // the cheapest thing you could work toward right now, for the HUD
   let best = null; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && (!v.u.needs || owned(v.u.needs)) && (!best || (v.u.coin || 0) < (best.coin || 0))) best = v.u; return best;
@@ -304,6 +316,8 @@ function startGame(save) {
   S = save; Save.data = save;
   for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
   for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
+  if (!S.seen.gadgets) { S.seen.gadgets = 1; for (const u of UPGRADES) if (u.gadget && S.up[u.id] && !S.equip.includes(u.id) && S.equip.length < S.slots) S.equip.push(u.id); }
+  S.equip = S.equip.filter(id => S.up[id]);
   computeStats(); pileKey = '';
   HOME.y = main.local(HOME.x, HOME.z);
   if (S.pos) { hero.pos.set(...S.pos); hero.yaw = S.yaw || 0; const g = groundAt(hero.pos.x, hero.pos.z, hero.pos.y + 1.5); if (g < -1e3) hero.pos.copy(HOME); else hero.pos.y = g; }

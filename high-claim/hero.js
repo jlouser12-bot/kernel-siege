@@ -144,6 +144,6 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     hero.pack.rotation.z = -Q * .03 * W;
 
     hero.wing.visible = G > .02; hero.wing.scale.set(Math.max(G, .01), 1, lerp(.3, 1, G)); hero.wing.rotation.z = Math.sin(t * 3) * .03;
-    hero.light.intensity = U.uNight.value * 9; hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
+    hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
