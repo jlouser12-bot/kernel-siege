@@ -90,7 +90,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.5, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

@@ -30,7 +30,7 @@ function start() {
 /* ---------- keyboard, mouse, touch ---------- */
 const menuKey = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'a', Space: 'a', KeyF: 'x', Escape: 'b', Backspace: 'b', KeyQ: 'lb', KeyR: 'rb', Tab: 'b' };
 addEventListener('keydown', e => {
-  if (e.keyCode >= 195 && e.keyCode <= 218) { e.preventDefault(); return; } // controller buttons arriving as keys: the gamepad code handles them
+  if (e.keyCode >= 195 && e.keyCode <= 218) { sfx('wake'); if (e.keyCode === 195 && !state.play) start(); return; } // controller buttons arriving as keys: the gamepad code handles them, and the browser keeps its own shortcuts (such as holding Menu)
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
   sfx('wake'); if (e.repeat && !state.panel) return;
   if (!state.play) { if (e.code === 'Space' || e.code === 'Enter') start(); return; }
@@ -163,9 +163,10 @@ function advance(dt) {
 /* ---------- start ---------- */
 if (onXbox) document.body.classList.add('xbox');
 startGame(Save.loadLocal());
-$('titleSub').textContent = Save.fresh ? 'Press A, Space or tap to begin' : 'Press A, Space or tap to carry on';
+const titleText = () => { const n = Object.keys(S.up).length; $('titleSub').textContent = Save.fresh && !S.playtime ? 'Press A, Space or tap to begin' : `Welcome back. Your claim is saved: ${S.coin} coin, ${n} upgrade${n === 1 ? '' : 's'}, ${Math.max(1, Math.round(S.playtime / 60))} min played. Press A, Space or tap to carry on`; };
+titleText();
 addEventListener('resize', () => setLevel(level)); applyQuality(); applyLook(); state.camYaw = 0;
-Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.play) { startGame(remote); Save.writeLocal(); $('titleSub').textContent = 'Press A, Space or tap to carry on'; } else UI.open('cloud'); };
+Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.play) { startGame(remote); Save.writeLocal(); Save.fresh = false; titleText(); } else UI.open('cloud'); };
 Save.initCloud();
 addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.writeLocal(); Save.writeCloud(true); } });
 addEventListener('pagehide', () => { if (S) Save.writeLocal(); });

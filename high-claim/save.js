@@ -82,7 +82,7 @@ const Save = {
     if (!this.data) return;
     if (important) this.dirty = true;
     const now = performance.now();
-    if (this.dirty && (important || now - this.lastLocal > 8000)) { this.writeLocal(); this.dirty = false; this.cloudDirty = true; }
+    if (this.dirty && (important || now - this.lastLocal > 3000)) { this.writeLocal(); this.dirty = false; this.cloudDirty = true; }
     if (this.cloudDirty && (important === 'big' || now - this.lastCloud > 45000)) { this.cloudDirty = false; this.writeCloud(important === 'big'); }
   },
   status() {
