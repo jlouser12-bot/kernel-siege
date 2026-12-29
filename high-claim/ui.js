@@ -76,6 +76,11 @@ const UI = {
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
+    } else if (k === 'drill') {
+      title = 'Deep drill'; const held = drillHeld(), every = DRILL.every[ST.drill], full = held >= DRILL.cap, pct = full ? 100 : Math.round((S.drill?.t || 0) / every * 100);
+      head = `<b>${full ? 'Full. Empty it to start it again.' : 'Drilling'}</b> <span class="bar"><i style="width:${pct}%"></i></span> ${full ? '' : Math.ceil(every - (S.drill?.t || 0)) + ' s to the next piece'}<br>One piece every ${every} s. Finds: ${DRILL.loot[ST.drill].map(([i]) => ITEMS[i].name.toLowerCase()).join(', ')}.<br>${ST.hopper ? 'Linked to the stockpile by the feed chute: it empties itself.' : `Holding ${held} of ${DRILL.cap}. Build the feed chute and it will empty itself into the stockpile.`}`;
+      const list = Object.entries(S.drill?.n || {}); rows.push({ html: held ? `Empty the drill into the stockpile <i>(${list.map(([i, n]) => `${n} ${esc(ITEMS[i].name.toLowerCase())}`).join(', ')})</i>` : 'Nothing to collect yet', dim: !held, act: () => { const n = drillCollect(); if (n) { sfx('drop'); toast(`Moved ${n} piece${n > 1 ? 's' : ''} to the stockpile`); UI.bump(); } } });
+      rows.push({ html: 'Step back', act: () => this.close() }); foot = `${key('A', 'Enter')} choose · ${key('B', 'Esc')} close`;
     } else if (k === 'map') {
       title = 'Map of the claim'; const known = { main: 1, east: 1, spire: 1, reef1: S.up.n_lift || S.stats.reef, reef2: S.up.n_cable2, reef3: S.up.n_cable3, belt1: ST.skylift, belt2: S.up.n_cable4 };
       const NAMES = { main: 'Home', east: 'East island', spire: 'The spire', reef1: 'First reef', reef2: 'Amber stack', reef3: 'Old works', belt1: 'Storm island', belt2: 'Thunderhead' }, COL = { main: '#58c29a', east: '#8fca6a', spire: '#7fe6f0', reef1: '#e0a04e', reef2: '#ffb52e', reef3: '#d8a060', belt1: '#9fb4ff', belt2: '#b48cff' };
