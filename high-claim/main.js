@@ -1,8 +1,9 @@
 // Input, movement, camera and the frame loop.
-const onXbox = /xbox/i.test(navigator.userAgent);
+const onXbox = /xbox/i.test(navigator.userAgent) || (() => { try { return localStorage.getItem('highclaim.xbox') === '1'; } catch (e) { return false; } })(); // Edge on the console does not say Xbox in its name, so the graphics chip's name is remembered from the first visit (set below)
+setTimeout(() => { try { const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), n = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : ''; if (/SraKmd|arden|scarlett|xbox/i.test(n)) localStorage.setItem('highclaim.xbox', '1'); } catch (e) {} }, 4000);
 try { history.replaceState({ s: 0 }, ''); history.pushState({ s: 1 }, ''); addEventListener('popstate', () => { if (state.play) history.pushState({ s: 1 }, ''); }); } catch { } // B is also Back in the console browser
 /* in a dive the camera rides a little higher, so he sees his own back and swept wings and the ground he is diving at, not the soles of his boots */
-const camPit = () => Math.min(1.3, state.camPitch + (hero.dive || 0) * .62);
+const camPit = () => Math.min(1.3, state.camPitch + (hero.dive || 0) * .5);
 const state = { play: false, look: 3, from: 3, mix: 1, auto: true, stats: false, camYaw: 0, camPitch: .2, dist: 6.2, blend: 0, fade: 1, t: 0, pad: null, idle: 0, panel: null, zip: null, falling: false };
 const keys = new Set(), touch = { mx: 0, my: 0, lx: 0, ly: 0, jump: false, mine: false };
 
@@ -92,7 +93,7 @@ function step(dt, pad, mining) {
   // camera: free orbit like Astroneer. The stick eases in and out, and the camera never turns on its own.
   const sens = S.settings.sens, k2 = 1 - Math.exp(-16 * dt), fp = free || state.zip;
   camV.x += ((fp ? pad?.lx || 0 : 0) * 2.5 * sens - camV.x) * k2; camV.y += ((fp ? pad?.ly || 0 : 0) * 1.55 * sens * (S.settings.invertY ? -1 : 1) - camV.y) * k2;
-  state.camYaw -= camV.x * dt + (fp ? touch.lx * .0042 * sens : 0); state.camPitch = clamp(state.camPitch + camV.y * dt + (fp ? touch.ly * .0034 * sens * (S.settings.invertY ? -1 : 1) : 0), -.6, 1.3); touch.lx = touch.ly = 0;
+  state.camYaw -= camV.x * dt + (fp ? touch.lx * .0042 * sens : 0); state.camPitch = clamp(state.camPitch + camV.y * dt + (fp ? touch.ly * .0034 * sens * (S.settings.invertY ? -1 : 1) : 0), -1.05, 1.3); touch.lx = touch.ly = 0;
   const v = hero.vel, p = hero.pos;
   if (state.zip) { // riding the cable
     const z = state.zip, zc = z.c || zip, len = zc.A.distanceTo(zc.B); z.t += z.dir * dt * Math.max(15, len / 6) / len; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p, zc); p.y -= 2.25;
@@ -119,7 +120,9 @@ function step(dt, pad, mining) {
   if (gliding) { if (!wasGliding) glideS = ST.glideSpeed; const tS = ST.glideSpeed * (stoop ? 1 + (2.1 * dH - 1) * (dH < .48 ? 1 : dK) : 1); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : stoop ? 2 : .3) * dt)); } wasGliding = gliding;
   const gh = gliding ? p.y - groundAt(p.x, p.z, p.y + .5) : 99; hero.landing = lerp(hero.landing || 0, gliding && !stoop && gh < 3.4 && v.y < 0 ? 1 : 0, 1 - Math.exp(-7 * dt)); hero.pulling = lerp(hero.pulling || 0, pullUp > 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
   if (!hero.grounded) airGlide = hero.glide; else if (airGlide > .4) { const hs = Math.hypot(v.x, v.z); airGlide = 0; if (hs > 7) { landRun = clamp(hs / 40, .2, .45); const c = Math.min(1, 11 / hs); v.x *= c; v.z *= c; } } else airGlide = 0; landRun = Math.max(0, landRun - dt); if (m > .3 && wx * v.x + wz * v.z < 0) landRun = 0;
-  const sp = (gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
+  { const el = document.getElementById('ballo'), nb = typeof feats !== 'undefined' ? feats.balloons || 0 : 0, tx = nb ? `🎈 ${nb} balloon${nb > 1 ? 's' : ''} in tow: ${nb * 6}% slower. Unload to go faster.` : ''; if (el && el.textContent !== tx) { el.textContent = tx; el.hidden = !tx; } }
+  const drag = typeof feats !== 'undefined' ? 1 - .06 * (feats.balloons || 0) : 1; /* each float-line balloon in tow costs 6% of his pace, on foot and in the air (Josh: carrying them is allowed, but he should want to unload) */
+  const sp = (gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1) * drag, acc = hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
   if (stoop && m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } // a stoop keeps going the way you face
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
   if ((m > .05 || (gliding && Math.hypot(v.x, v.z) > 1.2)) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; if (gliding) glideS = Math.max(Math.min(glideS, ST.glideSpeed * .88), glideS - Math.abs(tr) * 1.4); hero.lean = gliding ? lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .12, -.3, .3), 1 - Math.exp(-5 * dt)) : lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
@@ -162,8 +165,11 @@ function clearDist(D, cp, dt) { // pull the camera in when a tree, wall or hill 
 }
 function moveCamera(dt, t) {
   const p = hero.pos; look.x = lerp(look.x, p.x, 1 - Math.exp(-14 * dt)); look.z = lerp(look.z, p.z, 1 - Math.exp(-14 * dt)); look.y = lerp(look.y, p.y + hero.glide * clamp(hero.vel.y * .13, -2.6, 1), 1 - Math.exp(-(hero.grounded ? 9 : 6 + Math.min(Math.abs(hero.vel.y), 22) * .5) * dt)); if (look.distanceTo(p) > 12) look.copy(p);
-  const cp = Math.cos(camPit()), D = clearDist(state.dist * (1 + hero.glide * .35), cp, dt); want.set(look.x + Math.sin(state.camYaw) * cp * D, look.y + 1.55 + Math.sin(camPit()) * D, look.z + Math.cos(state.camYaw) * cp * D);
-  const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) want.y = g + 1.05; aim.set(look.x, look.y + 1.35, look.z);
+  const cp = Math.cos(camPit()), D = clearDist(state.dist * (1 + hero.glide * .35) * (1 + (hero.dive || 0) * .18), cp, dt); want.set(look.x + Math.sin(state.camYaw) * cp * D, look.y + 1.55 + Math.sin(camPit()) * D, look.z + Math.cos(state.camYaw) * cp * D);
+  const upK = hero.grounded ? clamp((-.12 - camPit()) / .2, 0, 1) : 0, vdx = look.x - want.x, vdy = look.y + 1.35 - want.y, vdz = look.z - want.z; if (upK > 0) { const pp = -.12, c2 = Math.cos(pp); want.set(look.x + Math.sin(state.camYaw) * c2 * D, look.y + 1.55 + Math.sin(pp) * D, look.z + Math.cos(state.camYaw) * c2 * D); } /* looking up from the ground: the camera stays behind him just above the grass and only the view tilts, so the ground never blocks it */
+  aim.set(look.x, look.y + 1.35, look.z);
+  { const dv = hero.dive || 0; if (dv > 0) { const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); aim.x += fx * 5 * dv; aim.z += fz * 5 * dv; aim.y -= 2.2 * dv; } /* diving: look past him to where he is heading, so the ground he dives at is in view (camera only; the dive is untouched) */ }
+  const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) { const lift = g + 1.05 - want.y; want.y += lift; aim.y += lift; } if (upK > 0) aim.set(want.x + vdx, want.y + vdy, want.z + vdz); /* the ground stops the camera, not the view: he keeps tilting up */
   state.blend = clamp(state.blend + (state.play ? dt / 2.2 : -dt / 2.2)); const k = smooth(0, 1, state.blend);
   if (k < 1) { // slow opening flight around the island
     const a = t * .05 + .62, r = 42 + Math.sin(t * .11) * 7; cA.set(Math.sin(a) * r + 2, 11 + Math.sin(t * .13 + 1) * 5.5, Math.cos(a) * r - 4); if (state.shot) cA.copy(state.shot.p); sv2.set(2, 2.2, -4); if (state.shot) sv2.copy(state.shot.a); camera.position.lerpVectors(cA, want, k); sv2.lerp(aim, k); camera.lookAt(sv2);
