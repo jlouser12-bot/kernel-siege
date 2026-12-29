@@ -1,0 +1,6 @@
+// random-input masher: no stick, trigger, jump-hold or camera input may ever lift a glide above where it began (no vents near)
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); S.seen.wings = 1; let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const o = { worst: -1e9, runs: [] };
+for (let k = 0; k < 6; k++) { hero.pos.set(150 + k * 9, 220, 150); hero.vel.set(0, 0, 0); hero.grounded = false; run(.2); B(0, 1); run(.05); B(0, 0); run(.05); B(0, 1); run(.05); B(0, 0); run(.05); B(0, 1); run(.05); B(0, 0); run(.05); B(0, 1); run(1.2); const y0 = hero.pos.y; let top = -1e9;
+  for (let i = 0; i < 400; i++) { const period = [.05, .1, .2, .4, 1][k % 5]; pad.axes[0] = R() < .5 ? 0 : (R() * 2 - 1); pad.axes[1] = R() < .5 ? (i % 2 ? 1 : -1) : (R() * 2 - 1); pad.axes[3] = R() * 2 - 1; B(6, R() < .25 ? 1 : 0); B(7, R() < .2 ? 1 : 0); if (R() < .05) { B(0, 0); run(.04); B(0, 1); } run(period * (.5 + R())); top = Math.max(top, hero.pos.y - y0); if (hero.grounded) break; }
+  o.runs.push(+top.toFixed(2)); o.worst = Math.max(o.worst, top); B(6, 0); B(7, 0); B(0, 0); pad.axes[0] = pad.axes[1] = pad.axes[3] = 0; run(.3); }
+o.errs = errs; return o;
