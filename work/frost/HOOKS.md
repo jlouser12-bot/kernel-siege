@@ -51,3 +51,4 @@ Josh asked for a power-up at the end of this layer that gives him fiery wings in
 - On the first frame frost.js looks for `rewards` (rewards thread's file). If found it calls `rewards.place('l5', x, y, z, yaw)` with the top of the cradle (stone base 1.5 m radius, frost2 local (-7, 1.5), yaw facing the island centre) and `rewards.when('l5', () => frost sky open and all three hoist parts built)`. My own "Take the ember wings" prompt and the placeholder wings then step aside once the hoist is whole, and the casket does the opening.
 - The reward's grant must call `frostRoad.grantEmber()` (sets S.road5.ember, ST.emberWings, saves, runs onEmber). Safe to call twice.
 - Without rewards.js the cradle works alone as before. Tests f8 (alone) and f8b (with a stand-in rewards object).
+- Also accepted: if the casket's grant sets S.plumes.ember (feats.earnWings('ember')) frost.js notices on the next frame and runs grantEmber itself, so either route leaves one owner flag.

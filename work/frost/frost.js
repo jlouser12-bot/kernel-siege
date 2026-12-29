@@ -316,6 +316,7 @@ const frostRoad = (() => {
     const col = { x, z, r: .45, y0: y - 1, y1: y + 2 }; colliders.push(col);
     linkRewards = () => { const rw = typeof rewards !== 'undefined' ? rewards : window.rewards; if (casket || !rw || !rw.place || !rw.when) return casket; try { rw.place('l5', x, y + .3, z, Math.atan2(frost2.x - x, frost2.z - z)); rw.when('l5', () => open() && whole()); casket = true; } catch (e) { console.error(e); } return casket; };
     let asked = false; tick.push(t => { if (!S) return; if (!asked) { asked = true; linkRewards(); }
+      if (!R5().ember && S.plumes && S.plumes.ember) grantEmber(); /* earned through the shared casket (feats.earnWings) */
       const w = whole(), got = !!R5().ember; wings.visible = !got && !(casket && w); block.visible = !w; col.r = w ? .45 : 1.9; col.y1 = y + (w ? (got ? .5 : 2) : 3.6); if (!got) wings.position.y = y + (w ? Math.sin(t * 1.6) * .06 : 0);
       if (w && !S.seen.emberThaw && open() && Math.hypot(hero.pos.x - x, hero.pos.z - z) < 40) { S.seen.emberThaw = 1; shock(x, y + 2, z, 2); sfx('clink', .5); toast('The hoist takes the strain, and the old ice lifts off the cradle beside it.', 7000); } });
     stations.push({ id: 'embercradle', name: 'Ember cradle', x: sx, z: sz, y: groundAt(sx, sz, y + 3), r: 2, hidden: () => !open() || (casket && whole() && !R5().ember), prompt: () => R5().ember ? 'Look at the empty cradle' : whole() ? 'Take the ember wings' : 'Look at the wings in the ice',
