@@ -1,11 +1,18 @@
-tap(0); run(.5); tap(0); run(2); window.put = (x, z) => { hero.pos.set(x, groundAt(x, z, 900), z); hero.vel.set(0, 0, 0); hero.grounded = true; look.copy(hero.pos); state.fade = 1; state.falling = false; }; document.getElementById('ui').style.display = 'none'; if (!launchers.list.length) { launchers.add({ stat: 'drum1', kind: 'drum', A: ['crest1', 8.5, 5.5], B: ['crest2', -6.5, -3], upgrade: { id: 'n_drum1', track: 'network', name: 'Test drum', desc: '', mats: { steel: 1 }, fx: { drum1: 1 } } }); launchers.add({ stat: 'drum2', kind: 'buoys', hops: 3, A: ['belt2', -6.5, .5], B: ['crest1', 3.5, -7.2], upgrade: { id: 'n_drum2', track: 'network', name: 'Test kites', desc: '', mats: { steel: 1 }, fx: { drum2: 1 } } }); }
-for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; S.seen.whole = S.seen.summit = 1; S.seen.drum = 1; computeStats(); run(.3); setLevel(2, 1);
-const [D, K] = launchers.list; S.stats.crest = 1; S.clock = .3; if (state.panel) UI.close(); const o = { panel: state.panel, fade: state.fade }; for (const c of cables) if (c.stat === 'cable5' || c.stat === 'cable6') c.group.visible = false, N = process => 0;
-const fr = L => { const a = L.pads[0].pos, b = L.pads[L.pads.length - 1].pos, y = Math.atan2(b.x - a.x, b.z - a.z); return { a, b, y, f: V3(Math.sin(y), 0, Math.cos(y)), s: V3(Math.cos(y), 0, -Math.sin(y)) }; };
-const snap = async (name, pos, at) => { camera.position.copy(pos); camera.lookAt(at); await shot(name); };
-const P = (o, f, fd, s, sd, up) => o.clone().addScaledVector(f, fd).addScaledVector(s, sd).add(V3(0, up, 0));
-{ const { a, b, y, f, s } = fr(D); { const ci = ISLES.crest1, dx = ci.x - a.x, dz = ci.z - a.z, d = Math.hypot(dx, dz); put(a.x + dx / d * 2.6, a.z + dz / d * 2.6); hero.yaw = Math.atan2(-dx, -dz); } o.h1 = Pos(); run(.6); await snap('drum_close', P(a, f, -6.5, s, -2.2, 2.6), P(a, f, 3, s, .4, .6)); await snap('drum_top', P(a, f, -3.5, s, 0, 5), P(a, f, .5, s, 0, 0));
-  D.cool = -1; hero.pos.set(a.x, a.y - .5, a.z); hero.grounded = true; B(0, 1); run(.2); for (let i = 0; i < 50; i++) advance(1 / 60); await snap('drum_flight', P(hero.pos, f, -7, s, 5, -1.5), P(hero.pos, f, 4, s, 0, 1)); for (let i = 0; i < 22; i++) advance(1 / 60); await snap('drum_flip', P(hero.pos, f, -3, s, 6, .5), P(hero.pos, f, 0, s, 0, 1)); B(0, 0); run(4); }
-{ const { a, b, y, f, s } = fr(K); K.cool = -1; { const ci = ISLES.belt2, dx = ci.x - a.x, dz = ci.z - a.z, d = Math.hypot(dx, dz); put(a.x + dx / d * 2.6, a.z + dz / d * 2.6); hero.yaw = Math.atan2(-dx, -dz); } o.h2 = Pos(); run(.6); await snap('kite_row', P(a, f, -8, s, 4.5, 5), P(a, f, 8, s, 0, 3));
-  hero.pos.set(a.x, a.y - .5, a.z); hero.grounded = true; run(.2); for (let i = 0; i < 135; i++) advance(1 / 60); await snap('kite_bounce', P(hero.pos, f, -6, s, -7, 3), P(hero.pos, f, 2, s, 0, .5)); await snap('kite_close', P(K.pads[1].pos, f, -4.5, s, -3, 2), K.pads[1].pos); run(6); }
-o.fade = state.fade; o.panel2 = state.panel; return o;
+tap(0); run(.5); tap(0); run(2); for (const u of UPGRADES) if (!u.locked && u.id !== 'n_drum2') S.up[u.id] = 1; S.seen.whole = S.seen.summit = 1; S.seen.drum = S.seen.drumAim = 1; S.stats.crest = 1; S.clock = .3; computeStats(); run(.3); if (state.panel) UI.close(); setLevel(2, 1);
+document.getElementById('toast').style.display = 'none'; document.getElementById('guide').style.display = 'none';
+window.put = (x, z) => { hero.pos.set(x, groundAt(x, z, 900), z); hero.vel.set(0, 0, 0); hero.grounded = true; look.copy(hero.pos); state.fade = 1; state.falling = false; };
+document.getElementById('title').style.display = 'none'; S.pack = { steel: 6, stormsilver: 3 };
+// find an open spot on the hub with a clean throw to another reach: no tree or rock near the hero or the camera
+let pick = null; for (const B of ['crest5', 'crest3', 'crest2']) { const c1 = ISLES.crest1, b = ISLES[B]; for (let lx = -10; lx <= 10 && !pick; lx += 1) for (let lz = -10; lz <= 10 && !pick; lz += 1) { const x = c1.x + lx, z = c1.z + lz, g = groundAt(x, z, 900); if (g < -1000) continue; const w = Math.atan2(b.x - x, b.z - z);
+    const clear = (px, pz, r) => !colliders.some(c => Math.hypot(c.x - px, c.z - pz) < c.r + r) && !canopies.some(c => Math.hypot(c.x - px, c.z - pz) < c.r + r);
+    if (!clear(x, z, 2.2) || !clear(x - Math.sin(w) * 5, z - Math.cos(w) * 5, 2) || !clear(x + Math.sin(w) * 4, z + Math.cos(w) * 4, 1.5)) continue;
+    put(x, z); state.camYaw = w + Math.PI + .1; launchers.begin(); for (const cp of [.1, .15, .2, .05, .25, 0, .3, -.05, .35, -.1, .4, -.15, -.2, .45, .5]) { state.camPitch = cp; run(.1); const m = launchers.aim; if (m && m.ok && m.land && m.land.ground && Math.hypot(m.land.p.x - b.x, m.land.p.z - b.z) < b.R - .8) { pick = [x, z, w, B, cp]; break; } } launchers.cancel(); run(.1); } if (pick) break; }
+const c5 = ISLES[pick[3]]; put(pick[0], pick[1]); const want = pick[2]; hero.yaw = want;
+state.camYaw = want + Math.PI + .1; state.camPitch = pick[4]; launchers.begin(); run(1.2); await shot('aim'); 
+
+tap(0); run(.6); const d = S.drums[0];
+// beside the built drum
+{ const c = ISLES.crest1, dx = c.x - d.x, dz = c.z - d.z, k = Math.hypot(dx, dz); put(d.x + dx / k * 2.4, d.z + dz / k * 2.4); hero.yaw = Math.atan2(-dx, -dz) + .5; state.camYaw = Math.atan2(dx, dz) + .55; state.camPitch = .28; state.dist = 6; } run(1); await shot('built');
+// thrown
+state.dist = 7.5; state.camYaw = want + Math.PI - .5; state.camPitch = .15; B(0, 1); hero.pos.set(d.x, d.y + .2, d.z); run(.2); for (let i = 0; i < 58; i++) advance(1 / 60); await shot('thrown'); B(0, 0); run(4);
+return { pick, pos: Pos(), on5: Math.hypot(hero.pos.x - c5.x, hero.pos.z - c5.z) < 9 };
