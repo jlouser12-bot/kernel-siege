@@ -18,7 +18,7 @@ const KITE = {
   posts: [0, 2, 4],
   speed: [0, 40, 56],     // m/s at full tow
   gap: 30,                // posts stand at least this far apart, and this far from the mast
-  yard: [[-6.5, -9], [10.5, 4.5], [-9, 3], [12, -9], [-3, 12]], // home island spots tried for the mast, first clear one wins (local to the home island)
+  yard: [[-6.5, -9], [10.5, 4.5], [-9, 3], [12, -9], [-3, 12], [14, 10], [-14, -4], [6, -20], [-12, 14], [18, -2], [0, 16], [-18, 8], [8, 20]], // home island spots tried for the mast, first clear one wins (local to the home island)
 };
 { for (const u of KITE.upgrades) { delete u.mats.frostwool; if (!UPGRADES.some(x => x.id === u.id)) { let at = UPGRADES.findIndex(x => x.id === (u.needs || KITE.after)); if (at < 0) at = UPGRADES.findIndex(x => x.id === 'n_cable4'); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); } } }
 
@@ -50,7 +50,7 @@ const kites = (() => {
   /* ----- the mast at home ----- */
   const mast = { x: 0, y: 0, z: 0, ok: false };
   { for (const [lx, lz] of KITE.yard) { const x = main.x + lx, z = main.z + lz, y = main.at(x, z); if (y < -100 || [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([u, v]) => Math.abs(main.at(x + u, z + v) - y) > .7)) continue;
-      if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1.6) || stations.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 2) + 1.2) || Math.hypot(HOME.x - x, HOME.z - z) < 4) continue; Object.assign(mast, { x, y, z, ok: true }); break; }
+      if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 2.6) || canopies.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 3) || stations.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 2) + 1.2) || Math.hypot(HOME.x - x, HOME.z - z) < 4) continue; Object.assign(mast, { x, y, z, ok: true }); break; }
     if (!mast.ok) { const x = main.x + KITE.yard[0][0], z = main.z + KITE.yard[0][1]; Object.assign(mast, { x, y: main.at(x, z), z, ok: true }); } }
   const mastM = new T.Mesh(mastGeo, MAT.prop); mastM.castShadow = true; mastM.position.set(mast.x, mast.y, mast.z); mastM.visible = false; scene.add(mastM);
   const docked = new T.Mesh(bigGeo, MAT.prop); docked.castShadow = true; docked.visible = false; scene.add(docked);   // the big kite, flying on a short line over the mast while it waits
@@ -86,6 +86,7 @@ const kites = (() => {
     if (!hero.grounded || state.zip || state.skiff || state.falling || state.launch || state.grapple) { toast('Stand on the ground to plant a kite post.'); return false; }
     if (posts().length >= KITE.posts[tier()]) { toast(`All ${KITE.posts[tier()]} of your kite posts are planted. Take one up first: stand at it and open the pack menu.`, 6000); return false; }
     const k = isleAt(p.x, p.z, p.y); if (!k) { toast('A kite post needs an island under it.'); return false; }
+    if (typeof roadN !== 'undefined' && roadN.lane && roadN.lane(p)) { toast('The sinking air here would drag a kite down. Plant the post on still ground.', 4500); return false; }
     const x = p.x + Math.sin(hero.yaw) * 1.4, z = p.z + Math.cos(hero.yaw) * 1.4, y = groundAt(x, z, p.y + 1.2);
     if (Math.abs(y - p.y) > .9 || colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + .6 && y < c.y1 && y > c.y0 - 2) || stations.some(s => !(s.hidden && s.hidden()) && Math.hypot(s.x - x, s.z - z) < Math.min(s.r || 2, 2.2) + .6)) { toast('No room for a kite post here. Stand on open, level ground.'); return false; }
     if (Math.hypot(x - mast.x, z - mast.z) < KITE.gap || posts().some(q => Math.hypot(q.x - x, q.z - z) < KITE.gap)) { toast('Too close to the mast or to another of your posts. A kite needs room to fly.', 4500); return false; }
@@ -119,7 +120,7 @@ const kites = (() => {
     const r = ride, p = hero.pos; if (!r) { state.kite = null; return false; } r.t += dt; hero.grounded = false; hero.glide = 0; hero.wantGlide = false; hero.vel.set(0, 0, 0);
     if (r.wind > 0) { r.wind -= dt; p.x = lerp(p.x, r.ax, 1 - Math.exp(-6 * dt)); p.z = lerp(p.z, r.az, 1 - Math.exp(-6 * dt)); p.y = Math.max(p.y, r.from.y) + (r.wind < .25 ? dt * 3 : 0); return true; } // the kite goes up first and the line comes taut
     const vmax = KITE.speed[tier()] || 40, left = r.len - r.s, want = Math.min(vmax, 6 + left * 1.1, 6 + r.s * 2.2 + r.v); r.v += (want - r.v) * (1 - Math.exp(-2.2 * dt)); r.s = Math.min(r.len, r.s + Math.max(r.v, 5) * dt);
-    const u = r.s / r.len; pathAt(r, u, tmp); p.copy(tmp); hero.vel.set((r.bx - r.ax) / r.len * r.v, 0, (r.bz - r.az) / r.len * r.v);
+    const u = r.s / r.len; pathAt(r, u, tmp); p.copy(tmp); if (typeof look !== 'undefined') look.y = lerp(look.y, p.y, 1 - Math.exp(-18 * dt)); /* the camera keeps up on the steep climb */ hero.vel.set((r.bx - r.ax) / r.len * r.v, 0, (r.bz - r.az) / r.len * r.v);
     if (u >= 1) { const x = r.to.x + (r.to.home ? 0 : Math.sin(hero.yaw + 2.6) * 1.5), z = r.to.z + (r.to.home ? 0 : Math.cos(hero.yaw + 2.6) * 1.5), g = groundAt(x, z, r.to.y + 2.5); p.set(x, g > -1000 ? g : r.to.y, z); hero.vel.set(0, 0, 0); hero.grounded = true; hero.squashV = -3.5; ride = state.kite = null; r.out = 1.2; fading = r; sfx('drop', .9); Save.dirty = true; }
     return true;
   }

@@ -66,3 +66,18 @@ Checks: th1 (home island, tier 1: 4 rocks back, 1 geode, second thump on a resti
 
 ## Grapple: RB toggles (Josh, 15:50 ET: "make it so that the grapples on with the RB button, and then it also releases with another press of that button")
 grapple.js in this folder: RB fires; RB again on the line lets go (B still lets go too, A still leaps). The old "RB from the line swaps to a new mark" is gone: he lets go and fires again, which works in mid-air (test gr9.js). Changed lines: fire() (one early return), two hint texts, the header comment, and `state.kite` added to busy() for the coming kite posts (harmless without them). gr1.js's second shot relied on the swap and no longer applies; gr2, gr3, gr8, gr9 pass. The height cap is unchanged.
+
+## Kite posts (kites.js) — NOT approved by Josh yet, do not merge until this thread says so
+Built and tested on build 70. Does not depend on grapple.js (it only reads state.grapple, which may be undefined).
+Hooks (5):
+1. index.html: `<script src="kites.js?v=NN"></script>` after thumper.js
+2. ui.js pack rows: `if (ST.kite) rows.push(kites.packRow(() => this.close()));`
+3. previews.js MODELS: `n_kite1: () => kites.preview(), n_kite2: () => kites.preview(),`
+4. data.js BASE_STATS: `kite: 0`
+5. main.js step(), before the `if (state.rayRide)` line: `if (state.kite && kites.fly(dt)) return; /* towed by the kite (kites.js) */`
+Please also treat `state.kite` as busy wherever zip/launch/rayRide are (griffin call, barge, drums, pack-menu builds).
+Ids: n_kite1 "Kite posts" (6 stormsilver, 6 steel, 2 gear; 2 posts, 40 m/s), n_kite2 "Storm kite" (needs n_kite1; 6 cloudsteel, 3 prism, 6 stormsilver; 4 posts, 56 m/s, posts also send him to other posts and home). Network tab after n_drum2. Stat kite. Save: S.kites [{x,y,z,k}], S.seen.kitePost/kiteRide, S.stats.kiteRides.
+Mast: station `kitemast` at main local (6,-20) (first clear spot from KITE.yard; clear of the yard bell, griffin nest, cabin and stations). Posts: stations `kitepost`.
+Rules: a post can only be planted where he stands on an island, 30 m from the mast and other posts, never inside roadN.lane(p). The ride cannot be steered or left, and only ends beside a post or the mast, so no sky can be reached that he has not stood on.
+Checks (tests k3, k4, k5): routes from home to all 52 islands and 374 island pairs clear of rock; 400 m in about 11 s; lands 1.5 m from the post, grounded; 5th post refused; lane plant refused; post to post and post to home; he stays on screen through the climb (worst 0.39 of half-screen); pre.sh: s70 546 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean. s33 lists stations ray0..2 as bad on build 70 with or without kites (yours, not mine).
+Picture note: after a teleport to a far island my harness draws only sky, sea and particles for several seconds of wall-clock time, then everything appears. It looks like programs recompiling (light count change?). If the Xbox shows a pop-in when he arrives somewhere by cable or kite, that is where to look.
