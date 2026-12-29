@@ -52,3 +52,4 @@ Josh asked for a power-up at the end of this layer that gives him fiery wings in
 - The reward's grant must call `frostRoad.grantEmber()` (sets S.road5.ember, ST.emberWings, saves, runs onEmber). Safe to call twice.
 - Without rewards.js the cradle works alone as before. Tests f8 (alone) and f8b (with a stand-in rewards object).
 - Also accepted: if the casket's grant sets S.plumes.ember (feats.earnWings('ember')) frost.js notices on the next frame and runs grantEmber itself, so either route leaves one owner flag.
+- If hero.foldedWings exists (looks thread's hero.js), the cradle shows hero.foldedWings('fire') in place of the placeholder fan. Checked against looks/hero.js as of 17:10 ET: no errors.
