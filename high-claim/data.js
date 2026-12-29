@@ -190,7 +190,7 @@ UPGRADES.push(
   { id: 'g_harbor', track: 'project', name: 'Sky harbor', desc: 'A proper dock at the trade post. Bigger ships call: everything you sell fetches a third more, and what you buy costs a third less.', coin: 2000, mats: { steel: 20, stone: 60, stormsilver: 10 }, needs: 'g_engine3', fx: { harbor: 1 } },
   { id: 'g_city', track: 'project', name: 'The high town', desc: 'For a later update.', locked: true },
 );
-const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
+const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
 const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
