@@ -1,0 +1,3 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 140)));
+tap(0); run(.5); tap(0); run(3); document.getElementById('title').style.display = 'none'; const o = {}; renderFrame(); o.triHome = renderer.info.render.triangles; for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; S.seen.whole = 1; computeStats(); run(.3);
+const f = ISLES.wreck2, n = nodes.find(q => q.isle === 'wreck2'); hero.pos.set(n.x + 3, groundAt(n.x + 3, n.z + 2, 500), n.z + 2); hero.grounded = true; hero.vel.set(0, 0, 0); look.copy(hero.pos); state.camYaw = Math.atan2(3, 2) + .4; state.camPitch = .22; run(2); renderFrame(); o.triWreck = renderer.info.render.triangles; await shot('wreckisle'); o.errs = errs; return o;

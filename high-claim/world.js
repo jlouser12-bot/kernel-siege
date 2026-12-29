@@ -178,7 +178,7 @@ const crest1 = makeIsland({ x: -168, y: 135, z: -28, R: 13, depth: 24, detail: 2
 const crest2 = makeIsland({ x: -140, y: 148, z: 4, R: 9.5, depth: 18, detail: 18, seed: 92, hill: .5, warm: 0, cold: .72, coldCol: LILAC });
 const beltPatches = [], crestPatches = [];
 const far = [[-70, 9, -95, 17, 24], [70, -4, -110, 22, 30], [-120, 24, -190, 34, 46], [35, 32, -170, 20, 34], [140, 14, -60, 20, 28], [-95, -6, 20, 15, 22], [120, 40, -230, 42, 60], [-60, 4, 90, 18, 26], [60, 14, 85, 14, 24], [-210, 6, -90, 36, 44], [220, 0, -150, 40, 48], [-20, 46, -300, 50, 80]].map((a, i) => makeIsland({ x: a[0], y: a[1], z: a[2], R: a[3], depth: a[4], detail: 15, seed: 50 + i, warm: i % 3 * .15 }));
-far.forEach((f, i) => { const y0 = f.y; tick.push(t => { f.group.position.y = y0 + (typeof ST !== 'undefined' && ST.skiff ? 0 : Math.sin(t * .22 + i * 2) * .8); }); });
+far.forEach((f, i) => { const y0 = f.y; tick.push(t => { f.group.position.y = y0 + ([0, 3, 4, 5].includes(i) || typeof ST !== 'undefined' && ST.skiff ? 0 : Math.sin(t * .22 + i * 2) * .8); }); });
 steps.forEach((s, i) => { const y0 = s.y; tick.push(t => { s.group.position.y = y0 + Math.sin(t * .8 + i * 1.3) * .14; }); });
 
 const lists = { t0: [], t1: [], t2: [], pine: [], r0: [], r1: [], r2: [], grass: [], pod: [], fan: [], cap: [], fl: [], c0: [], c1: [], c2: [] };
@@ -207,6 +207,8 @@ dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000
 steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
 const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFrom[i]));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
+// the four islands the skiff can land on get some grass of their own (own random stream, so nothing else moves). It is only drawn from close by.
+{ const Rf = rng(123); for (const f of [far[0], far[5], far[4], far[3]]) for (let i = 0; i < (lean ? 600 : 1700); i++) { const a = Rf() * 6.28, d = Math.sqrt(Rf()) * f.R * .92, x = Math.cos(a) * d, z = Math.sin(a) * d, h = f.local(x, z); if (h < -100 || f.slope(x, z) > .9) continue; const c = f.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rf() * .3); lists.grass.push({ x: f.x + x, y: f.y + h, z: f.z + z, s: (.6 + Rf() * .6) * .62, ry: Rf() * 6.28, c }); if (Rf() < .02) lists.fl.push({ x: f.x + x, y: f.y + h, z: f.z + z, s: .8 + Rf() * .6, ry: Rf() * 6.28, c: C(['#ff9fb0', '#ffe3a0', '#c9b0ff', '#ffffff'][Rf() * 4 | 0]) }); } }
 [0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant, far: 85 }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant, far: 85 }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant, far: 85 });

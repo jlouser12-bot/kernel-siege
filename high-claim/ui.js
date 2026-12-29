@@ -17,7 +17,7 @@ const UI = {
   sel: 0, tab: 0, rows: [], last: '',
   bump() { this.hudKey = ''; },
   open(kind) { state.panel = kind; this.sel = 0; if (kind === 'catalog') this.tab = this.tab || 0; document.body.classList.add('menu'); sfx('ui'); this.render(); },
-  close() { if (state.panel === 'letter') { S.seen.letter = 1; Save.dirty = true; } if (state.panel === 'note' && !S.seen['note' + this.note]) { S.seen['note' + this.note] = 1; Save.tick(true); const n = notesFound(); setTimeout(() => toast(n < NOTES.length ? `Maren's notes: ${n} of ${NOTES.length} found. She left one wherever she stopped to think.` : `Maren's notes: all ${n} found.`, 5000), 300); } if (state.panel === 'whole') { S.seen.whole = 1; Save.tick(true); } state.panel = null; document.body.classList.remove('menu'); $('panel').hidden = true; sfx('ui'); this.bump(); },
+  close() { if (state.panel === 'letter') { S.seen.letter = 1; Save.dirty = true; } if (state.panel === 'note' && !S.seen['note' + (this.note | 0)]) { S.seen['note' + (this.note | 0)] = 1; Save.tick(true); const n = notesFound(); setTimeout(() => toast(n < NOTES.length ? `Maren's notes: ${n} of ${NOTES.length} found. She left one wherever she stopped to think.` : `Maren's notes: all ${n} found.`, 5000), 300); } if (state.panel === 'whole') { S.seen.whole = 1; Save.tick(true); } state.panel = null; document.body.classList.remove('menu'); $('panel').hidden = true; sfx('ui'); this.bump(); },
   refresh() { if (state.panel) this.render(); },
 
   build() {
@@ -104,7 +104,7 @@ const UI = {
     } else if (k === 'letter') {
       title = 'A letter, left on the workbench'; head = LETTER.map(esc).join('<br><br>'); rows.push({ html: 'Fold the letter away', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
     } else if (k === 'note') {
-      title = `Maren's notes, page ${this.note + 1} of ${NOTES.length}`; head = NOTES[this.note].text.map(esc).join('<br><br>'); rows.push({ html: 'Put the page back under the stone', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
+      title = `Maren's notes, page ${(this.note | 0) + 1} of ${NOTES.length}`; head = NOTES[this.note | 0].text.map(esc).join('<br><br>'); rows.push({ html: 'Put the page back under the stone', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
     } else if (k === 'whole') {
       title = 'The claim is whole again'; const st = S.stats; head = `Every machine runs, every cable sings, and the beacon is lit. Whoever left that letter on the workbench would not know the place.<br><br>${UPGRADES.filter(x => !x.locked).length} things built · ${st.mined} rocks broken · ${st.smelted} ingots melted · ${st.earned} coin earned · ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m on the claim.<br><br>The sky goes on past the storm belt. More is coming; your claim and everything on it will carry over.`;
       rows.push({ html: 'Back to the claim', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
