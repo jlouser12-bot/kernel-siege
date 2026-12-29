@@ -1,0 +1,1 @@
+tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; UI.open('catalog'); UI.tab = 0; UI.render(); UI.sel = 1; UI.jump = false; UI.render(); await new Promise(r => setTimeout(r, 700)); await shot('owned_desc'); return { sel: UI.sel };

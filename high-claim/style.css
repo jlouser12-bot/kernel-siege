@@ -122,3 +122,8 @@ span.mi.empty { border-radius: 50%; border: 2px dashed #ffffff40; box-sizing: bo
 #panel.k-catalog { width: min(88vw, 60em); max-height: 90vh }
 .row.done { padding: .15em .9em; background: #ffffff08 } .k-catalog .row.done img.pv { width: 2.6em; height: 2.6em; margin: 0 } .row.done small { display: none } .row.done .r { font-size: .75em; opacity: .7 }
 .k-catalog .row img.pv { width: 5.2em; height: 5.2em }
+
+.head img.gpic { float: right; width: 11em; height: 11em; margin: -.6em 0 .4em 1em; border-radius: 1em; background: radial-gradient(circle at 50% 40%, #ffffff30, #ffffff0a 75%) }
+#panel.k-griffin { width: min(88vw, 58em) }
+/* an owned upgrade opens up again when it is selected, so its description can still be read */
+.row.done.sel { padding: .55em .9em } .row.done.sel small { display: block } .k-catalog .row.done.sel img.pv { width: 5.2em; height: 5.2em } .row.done.sel.dim { opacity: 1 }

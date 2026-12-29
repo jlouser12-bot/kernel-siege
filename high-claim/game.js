@@ -588,10 +588,10 @@ const ventGeo = merge([streak(2.4, 1, .05, .5), move(streak(1.7, .8, .035, .38),
 // Wingtip trails: two faint ribbons that follow the wingtips while the wings are open, stronger the faster you fly.
 const trails = (() => { const N = 26, mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }), tmp = V3(), dir = V3(), sd = V3();
   const R = [0, 1].map(() => { const g = new T.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 8), idx = []; for (let i = 0; i < N - 1; i++) { const o = i * 2; idx.push(o, o + 1, o + 3, o, o + 3, o + 2); } g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 4)); g.setIndex(idx); const m = new T.Mesh(g, mat); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, g, pos, col, pts: Array.from({ length: N }, () => V3()), live: false }; });
-  return { step() { const open = hero.open || 0, sp = hero.vel.length(), k = open > .6 && !hero.grounded ? clamp((sp - 7) / 12, .3, 1) * smooth(.6, 1, open) : 0;
+  return { step() { const open = hero.open || 0, sp = hero.vel.length(), k = open > .6 && !hero.grounded ? smooth(9.5, 17, sp) * smooth(.6, 1, open) : 0;
     R.forEach((r, wi) => { const w = hero.wings[wi]; if (k <= 0) { r.m.visible = false; r.live = false; return; } w.tip.getWorldPosition(tmp); if (!r.live) { r.pts.forEach(p => p.copy(tmp)); r.live = true; }
       if (r.pts[1].distanceTo(tmp) > .32) { const last = r.pts.pop(); r.pts.unshift(last); } r.pts[0].copy(tmp); r.m.visible = true;
-      for (let i = 0; i < N; i++) { const p = r.pts[i], q = r.pts[Math.min(i + 1, N - 1)], o = r.pts[Math.max(i - 1, 0)]; dir.copy(o).sub(q); sd.copy(camera.position).sub(p); sd.crossVectors(dir, sd); const L = sd.length(); if (L > 1e-5) sd.multiplyScalar(1 / L); else sd.set(0, 1, 0); const u = i / (N - 1), wd = .05 * (1 - u * .6), al = k * .85 * Math.pow(1 - u, 1.4) * smooth(0, .08, u);
+      for (let i = 0; i < N; i++) { const p = r.pts[i], q = r.pts[Math.min(i + 1, N - 1)], o = r.pts[Math.max(i - 1, 0)]; dir.copy(o).sub(q); sd.copy(camera.position).sub(p); sd.crossVectors(dir, sd); const L = sd.length(); if (L > 1e-5) sd.multiplyScalar(1 / L); else sd.set(0, 1, 0); const u = i / (N - 1), wd = .03 * (1 - u * .6), al = k * .85 * Math.pow(1 - u, 1.4) * smooth(0, .08, u);
         r.pos.set([p.x + sd.x * wd, p.y + sd.y * wd, p.z + sd.z * wd, p.x - sd.x * wd, p.y - sd.y * wd, p.z - sd.z * wd], i * 6); r.col.set([1, 1, 1, al, 1, 1, 1, al], i * 8); }
       r.g.attributes.position.needsUpdate = true; r.g.attributes.color.needsUpdate = true; }); } }; })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
@@ -644,7 +644,7 @@ function updateSmelter(dt) {
   if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
   for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
-  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); sfx('ding'); } Save.dirty = true; UI.refresh(); }
+  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); const sm = stations.find(q => q.id === 'smelter'); sfx('ding', 1, sm ? .4 * clamp(1 - (Math.hypot(hero.pos.x - sm.x, hero.pos.z - sm.z, hero.pos.y - (sm.y || 0)) - 10) / 30, 0, 1) : .4); } Save.dirty = true; UI.refresh(); }
   const k = busy ? 1 : ST.smelter ? .25 : 0, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
   smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
   smelterWork(dt, busy);
@@ -745,11 +745,12 @@ function updateClock(dt) {
 { let told = false, since = 0; tick.push((t, dt) => { if (told || !S || !state.play || !S.settings.sound) return; if (actx && actx.state === 'running') { told = true; return; } since += dt; if (since > 20 && !state.panel) { told = true; toast('No sound yet: the browser needs one press on the page with its pointer. The pause menu (press the right stick) says how.', 8000); } }); }
 /* ---------- small sounds, made in code ---------- */
 let actx = null, ambient = false, lastStep = 0;
-function sfx(kind, pitch = 1) {
+function sfx(kind, pitch = 1, vol = 1) {
+  if (vol <= .01) return;
   if (!S?.settings.sound) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); if (actx.state !== 'running') return;
-    const t = actx.currentTime, out = actx.createGain(); out.connect(actx.destination);
+    const t = actx.currentTime, out = actx.createGain(); out.gain.value = vol; out.connect(actx.destination);
     const tone = (f, d, type = 'sine', v = .12, at = 0, slide = 1) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f * pitch, t + at); o.frequency.exponentialRampToValueAtTime(f * pitch * slide, t + at + d); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .02); };
     const noiseHit = (d, v, f) => { const b = actx.createBuffer(1, actx.sampleRate * d, actx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 2); const s = actx.createBufferSource(), g = actx.createGain(), fl = actx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; s.buffer = b; g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(out); s.start(t); };
     if (!ambient) { // a soft wind that rises and falls, so the world is never silent
