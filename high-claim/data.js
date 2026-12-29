@@ -31,6 +31,8 @@ const NODE_TYPES = {
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 1800, crystal: true },
   storm:    { name: 'Stormsilver ore', item: 'storm_ore', hp: 40, drops: 6, tier: 5, regrow: 1200, base: ['#3c4660', '#7f93b5'], vein: '#bfeaff' },
   heart:    { name: 'Storm crystal', item: 'heart',   hp: 60, drops: 3, tier: 6, regrow: 2000, crystal: true },
+  soft:     { name: 'Soft ground', item: 'stone', hp: 8, drops: 4, tier: 0, regrow: 900, dig: true, loot: [['stone', 4], ['copper_ore', 4], ['tin_ore', 2], ['relic', 1]] },
+  pit:      { name: 'Old diggings', item: 'iron_ore', hp: 18, drops: 5, tier: 3, regrow: 900, dig: true, loot: [['iron_ore', 5], ['copper_ore', 2], ['tin_ore', 2], ['relic', 2], ['sunstone', .7], ['gear', .5]] },
   vault:    { name: 'Buried vault', item: 'gear',     hp: 40, drops: 2, tier: 4, regrow: 1500, dig: true },
   dig:      { name: 'Buried cache', item: 'relic',    hp: 10, drops: 2, tier: 0, regrow: 1100, dig: true },
   iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 7, tier: 3, regrow: 1100, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
@@ -57,6 +59,9 @@ const NODES = [
   ['storm', 'belt1', 2, 3, 1.2], ['storm', 'belt1', -4, -3, 1.1], ['storm', 'belt1', 6, -4, 1.0], ['storm', 'belt1', -3, 7, 1.1], ['storm', 'belt1', -8, 2, 1.0], ['storm', 'belt1', 1, -8, 1.2], ['storm', 'belt1', 9, 2, 1.0], ['storm', 'belt1', -7, -7, 1.0],
   ['sunstone', 'belt1', 4, 8, 1.0], ['iron', 'belt1', -9, -2, 1.1], ['iron', 'belt1', 5, 1, 1.0], ['tin', 'belt1', 0, 0, 1.0], ['dig', 'belt1', -2, -5, 1], ['vault', 'belt1', 7, 6, 1],
   ['heart', 'belt2', 0, 1, 1.3], ['heart', 'belt2', 4, -3, 1.0], ['heart', 'belt2', -4, -2, 1.0], ['heart', 'belt2', -2, 5, .9], ['storm', 'belt2', 3, 4, 1.1], ['storm', 'belt2', -5, 3, 1.0], ['storm', 'belt2', 6, 0, 1.0], ['storm', 'belt2', 0, -6, 1.1], ['sunstone', 'belt2', -6, -3, 1.0], ['dig', 'belt2', 2, -2, 1],
+  // dig zones: patches of loose ground where anything might turn up
+  ['soft', 'main', -15, 13, 1], ['soft', 'main', -17.5, 11, 1], ['soft', 'main', -13, 15.5, 1], ['soft', 'east', 5, 4, 1], ['soft', 'east', 3.5, 6, 1],
+  ['pit', 'reef1', -5, -8.5, 1], ['pit', 'reef1', -6.5, -4.5, 1], ['pit', 'reef1', -9.5, -4.5, 1], ['pit', 'reef3', 8, 2, 1], ['pit', 'reef3', 9.5, 0, 1], ['pit', 'belt1', 3, -9, 1], ['pit', 'belt1', 5.5, -8, 1],
   // buried caches: old relics to sell. They turn up somewhere new each time
   ['dig', 'main', -14, 9, 1], ['dig', 'main', 12, 15, 1], ['dig', 'east', -3, 4, 1], ['dig', 'spire', 0, 3.4, 1], ['dig', 'reef1', -3, -9, 1], ['dig', 'reef2', 2.5, -0.5, 1], ['dig', 'reef3', -6, 5, 1], ['dig', 'reef3', 6, -7, 1],
   // the canyon reefs, up the reef cable: iron, then sunstone

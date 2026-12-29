@@ -54,6 +54,8 @@ function rockNodeGeo(type, seed) {
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS;
 nodeGeo.vault = [0, 1].map(s => { const st = C('#5b4a63'), dk = C('#3d3346'); const m = CYL(1.05, 1.2, .5, 14); return merge([paint(rough(m, .06, 2, 60 + s).translate(0, .15, 0), (v, c) => c.copy(dk).lerp(st, clamp(v.y * 2 + .2))),
   paint(move(TOR(.55, .09, 6, 18), 0, .46, 0, Math.PI / 2, 0, 0), C('#c98a3a'), .25), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(1.05, .07, .1), 0, .46, 0, 0, i * 1.047 + s, 0), C('#c98a3a'), .25)), paint(move(CYL(.14, .14, .16, 8), 0, .5, 0), C('#e8c24a'), .5)]); });
+nodeGeo.soft = nodeGeo.pit = [0, 1, 2].map(s => { const dirt = C('#7a5a44'), dark = C('#4a332c'); const m = ICO(1, 2); m.scale(1.05, .46, 1.05); return merge([paint(rough(m, .14, 2.4, 70 + s), (v, c) => c.copy(dark).lerp(dirt, clamp(v.y * 3.5 + .35))),
+  ...[0, 1, 2, 3].map(i => paint(move(ICO(.16 + (i % 2) * .07, 0), Math.cos(i * 1.7 + s) * .6, .22, Math.sin(i * 1.7 + s) * .6), C(['#8a8fa8', '#c8624a', '#e8c24a', '#b9d2de'][(i + s) % 4]), i === 2 ? .4 : 0)), paint(move(new T.BoxGeometry(.9, .06, .16), .2, .42, -.3, .1, .6 + s, .08), C('#8d583f')), paint(move(CYL(.03, .04, 1.3, 5), .7, .65, .35, 0, 0, -.1), C('#6d4440')), paint(move(new T.BoxGeometry(.3, .18, .02), .84, 1.18, .35, 0, 0, -.1), C('#f2ead8'))]); });
 nodeGeo.dig = [0, 1].map(s => { const dirt = C('#6b4a3a'), dark = C('#4a332c'); const m = ICO(.9, 2); m.scale(1, .38, 1); return merge([paint(rough(m, .12, 2.2, 40 + s), (v, c) => c.copy(dark).lerp(dirt, clamp(v.y * 3 + .3))),
   paint(move(new T.BoxGeometry(.62, .42, .44), .1, .3, 0, .25, .5 + s, .2), C('#8d583f')), paint(move(new T.BoxGeometry(.66, .08, .48), .1, .42, 0, .25, .5 + s, .2), C('#e8c24a'), .5),
   paint(move(CYL(.035, .045, 1.5, 5), -.55, .7, .3, 0, 0, .12), C('#6d4440')), paint(move(new T.BoxGeometry(.36, .22, .02), -.42, 1.3, .3, 0, 0, .12), C('#d8433a'))]); });
@@ -100,10 +102,11 @@ function updateNodes(dt) {
     n.mesh.scale.set(k, k * (1 - n.shake * .08), k);
   }
 }
+const lootOf = n => { const L = n.d.loot; if (!L) return n.d.item; let t = 0; for (const [, w] of L) t += w; let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return L[0][0]; };
 function hitNode(n, mult = 1) {
   n.hp -= ST.pickPower * mult; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
   const drops = n.d.drops + (n.d.crystal || n.d.dig ? 0 : ST.extraDrop), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
-  for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
+  for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
