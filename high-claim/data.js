@@ -26,6 +26,7 @@ const ITEMS = {
   starmetal:  { name: 'Starmetal bar', price: 700, color: '#d6f0ff', bar: true },
   prism:      { name: 'Prism crystal', price: 240, color: '#ff9ad8', natural: true, glow: 1 },
   // the three side reaches of the crystal heights, each with something of its own
+  bellquartz: { name: 'Bell quartz', price: 520, color: '#9fd4f0', natural: true, glow: 1 },
   chime:      { name: 'Singing crystal', price: 260, color: '#5fd6c4', natural: true, glow: 1 },
   star_iron:  { name: 'Star iron', price: 210, color: '#7d86a8', natural: true },
   lampcap:    { name: 'Lantern cap', price: 90, color: '#ffe08a', natural: true, glow: 1 },
@@ -51,6 +52,7 @@ const NODE_TYPES = {
   glacier:  { name: 'Glacier ice', item: 'glacier', hp: 180, drops: 5, tier: 7, regrow: 1500, crystal: true },
   moss:     { name: 'Frostwool tuft', item: 'frostwool', hp: 6, drops: 4, tier: 0, regrow: 600, dig: true },
   prism:    { name: 'Prism crystal', item: 'prism',   hp: 110, drops: 4, tier: 6, regrow: 1500, crystal: true },
+  bellquartz: { name: 'Bell quartz', item: 'bellquartz', hp: 200, drops: 4, tier: 6, regrow: 1500, crystal: true },
   chime:    { name: 'Singing crystal', item: 'chime', hp: 110, drops: 4, tier: 6, regrow: 1500, crystal: true },
   star:     { name: 'Star iron', item: 'star_iron', hp: 90, drops: 5, tier: 6, regrow: 1300, base: ['#2a2c3a', '#4b5068'], vein: '#ffd27a' },
   lamp:     { name: 'Lantern caps', item: 'lampcap', hp: 6, drops: 4, tier: 0, regrow: 700, dig: true },
@@ -120,6 +122,8 @@ const NODES = [
   ['salt', 'frost3', 2, 3.2, 1], ['salt', 'frost3', -3, 4, 1], ['salt', 'frost3', 4.5, -2.5, 1], ['salt', 'frost3', -5, -2, 1], ['salt', 'frost3', .5, -5.5, 1], ['salt', 'frost3', 5.8, 2, 1], ['moss', 'frost3', -5.5, 2.5, 1], ['dig', 'frost3', -2.8, -5, 1],
   ['aurora', 'frost4', 3, 2.5, 1.1], ['aurora', 'frost4', -3, 3.5, 1.0], ['aurora', 'frost4', 4.8, -1.5, 1.0], ['aurora', 'frost4', -5, -1.5, 1.1], ['aurora', 'frost4', -1.5, -5.5, 1.0], ['glacier', 'frost4', 1.5, 5.8, 1.0], ['vault', 'frost4', -5.5, 2.5, 1],
   ['pearl', 'frost5', 3.5, 3.5, 1.1], ['pearl', 'frost5', -4, 3.8, 1.0], ['pearl', 'frost5', 5.8, -2.8, 1.0], ['pearl', 'frost5', -5.5, -3, 1.1], ['pearl', 'frost5', -1, -6.3, 1.0], ['heart', 'frost5', 1.5, 6.8, .9], ['vault', 'frost5', -7, 1.5, 1],
+  ['bellquartz', 'crestw7', 1.9, .6, 1.1], ['bellquartz', 'crestw7', -1.2, 1.7, 1.0], ['bellquartz', 'crestw7', -1.7, -1.1, 1.1], ['bellquartz', 'crestw7', .8, -1.9, 1.0], ['bellquartz', 'crestw7', 0, 0, 1.2],
+  ['chime', 'crestw2', 4, 3.5, 1.0], ['chime', 'crestw5', -5, 3, 1.1], ['chime', 'crestw5', 5, -3.5, 1.0], ['prism', 'crestw4', -4.5, 3.5, 1.0], ['prism', 'crestw4', 3, -5.5, 1.0], ['storm', 'crestw6', 3.5, 3.5, 1.0], ['heart', 'crestw6', -2, 4.5, 1.0], ['prism', 'crestw7', -8, 4, 1.1], ['heart', 'crestw7', 6, -7, 1.0], ['chime', 'crestw7', -6, -6.5, 1.1], ['prism', 'crestwl', 2, 2, 1.0],
 ];
 
 const RECIPES = [
@@ -225,6 +229,7 @@ const UPGRADES = [
   { id: 'n_cable6', track: 'network', name: 'Crown cable', desc: 'On from the first crystal island to the crown, the highest ground anyone has stood on.', mats: { cloudsteel: 4, stormsilver: 8 }, needs: 'n_cable5', fx: { cable6: 1 } },
   { id: 'n_chime', track: 'network', name: 'Chime line', desc: 'West of the crystal isle a ring of tall stones hums in the wind. A short line out to it. Singing crystal grows nowhere else.', mats: { stormsilver: 6, steel: 6 }, needs: 'n_cable5', fx: { chime: 1 } },
   { id: 'n_aurora', track: 'network', name: 'Aurora line', desc: 'Above the white isle the sky lights hang over a high ledge of ice. A line up to it. Aurora glass grows nowhere else.', mats: { glacier: 6, cloudsteel: 4 }, needs: 'n_cable7', fx: { aurora: 1 } },
+  { id: 'n_bell', track: 'network', name: 'Bell line', desc: 'A long singing cable from the crystal isle straight out to the Great Bell at the end of the Chime road. The second trip for bell quartz takes a minute, not an afternoon.', mats: { bellquartz: 4, cloudsteel: 6, stormsilver: 8 }, needs: 'n_chime', fx: { bellLine: 1 } },
   { id: 'n_cable7', track: 'network', name: 'Frost line', desc: 'From the crown, white islands show higher still. Run a line up to the first. It is cold up there: stay near the braziers until you have a coat.', mats: { cloudsteel: 6, prism: 4 }, needs: 'n_cable6', fx: { cable7: 1 } },
   { id: 'n_cable8', track: 'network', name: 'Upper frost cable', desc: 'On to the upper white island.', mats: { starmetal: 4, cloudsteel: 4 }, needs: 'n_cable7', fx: { cable8: 1 } },
   { id: 'n_cable9', track: 'network', name: 'Ruin line', desc: 'From the upper white isle you can see worked stone, higher again. Run a line to it.', mats: { starmetal: 6, glacier: 4 }, needs: 'n_cable8', fx: { cable9: 1 } },
@@ -262,6 +267,7 @@ UPGRADES.push(
   { id: 'p_lucky', track: 'gadgets', gadget: true, name: 'Prospector\'s charm', desc: 'Every rock gives two more pieces instead of one.', mats: { heart: 2, stormsilver: 4 }, fx: { extraDrop: 2 } },
   { id: 'p_drone', bp: 250, track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little flying helper. It chips away at the nearest rock you could break yourself, while you work on another.', mats: { steel: 4, gear: 2, sunstone: 1 }, fx: { drone: 1 } },
   { id: 'p_prism', track: 'gadgets', gadget: true, name: 'Prism lens', desc: 'Crystals of every kind give two more pieces.', mats: { prism: 4, cloudsteel: 2 }, fx: { crystalDrop: 2 } },
+  { id: 't_shatter', track: 'gadgets', gadget: true, name: 'Shatter note', desc: 'A sliver of bell quartz set in the pick. When a crystal breaks, the note it gives off breaks every other crystal within eight steps at the same moment. The note needs 40 seconds to gather again.', mats: { bellquartz: 6, chime: 4 }, fx: { shatter: 1 } },
   { id: 't_fork', track: 'gadgets', gadget: true, name: 'Tuning fork', desc: 'Struck first, it finds the note that cracks a crystal. Crystals of every kind break in half the time.', mats: { chime: 6, stormsilver: 4 }, fx: { crystalPower: 2 } },
   { id: 'p_loop', track: 'gadgets', gadget: true, name: 'Aurora loop', desc: 'A ring of aurora glass that hums at loose ore. Pieces hop into your pack from nearly twice as far.', mats: { aurora: 5, tin: 4 }, fx: { magnetMul: 1.8 } },
   { id: 'p_crew', track: 'gadgets', gadget: true, name: 'Clockwork crew', desc: 'More helpers, in a later update.', locked: true },
@@ -274,6 +280,7 @@ UPGRADES.push(
   { id: 'g_beacon1', track: 'project', name: 'Storm beacon: the tower', desc: 'Raise a tower on the thunderhead, tall enough to be seen from every island.', mats: { stormsilver: 20, steel: 10, gear: 4 }, needs: 'g_engine3', fx: { beacon: 1 } },
   { id: 'g_beacon2', track: 'project', name: 'Storm beacon: the light', desc: 'Set a storm crystal lamp at the top. Someone out there may be looking for it.', coin: 3000, mats: { heart: 10, stormsilver: 20 }, needs: 'g_beacon1', fx: { beacon: 2 } },
   { id: 'g_harbor', track: 'project', name: 'Sky harbor', desc: 'A proper dock at the trade post. Bigger ships call: everything you sell fetches a third more, and what you buy costs a third less.', coin: 2000, mats: { steel: 20, stone: 60, stormsilver: 10 }, needs: 'g_engine3', fx: { harbor: 1 } },
+  { id: 'g_mast_collar', track: 'project', name: 'Frost mast: the singing collar', desc: 'The line to the white islands will need a mast on the crown, in three parts. This one hums, and ice cannot form on a line that hums. Bell quartz comes from the end of the Chime road, far to the west.', mats: { bellquartz: 12, prism: 6 }, needs: 'n_cable6', fx: { mastCollar: 1 } },
   { id: 'g_gate1', track: 'project', name: 'Builders\' gate: the pillars', desc: 'A broken gate stands on the second ruin, facing empty sky. Raise its pillars again.', mats: { sunbrass: 12, starmetal: 8, stone: 60 }, needs: 'n_cable10', fx: { gate: 1 } },
   { id: 'g_gate2', track: 'project', name: 'Builders\' gate: the keystone', desc: 'Set the keystone and see what the gate was built to show.', mats: { sunbrass: 10, prism: 8, heart: 6 }, coin: 4000, needs: 'g_gate1', fx: { gate: 2 } },
   { id: 'g_lens1', track: 'project', name: 'Sky lens: the frame', desc: 'The builders left a mount for a great lens on the second ember isle, aimed straight up. Rebuild its frame.', mats: { embersteel: 12, sunbrass: 10, skyglass: 30 }, needs: 'n_cable12', fx: { lensFrame: 1 } },
@@ -285,7 +292,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
-const BASE_STATS = { ventLift: 0, drumPower: 0, aurora: 0, brine: 1, packBonus2: 0, sinkMul2: 1, powerMul: 1, jumpMul: 1, magnetMul: 1, chime: 0, regrowMul: 1, chargeFast: 0, warmMul: 1, sinkMul: 1, packBonus: 0, crystalPower: 1, ride: 0, lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { bellLine: 0, mastCollar: 0, shatter: 0, ventLift: 0, drumPower: 0, aurora: 0, brine: 1, packBonus2: 0, sinkMul2: 1, powerMul: 1, jumpMul: 1, magnetMul: 1, chime: 0, regrowMul: 1, chargeFast: 0, warmMul: 1, sinkMul: 1, packBonus: 0, crystalPower: 1, ride: 0, lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
