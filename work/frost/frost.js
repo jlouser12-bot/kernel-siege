@@ -303,6 +303,24 @@ const frostRoad = (() => {
     const drum = new T.Mesh(paint(merge([move(CYL(.5, .5, 1.3, 14), 0, 0, 0, 0, 0, 1.5708), move(TOR(.72, .09, 6, 16), -.65, 0, 0, 0, 1.5708), move(TOR(.72, .09, 6, 16), .65, 0, 0, 0, 1.5708)]), bone), MAT.prop); drum.position.set(x, y + 1.5, z); grp.add(drum);
     tick.push(t => { boiler.visible = !!ST.hoistBoiler; lamp.visible = !!ST.hoistLamp; drum.visible = !!ST.hoistDrum; if (ST.hoistBoiler && ST.hoistDrum) drum.rotation.x = t * .5; });
     stations.push({ id: 'hoist', name: 'Builders\' hoist', x, z, y, r: 2.1, hidden: () => !open(), prompt: () => 'Look at the builders\' hoist', use: () => { const have3 = [ST.hoistBoiler, ST.hoistLamp, ST.hoistDrum].filter(Boolean).length; toast(have3 === 3 ? 'Boiler, lamp and drum. The hoist is whole, and it can haul a line to the ruins.' + (S.up.n_cable9 ? '' : ' String the Ruin line at the workbench (Network).') : `The footing of a hoist, facing the worked stone higher up. It wants three parts (Great works at the workbench): a boiler of geyserite${ST.hoistBoiler ? ' (built)' : ', from the Cauldron at the top of the Frozen falls'}; a guide lamp of northlight${ST.hoistLamp ? ' (built)' : ', from the Loom at the end of the Lightway'}; a winding drum of spiral ivory${ST.hoistDrum ? ' (built)' : ', from the Jaw at the end of the Whale road'}. ${have3} of 3 stand.`, 13000); } }); }
+  // the ember cradle: a pair of wings frozen into old ice beside the hoist. The whole hoist lifts the ice off; X takes the wings.
+  // Contract for the other files: ST.emberWings is 1 once he owns them (save flag S.road5.ember); frostRoad.onEmber callbacks run at the moment he takes them.
+  const onEmber = [];
+  { const [x, y, z] = at(frost2, -7, 1.5), [sx, , sz] = at(frost2, -5.3, 1.2), whole = () => !!(ST.hoistBoiler && ST.hoistLamp && ST.hoistDrum);
+    P.push(paint(move(CYL(1.5, 1.75, .35, 10), x, y + .12, z), stoneC), paint(move(CYL(.08, .13, 1.5, 6), x, y + 1, z), dark), paint(move(TOR(1.5, .07, 5, 18), x, y + .32, z, 1.5708), brass));
+    const fe = []; for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) { const a = .45 + i * .3, L = 1.7 - i * .16; fe.push(move(new T.ConeGeometry(.2 - i * .015, L, 5), sd * (.2 + Math.sin(a) * L * .5), 1.75 + Math.cos(a) * L * .5, -.03 * i, 0, 0, -sd * a, 1, 1, .45)); }
+    fe.push(move(new T.SphereGeometry(.2, 8, 6), 0, 1.78, 0));
+    const wings = new T.Mesh(paint(merge(fe), (v, c) => { const d = Math.hypot(v.x, v.y - 1.75); c.set('#ffd98a').lerp(C('#d9481f'), clamp(d / 1.5)); }, .55), MAT.prop); wings.position.set(x, y, z); wings.castShadow = true; grp.add(wings);
+    const block = new T.Mesh(paint(rough(new T.BoxGeometry(3.9, 3.3, 1.9, 4, 3, 2), .14, .9, 5), iceCol(-1.65, 3.3)), new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .84 })); block.position.set(x, y + 1.95, z); grp.add(block);
+    const col = { x, z, r: .45, y0: y - 1, y1: y + 2 }; colliders.push(col);
+    tick.push(t => { if (!S) return; const w = whole(), got = !!R5().ember; wings.visible = !got; block.visible = !w; col.r = w ? .45 : 1.9; col.y1 = y + (w ? (got ? .5 : 2) : 3.6); if (!got) wings.position.y = y + (w ? Math.sin(t * 1.6) * .06 : 0);
+      if (w && !S.seen.emberThaw && open() && Math.hypot(hero.pos.x - x, hero.pos.z - z) < 40) { S.seen.emberThaw = 1; shock(x, y + 2, z, 2); sfx('clink', .5); toast('The hoist takes the strain, and the old ice lifts off the cradle beside it.', 7000); } });
+    stations.push({ id: 'embercradle', name: 'Ember cradle', x: sx, z: sz, y: groundAt(sx, sz, y + 3), r: 2, hidden: () => !open(), prompt: () => R5().ember ? 'Look at the empty cradle' : whole() ? 'Take the ember wings' : 'Look at the wings in the ice',
+      use: () => { if (R5().ember) return toast('The cradle is empty and still warm.', 5000);
+        if (!whole()) return toast('A pair of wings on a builders\' cradle, frozen into a block of old ice. They are the colour of coals. This ice does not melt, and nothing you carry will shift it. The hoist beside it might, once it is whole.', 11000);
+        R5().ember = 1; computeStats(); Save.tick('big'); sfx('fanfare'); shock(x, y + 1.8, z, 3); if (window.UI && UI.bump) UI.bump(); for (const f of onEmber) { try { f(); } catch (e) { console.error(e); } }
+        toast('The ember wings are yours. They settle on your back, warm as a banked fire. What they can do, you will have to find out in the air.', 10000); } }); }
+  { const base = computeStats; computeStats = function () { const r = base.apply(this, arguments); ST.emberWings = S && S.road5 && S.road5.ember ? 1 : 0; return r; }; }
   // the ivory trolley: faster cables, and jump lets go part way along
   function zip(z, zc, len, dt, held) { z.t += z.dir * dt * Math.max(15, len / 6) / len * .8; const pressed = held && z.wasHeld === false; z.wasHeld = held; if (!pressed || z.t < .06 || z.t > .94) return false;
     const yaw = Math.atan2((zc.B.x - zc.A.x) * z.dir, (zc.B.z - zc.A.z) * z.dir); state.zip = null; hero.vel.set(Math.sin(yaw) * 9, 0, Math.cos(yaw) * 9); hero.grounded = false; airJumps = 0; coyote = 0; jumpBuf = 0; jumpHeld = true; hero.wantGlide = true; sfx('drop', 1.2, .5); return true; }
@@ -336,6 +354,6 @@ const frostRoad = (() => {
   { let mine = null; const was = new Map(); tick.push(() => { if (!S || !nodes.length) return; mine ||= nodes.filter(n => n.d.road5); for (const n of mine) { const o = frostNodeOpen(n), ch = was.get(n) !== o; was.set(n, o); if (!o ? !n.mesh.visible && !ch : !ch) continue; const show = o && n.alive; n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
   function move_(dt, held, mx, mz) { const z = state.frostMove; if (z && moves[z.kind]) moves[z.kind](z, dt, held, mx, mz); else state.frostMove = null; }
   finish();
-  return { move: move_, L, N, Wh, rings, R5, open, zip, packRows, mapKnown, MAPNAMES, LP };
+  return { move: move_, L, N, Wh, rings, R5, open, zip, packRows, mapKnown, MAPNAMES, LP, onEmber };
 })();
 window.frostRoad = frostRoad;

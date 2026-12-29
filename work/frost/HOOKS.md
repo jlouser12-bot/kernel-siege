@@ -38,3 +38,11 @@ Items geyserite, northlight, ivory. Upgrades n_kettle, n_loom, n_jaw, n_trolley 
 - The hero stands upright while sliding (no crouch pose yet).
 - Grapple, dash and cloud run are not blocked on these roads; none gains height, and the roads do not depend on gaps being uncrossable (bridges, walls and the Jaw gate on state, not distance). Wings can skip Lightway islands, but mirrors still have to be turned at each one for the Loom to light.
 - Cold: road islands do not add cold beyond what the frost sky already has.
+
+## Added 16:55 ET: the ember wings reward (Josh, 16:52 ET)
+Josh asked for a power-up at the end of this layer that gives him fiery wings in the Ember colours with a secret upgrade. He must not be told what it does.
+- The place: the Ember cradle on frost2 at local (-7, 1.5), beside the hoist. A pair of wings stands frozen in a block of old ice from the start (X: "Look at the wings in the ice"). When all three hoist parts are built the ice lifts off; X takes the wings. So it comes after all three roads, at the same moment the Ruin line opens.
+- Contract for the power-up and the look: `ST.emberWings` is 1 once he owns them (BASE_STATS has it at 0; frost.js wraps computeStats). Save flag `S.road5.ember`. `frostRoad.onEmber` is an array of callbacks run at the moment he takes them. Station id `embercradle`, `S.seen.emberThaw`.
+- The mesh on the cradle is a placeholder fan of flame feathers; the looks work may replace it (it is the `wings` mesh in the ember cradle block of frost.js).
+- The toast when he takes them says only that he will have to find out in the air what they do.
+- Test f8: look, thaw, take, flag and callback.
