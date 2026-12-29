@@ -1,0 +1,3 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 120))); const raw = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => { try { return JSON.parse(localStorage.getItem(k)).up; } catch { return 0; } })));
+tap(0); run(.3); tap(0); run(.2); const o = { same: {} }; for (const k of ['pack', 'stock', 'up', 'coin', 'slots', 'equip', 'nodes', 'nodePos', 'seen', 'stats']) o.same[k] = JSON.stringify(S[k]) === JSON.stringify(raw[k]);
+o.smelt = [raw.smelt, JSON.parse(JSON.stringify(S.smelt))]; o.pos = [raw.pos, Pos()]; o.play = [raw.playtime | 0, S.playtime | 0]; document.getElementById('title').style.display = 'none'; UI.open('smelter'); run(.3); await shot('joshsmelt'); o.errs = errs; return o;

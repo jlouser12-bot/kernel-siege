@@ -84,3 +84,12 @@ img.mi { width: 1.7em; height: 1.7em; vertical-align: middle }
 #warm[hidden] { display: none }
 #warm .bar { display: inline-block; width: 6em; height: .5em; border-radius: .3em; background: #0006; overflow: hidden }
 #warm .bar i { display: block; height: 100% }
+
+.crus { display: flex; flex-wrap: wrap; gap: .5em; margin-bottom: .5em }
+.cru { flex: 1 1 8.5em; max-width: 14em; display: flex; flex-direction: column; align-items: center; gap: .15em; padding: .5em .4em; border-radius: .7em; background: #00000030; border: 2px solid #ffffff1c; text-align: center; opacity: .6 }
+.cru.on { opacity: 1; border-color: #ffb45a; background: #ff8a3c22 }
+.cru .bar { width: 85%; margin: .15em 0 }
+.cru i { font-style: normal; font-size: .9em; opacity: .85 }
+img.mi.big, span.mi.big { width: 3em; height: 3em; display: block }
+span.mi.empty { border-radius: 50%; border: 2px dashed #ffffff40; box-sizing: border-box }
+.sline { margin-top: .35em } .sline .chip { margin-top: 0 } .sline .when { float: right; opacity: .85 }
