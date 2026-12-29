@@ -34,20 +34,24 @@ const UI = {
       title = 'Workbench catalog'; tabs = TRACKS.map(t => t.name); const tr = TRACKS[this.tab];
       head = `You have <b>${S.coin} coin</b>. Materials are counted from your pack and the stockpile together.`;
       for (const v of trackView(tr.id)) { const u = v.u;
-        if (v.state === 'owned') rows.push({ html: `<span class="tick">✓</span>${esc(u.name)}`, right: 'yours', sub: esc(u.desc), dim: true, act: () => { } });
+        if (v.state === 'owned') rows.push({ html: `<span class="tick">✓</span>${esc(u.name)}`, right: u.gadget ? (S.equip.includes(u.id) ? 'on your pack' : 'not on your pack') : 'yours', sub: esc(u.desc), dim: true, act: () => { } });
         else if (v.state === 'silhouette') rows.push({ html: '<span class="tick">?</span>Something more', sub: 'You will see what this is once you have the step before it.', dim: true, shadow: true, act: () => toast('Make the step before it first.') });
         else if (v.state === 'locked') rows.push({ html: `<span class="tick">↑</span>${esc(u.name)}`, sub: esc(u.desc), right: 'needs a higher sky', dim: true, act: () => toast('This needs something you have not found yet. It is higher up.') });
         else { const miss = missingFor(u); rows.push({ html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
       }
+      if (tr.id === 'gadgets') { const cost = SLOT_COSTS[S.slots - 1]; head += ` Gadgets only work while they sit in a slot on your pack: <b>${S.equip.length} of ${S.slots}</b> slots in use. Swap them from the pack menu.`;
+        if (cost !== undefined) rows.push({ html: `<span class="tick">${S.coin >= cost ? '★' : '+'}</span>Another gadget slot`, sub: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span> · slots are bought with coin alone`, ready: S.coin >= cost, act: () => buySlot() }); }
       foot = `${key('LB / RB', '← →')} change page · ${key('A', 'Enter')} make it · ${key('B', 'Esc')} close`;
     } else if (k === 'pack') {
       title = 'Pack and stockpile'; const list = bag => Object.keys(bag).length ? Object.entries(bag).map(([i, n]) => `${esc(ITEMS[i].name)} × ${n}`).join(' · ') : 'empty';
       head = `<b>${S.coin} coin</b>`;
       rows.push({ html: `In your pack <i>(${packCount()} of ${ST.packCap})</i>`, sub: list(S.pack), act: () => { } });
       rows.push({ html: 'In the stockpile', sub: list(S.stock), act: () => { } });
+      for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }
+      if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
       const g = nextGoal(); if (g) rows.push({ html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
       if (S.bundle) rows.push({ html: 'Dropped ore', sub: 'What you were carrying when you fell is waiting under the tall light, where you last stood.', act: () => { } });
-      foot = `${key('B', 'Esc')} close`;
+      foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
     } else if (k === 'pause') {
       title = 'Paused'; const st = S.settings, q = st.quality;
       rows.push({ html: 'Back to the claim', act: () => this.close() });

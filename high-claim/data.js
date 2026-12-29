@@ -44,7 +44,7 @@ const RECIPES = [
 
 const TRACKS = [
   { id: 'workshop', name: 'Workshop' }, { id: 'tools', name: 'Tools' }, { id: 'foot', name: 'On foot' },
-  { id: 'air', name: 'In the air' }, { id: 'network', name: 'Network' }, { id: 'pack', name: 'Pack' },
+  { id: 'air', name: 'In the air' }, { id: 'network', name: 'Network' }, { id: 'pack', name: 'Pack' }, { id: 'gadgets', name: 'Gadgets' },
 ];
 
 // Each track is a ladder, top to bottom. You always see what you own, the next step in full, and the one
@@ -75,13 +75,22 @@ const UPGRADES = [
   { id: 'n_cart', track: 'network', name: 'Ore cart line', desc: 'Carts that haul for you. Needs rails from the next sky.', locked: true },
 
   { id: 'p_pack1', track: 'pack', name: 'Side pouches', desc: 'Carry 10 pieces instead of 6.', coin: 20, mats: { copper: 2 }, fx: { packCap: 10, packLevel: 1 } },
-  { id: 'p_magnet', track: 'pack', name: 'Lodestone clip', desc: 'A pack gadget: loose ore hops into your pack from several steps away.', coin: 60, mats: { tin: 3, copper: 2 }, fx: { magnet: 4.5 } },
   { id: 'p_pack2', track: 'pack', name: 'Frame pack', desc: 'Carry 16 pieces.', coin: 110, mats: { tin: 4, bronze: 2 }, fx: { packCap: 16, packLevel: 2 } },
   { id: 'p_pack3', track: 'pack', name: 'Prospector\'s rig', desc: 'Carry 24 pieces, with a crate lashed on top.', coin: 280, mats: { skyglass: 3, bronze: 6 }, fx: { packCap: 24, packLevel: 3 } },
   { id: 'p_smelter', track: 'pack', name: 'Pack smelter', desc: 'Melts ore while you walk. Needs a part from the next sky.', locked: true },
 ];
 
-const BASE_STATS = { pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.5, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+// Pack gadgets clip onto the pack and only work while they sit in a gadget slot. Slots are bought with coin.
+UPGRADES.push(
+  { id: 'p_magnet', track: 'gadgets', gadget: true, name: 'Lodestone clip', desc: 'Loose ore hops into your pack from several steps away.', coin: 60, mats: { tin: 3, copper: 2 }, fx: { magnet: 4.5 } },
+  { id: 'p_lantern', track: 'gadgets', gadget: true, name: 'Skyglass lantern', desc: 'A far brighter, wider light at night.', coin: 80, mats: { skyglass: 1, tin: 2 }, fx: { lantern: 2.6 } },
+  { id: 'p_spur', track: 'gadgets', gadget: true, name: 'Splitting wedge', desc: 'One rock in three gives an extra piece.', coin: 140, mats: { bronze: 3, copper: 4 }, fx: { bonus: .34 } },
+  { id: 'p_flare', track: 'gadgets', gadget: true, name: 'Merchant flare', desc: 'Call the merchant ship from anywhere: sell straight from your pack menu.', coin: 220, mats: { skyglass: 2, bronze: 2 }, fx: { remoteSell: 1 } },
+  { id: 'p_drone', track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little helper. Needs a spring from the next sky.', locked: true },
+);
+const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
+
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.5, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
