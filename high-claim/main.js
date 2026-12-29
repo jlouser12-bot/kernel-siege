@@ -100,7 +100,7 @@ function step(dt, pad, mining) {
   }
   const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
   if (state.skiff) { // sailing the skiff: no falling, A rises, LB sinks
-    const k = 1 - Math.exp(-(m > .05 ? 2.2 : 3.6) * dt), up = (held ? 1 : 0) - (free && run ? 1 : 0); const sk = ST.skiff >= 2 ? 1.5 : 1; v.x += (wx * 17 * sk - v.x) * k; v.z += (wz * 17 * sk - v.z) * k; v.y += (up * (sk > 1 ? 13 : 7) - v.y) * (1 - Math.exp(-3 * dt));
+    const k = 1 - Math.exp(-(m > .05 ? 2.2 : 3.6) * dt), up = (held ? 1 : 0) - (free && run ? 1 : 0); const sk = ST.skiff >= 3 ? 2 : ST.skiff >= 2 ? 1.5 : 1; v.x += (wx * 17 * sk - v.x) * k; v.z += (wz * 17 * sk - v.z) * k; v.y += (up * (sk > 1 ? 13 : 7) - v.y) * (1 - Math.exp(-3 * dt));
     if (m > .05) { let d = Math.atan2(v.x, v.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-4 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .06, -.4, .4), .1); } else hero.lean *= .92;
     p.x += v.x * dt; p.z += v.z * dt; p.y = clamp(p.y + v.y * dt, -8, 340); const g = groundAt(p.x, p.z, p.y + 1.5); if (g > -1000 && p.y < g + .6) { p.y = g + .6; v.y = Math.max(v.y, 0); }
     for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .7, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 + .3 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
@@ -114,7 +114,7 @@ function step(dt, pad, mining) {
   if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; }
   else if (jh && !hero.grounded) { if (airJumps > 0) { airJumps--; v.y = 8.6; hero.squashV = 3.4; hero.wantGlide = false; sfx('pick', .6); } else if (ST.glide) hero.wantGlide = true; }
   if (!held || hero.grounded) hero.wantGlide = false;
-  const vent = hero.wantGlide && ST.glide ? vents.find(vn => p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
+  const vent = hero.wantGlide && ST.glide ? vents.find(vn => (!vn.gate || vn.gate()) && p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
   const gl = hero.wantGlide && (v.y < 3 || vent); hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
   if (gl) { v.y = Math.max(v.y, -ST.glideSink); if (vent) { v.y = lerp(v.y, 7.5, 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep the glider open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
   if (ST.climb && !hero.grounded && !gl && v.y < 2 && v.y > -22) { // climbing spikes: catch a ledge just above and ahead

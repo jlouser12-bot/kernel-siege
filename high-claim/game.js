@@ -1,9 +1,9 @@
-const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm', 'prism', 'starmetal', 'sunbrass'];
+const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm', 'prism', 'starmetal', 'sunbrass', 'ember'];
 const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, ruin1, ruin2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, ruin1, ruin2, ember1, ember2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -50,7 +50,7 @@ function rockNodeGeo(type, seed) {
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
-['stone', 'copper', 'tin', 'iron', 'storm', 'brass'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS;
 nodeGeo.moss = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => paint(move(rough(ICO(.2 + (i % 3) * .06, 1), .12, 3, 40 + i + s), Math.cos(i * 1.3 + s) * .28, .16 + (i % 2) * .08, Math.sin(i * 1.3 + s) * .28), (v, c) => c.set('#f4f7fb').lerp(C('#bcd3ea'), clamp(.6 - v.y * 2))))));
 nodeGeo.wreck = [0, 1].map(s => { const wd = C('#6d4440'), lt = C('#8d583f'), parts = [paint(move(new T.BoxGeometry(.16, .14, 2.6), 0, .12, 0, 0, 0, .06), wd)];
@@ -262,6 +262,8 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Upper frost cable');
   more('cable9', post(frost2, 5.5, -2.8), post(ruin1, -5.5, 3.8), 'Ruin line');
   more('cable10', post(ruin1, 3.5, -4.5), post(ruin2, -5, 3.2), 'Colonnade cable');
+  more('cable11', post(ruin2, 4.5, -3.5), post(ember1, -5.5, 3.5), 'Ember line');
+  more('cable12', post(ember1, 4.5, 5), post(ember2, -4.5, -2.8), 'Cinder cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
 // Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
@@ -371,6 +373,15 @@ const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
   tick.push(() => { const on = !!HI.ruin(); base.visible = on; pillars.visible = on && ST.gate >= 1; key.visible = on && ST.gate >= 2; c1.y1 = c2.y1 = on ? gy + (ST.gate >= 1 ? 7 : 2.4) : gy - 8; });
   stations.push({ id: 'gate', name: 'Builders\' gate', x: ruin2.x + gx, z: ruin2.z + gz + 2.2, y: gy, r: 2.6, hidden: () => !HI.ruin(), prompt: () => ST.gate >= 2 ? 'Look through the gate' : 'Look over the broken gate', use: () => toast(ST.gate >= 2 ? 'Through the ring the sky is a different colour: a warm red glow, far up and away. Something is burning quietly up there.' : ST.gate >= 1 ? 'The pillars stand again. The ring that sat between them lies in pieces: it needs a keystone (Great works).' : 'A gate facing nothing but sky. The pillars are down, but the footings are sound. It could be raised again (Great works at the workbench).', 8000) });
   previewSrc.gate = pillars; }
+// The sky lens on the second ember isle: the fifth great work. Its glass shows the way to the quiet sky.
+{ const lx = -1, lz = -1, x = ember2.x + lx, z = ember2.z + lz, y = ember2.y + ember2.local(lx, lz) - .1, st = C('#5a3a3a'), br = C('#ffcf5a'), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m); return m; };
+  const base = mk([paint(move(CYL(1.6, 1.9, .5, 12), 0, .25, 0), st), paint(move(CYL(.3, .4, 1.2, 8), 0, 1, 0), st), paint(move(new T.BoxGeometry(.9, .3, .9), 1.1, .6, .6, 0, .5, .3), st)]);
+  const frame = mk([...[0, 1, 2].map(i => paint(move(CYL(.09, .12, 3.6, 6), Math.cos(i * 2.094) * 1.1, 2.2, Math.sin(i * 2.094) * 1.1, Math.sin(i * 2.094) * -.3, 0, Math.cos(i * 2.094) * .3), br)), paint(move(TOR(1.5, .14, 8, 28), 0, 4.1, 0, Math.PI / 2), br)]);
+  const glass = mk([paint(move(CYL(1.42, 1.42, .1, 28), 0, 4.1, 0), C('#bfeaff'), 1.8), paint(move(CYL(.02, .3, 60, 6), 0, 34, 0), C('#eaf6ff'), 1.2)]);
+  const col = { x, z, r: 1.7, y0: y - 1, y1: y - 8 }; colliders.push(col);
+  tick.push(() => { const on = !!HI.ember(); base.visible = on; frame.visible = on && !!ST.lensFrame; glass.visible = on && !!ST.lens; col.y1 = on ? y + 2 : y - 8; });
+  stations.push({ id: 'lens', name: 'Sky lens', x: x + 2.4, z: z + 1, y, r: 2.6, hidden: () => !HI.ember(), prompt: () => ST.lens ? 'Look up through the lens' : 'Look over the lens mount', use: () => toast(ST.lens ? 'Straight up, where the sky goes pale and still, a single island hangs with something turning slowly on top of it. The skiff could reach it. So could a very long cable.' : ST.lensFrame ? 'The frame stands and points straight up. It needs its glass (Great works).' : 'A round stone mount with three sockets, aimed at the top of the sky. Something large sat here once (Great works at the workbench).', 9000) });
+  previewSrc.lens = frame; }
 // Every fire in the world shares ONE light, which sits on whichever lit fire is nearest. More lights would cost every pixel on the console.
 const fires = [];
 { const l = new T.PointLight('#ffb060', 0, 10, 1.6); scene.add(l); tick.push(t => { let best = null, bd = 45; const p = hero.pos; for (const f of fires) { if (!f.lit) continue; const d = Math.hypot(p.x - f.x, p.z - f.z) + Math.abs(p.y - f.y); if (d < bd) { bd = d; best = f; } } if (best) { l.position.set(best.x, best.y + (best.h || 1.3), best.z); l.intensity = 7 + Math.sin(t * 9) * 1.1; } else l.intensity = 0; }); }
@@ -505,11 +516,11 @@ const kit = (() => {
   tick.push((t, dt) => { if (!state.play) { for (const b of birds) b.visible = false; return; } const p = hero.pos; if (!init || c.distanceTo(p) > 140) { c.copy(p); init = true; } c.lerp(p, 1 - Math.exp(-.12 * dt));
     for (let i = 0; i < 5; i++) { const b = birds[i], a = t * (.16 + i * .012) + i * 1.3, R = 34 + i * 4 + Math.sin(t * .11 + i) * 6; b.visible = true; b.position.set(c.x + Math.cos(a) * R, c.y + 17 + i * 1.6 + Math.sin(t * .3 + i * 2) * 2.5, c.z + Math.sin(a) * R * .8); b.rotation.y = -a; b.scale.set(2.2, .3 + Math.abs(Math.sin(t * 3.2 + i * 1.7)) * 2, 2.2); } }); }
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
-const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
+const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2]].map(([x, z, y0, y1, gate]) => {
   const N = 5, rings = [], mat = new T.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .22, depthWrite: false, fog: false, side: T.DoubleSide }), geo = new T.TorusGeometry(1, .035, 4, 28).rotateX(Math.PI / 2);
   for (let i = 0; i < N; i++) { const m = new T.Mesh(geo, mat); scene.add(m); rings.push(m); }
-  const v = { x, z, y0, y1, r: 4.2 };
-  tick.push(t => { const on = !!ST.glide; for (let i = 0; i < N; i++) { const m = rings[i], f = (t * .22 + i / N) % 1; m.visible = on; m.position.set(x + Math.sin(t * .7 + i) * .4, lerp(y0, y1, f), z + Math.cos(t * .6 + i) * .4); const s = 2.2 + Math.sin(f * 3.14) * 1.6; m.scale.set(s, 1, s); m.rotation.y = t + i; } });
+  const v = { x, z, y0, y1, r: 4.2, gate }; if (gate) mat.color.set('#ffb070');
+  tick.push(t => { const on = !!ST.glide && (!gate || !!gate()); for (let i = 0; i < N; i++) { const m = rings[i], f = (t * .22 + i / N) % 1; m.visible = on; m.position.set(x + Math.sin(t * .7 + i) * .4, lerp(y0, y1, f), z + Math.cos(t * .6 + i) * .4); const s = 2.2 + Math.sin(f * 3.14) * 1.6; m.scale.set(s, 1, s); m.rotation.y = t + i; } });
   return v;
 });
 // The old lift engine on the far reef: a ruin that is rebuilt in three stages (the Great works page of the catalog).
