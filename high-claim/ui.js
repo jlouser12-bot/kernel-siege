@@ -100,7 +100,7 @@ const UI = {
   hudKey: '',
   hud() {
     if (!S) return; const st = nearestStation(), n = mining.target, g = GUIDE.find(q => !q.done(S));
-    const prompt = state.panel || state.zip || !state.play ? '' : st ? `${key('X', 'F')} ${esc(st.prompt())}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to break ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
+    const prompt = state.panel || state.zip || !state.play ? '' : st ? `${key('X', 'F')} ${esc(st.prompt())}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
     const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
     if (k === this.hudKey) return; this.hudKey = k;
     $('coin').textContent = S.coin; const pc = packCount(); $('pack').innerHTML = `Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b>` + Object.entries(S.pack).map(([i, c]) => `<span><span class="dot" style="background:${ITEMS[i].color}"></span>${c}</span>`).join('');

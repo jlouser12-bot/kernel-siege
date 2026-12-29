@@ -52,6 +52,9 @@ function rockNodeGeo(type, seed) {
 }
 ['stone', 'copper', 'tin', 'iron'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES;
+nodeGeo.dig = [0, 1].map(s => { const dirt = C('#6b4a3a'), dark = C('#4a332c'); const m = ICO(.9, 2); m.scale(1, .38, 1); return merge([paint(rough(m, .12, 2.2, 40 + s), (v, c) => c.copy(dark).lerp(dirt, clamp(v.y * 3 + .3))),
+  paint(move(new T.BoxGeometry(.62, .42, .44), .1, .3, 0, .25, .5 + s, .2), C('#8d583f')), paint(move(new T.BoxGeometry(.66, .08, .48), .1, .42, 0, .25, .5 + s, .2), C('#e8c24a'), .5),
+  paint(move(CYL(.035, .045, 1.5, 5), -.55, .7, .3, 0, 0, .12), C('#6d4440')), paint(move(new T.BoxGeometry(.36, .22, .02), -.42, 1.3, .3, 0, 0, .12), C('#d8433a'))]); });
 const ringMat = new T.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: .0, depthWrite: false, side: T.DoubleSide, fog: false });
 const ring = new T.Mesh(new T.RingGeometry(.9, 1.02, 40).rotateX(-Math.PI / 2), ringMat); ring.renderOrder = 3; scene.add(ring);
 
@@ -97,7 +100,7 @@ function updateNodes(dt) {
 }
 function hitNode(n) {
   n.hp -= ST.pickPower; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
-  const drops = n.d.drops + (n.d.crystal ? 0 : ST.extraDrop), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
+  const drops = n.d.drops + (n.d.crystal || n.d.dig ? 0 : ST.extraDrop), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
@@ -417,3 +420,22 @@ function updateGame(dt, wantMine) {
   return active;
 }
 buildNodes();
+
+// Sun showers: a short rain every 13 minutes of play. While it falls, broken rocks grow back three times as fast.
+const rain = (() => {
+  const N = 420, pos = new Float32Array(N * 6), seed = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const mat = new T.LineBasicMaterial({ color: '#d6ecff', transparent: true, opacity: 0, depthWrite: false, fog: false });
+  const m = new T.LineSegments(geo, mat); m.frustumCulled = false; m.visible = false; scene.add(m);
+  const o = { on: false, amt: 0 };
+  tick.push((t, dt) => {
+    const want = state.started !== false && S && (S.playtime % 780) > 690; if (want && !o.on) toast('A sun shower. Rocks grow back faster while it rains.', 6000); o.on = want;
+    o.amt = clamp(o.amt + (want ? dt : -dt) * .4, 0, 1); m.visible = o.amt > .01; if (!m.visible) return;
+    if (want) for (const id in S.nodes) S.nodes[id] -= dt * 2;
+    mat.opacity = .34 * o.amt; const c = camera.position, B = 26, H = 18;
+    for (let i = 0; i < N; i++) { const fall = (seed[i * 3 + 1] + t * (.9 + seed[i * 3] * .3)) % 1, x = c.x + ((seed[i * 3] * B + B * 64 - c.x) % B + B) % B - B / 2 + c.x * 0, y = c.y + H / 2 - fall * H, z = ((seed[i * 3 + 2] * B - c.z) % B + B) % B - B / 2 + c.z, j = i * 6;
+      const xx = ((seed[i * 3] * B - c.x) % B + B) % B - B / 2 + c.x; pos[j] = xx; pos[j + 1] = y; pos[j + 2] = z; pos[j + 3] = xx + .05; pos[j + 4] = y - .55; pos[j + 5] = z; }
+    geo.attributes.position.needsUpdate = true;
+  });
+  return o;
+})();
