@@ -85,7 +85,7 @@ for (const id in ITEMS) {
 function spawnChunk(item, x, y, z, awayFrom, debris = false) {
   const m = new T.Mesh(chunkGeo[item], MAT.prop); m.castShadow = !debris;
   let a = Math.random() * 6.28; if (awayFrom) a = Math.atan2(awayFrom.x - x, awayFrom.z - z) + (Math.random() - .5) * 2.6;
-  const sp = debris ? 2 + Math.random() * 3 : 1.4 + Math.random() * 1.6;
+  const sp = debris ? 2 + Math.random() * 3 : .7 + Math.random() * 1.1;
   m.position.set(x + Math.sin(a) * .5, y, z + Math.cos(a) * .5); m.scale.setScalar(debris ? .22 + Math.random() * .2 : 1);
   scene.add(m);
   chunks.push({ item, m, v: V3(Math.sin(a) * sp, 3.2 + Math.random() * 2.2, Math.cos(a) * sp), age: 0, debris, rest: false, spin: V3(Math.random() * 8, Math.random() * 8, Math.random() * 8), full: 0 });
@@ -290,7 +290,7 @@ function updateClock(dt) {
 }
 
 /* ---------- small sounds, made in code ---------- */
-let actx = null;
+let actx = null, ambient = false, lastStep = 0;
 function sfx(kind, pitch = 1) {
   if (!S?.settings.sound) return;
   try {
@@ -298,7 +298,14 @@ function sfx(kind, pitch = 1) {
     const t = actx.currentTime, out = actx.createGain(); out.connect(actx.destination);
     const tone = (f, d, type = 'sine', v = .12, at = 0, slide = 1) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f * pitch, t + at); o.frequency.exponentialRampToValueAtTime(f * pitch * slide, t + at + d); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .02); };
     const noiseHit = (d, v, f) => { const b = actx.createBuffer(1, actx.sampleRate * d, actx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 2); const s = actx.createBufferSource(), g = actx.createGain(), fl = actx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; s.buffer = b; g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(out); s.start(t); };
-    if (kind === 'hit') { noiseHit(.12, .5, 1400 * pitch); tone(190, .09, 'triangle', .14, 0, .6); }
+    if (!ambient) { // a soft wind that rises and falls, so the world is never silent
+      const b = actx.createBuffer(1, actx.sampleRate * 3, actx.sampleRate), a = b.getChannelData(0); let last = 0; for (let i = 0; i < a.length; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; a[i] = last * 6; }
+      for (let i = 0; i < 4000; i++) { const k = i / 4000; a[i] = a[i] * k + a[a.length - 4000 + i] * (1 - k); }
+      const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain(); s.buffer = b; s.loop = true; s.loopEnd = 3 - 4000 / actx.sampleRate; fl.type = 'lowpass'; fl.frequency.value = 520; g.gain.value = .11; lfo.frequency.value = .09; lg.gain.value = .06;
+      lfo.connect(lg); lg.connect(g.gain); s.connect(fl); fl.connect(g); g.connect(actx.destination); s.start(); lfo.start(); ambient = true;
+    }
+    if (kind === 'step') noiseHit(.07, .16, 260 + Math.random() * 120);
+    else if (kind === 'hit') { noiseHit(.12, .5, 1400 * pitch); tone(190, .09, 'triangle', .14, 0, .6); }
     else if (kind === 'break') { noiseHit(.35, .6, 600); tone(110, .25, 'triangle', .16, 0, .5); }
     else if (kind === 'clink') tone(1400, .08, 'square', .04);
     else if (kind === 'pick') tone(620, .09, 'sine', .1, 0, 1.6);
@@ -328,6 +335,7 @@ function startGame(save) {
 function updateGame(dt, wantMine) {
   S.playtime += dt; updateClock(dt); updateNodes(dt); updateChunks(dt); updateSmelter(dt); updateBundle(); updatePile();
   const active = updateMining(dt, wantMine);
+  const stepN = Math.floor(hero.phase / Math.PI); if (stepN !== lastStep) { lastStep = stepN; if (hero.grounded && hero.w > .4 && state.play) sfx('step'); }
   if (hero.grounded && !state.falling) { S.pos = [+hero.pos.x.toFixed(2), +hero.pos.y.toFixed(2), +hero.pos.z.toFixed(2)]; S.yaw = +hero.yaw.toFixed(2); }
   if (Math.floor(S.playtime / 20) !== Math.floor((S.playtime - dt) / 20)) Save.dirty = true;
   Save.tick();
