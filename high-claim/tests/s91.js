@@ -1,0 +1,2 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 140)));
+tap(0); run(.5); tap(0); run(3); document.getElementById('title').style.display = 'none'; UI.open('pause'); run(.3); await shot('pause'); const t = document.getElementById('panel').textContent; UI.close(); run(25); return { hint: /hold Menu/.test(t), snd: (t.match(/Sound[^M]{0,40}/) || [''])[0], toast: document.getElementById('toast').textContent, errs };

@@ -618,6 +618,8 @@ function updateClock(dt) {
   for (let i = 0; i < DAY.length - 1; i++) if (S.clock >= DAY[i][0] && S.clock < DAY[i + 1][0]) { state.from = DAY[i][1]; state.look = DAY[i + 1][1]; state.mix = (S.clock - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]); break; }
 }
 
+// If the browser is still blocking sound a while into play, say so once, with the way to fix it.
+{ let told = false, since = 0; tick.push((t, dt) => { if (told || !S || !state.play || !S.settings.sound) return; if (actx && actx.state === 'running') { told = true; return; } since += dt; if (since > 20 && !state.panel) { told = true; toast('No sound yet: the browser needs one press on the page with its pointer. The pause menu (press the right stick) says how.', 8000); } }); }
 /* ---------- small sounds, made in code ---------- */
 let actx = null, ambient = false, lastStep = 0;
 function sfx(kind, pitch = 1) {
