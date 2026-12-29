@@ -67,17 +67,16 @@ Checks: th1 (home island, tier 1: 4 rocks back, 1 geode, second thump on a resti
 ## Grapple: RB toggles (Josh, 15:50 ET: "make it so that the grapples on with the RB button, and then it also releases with another press of that button")
 grapple.js in this folder: RB fires; RB again on the line lets go (B still lets go too, A still leaps). The old "RB from the line swaps to a new mark" is gone: he lets go and fires again, which works in mid-air (test gr9.js). Changed lines: fire() (one early return), two hint texts, the header comment, and `state.kite` added to busy() for the coming kite posts (harmless without them). gr1.js's second shot relied on the swap and no longer applies; gr2, gr3, gr8, gr9 pass. The height cap is unchanged.
 
-## Kite posts (kites.js) — NOT approved by Josh yet, do not merge until this thread says so
-Built and tested on build 70. Does not depend on grapple.js (it only reads state.grapple, which may be undefined).
-Hooks (5):
-1. index.html: `<script src="kites.js?v=NN"></script>` after thumper.js
-2. ui.js pack rows: `if (ST.kite) rows.push(kites.packRow(() => this.close()));`
-3. previews.js MODELS: `n_kite1: () => kites.preview(), n_kite2: () => kites.preview(),`
-4. data.js BASE_STATS: `kite: 0`
-5. main.js step(), before the `if (state.rayRide)` line: `if (state.kite && kites.fly(dt)) return; /* towed by the kite (kites.js) */`
-Please also treat `state.kite` as busy wherever zip/launch/rayRide are (griffin call, barge, drums, pack-menu builds).
-Ids: n_kite1 "Kite posts" (6 stormsilver, 6 steel, 2 gear; 2 posts, 40 m/s), n_kite2 "Storm kite" (needs n_kite1; 6 cloudsteel, 3 prism, 6 stormsilver; 4 posts, 56 m/s, posts also send him to other posts and home). Network tab after n_drum2. Stat kite. Save: S.kites [{x,y,z,k}], S.seen.kitePost/kiteRide, S.stats.kiteRides.
-Mast: station `kitemast` at main local (6,-20) (first clear spot from KITE.yard; clear of the yard bell, griffin nest, cabin and stations). Posts: stations `kitepost`.
-Rules: a post can only be planted where he stands on an island, 30 m from the mast and other posts, never inside roadN.lane(p). The ride cannot be steered or left, and only ends beside a post or the mast, so no sky can be reached that he has not stood on.
-Checks (tests k3, k4, k5): routes from home to all 52 islands and 374 island pairs clear of rock; 400 m in about 11 s; lands 1.5 m from the post, grounded; 5th post refused; lane plant refused; post to post and post to home; he stays on screen through the climb (worst 0.39 of half-screen); pre.sh: s70 546 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean. s33 lists stations ray0..2 as bad on build 70 with or without kites (yours, not mine).
-Picture note: after a teleport to a far island my harness draws only sky, sea and particles for several seconds of wall-clock time, then everything appears. It looks like programs recompiling (light count change?). If the Xbox shows a pop-in when he arrives somewhere by cable or kite, that is where to look.
+## Kite posts (kites.js) — REJECTED by Josh 2026-12-29 16:16 ET. Never merge. File kept as history only.
+
+## Wind streams (streams.js) — shown to Josh, NOT approved yet; do not merge until this thread says so
+Josh chose this on a card and added: "make it so that the wind streams are not more convenient than the flying of the griffin. So maybe they take a bit of a longer route than a direct one, and they're not faster than the griffin."
+Built and tested on build 71. Hooks (4, no main.js hook):
+1. index.html: `<script src="streams.js?v=NN"></script>` after thumper.js (needs mkVent, vents, stations, colliders, canopies, main, HOME)
+2. ui.js pack rows: `if (ST.stream) rows.push(streams.packRow(() => this.close()));`
+3. previews.js MODELS: `n_stream1: () => streams.preview(), n_stream2: () => streams.preview(),`
+4. data.js BASE_STATS: `stream: 0`
+Ids: n_stream1 "Wind beacons" (6 stormsilver, 6 skyglass, 2 gear; 2 beacons, stream 7 m wide each side), n_stream2 "Third beacon" (5 cloudsteel, 2 prism, 4 stormsilver; 3 beacons, 9 m). Network tab after n_drum2. Stat stream. Save: S.streams [{x,y,z,k}], S.seen.windBeacon/windRide, S.stats.windBeacons/windRides.
+How it works: a wind vane stands at main local (6,-20) (first clear spot of STREAM.yard) with an ordinary mkVent updraft 9 m tall beside it (only while a beacon stands). From its top a path runs to 6 m above each beacon: bowed sideways by about a quarter of the distance with bends, climbing all the way, never above the beacon. While he glides within the radius of that path, one extra entry in `vents` (streams.hold) follows him with its top at the path height, so the game's own updraft rule holds him up. Nothing pushes him along; his ground speed inside is capped at STREAM.cap = 12 m/s (griffin cruise 16 to 19). Outside the radius he just glides.
+Rules: beacons only where he stands on an island, 60 m or more from the vane, 30 m from each other, not in roadN.lane(p); the path may not pass through roadN lanes unless the beacon is on a crestn island; no route that touches rock (the plant is refused instead).
+Checks (tests w1s, w3s): bot following the streaks reaches the Great Bell (405 m straight, 584 m by stream) in 57 s and lands 1 m from the beacon; crest1 in 29 s; a bot that ignores the stream and flies straight drops out and falls; 41 of 45 island spots get a clear route (reef3, belt2, ruin1, quiet1 refused), route length 1.14 to 2.4 times the straight line (median 1.36); no route rises above its beacon; no route in a north lane; third beacon limit and too-close-to-home refused; hidden without the upgrade; pre.sh on build 71: s70 525 panels no errors, s45, s38, s56 bad [], s4, s37 [], s23 clean, s33 unchanged (ray0..2).
