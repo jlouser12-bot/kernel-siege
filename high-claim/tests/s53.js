@@ -1,0 +1,5 @@
+tap(0); run(.5); tap(0); run(2.5); const o = { err: [] }; window.addEventListener('error', e => o.err.push(e.message));
+const p = sorter.m.position; o.clear = +Math.min(...stations.map(s => Math.hypot(s.x - p.x, s.z - p.z)), ...nodes.map(n => Math.hypot(n.x - p.x, n.z - p.z)), ...colliders.filter(c => c.r && c.y1 > p.y && Math.hypot(c.x - p.x, c.z - p.z) > .01).map(c => Math.hypot(c.x - p.x, c.z - p.z) - c.r)).toFixed(2); o.dy = +(p.y - groundAt(p.x, p.z, p.y + 2)).toFixed(2);
+S.up.w_sorter = 1; computeStats(); S.stock = { relic: 2, stone: 82, copper_ore: 9 }; S.coin = 0; run(9); o.after9 = [{ ...S.stock }, S.coin]; run(12); o.after21 = [{ ...S.stock }, S.coin]; run(6); o.idle = [{ ...S.stock }, S.coin, sorter.busy];
+S.stock.relic = 1; S.settings.sorter = false; run(6); o.off = S.stock.relic; S.settings.sorter = true;
+hero.pos.set(p.x - 2.2, p.y + .1, p.z - 1.2); hero.grounded = true; state.camYaw = Math.atan2(-1.2, -2.2); state.camPitch = .2; run(1.5); await shot('sorter'); UI.open('trade'); run(.2); o.row = [...document.querySelectorAll('.row')].map(r => r.textContent).find(t => t.startsWith('Sorter')); o.pv = Preview.get('w_sorter').length; return o;
