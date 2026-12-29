@@ -85,7 +85,8 @@ const finMat = pass(`uniform float uNight; uniform vec3 uSunCol;
 const rt = (w, h, o = {}) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
 let RT = {}, level = -1, resScale = 1; const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .16, .5, 1.45);
 const deviceMax = renderer.capabilities.maxTextureSize;
-function setLevel(i, scale = resScale) {
+function setLevel(i, scale) {
+  try { void LEVELS; void RT; } catch { return; } /* 3D never started (the renderer could not be made), so there is nothing to size; without this the caller got a confusing second error */ if (scale === undefined) scale = resScale;
   level = clamp(i, 0, LEVELS.length - 1) | 0; resScale = scale; const L = LEVELS[level], asp = innerWidth / Math.max(1, innerHeight); let h = Math.round(L.h * scale), w = Math.round(h * asp); if (asp < 1) { w = Math.round(L.h * .62 * scale); h = Math.round(w / asp); }
   Object.values(RT).forEach(r => r.dispose()); const oh = Math.max(h, Math.min(Math.round((window.OUT || L.out || 0) * Math.min(scale, 1)), Math.round(innerHeight * devicePixelRatio))), ow = Math.round(w * oh / h); renderer.setSize(ow, oh, false); // `out`: the world is drawn at h lines and the last pass redraws it sharply at up to `out` lines, never more than the screen has
   P.uUp.value = oh / h; camera.aspect = asp; camera.fov = asp < 1 ? 64 : 50; camera.updateProjectionMatrix();
