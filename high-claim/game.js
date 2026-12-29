@@ -244,10 +244,10 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   const a = V3(19.2, 0, -16.8); a.y = main.local(a.x, a.z) + 3.2; const bq = V3(spire.x + 3.4, 0, spire.z + 4.6); bq.y = spire.at(bq.x, bq.z) + 3.2;
   cable(zip, a, bq, 'Zipline');
   const more = (stat, A, B, name) => { const c = { group: new T.Group(), A: V3(), B: V3(), stat }; cables.push(c); cable(c, A, B, name); };
-  more('lift', post(spire, -0.5, -5.2), post(reef1, 8.5, 5.5), 'Reef cable');
-  more('homeline', post(main, -4, -24.5), post(reef1, 9.5, -1.5), 'Home line');
-  more('cable2', post(reef1, -8.5, 4.5), post(reef2, 5, -3.5), 'Amber stack cable');
-  more('cable3', post(reef2, -6.5, -4.5), post(reef3, 7.5, 5.5), 'Old works cable');
+  more('lift', post(spire, -0.5, -5.2), post(reef1, 7.6, 3.4), 'Reef cable');
+  more('homeline', post(main, -4, -24.5), post(reef1, 8.4, -1.3), 'Home line');
+  more('cable2', post(reef1, -8.5, 4.5), post(reef2, 5, -1.8), 'Amber stack cable');
+  more('cable3', post(reef2, -5.6, -3.9), post(reef3, 7.5, 5.5), 'Old works cable');
   more('skylift', post(reef3, -6.5, -4.5), post(belt1, 9, 6.5), 'Engine lift');
   more('cable4', post(belt1, -9.5, 3.5), post(belt2, 6, -3.5), 'Thunderhead cable');
 })();

@@ -54,7 +54,7 @@ const NODES = [
   ['skyglass', 'spire', -1.5, .4, 1.3], ['skyglass', 'spire', 2.6, -1.8, 1.0], ['skyglass', 'spire', -3.4, 2.4, .9], ['skyglass', 'spire', 1.5, 3.5, .9],
   ['tin', 'spire', 3.8, 1.2, 1.0], ['tin', 'spire', -3.5, -2.5, 1.0],
   ['tin', 'east', 3, -3, 1.0], ['tin', 'main', -19, -6, 1.0], ['tin', 'reef3', -3, -8, 1.0], ['tin', 'reef2', -2, -6, 1.0],
-  ['vault', 'reef2', 6, -2, 1], ['vault', 'reef3', 4, -4, 1], ['vault', 'reef3', -8.5, -5.5, 1],
+  ['vault', 'reef2', -7, 0, 1], ['vault', 'reef3', 4, -4, 1], ['vault', 'reef3', -8.5, -5.5, 1],
   // the storm belt, up the engine lift
   ['storm', 'belt1', 2, 3, 1.2], ['storm', 'belt1', -4, -3, 1.1], ['storm', 'belt1', 6, -4, 1.0], ['storm', 'belt1', -3, 7, 1.1], ['storm', 'belt1', -8, 2, 1.0], ['storm', 'belt1', 1, -8, 1.2], ['storm', 'belt1', 9, 2, 1.0], ['storm', 'belt1', -7, -7, 1.0],
   ['sunstone', 'belt1', 4, 8, 1.0], ['iron', 'belt1', -9, -2, 1.1], ['iron', 'belt1', 5, 1, 1.0], ['tin', 'belt1', 0, 0, 1.0], ['dig', 'belt1', -2, -5, 1], ['vault', 'belt1', 7, 6, 1],
