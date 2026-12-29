@@ -52,7 +52,7 @@ const Preview = (() => {
   }
   function draw(id, locked) {
     if (!scn) init();
-    const [obj, around, up] = id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
+    const [obj, around, up] = id.startsWith('grif:') ? griffin.preview(id) : id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
     const inner = new T.Group(), holder = new T.Group(); inner.add(obj); holder.add(inner); scn.add(holder); holder.updateMatrixWorld(true);
     const bb = new T.Box3().setFromObject(holder), ctr = bb.getCenter(V3()), r = bb.getSize(V3()).length() / 2 || 1; inner.position.copy(ctr).multiplyScalar(-1); holder.scale.setScalar(1 / r); holder.updateMatrixWorld(true);
     const dist = 1 / Math.sin(15 * Math.PI / 180) * .74;

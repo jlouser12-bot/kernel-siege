@@ -122,6 +122,7 @@ const UI = {
       rows.push({ html: 'Close the map', act: () => this.close() }); foot = `${key('A', 'Enter')} close`;
     } else if (k === 'letter') {
       title = 'A letter, left on the workbench'; head = LETTER.map(esc).join('<br><br>'); rows.push({ html: 'Fold the letter away', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
+    } else if (k === 'griffin') { const gp = griffin.panel(this); title = gp.title; head = gp.head; foot = gp.foot; rows.push(...gp.rows);
     } else if (k === 'note') {
       title = NOTES[this.note | 0].title || `Maren's notes, page ${(this.note | 0) + 1} of ${NOTES.length - 1}`; head = NOTES[this.note | 0].text.map(esc).join('<br><br>'); rows.push({ html: 'Put the page back under the stone', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
     } else if (k === 'maren') {

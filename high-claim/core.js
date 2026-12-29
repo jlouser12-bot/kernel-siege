@@ -25,7 +25,7 @@ const LOOKS = [
 ];
 const U = { // uniforms shared by every material
   uTime: { value: 0 }, uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3() }, uTop: { value: V3() }, uMid: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() },
-  uCloudLit: { value: V3() }, uCloudDark: { value: V3() }, uNight: { value: 0 }, uHero: { value: V3() }, uAmb: { value: V3() },
+  uCloudLit: { value: V3() }, uCloudDark: { value: V3() }, uNight: { value: 0 }, uHero: { value: V3() }, uPal: { value: V3(0, -999, 0) }, uAmb: { value: V3() },
 };
 const SKY = /* glsl */`
 uniform vec3 uSun, uSunCol, uTop, uMid, uHor, uGlow; uniform float uNight, uTime;
@@ -71,6 +71,9 @@ const SWAY = /* glsl */`
   vec2 away = wo.xz - uHero.xz; float hd = length(away);
   float push = smoothstep(1.5, .2, hd) * smoothstep(2.4, .4, abs(wo.y - uHero.y)) * uPush;
   wp.xz += away / max(hd, .05) * push * bk; wp.y -= push * bk * .45;
+  vec2 away2 = wo.xz - uPal.xz; float hd2 = length(away2); // the griffin parts the grass too, so a small animal is not lost in it
+  float push2 = smoothstep(1.0, .15, hd2) * smoothstep(1.8, .3, abs(wo.y - uPal.y)) * uPush;
+  wp.xz += away2 / max(hd2, .05) * push2 * bk * .8; wp.y -= push2 * bk * .55;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;`;
 // opts: sway, bendH, push, leaf (light glowing through), glow (night emissive multiplier), rim
@@ -78,7 +81,7 @@ function patch(m, o = {}) {
   const key = JSON.stringify(o);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { uSway: { value: o.sway || 0 }, uBendH: { value: o.bendH || 1 }, uPush: { value: o.push || 0 } });
-    if (o.sway) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uSway,uBendH,uPush; uniform vec3 uHero;').replace('#include <project_vertex>', SWAY);
+    if (o.sway) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uSway,uBendH,uPush; uniform vec3 uHero, uPal;').replace('#include <project_vertex>', SWAY);
     if (m.isMeshDepthMaterial) return;
     if (o.glowAttr) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
