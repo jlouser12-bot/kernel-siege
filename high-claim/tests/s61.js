@@ -1,0 +1,2 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 120)));
+tap(0); run(.5); tap(0); run(4); const o = { p0: state.panel }; for (const u of UPGRADES) if (!u.locked && u.id !== 'g_harbor') S.up[u.id] = 1; computeStats(); run(5); o.notYet = state.panel; S.up.g_harbor = 1; computeStats(); run(4); o.panel = state.panel; o.title = document.querySelector('#panel h2, #panel .title')?.textContent; await shot('whole'); tap(0); run(.5); o.closed = [state.panel, S.seen.whole]; run(5); o.again = state.panel; o.errs = errs; return o;

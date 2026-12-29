@@ -1,0 +1,5 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 120)));
+const o = { title: document.getElementById('titleSub').textContent }; tap(0); run(.5); tap(0); run(3);
+o.up = Object.keys(S.up); o.stock = S.stock; o.play = Math.round(S.playtime); o.pos = Pos(); o.q = S.settings.quality; o.dead = nodes.filter(n => !n.alive).length; o.moved = Object.keys(S.nodePos).length; o.goal = document.getElementById('goal').textContent.slice(0, 80); o.guide = document.getElementById('guide').textContent.slice(0, 80);
+o.newKeys = ['drill', 'cart', 'skiff'].map(k => typeof S[k]); o.st = [ST.skiff, ST.harbor, ST.charge, ST.climb, ST.pickTier]; UI.open('catalog'); run(.3); o.cat = document.querySelectorAll('.row').length; UI.close(); UI.open('pack'); run(.2); o.packRows = [...document.querySelectorAll('.row')].map(r => r.textContent.slice(0, 22)); UI.close();
+pad.axes[1] = -1; run(4); pad.axes[1] = 0; B(7, 1); run(3); B(7, 0); run(30); o.after = [Pos(), Math.round(S.playtime)]; await shot('josh'); o.errs = errs; return o;

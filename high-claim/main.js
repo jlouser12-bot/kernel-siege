@@ -173,7 +173,7 @@ let last = 0, frames = 0;
 function frame(now) { requestAnimationFrame(frame); if (state.freeze) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
 function advance(dt) {
   state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
-  const paused = state.panel === 'pause' || state.panel === 'letter' || state.panel === 'cloud';
+  const paused = state.panel === 'pause' || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole';
   const wantMine = state.play && !state.panel && (pad?.mine || keys.has('KeyE') || touch.mine);
   const mining = paused ? false : updateGame(dt, wantMine);
   applyLook();
