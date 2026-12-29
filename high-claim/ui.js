@@ -51,7 +51,7 @@ const UI = {
     } else if (k === 'pack') {
       title = 'Pack and stockpile'; const list = bag => Object.keys(bag).length ? Object.entries(bag).map(([i, n]) => `${esc(ITEMS[i].name)} × ${n}`).join(' · ') : 'empty';
       head = `<b>${S.coin} coin</b>`;
-      rows.push({ html: `Your pick: ${PICK_NAMES[ST.pickTier]}`, sub: ['Breaks stone and copper ore.', 'Breaks stone, copper and tin.', 'Also cuts skyglass.', 'Also breaks iron, up on the reefs.', 'Also cuts sunstone.', 'Breaks everything, fast.'][ST.pickTier] + ' Tools and boots work as soon as they are made. Only gadgets need a slot.', act: () => { } });
+      rows.push({ html: `Your pick: ${PICK_NAMES[ST.pickTier]}`, sub: ['Breaks stone and copper ore.', 'Breaks stone, copper and tin.', 'Also cuts skyglass.', 'Also breaks iron, up on the reefs.', 'Also cuts sunstone.', 'Also breaks stormsilver ore, up in the storm belt.', 'Cuts storm crystal and everything below it.'][ST.pickTier] + ' Tools and boots work as soon as they are made. Only gadgets need a slot.', act: () => { } });
       rows.push({ html: `In your pack <i>(${packCount()} of ${ST.packCap})</i>`, sub: list(S.pack), act: () => { } });
       rows.push({ html: 'In the stockpile', sub: list(S.stock), act: () => { } });
       for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ img: u.id, html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }

@@ -1,9 +1,9 @@
-const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone'];
+const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm'];
 const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3 };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2 };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -50,8 +50,8 @@ function rockNodeGeo(type, seed) {
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
-['stone', 'copper', 'tin', 'iron'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
-nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES;
+['stone', 'copper', 'tin', 'iron', 'storm'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS;
 nodeGeo.vault = [0, 1].map(s => { const st = C('#5b4a63'), dk = C('#3d3346'); const m = CYL(1.05, 1.2, .5, 14); return merge([paint(rough(m, .06, 2, 60 + s).translate(0, .15, 0), (v, c) => c.copy(dk).lerp(st, clamp(v.y * 2 + .2))),
   paint(move(TOR(.55, .09, 6, 18), 0, .46, 0, Math.PI / 2, 0, 0), C('#c98a3a'), .25), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(1.05, .07, .1), 0, .46, 0, 0, i * 1.047 + s, 0), C('#c98a3a'), .25)), paint(move(CYL(.14, .14, .16, 8), 0, .5, 0), C('#e8c24a'), .5)]); });
 nodeGeo.dig = [0, 1].map(s => { const dirt = C('#6b4a3a'), dark = C('#4a332c'); const m = ICO(.9, 2); m.scale(1, .38, 1); return merge([paint(rough(m, .12, 2.2, 40 + s), (v, c) => c.copy(dark).lerp(dirt, clamp(v.y * 3 + .3))),
@@ -106,7 +106,7 @@ function hitNode(n) {
   for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
-  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
 /* ---------- loose pieces ---------- */
@@ -245,6 +245,8 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('homeline', post(main, -4, -24.5), post(reef1, 9.5, -1.5), 'Home line');
   more('cable2', post(reef1, -8.5, 4.5), post(reef2, 5, -3.5), 'Amber stack cable');
   more('cable3', post(reef2, -5, -3), post(reef3, 7.5, 5.5), 'Old works cable');
+  more('skylift', post(reef3, -6.5, -4.5), post(belt1, 9, 6.5), 'Engine lift');
+  more('cable4', post(belt1, -9.5, 3.5), post(belt2, 6, -3.5), 'Thunderhead cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
 // Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
@@ -266,6 +268,20 @@ const cart = (() => {
     load.visible = !!(c && !c.back); bar.visible = !!c; if (c) { const f = c.back ? 1 - c.left / (TRIP / 2) : 1 - c.left / TRIP; fill.scale.x = Math.max(.02, f); fill.position.x = -.5 + f / 2; fill.material.color.set(c.back ? '#9aa3b5' : '#ffc45e'); bar.quaternion.copy(camera.quaternion).premultiply(grp.quaternion.clone().invert()); }
   });
   return grp;
+})();
+// The storm belt stays out of the world until the lift engine runs; its rocks appear with it.
+{ let was = null; tick.push(() => { const open = !!ST.skylift; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('belt')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
+// Storm beacon: the second great work, on the thunderhead.
+const beaconFx = (() => {
+  const x = belt2.x + 1.5, z = belt2.z + 7, y = belt2.y + belt2.local(1.5, 7), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m); return m; };
+  const st = C('#56698c'), sil = C('#cfe6ff');
+  const tower = mk([paint(move(CYL(1.5, 1.9, 1, 10), 0, .4, 0), C('#5b4a63')), paint(move(CYL(.7, 1.2, 9, 10), 0, 5.2, 0), st), ...[0, 1, 2].map(i => paint(move(TOR(.95 - i * .1, .1, 6, 16), 0, 2.5 + i * 2.6, 0, Math.PI / 2), sil)), paint(move(CYL(1.3, .8, .5, 10), 0, 9.9, 0), sil)]);
+  const lamp = mk([paint(move(ICO(.8, 1), 0, 11, 0), C('#b48cff'), 2), ...[0, 1, 2, 3].map(i => paint(move(CYL(.05, .05, 1.8, 5), Math.cos(i * 1.571) * .85, 11, Math.sin(i * 1.571) * .85), sil)), paint(move(CYL(.9, .1, .9, 8), 0, 12.3, 0), st)]);
+  const hl = new T.PointLight('#b48cff', 0, 30, 1.6); hl.position.set(x, y + 11, z); scene.add(hl);
+  const bcol = { x, z, r: 1.7, y0: y - 1, y1: y - 6 }; colliders.push(bcol);
+  tick.push(t => { tower.visible = ST.beacon > 0 && !!ST.skylift; bcol.y1 = tower.visible ? y + 12 : y - 6; lamp.visible = ST.beacon > 1; hl.intensity = lamp.visible ? 10 + 4 * Math.sin(t * 2) : 0; });
+  stations.push({ id: 'beacon', name: 'Storm beacon', x: x + 1, z: z - 2.6, r: 2.6, hidden: () => !ST.skylift, prompt: () => ST.beacon > 1 ? 'The storm beacon is lit' : 'The beacon site', use: () => toast(['Bare rock at the highest point anyone has stood. A tower here would be seen from every island: see Great works at the workbench.', 'The tower stands. It needs a lamp of storm crystal.', 'The beacon turns. Far off in the dark cloud, a second light blinks back.'][ST.beacon], 7000) });
+  return [tower, lamp];
 })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
