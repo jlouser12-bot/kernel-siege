@@ -76,6 +76,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     const root = new T.Group(), inner = new T.Group(), outer = new T.Group(), tip = new T.Object3D(); side.add(root); root.add(inner); inner.add(outer); outer.position.x = Li; outer.add(tip); tip.position.set(Lo * 1.25, 0, -.75);
     const looks = LOOKS.map((L, k) => [0, 1].map(part => { const m = new T.Mesh(plume(k, part), WM); m.castShadow = true; m.visible = false; (part ? outer : inner).add(m); return m; }));
     return { side, root, inner, outer, tip, looks }; });
+  hero.plume = plume; hero.feather = feather; hero.WM = WM; /* the cargo barge wears wings of the same make */
   hero.wingLook = 0; hero.dive = 0; hero.flare = 0; hero.open = 0;
   // scarf tails: a little cloth chain
   const n = 11, mk = off => ({ p: Array.from({ length: n }, () => V3(0, 5, 0)), o: Array.from({ length: n }, () => V3(0, 5, 0)), off, g: new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)).setIndex(Array.from({ length: n - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat()) });
