@@ -1,0 +1,40 @@
+# Frost crown long roads (layer 5): handover to the main build
+
+Built and tested on build 70 (copied from /mnt/project-files/high-claim/ at 21:20 UTC, 2026-12-29). Not released. Nothing here touches skies Josh has climbed.
+
+## Files
+- `frost-data.js` (new, load after data.js): items, rock types, 15 rocks, upgrades, the Ruin line gate.
+- `frost.js` (new, load after roads.js): everything else. Tunables in `FROSTCFG` at the top.
+- `apply_hooks.py`: `python3 apply_hooks.py <game dir>` makes every edit to the shared files by text anchor, prints `all hooks applied` or the anchors it could not find. Safe to run twice. Copy frost.js and frost-data.js into the game dir first.
+- `tests/f0..f7.js`: run with `ROOT=<game dir> node tests/t.js tests/fN.js`.
+
+## What the patcher edits (all inserts, nothing renamed)
+- world.js: 22 islands + `FROSTROAD` + `walks` (extra ground, read in groundAt) before `const AURORAS`; a dress line; visibility with the other frost isles (`fr`).
+- game.js: ISLES keys; `Object.assign(nodeGeo, FROST_NODEGEO())`; `nodeOpen` checks `frostNodeOpen` for rocks with `road5`; `...FROST_FORMS()` piece shapes; three cables before cable9: `kettleLine`, `loomLine`, `jawLine` (all from frost1).
+- main.js: `if (state.frostMove) return frostRoad.move(...)` after the launch line; trolley line in the zip block.
+- ui.js: map known/names, pack-menu rows for mirror posts.
+- index.html: two script tags.
+
+## What it is
+Three roads from the three first stops, seven islands and one side island each, each a new way to travel.
+- NORTH, Frozen falls (from the Hot spring): climb ice with the pick; a Grip bar runs down; six frozen steam cocks sit mid-wall, opening one makes a warm shelf that refills grip; a blowhole wall that throws him off on a rhythm. End: the Cauldron, material geyserite.
+- SOUTH-EAST, the Lightway (from the Aurora ledge): turn ice mirrors notch by notch to pass a beam on; each lit leg is a bridge of light he walks. One leg holds only at night, one mirror needs salt, one a cast lens, the last bridge blinks on a wheel. End: the Loom, material northlight.
+- EAST, the Whale road (from the Whale fall): five ice chutes, 354 m. Speed carries from chute to chute while he keeps clean; a broken chute to hop; ice blocks to steer round. The frozen Jaw only breaks if he arrives with 4 clean chutes. End material spiral ivory.
+- Great work on frost2: builders' hoist in three parts (boiler, lamp, drum), one per material. `n_cable9` (Ruin line) needs all three, through a getter on its `needs`. Never applies to a save that owns n_cable9. Switch: `FROST_GATE` in frost-data.js.
+- Falls: rest rings along each road (lastCamp.ring), nothing costs progress. Cables home from each end.
+
+## New ids (never rename)
+Items geyserite, northlight, ivory. Upgrades n_kettle, n_loom, n_jaw, n_trolley (ride cables faster, let go mid-line), n_lightpost (two posts he sets down throw a light bridge up to 34 m, 4 m rise, 3 at once), f_claws (catch ice faces in flight, double grip), g_hoist_boiler, g_hoist_lamp, g_hoist_drum. Stats kettleLine, loomLine, jawLine, trolley, lightPosts, iceClaws, hoistBoiler/Lamp/Drum. Save: S.road5 {l, n, w}, S.lbridges, S.lpost, S.seen.frost*, S.seen.iceClimb, S.seen.iceSlide, S.stats.loom/boil/jaw/lbridge.
+
+## Checks (all on build 70 + hooks)
+- f0 heights: new ground 178.5 to 199 m; ruin1 lowest ground 220.3; nearest new island to ruin1 is 55 m out at 199 m, so 16 m of lift does not reach. Crystal heights ceiling (154 + 16) is below the lowest new ground.
+- f1 Lightway bot: all mirrors, all bridges walked, Loom opens. f2 Frozen falls bot: six walls, six cocks, Cauldron. f3 Whale road: no-input ride falls at the gap, late start fails the Jaw, full ride opens it in 23.5 s. f4: gate, end rocks hidden until earned, trolley, mirror posts with refund, claws.
+- Game's own: s70 (567 panels, no errors), s56 audit clean, s23 old save, s38 all cables both ways, s45 soak, s4 pass. s33 lists stations cock_k1/k2/k4, icepack, lpost as "no ground": they sit on walls by design.
+
+## Things to know
+- Picture cost: about 140k more triangles and 25 to 40 more draw calls per frame whenever the frost sky is shown (also seen from crystal heights), about 13%. Islands use lower mesh detail than the old ones already; far wall and chute detail is skipped past `FROSTCFG.detailFar` (180 m). If Lightest drops on the Xbox, the next lever is hiding road islands past the second one until he stands on frost1.
+- previews.js has no pictures for the nine new upgrades (panels show the fallback; s70 passes).
+- Map viewBox not widened: frostw7 is at x 244, the Whale road runs off the east edge of the map.
+- The hero stands upright while sliding (no crouch pose yet).
+- Grapple, dash and cloud run are not blocked on these roads; none gains height, and the roads do not depend on gaps being uncrossable (bridges, walls and the Jaw gate on state, not distance). Wings can skip Lightway islands, but mirrors still have to be turned at each one for the Loom to light.
+- Cold: road islands do not add cold beyond what the frost sky already has.

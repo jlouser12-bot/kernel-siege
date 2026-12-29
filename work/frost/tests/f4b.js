@@ -1,0 +1,1 @@
+return ['kettleLine', 'loomLine', 'jawLine'].map(st => { const c = cables.find(q => q.stat === st); return [c.A.toArray().map(v => +v.toFixed(1)), c.B.toArray().map(v => +v.toFixed(1)), frost1.local(3.5, 10.5), frost1.local(11, -1), frost1.local(2, 9), frost1.local(9.5, -1.5), frost1.local(8, 6)]; });
