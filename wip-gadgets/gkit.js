@@ -42,5 +42,14 @@ const gkit = (() => {
     R.rotation.x = lerp(R.rotation.x, rx, k); R.rotation.z = lerp(R.rotation.z, rz, k); R.low.rotation.x = lerp(R.low.rotation.x, rlow, k); L.rotation.x = lerp(L.rotation.x, lx, k); L.rotation.z = lerp(L.rotation.z, lz, k); L.low.rotation.x = lerp(L.low.rotation.x, llow, k); if (hero.torso) hero.torso.rotation.x += lean * k; posed = true; }
   // where his right glove is in the world (valid inside a late fn, after arms())
   const hand = (out, left) => { const a = left ? hero.aL : hero.aR; hero.root.updateMatrixWorld(true); return out.set(0, -.25, 0).applyMatrix4(a.low.matrixWorld); };
-  return { puff, spark, burst, ribbon, late, arms, hand };
+  /* ----- which ores the gadgets may hand out (balance, 2026-12-29): only ores from skies BELOW the highest sky he has stood in,
+     so the current sky's ore is always mined by hand; never a road-end ore. Skies are bands of island height. ----- */
+  const ROAD = ['bellquartz', 'glowsilk', 'lodestone', 'geyserite', 'northlight', 'ivory', 'skycoral', 'cogstone', 'runeslate', 'anchorlead'], BANDS = [20, 70, 100, 160, 215, 270, 330, 400];
+  const bandOf = y => { let b = 0; for (let i = 0; i < BANDS.length; i++) if (y >= BANDS[i]) b = i + 1; return b; };
+  let low = null; const lowest = () => { if (!low) { low = {}; for (const n of nodes) { const I = ISLES[n.isle], it = n.d && n.d.item; if (!I || !it || n.geode) continue; const b = bandOf(I.y); if (low[it] === undefined || b < low[it]) low[it] = b; } } return low; };
+  let topT = 0; tick.push((t, dt) => { if (!S || !state.play || (topT -= dt) > 0) return; topT = 1; if (S.gadTop === undefined) { let b = 0; for (const n of nodes) if (S.nodes && S.nodes[n.id] !== undefined && ISLES[n.isle]) b = Math.max(b, bandOf(ISLES[n.isle].y)); S.gadTop = b; }
+    if (!hero.grounded) return; const p = hero.pos; for (const k in ISLES) { const I = ISLES[k]; if (!I || !I.group.visible || Math.abs(p.x - I.x) > I.R * 1.3 || Math.abs(p.z - I.z) > I.R * 1.3 || Math.abs(I.at(p.x, p.z) - p.y) > 1.5) continue; const b = bandOf(I.y); if (b > S.gadTop) { S.gadTop = b; Save.dirty = true; } break; } });
+  const top = () => (S && S.gadTop) || 0;
+  const old = it => { if (ROAD.includes(it)) return false; const b = lowest()[it]; if (b === undefined) return true; /* bars and made things */ return b === 0 || b < top(); };
+  return { puff, spark, burst, ribbon, late, arms, hand, old, top, bandOf, ROAD };
 })();

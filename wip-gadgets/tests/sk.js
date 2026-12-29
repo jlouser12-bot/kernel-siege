@@ -1,0 +1,3 @@
+setLevel(0, .6); const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); S.seen.wings = 1; for (const u of UPGRADES) if (!u.locked && !u.gadget) S.up[u.id] = 1; computeStats(); run(.5);
+const a = ISLES.crestn2, b = ISLES.crestn3 || ISLES.crestn3a, yaw = Math.atan2(b.x - a.x, b.z - a.z); hero.pos.set(a.x + Math.sin(yaw) * a.R * .55, 0, a.z + Math.cos(yaw) * a.R * .55); hero.pos.y = groundAt(hero.pos.x, hero.pos.z, 999); hero.grounded = true; hero.yaw = yaw; state.camYaw = yaw + Math.PI; state.camPitch = .1; state.dist = 7; run(1);
+for (let i = 0; i < 10; i++) { renderFrame(); await new Promise(r => setTimeout(r, 1000)); run(.03); } await shot(NAME); return { errs, y: hero.pos.y };
