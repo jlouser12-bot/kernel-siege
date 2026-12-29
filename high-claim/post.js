@@ -1,6 +1,13 @@
 // Renderer and picture pipeline: soft contact shading, volumetric clouds, glow, light shafts, film grade.
 const canvas = document.getElementById('view');
-const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+// Start the 3D view, trying gentler settings if the first ask is refused, and say exactly why if none work.
+let glWhy = ''; canvas.addEventListener('webglcontextcreationerror', e => { glWhy = e.statusMessage || glWhy; });
+const renderer = (() => {
+  const tries = [{ powerPreference: 'high-performance' }, {}, { powerPreference: 'low-power' }, { failIfMajorPerformanceCaveat: false, depth: true }]; let err = '';
+  for (const t of tries) { try { return new T.WebGLRenderer({ canvas, antialias: false, stencil: false, ...t }); } catch (e) { err = e.message || String(e); } }
+  const probe = n => { try { return document.createElement('canvas').getContext(n) ? 'yes' : 'no'; } catch { return 'error'; } };
+  throw new Error(`3D graphics (WebGL) would not start in this page. ${err} ${glWhy} [webgl2 on a spare canvas: ${probe('webgl2')}, webgl1: ${probe('webgl')}]`);
+})();
 renderer.toneMapping = T.NoToneMapping; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.setPixelRatio(1); renderer.info.autoReset = false;
 const camera = new T.PerspectiveCamera(50, 16 / 9, .25, 3000);
 const sunLight = new T.DirectionalLight('#fff', 1); sunLight.castShadow = true; const sc = sunLight.shadow; sc.camera.near = 1; sc.camera.far = 240; Object.assign(sc.camera, { left: -46, right: 46, top: 46, bottom: -46 }); sc.camera.updateProjectionMatrix(); sc.bias = -.0004; sc.normalBias = .06; sc.radius = 2.2; scene.add(sunLight, sunLight.target);
