@@ -1,0 +1,11 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 300) + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno)); tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.clock = .3;
+for (const id of ['guide', 'goal', 'toast']) document.getElementById(id).style.display = 'none';
+const cam = (x, y, z, dx, dy, dz, n) => { camera.position.set(x + dx, y + dy, z + dz); camera.lookAt(x, y + .35, z); camera.updateMatrixWorld(); renderFrame(); return shot(n); };
+const g = S.griffin = { egg: 1, nest: 1, hatch: 400, warm: 300, tone: 0, mark: 2 }; run(.5);
+const nest = stations.find(s => s.id === 'gnest'), wild = stations.find(s => s.id === 'gwild'); const out = { nest: [nest.x, nest.y, nest.z].map(v => +v.toFixed(1)), wild: [wild.x, wild.y, wild.z].map(v => +v.toFixed(1)) };
+hero.pos.set(nest.x + 3, nest.y, nest.z + 3); run(.3); await cam(nest.x, nest.y, nest.z, 1.6, 1.3, 2.2, 'gr_egg');
+UI.open('griffin'); run(.1); await new Promise(r => setTimeout(r, 700)); await shot('gr_panel_egg'); UI.close();
+g.hatch = 900; run(.2); UI.open('griffin'); run(.1); await new Promise(r => setTimeout(r, 700)); await shot('gr_panel_hatch'); UI.close();
+const MK = +(window.MARK || 1), TN = +(window.TONE || 0); Object.assign(g, { born: 1, name: 'Pip', nameI: 0, bond: 10, mark: MK, tone: TN, fedAt: 0 }); hero.pos.set(nest.x + 2.5, nest.y, nest.z + 2.5); hero.vel.set(0, 0, 0); run(3);
+const q = griffin.pos; await cam(q.x, q.y, q.z, .9, .5, 1.1, 'gr_chick'); await cam(q.x, q.y, q.z, -1.1, .4, .5, 'gr_chick2');
+UI.open('griffin'); run(.1); await new Promise(r => setTimeout(r, 700)); await shot('gr_panel_born'); UI.close(); out.errs = errs; return out;

@@ -106,14 +106,13 @@ function step(dt, pad, mining) {
     for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .7, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 + .3 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
     hero.grounded = false; hero.glide = 0; hero.wantGlide = false; return;
   }
-  // GLIDING. The wings fly on airspeed: look down to drop the nose and gather speed, look up to flatten out and trade that
-  // speed back for height, hold the trigger to tuck the wings and stoop like a falcon. Nothing is ever gained for free.
-  const gliding = hero.glide > .5, eg = 1 - Math.exp(-6 * dt), nose = gliding ? clamp((state.camPitch - .24) / .5, -1, 1) : 0, stoop = gliding && !!wantDive;
-  hero.dive += ((stoop ? 1 : Math.max(nose, 0) * .45) * (gliding ? 1 : 0) - hero.dive) * eg; hero.flare += ((gliding && !stoop ? Math.max(-nose, 0) : 0) - hero.flare) * eg;
-  if (gliding) { if (!wasGliding) glideS = Math.max(Math.hypot(v.x, v.z), ST.glideSpeed * .55) + Math.min(Math.max(-v.y - 4, 0) * .45, ST.glideSpeed * .8); // a long fall becomes speed as the wings bite
-    const tS = ST.glideSpeed * (1 + .5 * Math.max(nose, 0) - .28 * Math.max(-nose, 0) + (stoop ? 1.25 : 0)); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : .32) * dt)); } wasGliding = gliding;
-  const sp = (gliding ? glideS : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.6 : 4.5, k = 1 - Math.exp(-acc * dt);
-  if (gliding) { if (m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } else { wx /= m; wz /= m; } } // wings keep flying where they point, at full airspeed
+  // GLIDING. Handles as it always did: steer with the stick, let go and you slow and hang in place. On top of that, holding the
+  // trigger tucks the wings and stoops like a falcon, and the speed from a stoop carries on into a longer, flatter glide afterwards.
+  const gliding = hero.glide > .5, eg = 1 - Math.exp(-6 * dt), stoop = gliding && !!wantDive;
+  hero.dive += ((stoop ? 1 : 0) - hero.dive) * eg; hero.flare += ((gliding && !stoop && glideS > ST.glideSpeed * 1.15 ? 1 : 0) - hero.flare) * eg;
+  if (gliding) { if (!wasGliding) glideS = ST.glideSpeed; const tS = ST.glideSpeed * (stoop ? 2.1 : 1); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : .3) * dt)); } wasGliding = gliding;
+  const sp = (gliding ? glideS : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
+  if (stoop && m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } // a stoop keeps going the way you face
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
   if ((m > .05 || gliding) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
   const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
@@ -123,10 +122,9 @@ function step(dt, pad, mining) {
   if (!held || hero.grounded) hero.wantGlide = false;
   const vent = hero.wantGlide && ST.glide ? vents.find(vn => (!vn.gate || vn.gate()) && p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
   const gl = hero.wantGlide && (v.y < 3 || vent); hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
-  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), fl = stoop ? 0 : Math.max(-nose, 0), lift = fl * over * .85 + (stoop ? 0 : over * .1), vyT = -(ST.glideSink * (1 + 1.5 * Math.max(nose, 0) - .25 * fl) + hero.dive * (stoop ? 17 : 3)) + lift;
-    glideS -= lift * .55 * dt; // height bought with speed
-    if (v.y <= vyT + .05) { v.y += 27 * dt; v.y += (vyT - v.y) * (1 - Math.exp(-(lift > 1 ? 5 : v.y < vyT - 6 ? 2.3 : 3.4) * dt)); } // the wings take a moment to catch the air
-    if (!S.seen.wings && hero.glide > .9) { S.seen.wings = 1; Save.dirty = true; toast(state.pad ? 'Wings out. Look down to dive and gather speed, look up to level off and climb on it. Hold RT to tuck in and stoop.' : 'Wings out. Look down to dive and gather speed, look up to level off and climb on it. Hold E to tuck in and stoop.', 9000); } if (vent) { v.y = lerp(v.y, 7.5, 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep your wings open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
+  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), vyT = stoop ? -(ST.glideSink + 17) : -ST.glideSink * Math.max(.15, 1 - over / ST.glideSpeed); // spare speed flattens the glide; it never climbs
+    if (v.y <= vyT + .05) { v.y += 27 * dt; v.y += (vyT - v.y) * (1 - Math.exp(-(stoop ? 3.4 : 7) * dt)); } // a short moment while the wings catch the air
+    if (!S.seen.wings && hero.glide > .9) { S.seen.wings = 1; Save.dirty = true; toast(state.pad ? 'Wings out. Steer with the stick, let go to hang in place. Hold RT to tuck in and dive; the speed carries you further afterwards.' : 'Wings out. Steer as before, let go to hang in place. Hold E to tuck in and dive; the speed carries you further afterwards.', 9000); } if (vent) { v.y = lerp(v.y, 7.5, 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep your wings open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
   if (ST.climb && !hero.grounded && !gl && v.y < 2 && v.y > -22) { // climbing spikes: catch a ledge just above and ahead
     const wl = Math.hypot(wx, wz), now = performance.now() / 1000, fx = wl > .05 ? wx / wl : Math.sin(hero.yaw), fz = wl > .05 ? wz / wl : Math.cos(hero.yaw), g2 = groundAt(p.x + fx * .9, p.z + fz * .9, p.y + 2.5);
     if (g2 > p.y + .35 && g2 < p.y + 2.4) { v.y = 7.6; v.x = fx * 3; v.z = fz * 3; hero.squashV = 3; if (!state.climbed || now - state.climbed > .6) sfx('pick', .5); state.climbed = now; } }
