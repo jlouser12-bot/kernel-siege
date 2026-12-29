@@ -165,21 +165,22 @@ const rewards = (() => {
   const T_OPEN = 1.3, T_RISE = 3.0, T_GIVE = 5.1, T_CARD = 6.3;
   function stepCine(dt) {
     const c = R.cine; if (!c) return; const o = c.o; c.t += dt; const t = c.t;
-    if (c.out) { c.out += dt; c.k = clamp(1 - c.out / 1.1); o.spent = clamp(o.spent + dt * .9); if (c.emblem) { c.emblem.scale.multiplyScalar(Math.exp(-dt * 6)); } if (c.out > 1.6) { if (c.emblem) { scene.remove(c.emblem); c.emblem.traverse(q => { if (q.geometry && q.userData.own) q.geometry.dispose(); }); } if (c.burstFx) { scene.remove(c.burstFx.m); c.burstFx.m.dispose(); } spend(o); R.cine = null; } return; }
+    if (c.out) { c.out += dt; c.k = clamp(1 - c.out / 1.1); o.spent = clamp(o.spent + dt * .9); if (c.emblem) { c.emblem.scale.multiplyScalar(Math.exp(-dt * 6)); } if (c.out > 1.6) { if (c.emblem) { scene.remove(c.emblem); c.emblem.traverse(q => { if (q.geometry && q.userData.own) q.geometry.dispose(); }); } if (c.burstFx) { scene.remove(c.burstFx.m); c.burstFx.m.dispose(); } if (c.burst2) { scene.remove(c.burst2.m); c.burst2.m.dispose(); } spend(o); R.cine = null; } return; }
     c.k = clamp(c.k + dt / 1.1);
     // he steps to his mark and turns to face it
     const hk = 1 - Math.exp(-5 * dt); hero.pos.x = lerp(hero.pos.x, c.hx, hk); hero.pos.z = lerp(hero.pos.z, c.hz, hk); const gy = groundAt(hero.pos.x, hero.pos.z, hero.pos.y + 1.5); if (gy > -1e3) hero.pos.y = gy; hero.vel.set(0, 0, 0); hero.grounded = true;
     { let d = Math.atan2(o.x - hero.pos.x, o.z - hero.pos.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.yaw += d * hk; }
-    o.open = clamp((t - T_OPEN) / 1.6); o.lift = ease3(seg(t, T_RISE - .5, T_RISE + 1.3));
+    o.open = clamp((t - T_OPEN) / 1.6); { const a = seg(t, .25, T_OPEN) * (1 - seg(t, T_OPEN, T_OPEN + .25)), j = a * a; o.group.rotation.z = Math.sin(t * 43) * .035 * j; o.group.rotation.x = Math.cos(t * 37) * .03 * j; const sw = 1 + j * .06 + Math.sin(seg(t, T_OPEN, T_OPEN + .5) * Math.PI) * .09; o.group.scale.set(sw, 2 - sw, sw); const rn = Math.floor(seg(t, .3, T_OPEN) * 7); c.rat = c.rat || 0; while (c.rat < rn) { note(520 + c.rat * 70, 0, .05, .018 + c.rat * .003, 'square', .3); c.rat++; } } o.lift = ease3(seg(t, T_RISE - .5, T_RISE + 1.3));
     const nn = Math.floor(seg(t, T_OPEN, T_OPEN + 1.45) * 6); while (c.notes < nn) { bell(SCALE[[0, 2, 4, 5, 7, 9][c.notes] + (o.L.n % 3)], 0, .08, 1.5); c.notes++; }
     if (t > T_RISE && !c.emblem) { c.emblem = c.def.emblem ? c.def.emblem() : new T.Mesh(sigilGeo(o.L.sig), MAT.prop); c.emblem.traverse(q => { q.userData.keep = true; }); scene.add(c.emblem); bell(SCALE[9], 0, .07, 2); bell(SCALE[12], .12, .05, 2); }
     if (c.emblem) { // out of the heart, up, a turn in the air, then across to him
       const up = ease3(seg(t, T_RISE, T_RISE + 1.1)), go = smooth(0, 1, seg(t, T_GIVE - .9, T_GIVE)), ax = o.x, ay = o.y + .9 + up * 1.35 + Math.sin(t * 2.2) * .05, az = o.z, hx = hero.pos.x, hy = hero.pos.y + 1.55, hz = hero.pos.z;
-      c.emblem.position.set(lerp(ax, hx, go), lerp(ay, hy, go) + Math.sin(go * Math.PI) * .7, lerp(az, hz, go)); c.emblem.rotation.y = t * 2.2 + up * 5; c.emblem.scale.setScalar(back(seg(t, T_RISE, T_RISE + .7)) * (c.def.emblemScale || 1) * (1 - smooth(.75, 1, go) * .999)); c.emblem.visible = go < .999;
+      c.emblem.position.set(lerp(ax, hx, go), lerp(ay, hy, go) + Math.sin(go * Math.PI) * .7, lerp(az, hz, go)); c.emblem.rotation.y = t * 2.2 + up * 5; c.emblem.scale.setScalar(back(seg(t, T_RISE, T_RISE + .7)) * (c.def.emblemScale || 1) * 1.3 * (1 - smooth(.75, 1, go) * .999)); c.emblem.visible = go < .999;
     }
     if (t > T_RISE + .2 && !c.burst) { c.burst = 1; c.burstFx = mkBurst(o); sfx('fanfare', 1, .8); }
     if (c.burstFx && !stepBurst(c.burstFx, dt)) { scene.remove(c.burstFx.m); c.burstFx.m.dispose(); c.burstFx = null; }
-    if (t > T_GIVE && !c.given) { c.given = true; rw().got[o.L.id] = Math.round(S.playtime); try { if (c.def.before) c.def.before(c); c.def.grant(c); if (R.extra[o.L.id]) R.extra[o.L.id](c); } catch (e) { console.error('reward grant', e); } computeStats(); Save.tick(true); [0, 4, 7, 12].forEach((s, i) => bell(SCALE[0] * Math.pow(2, s / 12) * 2, i * .09, .07, 1.8)); hero.squashV = 3.2; }
+    if (c.burst2 && !stepBurst(c.burst2, dt)) { scene.remove(c.burst2.m); c.burst2.m.dispose(); c.burst2 = null; }
+    if (t > T_GIVE && !c.given) { c.given = true; rw().got[o.L.id] = Math.round(S.playtime); try { if (c.def.before) c.def.before(c); c.def.grant(c); if (R.extra[o.L.id]) R.extra[o.L.id](c); } catch (e) { console.error('reward grant', e); } computeStats(); Save.tick(true); [0, 4, 7, 12].forEach((s, i) => bell(SCALE[0] * Math.pow(2, s / 12) * 2, i * .09, .07, 1.8)); hero.squashV = 3.2; c.burst2 = mkBurst({ x: hero.pos.x, y: hero.pos.y, z: hero.pos.z }); }
     if (t > T_CARD && !c.carded) { c.carded = true; showCard(o.L, c.def); }
   }
   function spend(o) { // what is left afterwards: the open brass flower lies flat on its stone with the sky's mark set in the middle
@@ -189,7 +190,7 @@ const rewards = (() => {
   const cP = V3(), cA = V3();
   function cineCamera() {
     const c = R.cine; if (!c) return; const o = c.o, k = smooth(0, 1, c.k), t = c.t, mx = lerp(o.x, hero.pos.x, .42), mz = lerp(o.z, hero.pos.z, .42);
-    const ang = lerp(c.a0, c.a1, smooth(0, 1, seg(t, 0, 2.6))) + c.dir * .085 * Math.max(0, t - 2), rad = lerp(6.2, 5.0, smooth(0, 1, seg(t, 0, 3))) + smooth(0, 1, seg(t, T_GIVE, T_CARD + 1)) * .7, h = lerp(2.5, 1.75, smooth(0, 1, seg(t, 0, 3)));
+    const ang = lerp(c.a0, c.a1, smooth(0, 1, seg(t, 0, 2.6))) + c.dir * .085 * Math.max(0, t - 2), rad = lerp(6.2, 4.3, smooth(0, 1, seg(t, 0, 3))) - .5 * Math.sin(seg(t, T_GIVE - .5, T_GIVE + .9) * Math.PI) + smooth(0, 1, seg(t, T_GIVE + .6, T_CARD + 1)) * .9, h = lerp(2.5, 1.75, smooth(0, 1, seg(t, 0, 3)));
     cP.set(mx + Math.sin(ang) * rad, o.y + h, mz + Math.cos(ang) * rad); const g = groundAt(cP.x, cP.z, cP.y + 6); if (g > -1e3 && cP.y < g + .9) cP.y = g + .9;
     cA.set(mx, o.y + 1.15 + o.lift * .55 * (1 - smooth(0, 1, seg(t, T_GIVE - .6, T_GIVE + .4))) + .1, mz);
     camera.position.lerp(cP, k); _p.copy(aim).lerp(cA, k); camera.lookAt(_p);
@@ -251,7 +252,7 @@ rewards.mod((() => {
   }
   M.emblem = () => { const m = new T.Mesh(jarGeo(1.2), MAT.prop); m.userData.own = 1; return m; };
   function build() {
-    if (jar) return; jar = new T.Mesh(jarGeo(1), MAT.prop); jar.scale.setScalar(.5); jar.position.set(.3, -.06, .1); jar.castShadow = true; jar.userData.keep = true; hero.hips.add(jar);
+    if (jar) return; jar = new T.Mesh(jarGeo(1), MAT.prop); jar.scale.setScalar(.62); jar.position.set(.31, -.08, .1); jar.castShadow = true; jar.userData.keep = true; hero.hips.add(jar);
     motes = new T.InstancedMesh(rewards.sparkGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes);
     P = Array.from({ length: N }, (_, i) => ({ p: hero.pos.clone(), a: Math.random() * TAU, w: (.35 + Math.random() * .5) * (i % 2 ? 1 : -1), r: 1.3 + Math.random() * 2.6, h: .7 + Math.random() * 1.9, k: 2.2 + Math.random() * 3.2, ph: Math.random() * 9, s: .05 + Math.random() * .035, node: null, sx: Math.random() * 6, sy: Math.random() * 6 }));
   }
@@ -260,7 +261,7 @@ rewards.mod((() => {
   M.grant = c => { build(); jar.visible = true; show = 14; for (const q of P) q.p.set(hero.pos.x, hero.pos.y + 1.4, hero.pos.z); if (S.equip.includes('p_lantern')) { S.equip = S.equip.filter(id => id !== 'p_lantern'); c.after = () => toast('The skyglass lantern came off your pack: the fireflies do its work now, and its slot is free for another gadget.', 9000); } };
   M.tick = (t, dt) => {
     if (!jar) build(); show = Math.max(0, show - dt);
-    const night = U.uNight.value, want = (night > .3 || show > 0) && state.play ? 1 : 0; out = clamp(out + (want ? dt * .6 : -dt * .45)); motes.visible = out > .004; jar.rotation.z = Math.sin(t * 2.1) * .06 * (hero.w || 0);
+    const night = U.uNight.value, want = (night > .3 || show > 0) && state.play ? 1 : 0; if (want && !lit && out < .02) [0, 3, 7, 10].forEach((q, i) => rewards.bell(660 * Math.pow(2, q / 12), i * .14, .035, 1.6)); lit = want; out = clamp(out + (want ? dt * .6 : -dt * .45)); motes.visible = out > .004; jar.rotation.z = Math.sin(t * 2.1) * .06 * (hero.w || 0);
     if (!motes.visible) return;
     const p = hero.pos; cen.lerp(_t.set(p.x, p.y, p.z), 1 - Math.exp(-3.5 * dt)); if (cen.distanceTo(p) > 30) { cen.copy(p); for (const q of P) q.p.copy(p); }
     if ((scan -= dt) < 0) { // a few of them leave the swarm for each rock nearby, three to a rock
@@ -365,7 +366,7 @@ rewards.mod((() => {
    about every three minutes, and a sun shower fills all three. */
 rewards.mod((() => {
   const TAU = Math.PI * 2, MAX = 3, REFILL = 170, RAIN = 9, FLY = 1.3, N = 30, M = { id: 'l3', name: 'The stormglass', line: 'A small cloud lives in it. Break a rock, and watch what the rain does.', emblemScale: 1.5 };
-  let glass = null, drops = [], pet = null, cloud = null, rain = null, sprout = null, job = null, next = null, seen = null, scan = 0, was = 0; const _m = new T.Matrix4(), _q = new T.Quaternion(), _s = V3(), _p = V3(), from = V3(), _w = V3();
+  let glass = null, drops = [], pet = null, cloud = null, rain = null, sprout = null, bow = null, bowT = 9, job = null, next = null, seen = null, scan = 0, was = 0; const _m = new T.Matrix4(), _q = new T.Quaternion(), _s = V3(), _p = V3(), from = V3(), _w = V3();
   const sg = () => { const w = rewards.save(); return w.sg || (w.sg = { n: MAX, at: S.playtime }); };
   const puffs = (k, glow = 0) => merge([[0, 0, 0, 1], [.82, -.08, .1, .72], [-.8, -.1, -.05, .76], [.36, .4, -.12, .7], [-.34, .34, .16, .62], [.1, -.1, .5, .6], [-.1, -.06, -.5, .58]].map(([x, y, z, r]) => paint(move(ICO(r * k, 2), x * k, y * k, z * k, 0, 0, 0, 1, .82, 1), (v, c) => c.set('#4a5682').lerp(C('#f2f6ff'), smooth(0, 1, clamp((v.y / k + .6) / .9))), glow)));
   const dropGeo = r => merge([paint(move(ICO(r, 1), 0, 0, 0), C('#9fd8ff'), .55), paint(move(new T.ConeGeometry(r * .82, r * 1.9, 8), 0, r * 1.2, 0), C('#d9f1ff'), .45)]);
@@ -378,8 +379,9 @@ rewards.mod((() => {
     cloud = new T.Mesh(puffs(.5, .1), MAT.prop); cloud.castShadow = true; cloud.userData.keep = true; cloud.visible = false; scene.add(cloud);
     rain = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), new T.MeshBasicMaterial({ color: new T.Color(.62, .8, .9), fog: false }), N); rain.frustumCulled = false; rain.userData.keep = true; rain.visible = false; scene.add(rain);
     sprout = new T.Mesh(ICO(.1, 0), MAT.prop); sprout.visible = false; sprout.userData.keep = true; scene.add(sprout);
+    bow = new T.Mesh(merge(['#d9482b', '#ffb52e', '#ffe98a', '#58b86a', '#4aa6d9', '#6a3fb5'].map((h, i) => paint(new T.TorusGeometry(1.05 - i * .055, .03, 4, 28, Math.PI), C(h), .3))), MAT.prop); bow.visible = false; bow.userData.keep = true; scene.add(bow);
   }
-  M.load = on => { if (on) build(); if (glass) glass.visible = on; if (cloud) { cloud.visible = rain.visible = sprout.visible = false; } job = next = null; seen = null; };
+  M.load = on => { if (on) build(); if (glass) glass.visible = on; if (cloud) { cloud.visible = rain.visible = sprout.visible = bow.visible = false; } job = next = null; seen = null; bowT = 9; };
   M.grant = () => { build(); glass.visible = true; const w = sg(); w.n = MAX; w.at = S.playtime; };
   const shower = () => (S.playtime % 780) > 690;
   function start(n) { const w = sg(); if (w.n >= MAX) w.at = S.playtime; w.n--; Save.dirty = true; glass.getWorldPosition(from); job = { n, t: 0, done: false, pat: 0 }; sprout.geometry = n.mesh.geometry; sprout.material = n.mesh.material; sprout.rotation.copy(n.mesh.rotation); sprout.scale.setScalar(.001); cloud.visible = true; rewards.note(392, 0, .5, .04, 'sine', 1.5); rewards.note(523, .12, .6, .035, 'sine', 1.2); }
@@ -387,6 +389,7 @@ rewards.mod((() => {
     if (!glass) build(); const w = sg();
     if (w.n < MAX && (S.playtime - w.at > REFILL || shower())) { w.n = shower() ? MAX : w.n + 1; w.at = S.playtime; Save.dirty = true; rewards.bell(784, 0, .05, 1.2); }
     drops.forEach((d, i) => { const on = i < w.n ? 1 : 0; d.userData.k = clamp((d.userData.k ?? on) + (on ? dt * 2.5 : -dt * 4)); d.visible = d.userData.k > .02; d.scale.setScalar(rewards.back(d.userData.k)); d.rotation.z = Math.sin(t * 2.3 + i * 2) * .18 * (.3 + (hero.w || 0)); });
+    if (bowT < 5) { bowT += dt; const bk = rewards.back(clamp(bowT / .7)) * (1 - smooth(0, 1, clamp((bowT - 3.6) / 1.4))); bow.visible = bk > .01; bow.scale.setScalar(Math.max(.001, bk) * 1.5); } else if (bow) bow.visible = false;
     pet.visible = !job; pet.position.y = Math.sin(t * 1.7) * .02; pet.rotation.y = t * .5; glass.rotation.z = Math.sin(t * 2.1 + 1) * .06 * (hero.w || 0);
     if ((scan -= dt) < 0) { // which rocks broke since the last look
       scan = .25; const now = new Set(); let fresh = null; for (const n of nodes) if (!n.alive) { now.add(n.id); if (seen && !seen.has(n.id) && !n.d.dig && S.nodes[n.id] - S.playtime > 40 && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) < 24) fresh = n; } seen = now;
@@ -399,11 +402,11 @@ rewards.mod((() => {
     else if (jt < FLY + RAIN) {
       const r = (jt - FLY) / RAIN, heavy = smooth(0, 1, seg3(r, 0, .12)) * (1 - smooth(0, 1, seg3(r, .9, 1)));
       cloud.position.set(tx + Math.sin(t * .9) * .12, ty + Math.sin(t * 1.4) * .08, tz + Math.cos(t * .7) * .12); cloud.scale.set(1 + Math.sin(t * 3.1) * .04, 1 - Math.sin(t * 3.1) * .05, 1 + Math.cos(t * 2.7) * .04); cloud.rotation.y += dt * .25;
-      rain.visible = true; for (let i = 0; i < N; i++) { const u = (i * .618 + t * (1.5 + (i % 5) * .12)) % 1, a = i * 2.399, rr = .12 + ((i * 7) % 10) / 10 * .62, y = lerp(ty - .25, n.y + .05, u), sc = i / N < heavy ? 1 : 0; _p.set(tx + Math.sin(a) * rr, y, tz + Math.cos(a) * rr); _s.set(.022 * sc, .15 * sc, .022 * sc); _m.compose(_p, _q.identity(), _s); rain.setMatrixAt(i, _m); } rain.instanceMatrix.needsUpdate = true;
+      rain.visible = true; for (let i = 0; i < N; i++) { const u = (i * .618 + t * (1.5 + (i % 5) * .12)) % 1, a = i * 2.399, rr = .12 + ((i * 7) % 10) / 10 * .62, y = lerp(ty - .25, n.y + .05, u), sc = i / N < heavy ? 1 : 0; _p.set(tx + Math.sin(a) * rr, y, tz + Math.cos(a) * rr); _s.set(.022 * sc, .15 * sc, .022 * sc); _m.compose(_p, _q.identity(), _s); if (i < 7) { const su = (t * 1.6 + i * .37) % 1, sr = (.1 + su * .32) * (heavy > .5 ? 1 : 0); _p.set(tx + Math.sin(i * 2.4) * (.2 + (i % 3) * .22), n.y + .06, tz + Math.cos(i * 2.4) * (.2 + (i % 3) * .22)); _s.set(sr, .012 * (1 - su), sr); _m.compose(_p, _q.identity(), _s); } rain.setMatrixAt(i, _m); } rain.instanceMatrix.needsUpdate = true;
       const gk = smooth(0, 1, seg3(r, .1, 1)), wob = 1 + Math.sin(t * 9) * .04 * (1 - gk); sprout.visible = true; sprout.position.set(n.x, n.y, n.z); const k = n.size * .62 * gk * wob; sprout.scale.set(k, k * (1 + Math.sin(t * 7) * .05), k);
       if ((job.pat -= dt) < 0) { job.pat = .16 + Math.random() * .2; rewards.note(1400 + Math.random() * 900, 0, .06, .012, 'sine', .4); }
     } else {
-      if (!job.done) { job.done = true; sprout.visible = false; if (!n.alive && S.nodes[n.id] !== undefined) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = .27; Save.dirty = true; [0, 4, 7].forEach((st, i) => rewards.bell(523 * Math.pow(2, st / 12), i * .08, .05, 1.3)); sfx('ding', 1.2, .5); } }
+      if (!job.done) { job.done = true; sprout.visible = false; if (!n.alive && S.nodes[n.id] !== undefined) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = .27; Save.dirty = true; [0, 4, 7].forEach((st, i) => rewards.bell(523 * Math.pow(2, st / 12), i * .08, .05, 1.3)); sfx('ding', 1.2, .5); bowT = 0; bow.position.set(n.x, n.y, n.z); bow.rotation.y = Math.atan2(camera.position.x - n.x, camera.position.z - n.z); } }
       const k = clamp((jt - FLY - RAIN) / 1.1); rain.visible = false; glass.getWorldPosition(_w); cloud.position.set(lerp(tx, _w.x, k * k), lerp(ty, _w.y, k * k) + Math.sin(k * Math.PI) * .8, lerp(tz, _w.z, k * k)); cloud.scale.setScalar(lerp(1, .1, k)); if (k >= 1) { job = null; cloud.visible = false; }
     }
   };
