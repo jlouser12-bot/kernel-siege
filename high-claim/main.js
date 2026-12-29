@@ -13,7 +13,13 @@ function applyLook() {
   const el = lerp(a.el, b.el, k) * Math.PI / 180, az = lerp(a.az, b.az, k) * Math.PI / 180; U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   L3(a.ground, b.ground, k, sv); hemi.groundColor.setRGB(sv.x, sv.y, sv.z); hemi.color.setRGB(...U.uAmb.value.toArray()); hemi.intensity = 1.95; sunLight.color.setRGB(...U.uSunCol.value.toArray()); sunLight.intensity = 1.5;
 }
-function applyQuality() { const q = S.settings.quality; fps.reset(); if (q < 0) { state.auto = true; setLevel(lean ? 0 : 2, 1); } else { state.auto = false; setLevel(q, 1); } }
+// Crash guard: consoles have tight graphics memory. We start gently there, remember the highest picture level that
+// has run safely on this device, and step down by itself if the 3D view is ever lost or a start-up does not survive.
+const GFX_KEY = 'highclaim.gfx';
+const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 1 : 2, scale: onXbox ? .85 : 1 }; if (g.booting) { if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
+const saveGfx = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify(gfx)); } catch { } };
+saveGfx(); setTimeout(() => { gfx.booting = false; saveGfx(); }, 12000);
+function applyQuality() { let q = S.settings.quality; fps.reset(); if (gfx.lowered && q > gfx.cap) q = S.settings.quality = -1; if (q < 0) { state.auto = true; setLevel(gfx.cap, gfx.scale || 1); } else { state.auto = false; setLevel(q, 1); } }
 function toggleStats() { state.stats = !state.stats; $('stats').hidden = !state.stats; }
 
 function start() {
@@ -163,5 +169,10 @@ Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.pla
 Save.initCloud();
 addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.writeLocal(); Save.writeCloud(true); } });
 addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('fail').hidden = false; });
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); if (S) Save.writeLocal();
+  if (level > 0) gfx.cap = level - 1; else gfx.scale = Math.max(.55, resScale * .8); gfx.booting = false; gfx.lowered = true; saveGfx();
+  $('fail').hidden = false; $('fail').textContent = 'The picture was too heavy for this device, so the game is restarting at a lighter setting. Your progress is saved.';
+  setTimeout(() => location.reload(), 1800);
+});
 requestAnimationFrame(t => { last = t; frame(t); });
