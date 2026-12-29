@@ -1,0 +1,3 @@
+tap(0); run(.5); tap(0); run(2); const o = { t: Math.round(S.playtime), pick: ST.pickTier };
+o.next = TRACKS.flatMap(t => trackView(t.id).filter(v => v.state === 'next').map(v => v.u.id + ':' + JSON.stringify(v.u.mats) + (v.u.needs && !owned(v.u.needs) ? ' needs ' + v.u.needs : '')));
+const by = {}; for (const n of nodes) { if (!['main', 'east', 'spire'].includes(n.isle)) continue; const k = n.isle + '/' + n.type; by[k] = by[k] || { alive: 0, dead: 0, wait: [] }; if (n.alive) by[k].alive++; else { by[k].dead++; by[k].wait.push(Math.round(((S.nodes[n.id] || 0) - S.playtime) / 60)); } } o.nodes = by; o.goal = document.getElementById('goal').textContent; o.todo = document.getElementById('guide')?.textContent; o.east = [ST.bridge, ST.glide, ST.jump]; return o;

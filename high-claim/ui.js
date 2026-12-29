@@ -72,13 +72,13 @@ const UI = {
       rows.push({ html: 'Up and down look', right: st.invertY ? 'inverted' : 'normal', act: () => { st.invertY = !st.invertY; } });
       rows.push({ html: 'Picture', right: `◀ ${q < 0 ? 'Automatic' : LEVELS[q].name} ▶`, left: () => { st.quality = Math.max(-1, q - 1); applyQuality(); }, rightAct: () => { st.quality = Math.min(LEVELS.length - 1, q + 1); applyQuality(); }, act: () => { } });
       rows.push({ html: 'Full screen', right: document.fullscreenElement ? 'on' : 'off', act: () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('The browser did not allow that from the controller. Use the browser\'s own full screen instead.')); } catch { } } });
-      rows.push({ html: 'Sound', right: st.sound ? 'on' : 'off', act: () => { st.sound = !st.sound; } });
+      { const blocked = st.sound && !(actx && actx.state === 'running'); rows.push({ html: 'Sound', right: st.sound ? (blocked ? 'on, but waiting for the browser' : 'on') : 'off', sub: blocked ? 'The browser keeps sound off until the page is pressed once with its pointer. Hold Menu (three lines), choose browser controls, press A on the game, then hold Menu again and choose game controls.' : '', act: () => { st.sound = !st.sound; if (st.sound) sfx('ui'); } }); }
       rows.push({ html: 'Music', right: st.music === false ? 'off' : 'on', act: () => { st.music = st.music === false; } });
       rows.push({ html: 'Frame rate counter', right: state.stats ? 'on' : 'off', act: () => toggleStats() });
       rows.push({ html: 'Map of the claim', act: () => this.open('map') });
       rows.push({ html: 'Claim ledger', act: () => this.open('ledger') });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
-      head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m`;
+      head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m` + (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean) ? '<br><i>On Xbox: hold Menu (three lines) to switch between game controls and browser controls. Hold View (two squares) for the browser\'s full screen.</i>' : '');
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
     } else if (k === 'kit') {
       title = 'Builder\'s kit'; head = `It goes down a step in front of you. Walk up to a piece and press X to pick it up again: the materials come back. <b>${S.placed.length} of ${KIT_MAX}</b> pieces out.`;
