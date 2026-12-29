@@ -1,9 +1,9 @@
-const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged'];
+const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone'];
 const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire };
+const ISLES = { main, east, spire, reef1, reef2, reef3 };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -23,7 +23,8 @@ function computeStats() {
   for (const u of UPGRADES) if (S.up[u.id] && u.fx && (!u.gadget || S.equip.includes(u.id))) Object.assign(ST, u.fx);
   hero.lantern = ST.lantern;
   bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
-  zip.group.visible = !!ST.zip;
+  for (const c of cables) c.group.visible = !!ST[c.stat];
+  if (typeof engineFx !== 'undefined') engineFx.forEach((m, i) => m.visible = ST.engine > i);
   hero.setGear(ST.pickTier, ST.packLevel);
   smelterFix.visible = !ST.smelter;
 }
@@ -49,8 +50,8 @@ function rockNodeGeo(type, seed) {
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
-['stone', 'copper', 'tin'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
-nodeGeo.skyglass = CRYSTALS;
+['stone', 'copper', 'tin', 'iron'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES;
 const ringMat = new T.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: .0, depthWrite: false, side: T.DoubleSide, fog: false });
 const ring = new T.Mesh(new T.RingGeometry(.9, 1.02, 40).rotateX(-Math.PI / 2), ringMat); ring.renderOrder = 3; scene.add(ring);
 
@@ -96,11 +97,11 @@ function updateNodes(dt) {
 }
 function hitNode(n) {
   n.hp -= ST.pickPower; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
-  const want = n.hp <= 0 ? n.d.drops : Math.floor((1 - n.hp / n.d.hp) * n.d.drops);
+  const drops = n.d.drops + (n.d.crystal ? 0 : ST.extraDrop), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
-  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
 /* ---------- loose pieces ---------- */
@@ -177,7 +178,7 @@ function updateMining(dt, wantMine) {
 const stations = [];
 const smelterGlow = new T.PointLight('#ff8a3c', 0, 8, 1.8);
 let smelterFix = new T.Group(), smelterFire = null;
-const zip = { group: new T.Group(), A: V3(), B: V3() };
+const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [zip]; let lastCamp = null; // lastCamp: where a fall puts you back (the last cable you rode in on)
 (() => {
   const wood = (h = '#a56a48') => C(h).multiplyScalar(.85 + R() * .3);
   const place = (parts, x, z, ry = 0, mat = MAT.prop) => { const m = new T.Mesh(merge(parts), mat); m.position.set(x, main.local(x, z), z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
@@ -225,15 +226,34 @@ const zip = { group: new T.Group(), A: V3(), B: V3() };
   smelterFix = place([rbox(.9, .06, .5, 0, 1.2, 1.12, wood('#8d583f'), 0, .5), rbox(.9, .06, .5, 0, 1.1, 1.15, wood('#a56a48'), 0, -.4), cylp(.2, .2, .04, .7, 1.9, .8, C('#3b7f86'), 6)], x, z, -.9 + a0 + .9);
   stations.push({ id: 'smelter', name: 'Smelter', x: x + Math.sin(a0) * 1.3, z: z + Math.cos(a0) * 1.3, r: 2.4, prompt: () => ST.smelter ? 'Use the smelter' : 'The smelter is cold. Relight it at the workbench', use: () => ST.smelter ? UI.open('smelter') : toast('Relight the smelter at the workbench first: 6 stone and 8 coin.') });
 
-  // zipline between the hilltop and the spire (appears when built)
+  // cables: the hilltop zipline to the spire, then the lines up through the canyon reefs (each appears when built)
+  const post = (isl, lx, lz) => { const q = V3(isl.x + lx, 0, isl.z + lz); q.y = isl.y + isl.local(lx, lz) + 3.2; return q; };
+  const cable = (c, a, bq, name) => { c.A.copy(a); c.B.copy(bq); c.sag = Math.min(5, a.distanceTo(bq) * .06); const Z = [];
+    for (const q of [a, bq]) { Z.push(paint(move(CYL(.1, .15, 3.4, 6), q.x, q.y - 1.6, q.z), C('#6d4440'))); Z.push(paint(move(new T.BoxGeometry(.9, .12, .12), q.x, q.y, q.z, 0, Math.atan2(bq.x - a.x, bq.z - a.z) + Math.PI / 2), C('#6d4440'))); Z.push(paint(move(ICO(.14, 1), q.x, q.y + .2, q.z), C('#ffc45e'), 1.4)); }
+    const pts = []; for (let i = 0; i <= 24; i++) pts.push(zipPoint(i / 24, V3(), c)); Z.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, .035, 5), C('#e0b483')));
+    const zm = new T.Mesh(merge(Z), MAT.prop); zm.castShadow = true; zm.frustumCulled = false; c.group.add(zm); scene.add(c.group);
+    for (const [q, dir] of [[a, 1], [bq, -1]]) stations.push({ id: 'zip' + dir, name, x: q.x, z: q.z, y: q.y - 3.2, r: 2.2, hidden: () => !ST[c.stat], prompt: () => 'Ride the ' + name.toLowerCase(), use: () => { state.zip = { t: dir > 0 ? 0 : 1, dir, c }; hero.grounded = false; sfx('zip'); } }); };
   const a = V3(19.2, 0, -16.8); a.y = main.local(a.x, a.z) + 3.2; const bq = V3(spire.x + 3.4, 0, spire.z + 4.6); bq.y = spire.at(bq.x, bq.z) + 3.2;
-  zip.A.copy(a); zip.B.copy(bq); const Z = [];
-  for (const q of [a, bq]) { Z.push(paint(move(CYL(.1, .15, 3.4, 6), q.x, q.y - 1.6, q.z), C('#6d4440'))); Z.push(paint(move(new T.BoxGeometry(.9, .12, .12), q.x, q.y, q.z, 0, Math.atan2(bq.x - a.x, bq.z - a.z) + Math.PI / 2), C('#6d4440'))); Z.push(paint(move(ICO(.14, 1), q.x, q.y + .2, q.z), C('#ffc45e'), 1.4)); }
-  const pts = []; for (let i = 0; i <= 24; i++) pts.push(zipPoint(i / 24, V3())); Z.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, .035, 5), C('#e0b483')));
-  const zm = new T.Mesh(merge(Z), MAT.prop); zm.castShadow = true; zip.group.add(zm); scene.add(zip.group);
-  for (const [q, dir] of [[a, 1], [bq, -1]]) stations.push({ id: 'zip' + dir, name: 'Zipline', x: q.x, z: q.z, y: q.y - 3.2, r: 2.2, hidden: () => !ST.zip, prompt: () => 'Ride the zipline', use: () => { state.zip = { t: dir > 0 ? 0 : 1, dir }; hero.grounded = false; sfx('zip'); } });
+  cable(zip, a, bq, 'Zipline');
+  const more = (stat, A, B, name) => { const c = { group: new T.Group(), A: V3(), B: V3(), stat }; cables.push(c); cable(c, A, B, name); };
+  more('lift', post(spire, -3.6, -2.6), post(reef1, 8.5, 5.5), 'Reef cable');
+  more('homeline', post(main, -4, -24.5), post(reef1, 9.5, -1.5), 'Home line');
+  more('cable2', post(reef1, -8.5, 4.5), post(reef2, 5, -3.5), 'Amber stack cable');
+  more('cable3', post(reef2, -5, -3), post(reef3, 7.5, 5.5), 'Old works cable');
 })();
-function zipPoint(t, out) { return out.lerpVectors(zip.A, zip.B, t).setY(lerp(zip.A.y, zip.B.y, t) - Math.sin(t * Math.PI) * 2.2); }
+function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
+// The old lift engine on the far reef: a ruin that is rebuilt in three stages (the Great works page of the catalog).
+const engineFx = (() => {
+  const x = reef3.x - 1, z = reef3.z + 1, y = reef3.y + reef3.local(-1, 1), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  const stone = C('#5b4a63'), rust = C('#8a5a48'), steel = C('#6f86a8'), sun = C('#ffb52e');
+  mk([paint(move(CYL(3.2, 3.6, .9, 12), 0, .3, 0), stone), paint(move(CYL(1.1, 1.5, 2.2, 8), 0, 1.6, 0), rust), ...[0, 1, 2, 3, 4].map(i => paint(move(new T.BoxGeometry(.7, 1.1 + (i % 3) * .5, .7), Math.cos(i * 1.257) * 2.6, 1.1, Math.sin(i * 1.257) * 2.6, 0, i, .12 * (i % 2 ? 1 : -1)), stone)), paint(move(TOR(1.5, .16, 6, 16), 1.9, .95, 1.2, 1.2, .3, 0), rust)]);
+  colliders.push({ x, z, r: 3.3, y0: y - 1, y1: y + 3 });
+  const frame = mk([0, 1, 2, 3].flatMap(i => { const a = i * 1.571 + .785; return [paint(move(CYL(.16, .2, 7, 6), Math.cos(a) * 2.5, 4, Math.sin(a) * 2.5, Math.cos(a) * -.16, 0, Math.sin(a) * .16), rust), paint(move(new T.BoxGeometry(3.6, .22, .22), Math.cos(a + .785) * 1.75, 6.2, Math.sin(a + .785) * 1.75, 0, -a - .785 + Math.PI / 2, 0), C('#8d583f'))]; }));
+  const wheel = mk([paint(TOR(2.1, .2, 8, 28), steel), ...[0, 1, 2, 3, 4, 5].map(i => paint(move(new T.BoxGeometry(4.1, .16, .16), 0, 0, 0, 0, 0, i * .5236), steel)), paint(move(CYL(.4, .4, .5, 10), 0, 0, 0, Math.PI / 2), C('#e0b04e'))]); wheel.position.y = y + 5; tick.push((t, dt) => { if (wheel.visible) wheel.rotation.z += dt * (ST.engine > 2 ? 1.4 : .25); });
+  const heart = mk([paint(move(ICO(.75, 2), 0, 3.4, 0), sun, 2.2), paint(move(CYL(.03, .16, 44, 6), 0, 26, 0), C('#ffd27a'), 1.1)]); const hl = new T.PointLight('#ffb52e', 0, 26, 1.6); hl.position.set(x, y + 3.6, z); scene.add(hl); tick.push(t => { hl.intensity = heart.visible ? 9 + 2 * Math.sin(t * 3) : 0; });
+  stations.push({ id: 'engine', name: 'Old lift engine', x: x + 3.6, z: z + 2.2, r: 3, prompt: () => ST.engine > 2 ? 'The lift engine is running' : 'Look over the old lift engine', use: () => toast(ST.engine > 2 ? 'The engine turns and its light climbs out of sight. Whatever it lifts to is still up there.' : ['A huge engine, broken long before your aunt found it. Her chalk marks are still on the stone. It could be rebuilt: see Great works at the workbench.', 'The new frame stands. The drive wheel is next.', 'The wheel turns slowly in the wind. It needs a heart of sunstone.'][ST.engine], 7000) });
+  return [frame, wheel, heart];
+})();
 function nearestStation() {
   let best = null, bd = 1e9;
   for (const s of stations) { if (s.hidden?.()) continue; const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (d < s.r && d < bd && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3) { bd = d; best = s; } }
@@ -248,9 +268,11 @@ function unloadPack() {
 function sell(item, n) {
   n = Math.min(n, have(item)); if (!n) return 0; take(item, n); const c = n * ITEMS[item].price; S.coin += c; S.stats.sold += n; S.stats.earned += c; Save.tick(true); sfx('coin'); return c;
 }
-const canSmelt = r => Object.entries(r.in).every(([k, n]) => have(k) >= n);
-function queueSmelt(r) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; sfx('drop'); return true; }
+const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([k, n]) => have(k) >= n);
+function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
 function updateSmelter(dt) {
+  // feed chute: an idle crucible takes ore from the stockpile by itself
+  if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
   for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
   for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); sfx('ding'); } Save.dirty = true; UI.refresh(); }

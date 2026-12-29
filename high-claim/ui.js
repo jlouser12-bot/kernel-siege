@@ -33,7 +33,7 @@ const UI = {
         const secs = Math.ceil(S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / ST.smeltSlots), waiting = Object.entries(wait).map(([id, n]) => `${n} × ${esc(RECIPES.find(x => x.id === id)?.name.toLowerCase() || id)}`).join(', ');
         head = `<b>Melting: ${esc(cr?.name || '')}</b> <span class="bar"><i style="width:${pct}%"></i></span> ${Math.ceil(cur.left / ST.smeltSpeed)} s<br>${waiting ? `Waiting: ${waiting}. ` : 'Nothing else waiting. '}All done in about ${secs} s. Ingots go to the stockpile.`; }
       else head = 'The smelter is idle. Ore from your pack and the stockpile goes in. Ingots come out into the stockpile.';
-      for (const r of RECIPES) { const ins = Object.entries(r.in).map(([i, n]) => matChip(i, n)).join(' '); const ok = canSmelt(r);
+      for (const r of RECIPES) { if (r.needs && !ST[r.needs] && !S.stats.reef) continue; const ins = Object.entries(r.in).map(([i, n]) => matChip(i, n)).join(' ') + (r.needs && !ST[r.needs] ? ` <span class="no">needs ${r.needsName}</span>` : ''); const ok = canSmelt(r);
         rows.push({ html: `<img class="mi" data-pv="item:${r.out}" alt=""> ${esc(r.name)}`, right: ins, dim: !ok, act: () => { if (!queueSmelt(r)) toast('Not enough ore for that yet.'); }, alt: () => { let n = 0; while (n < 40 && queueSmelt(r)) n++; if (!n) toast('Not enough ore for that yet.'); } }); }
       foot = `${key('A', 'Enter')} melt one · ${key('X', 'F')} melt as many as you can · ${key('B', 'Esc')} close`;
     } else if (k === 'catalog') {
@@ -51,7 +51,7 @@ const UI = {
     } else if (k === 'pack') {
       title = 'Pack and stockpile'; const list = bag => Object.keys(bag).length ? Object.entries(bag).map(([i, n]) => `${esc(ITEMS[i].name)} × ${n}`).join(' · ') : 'empty';
       head = `<b>${S.coin} coin</b>`;
-      rows.push({ html: `Your pick: ${PICK_NAMES[ST.pickTier]}`, sub: ['Breaks stone and copper ore.', 'Breaks stone, copper and tin.', 'Breaks everything on these islands, skyglass included.', 'Breaks everything on these islands, fast.'][ST.pickTier] + ' Tools and boots work as soon as they are made. Only gadgets need a slot.', act: () => { } });
+      rows.push({ html: `Your pick: ${PICK_NAMES[ST.pickTier]}`, sub: ['Breaks stone and copper ore.', 'Breaks stone, copper and tin.', 'Also cuts skyglass.', 'Also breaks iron, up on the reefs.', 'Also cuts sunstone.', 'Breaks everything, fast.'][ST.pickTier] + ' Tools and boots work as soon as they are made. Only gadgets need a slot.', act: () => { } });
       rows.push({ html: `In your pack <i>(${packCount()} of ${ST.packCap})</i>`, sub: list(S.pack), act: () => { } });
       rows.push({ html: 'In the stockpile', sub: list(S.stock), act: () => { } });
       for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ img: u.id, html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }
