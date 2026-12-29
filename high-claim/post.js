@@ -14,7 +14,8 @@ const sunLight = new T.DirectionalLight('#fff', 1); sunLight.castShadow = true; 
 const hemi = new T.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
 
 const LEVELS = [
-  { name: 'Light', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 },
+  { name: 'Lightest', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 },
+  { name: 'Light', h: 1080, msaa: 4, shadow: 2048, ao: 0, vol: 0, bloom: .5, shaft: 12 }, // sharp and smooth edges, none of the heavy effects
   { name: 'Medium', h: 900, msaa: 2, shadow: 2048, ao: 6, vol: 22, volScale: .33, bloom: .5, shaft: 20 },
   { name: 'High', h: 1080, msaa: 4, shadow: 4096, ao: 10, vol: 40, volScale: .5, bloom: .5, shaft: 32 },
   { name: 'Ultra', h: 1440, msaa: 4, shadow: 4096, ao: 14, vol: 56, volScale: .5, bloom: .5, shaft: 40 },

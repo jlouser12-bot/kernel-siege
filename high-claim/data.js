@@ -14,10 +14,10 @@ const ITEMS = {
 
 // tier = the pick needed to break it
 const NODE_TYPES = {
-  stone:    { name: 'Stone',      item: 'stone',      hp: 4,  drops: 3, tier: 0, regrow: 200, base: ['#6b5068', '#b98f8a'], vein: null },
-  copper:   { name: 'Copper ore', item: 'copper_ore', hp: 6,  drops: 3, tier: 0, regrow: 260, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
-  tin:      { name: 'Tin ore',    item: 'tin_ore',    hp: 9,  drops: 3, tier: 1, regrow: 300, base: ['#4b5570', '#8f9ab0'], vein: '#d8f0ff' },
-  skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 14, drops: 2, tier: 2, regrow: 420, crystal: true },
+  stone:    { name: 'Stone',      item: 'stone',      hp: 6,  drops: 5, tier: 0, regrow: 1200, base: ['#6b5068', '#b98f8a'], vein: null },
+  copper:   { name: 'Copper ore', item: 'copper_ore', hp: 9,  drops: 5, tier: 0, regrow: 1500, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
+  tin:      { name: 'Tin ore',    item: 'tin_ore',    hp: 12, drops: 4, tier: 1, regrow: 1800, base: ['#4b5570', '#8f9ab0'], vein: '#d8f0ff' },
+  skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 2400, crystal: true },
 };
 
 // [type, island, x, z, size]: x and z are measured from the island's centre

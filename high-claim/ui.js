@@ -34,10 +34,10 @@ const UI = {
       title = 'Workbench catalog'; tabs = TRACKS.map(t => t.name); const tr = TRACKS[this.tab];
       head = `You have <b>${S.coin} coin</b>. Materials are counted from your pack and the stockpile together.`;
       for (const v of trackView(tr.id)) { const u = v.u;
-        if (v.state === 'owned') rows.push({ html: `<span class="tick">✓</span>${esc(u.name)}`, right: u.gadget ? (S.equip.includes(u.id) ? 'on your pack' : 'not on your pack') : 'yours', sub: esc(u.desc), dim: true, act: () => { } });
-        else if (v.state === 'silhouette') rows.push({ html: '<span class="tick">?</span>Something more', sub: 'You will see what this is once you have the step before it.', dim: true, shadow: true, act: () => toast('Make the step before it first.') });
-        else if (v.state === 'locked') rows.push({ html: `<span class="tick">↑</span>${esc(u.name)}`, sub: esc(u.desc), right: 'needs a higher sky', dim: true, act: () => toast('This needs something you have not found yet. It is higher up.') });
-        else { const miss = missingFor(u); rows.push({ html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
+        if (v.state === 'owned') rows.push({ img: u.id, html: `<span class="tick">✓</span>${esc(u.name)}`, right: u.gadget ? (S.equip.includes(u.id) ? 'on your pack' : 'not on your pack') : 'yours', sub: esc(u.desc), dim: true, act: () => { } });
+        else if (v.state === 'silhouette') rows.push({ img: u.id, sil: 1, html: '<span class="tick">?</span>Something more', sub: 'You will see what this is once you have the step before it.', dim: true, shadow: true, act: () => toast('Make the step before it first.') });
+        else if (v.state === 'locked') rows.push({ img: u.id, lock: 1, html: `<span class="tick">↑</span>${esc(u.name)}`, sub: esc(u.desc), right: 'needs a higher sky', dim: true, act: () => toast('This needs something you have not found yet. It is higher up.') });
+        else { const miss = missingFor(u); rows.push({ img: u.id, html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
       }
       if (tr.id === 'gadgets') { const cost = SLOT_COSTS[S.slots - 1]; head += ` Gadgets only work while they sit in a slot on your pack: <b>${S.equip.length} of ${S.slots}</b> slots in use. Swap them from the pack menu.`;
         if (cost !== undefined) rows.push({ html: `<span class="tick">${S.coin >= cost ? '★' : '+'}</span>Another gadget slot`, sub: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span> · slots are bought with coin alone`, ready: S.coin >= cost, act: () => buySlot() }); }
@@ -47,9 +47,9 @@ const UI = {
       head = `<b>${S.coin} coin</b>`;
       rows.push({ html: `In your pack <i>(${packCount()} of ${ST.packCap})</i>`, sub: list(S.pack), act: () => { } });
       rows.push({ html: 'In the stockpile', sub: list(S.stock), act: () => { } });
-      for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }
+      for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ img: u.id, html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }
       if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
-      const g = nextGoal(); if (g) rows.push({ html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
+      const g = nextGoal(); if (g) rows.push({ img: g.id, html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
       if (S.bundle) rows.push({ html: 'Dropped ore', sub: 'What you were carrying when you fell is waiting under the tall light, where you last stood.', act: () => { } });
       foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
     } else if (k === 'pause') {
@@ -75,8 +75,8 @@ const UI = {
   },
   render() {
     const p = this.build(); this.rows = p.rows; this.sel = clamp(this.sel, 0, Math.max(0, p.rows.length - 1));
-    const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows">${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}"><div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
-    const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { el.innerHTML = html; this.last = html; el.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }
+    const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows">${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}">${r.img ? `<img class="pv${r.sil ? ' sil' : ''}" data-pv="${r.img}"${r.lock ? ' data-lock="1"' : ''} alt="">` : ''}<div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
+    const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { el.innerHTML = html; this.last = html; el.querySelectorAll('img.pv').forEach(im => { const s = Preview.get(im.dataset.pv, !!im.dataset.lock); if (s) im.src = s; else im.remove(); }); el.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }
   },
   // one menu input per press: {up, down, left, right, a, x, b, lb, rb}
   input(i) {

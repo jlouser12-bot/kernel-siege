@@ -96,14 +96,31 @@ function patch(m, o = {}) {
   m.customProgramCacheKey = () => key + m.type;
   return m;
 }
-const flat = (o = {}, p = {}) => patch(new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...p }), o);
+const flat = (o = {}, p = {}) => patch(new T.MeshLambertMaterial({ vertexColors: true, ...p }), o);
 
 /* ---------- geometry helpers ---------- */
-function paint(g, fn, glow = 0) { // vertex colours from position; always non-indexed so facets stay crisp
+// Smooth shading: every corner takes the average direction of the faces that meet there, except across
+// edges sharper than `deg`, so round things look round and boxes keep their edges.
+function smoothN(g, deg = 65) {
+  const p = g.attributes.position, n = p.count, cos = Math.cos(deg * Math.PI / 180), fx = new Float32Array(n * 3), out = new Float32Array(n * 3), a = V3(), b = V3(), c = V3(), map = new Map();
+  for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c); for (let j = i; j < i + 3; j++) { fx[j * 3] = b.x; fx[j * 3 + 1] = b.y; fx[j * 3 + 2] = b.z; } }
+  for (let i = 0; i < n; i++) { const k = Math.round(p.getX(i) * 2e3) + '_' + Math.round(p.getY(i) * 2e3) + '_' + Math.round(p.getZ(i) * 2e3); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i); }
+  for (const l of map.values()) for (const i of l) {
+    const x = fx[i * 3], y = fx[i * 3 + 1], z = fx[i * 3 + 2], li = Math.hypot(x, y, z) || 1; let sx = 0, sy = 0, sz = 0;
+    for (const j of l) { const u = fx[j * 3], v = fx[j * 3 + 1], w = fx[j * 3 + 2], lj = Math.hypot(u, v, w); if (lj && (x * u + y * v + z * w) / (li * lj) >= cos) { sx += u; sy += v; sz += w; } }
+    const s = Math.hypot(sx, sy, sz) || 1; out[i * 3] = sx / s; out[i * 3 + 1] = sy / s; out[i * 3 + 2] = sz / s;
+  }
+  g.setAttribute('normal', new T.BufferAttribute(out, 3)); return g;
+}
+// rounder building blocks: enough sides that curves read as curves
+const ICO = (r, d = 0) => new T.IcosahedronGeometry(r, r < .12 ? Math.max(d, 1) : Math.max(d + 1, 3));
+const CYL = (a, b, h, n = 8, ...r) => new T.CylinderGeometry(a, b, h, n > 4 ? Math.max(n, 14) : n, ...r);
+const TOR = (R, r, a = 8, b = 16, ...x) => new T.TorusGeometry(R, r, Math.max(a, 8), Math.max(b, 22), ...x);
+function paint(g, fn, glow = 0) { // vertex colours from position; non-indexed, with normals smoothed across soft edges
   g = g.index ? g.toNonIndexed() : g;
   const p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), gl = new Float32Array(n), c = new T.Color(), v = V3();
   for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); const r = typeof fn === 'function' ? fn(v, c, i) || c : fn; col[i * 3] = r.r; col[i * 3 + 1] = r.g; col[i * 3 + 2] = r.b; gl[i] = typeof glow === 'function' ? glow(v) : glow; }
-  g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('glow', new T.BufferAttribute(gl, 1)); g.deleteAttribute('uv'); g.computeVertexNormals();
+  g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('glow', new T.BufferAttribute(gl, 1)); g.deleteAttribute('uv'); smoothN(g);
   return g;
 }
 const grad = (a, b, y0, y1) => { a = C(a); b = C(b); return (v, c) => c.copy(a).lerp(b, clamp((v.y - y0) / (y1 - y0))); };
