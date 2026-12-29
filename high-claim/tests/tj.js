@@ -7,6 +7,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/
   const ctx = await b.newContext({ viewport: { width: +(process.argv[3] || 960), height: +(process.argv[4] || 540) } }); const p = await ctx.newPage();
   let errs = 0; p.on('console', m => { if (m.type() === 'error' && errs++ < 10) console.log('console:', m.text().slice(0, 600)); if (m.type() === 'log') console.log(m.text()); }); p.on('pageerror', e => console.log('ERR', e.message, (e.stack || '').slice(0, 500)));
   if (process.env.SAVE) await p.addInitScript(sv => { try { localStorage.setItem('highclaim.save', sv); } catch (e) { } }, fs.readFileSync(process.env.SAVE, 'utf8'));
+  if (process.env.INIT) await p.addInitScript(process.env.INIT);
   await p.addInitScript(() => { window.pad = { id: 'fake', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [window.pad]; });
   const cdp = await ctx.newCDPSession(p); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
   await p.exposeFunction('profStart', async () => { await cdp.send('Profiler.start'); });

@@ -58,23 +58,24 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   const Li = .7, Lo = .9, FOLD = hero.FOLD = Object.assign({ k: .72, rx: -1.2, ry: .12, rz: .38, ai: -.85, ao: 2.2, pl: .8, sl: .72, px: .45, pf: -1.32, ps: .3, sf: .9, ss: .5, x: .085, y: .2, z: -.06 }, window.FOLD || {});
   /* every plumage is built twice with the same feathers: spread for soaring, and closed into a narrow blade for the dive. The second is a morph target, so the fan shuts smoothly as he tucks. */
   const plume = (k, part) => { const g = plume1(k, part, 0), c = plume1(k, part, 1), f = plume1(k, part, 2); g.morphAttributes.position = [c.attributes.position, f.attributes.position]; g.morphAttributes.normal = [c.attributes.normal, f.attributes.normal]; return g; };
-  const plume1 = (k, part, shut) => { const L = LOOKS[k], base = C(L.base), tip = C(L.tip), cov = C(L.cov), parts = [], S = L.span, pc = i => L.patch ? C(L.patch[i % L.patch.length]) : base;
+  const plume1 = (k, part, shut) => { const L = LOOKS[k], base = C(L.base), tip = C(L.tip), cov = C(L.cov), parts = [], S = L.span, pc = i => L.patch ? C(L.patch[i % L.patch.length]) : base, RP = L.ramp && L.ramp.map(x => C(x)), ramp = x => { x = clamp(x) * (RP.length - 1); const i = Math.min(x | 0, RP.length - 2); return RP[i].clone().lerp(RP[i + 1], x - i); }, sp = u => part ? .42 + u * .58 : u * .42; /* a ramp paints the whole wing as one sweep of colour from the shoulder out to the tip, and each feather from its root to its end */
     const fold = shut === 2, fl = fold ? (part ? FOLD.pl : FOLD.sl) : shut ? (part ? .84 : .7) : 1, fx = fold ? (part ? FOLD.px : 1) : shut ? (part ? .5 : .85) : 1, fan = ry => fold ? (part ? FOLD.pf + (ry + .6) * FOLD.ps : FOLD.sf + ry * FOLD.ss) : shut ? (part ? -1.16 + (ry + .6) * .16 : -.52 + ry * .25) : ry, put = (g, x, y, z, ry) => { parts.push(move(g, x * fx, y, z, 0, fan(ry), 0)); }, spar = (r, len, x) => { const q = fold && part ? .5 : 1, g = paint(move(new T.CapsuleGeometry(r, len * q, 3, 6), x * q, .03, .05, 0, 0, Math.PI / 2), C(L.spar)); parts.push(g); };
     if (part === 0) { // inner arm: broad secondaries, with two rows of coverts laid over them like tiles
-      for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.62, .92, u) * S, a = pc(i); put(feather(len * fl, .2 * S, a, L.patch ? a.clone().multiplyScalar(.8) : tip.clone().lerp(base, .55), L.glow * .25), .05 + u * (Li - .04), -.006 * i, 0, lerp(-.3, .06, u)); }
-      for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.3, .42, u) * S; put(feather(len * fl, .18 * S, cov, cov.clone().lerp(base, .6), 0, .1, .86), .04 + u * (Li - .04), .02, .03, lerp(-.25, .05, u)); }
-      for (let i = 0; i < 5; i++) { const u = i / 4, len = lerp(.16, .2, u) * S; put(feather(len * fl, .17 * S, base, cov, 0, .12, .9), .09 + u * (Li - .1), .036, .05, lerp(-.2, .05, u)); }
+      for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.62, .92, u) * S, a = RP ? ramp(sp(u) * .7) : pc(i); put(feather(len * fl, .2 * S, a, RP ? ramp(sp(u) * .7 + .42) : L.patch ? a.clone().multiplyScalar(.8) : tip.clone().lerp(base, .55), L.glow * .25), .05 + u * (Li - .04), -.006 * i, 0, lerp(-.3, .06, u)); }
+      for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.3, .42, u) * S; put(feather(len * fl, .18 * S, RP ? ramp(sp(u) * .45) : cov, RP ? ramp(sp(u) * .45 + .2) : cov.clone().lerp(base, .6), 0, .1, .86), .04 + u * (Li - .04), .02, .03, lerp(-.25, .05, u)); }
+      for (let i = 0; i < 5; i++) { const u = i / 4, len = lerp(.16, .2, u) * S; put(feather(len * fl, .17 * S, RP ? ramp(sp(u) * .25) : base, RP ? ramp(sp(u) * .3 + .1) : cov, 0, .12, .9), .09 + u * (Li - .1), .036, .05, lerp(-.2, .05, u)); }
       spar(.036, Li - .04, Li / 2);
     } else { // outer hand: the long primaries, fanned round to the tip with daylight between them
-      const n = L.n; for (let i = 0; i < n; i++) { const u = i / (n - 1), len = (lerp(.95, 1.42, Math.sin(u * 2.4)) - u * .1) * S, a = pc(i + 1); put(feather(len * fl, lerp(.19, .12, u) * S, a, L.patch ? a.clone().multiplyScalar(.78) : tip, L.glow, .09), u * Lo * .95, -.006 * i, 0, lerp(-.04, -1.18, Math.pow(u, 1.35))); }
-      for (let i = 0; i < 5; i++) { const u = i / 4, len = lerp(.44, .3, u) * S; put(feather(len * fl, .16 * S, cov, cov.clone().lerp(base, .6), 0, .1, .86), .03 + u * Lo * .78, .02, .03, lerp(-.04, -.8, u)); }
-      for (let i = 0; i < 4; i++) { const u = i / 3, len = lerp(.2, .15, u) * S; put(feather(len * fl, .15 * S, base, cov, 0, .12, .9), .05 + u * Lo * .62, .036, .05, lerp(-.04, -.6, u)); }
+      const n = L.n; for (let i = 0; i < n; i++) { const u = i / (n - 1), len = (lerp(.95, 1.42, Math.sin(u * 2.4)) - u * .1) * S, a = RP ? ramp(sp(u) * .7) : pc(i + 1); put(feather(len * fl, lerp(.19, .12, u) * S, a, RP ? ramp(sp(u) * .6 + .42) : L.patch ? a.clone().multiplyScalar(.78) : tip, L.glow, .09), u * Lo * .95, -.006 * i, 0, lerp(-.04, -1.18, Math.pow(u, 1.35))); }
+      for (let i = 0; i < 5; i++) { const u = i / 4, len = lerp(.44, .3, u) * S; put(feather(len * fl, .16 * S, RP ? ramp(sp(u) * .45) : cov, RP ? ramp(sp(u) * .45 + .2) : cov.clone().lerp(base, .6), 0, .1, .86), .03 + u * Lo * .78, .02, .03, lerp(-.04, -.8, u)); }
+      for (let i = 0; i < 4; i++) { const u = i / 3, len = lerp(.2, .15, u) * S; put(feather(len * fl, .15 * S, RP ? ramp(sp(u) * .25) : base, RP ? ramp(sp(u) * .3 + .1) : cov, 0, .12, .9), .05 + u * Lo * .62, .036, .05, lerp(-.04, -.6, u)); }
       spar(.028, Lo * .7, Lo * .37);
     }
     return merge(parts); };
+  if (window.WING_RAMP) Object.assign(LOOKS[LOOKS.length - 1], window.WING_RAMP); const PG = []; /* both wings share one set of feathers */
   hero.wings = [1, -1].map(s => { const side = new T.Group(); side.userData.s = s; side.position.set(s * FOLD.x, FOLD.y, FOLD.z); hero.pack.add(side);
     const root = new T.Group(), inner = new T.Group(), outer = new T.Group(), tip = new T.Object3D(); side.add(root); root.add(inner); inner.add(outer); outer.position.x = Li; outer.add(tip); tip.position.set(Lo * 1.25, 0, -.75);
-    const looks = LOOKS.map((L, k) => [0, 1].map(part => { const m = new T.Mesh(plume(k, part), WM); m.castShadow = true; m.visible = false; (part ? outer : inner).add(m); return m; }));
+    const looks = LOOKS.map((L, k) => [0, 1].map(part => { const m = new T.Mesh(PG[k * 2 + part] ||= plume(k, part), WM); m.castShadow = true; m.visible = false; (part ? outer : inner).add(m); return m; }));
     return { side, root, inner, outer, tip, looks }; });
   hero.plume = plume; hero.feather = feather; hero.WM = WM; /* the cargo barge wears wings of the same make */
   hero.wingLook = 0; hero.dive = 0; hero.flare = 0; hero.open = 0;
@@ -153,15 +154,19 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     b.position.x = S * .022 * W * (1 - run);
     /* in the air the body is a weight on a spring: it tips with speed, hangs upright in a hover, lifts in an updraft, rears back to land, and swings a little past level coming out of a dive */
     const hs = Math.hypot(hero.vel.x, hero.vel.z), hov = G * (1 - smooth(.8, 3.5, hs)) * (1 - hero.dive), fast = G * smooth(11, 20, hs), vnt = (hero.vent || 0) * G, land = (hero.landing || 0) * G, pull = (hero.pulling || 0) * G;
+    /* BANKING. A big bird or an airliner turns by rolling its whole body into the turn: the faster it flies and the tighter it turns, the steeper the roll (tan bank = speed x turn rate / gravity), capped near 40 degrees. The roll eases in, is held through the turn and eases out more slowly, with a small settle at the end; the head stays nearly level and looks into the turn. In a dive none of this applies. */
+    { let dy = hero.yaw - (hero._yaw === undefined ? hero.yaw : hero._yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); hero._yaw = hero.yaw; const om = dt > 1e-4 && dt < .1 ? dy / dt : 0, want = G > .5 ? clamp(Math.atan(-om * Math.max(hs, 6) / 9.8 * .55), -.72, .72) : 0, bt = hero.bankT || 0;
+      hero.bankT = ease(bt, want, Math.abs(want) > Math.abs(bt) || want * bt < 0 ? 7 : 1.7, dt); if (hero.bank === undefined || dt > .1) { hero.bank = 0; hero.bankV = 0; } hero.bankV += ((hero.bankT - hero.bank) * 34 - hero.bankV * 8.5) * dt; hero.bank += hero.bankV * dt; }
+    const L2 = lerp(hero.bank / 2.1, hero.lean, hero.dive);
     const gBase = .8 - .32 * hov + .2 * fast - hero.flare * .22 - vnt * .35 - land * .5 - pull * .45, gT = G * lerp(gBase, Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, hs + .01), 0, 1.3) * .75, hero.dive);
     if (hero.gp === undefined || dt > .1) { hero.gp = gT; hero.gpV = 0; } hero.gpV += ((gT - hero.gp) * 62 - hero.gpV * 8.5) * dt; hero.gp += hero.gpV * dt;
-    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + hero.gp + Mn * .12, -hero.lean * 1.1 * G, hero.lean * (.6 + G * 1.5));
+    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + hero.gp + Mn * .12, -L2 * lerp(.7, 1.1, hero.dive) * G, hero.lean * .6 * (1 - G) + L2 * 2.1 * G);
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .045 * W);
     hero.torso.rotation.set(idle * .015 + bob * .04 * W, -S * lerp(.2, .34, run) * W, -Q * .035 * W);
     hero.torso.scale.y = 1 + idle * .012 * (1 - W);
     // head stays level and looks where it is going
     hero.blink -= dt; if (hero.blink < -.12) hero.blink = 1.6 + Math.random() * 3.5; hero.lids.forEach(l => l.visible = hero.blink < 0);
-    hero.head.rotation.set(-W * lerp(.03, .16, run) - G * .6 + idle * .02 - bob * .03 * W + Mn * .1, S * .1 * W + Math.sin(t * .6) * .16 * (1 - W) * (1 - Mn) - hero.lean * (.5 + G * .9), Q * .02 * W);
+    hero.head.rotation.set(-W * lerp(.03, .16, run) - G * .6 + idle * .02 - bob * .03 * W + Mn * .1, S * .1 * W + Math.sin(t * .6) * .16 * (1 - W) * (1 - Mn) - hero.lean * .5 * (1 - G) - L2 * 1.4 * G, Q * .02 * W - hero.bank * .6 * G * (1 - hero.dive));
 
     // legs: swing from the hip, fold the knee on the way forward, roll the foot heel to toe
     const legPose = (L, ph, side) => {
@@ -170,7 +175,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
       const fold = Math.pow(Math.max(0, Math.cos(ph - .5)), 1.4);         // recovering leg
       const plant = Math.pow(Math.max(0, -Math.cos(ph + .35)), 2);       // weight-bearing leg
       const knee = amp * (.12 + fold * lerp(1.15, 1.9, run) + plant * .12);
-      L.rotation.set(swing - A * (side > 0 ? .55 : -.25) * (1 - G) + G * (side > 0 ? .3 : .15) - hov * .42 + fast * .12 - land * .7 + Math.sin(t * 1.7 + side) * .05 * hov, 0, side * .03 * W - hero.lean * G * .7);
+      L.rotation.set(swing - A * (side > 0 ? .55 : -.25) * (1 - G) + G * (side > 0 ? .3 : .15) - hov * .42 + fast * .12 - land * .7 + Math.sin(t * 1.7 + side) * .05 * hov, 0, side * .03 * W - L2 * G * .7);
       L.low.rotation.x = (knee + A * (side > 0 ? .95 : .55)) * (1 - .9 * Math.max(hero.dive, fast * .6)) + hov * .45; L.rotation.x = lerp(L.rotation.x, .04 * side, hero.dive); L.rotation.z = lerp(L.rotation.z, -side * .05, hero.dive);
       L.foot.rotation.x = amp * (-.38 * Math.max(0, s) * (1 - fold) + .55 * Math.max(0, -s) * Math.max(0, c2) - fold * .3) + A * .45 + hero.dive * .75;
     };
@@ -207,7 +212,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
       for (const w of hero.wings) { w.looks.forEach(pair => pair.forEach(m => { m.visible = show && !!m.userData.on; if (m.visible) { m.morphTargetInfluences[0] = Dm * (1 - Fm); m.morphTargetInfluences[1] = Fm; } })); if (!show) continue;
         w.tip.position.set(lerp(.855 + 1.076 * LK.span, .43 + .93 * LK.span, Dt), -.08, lerp(-.445, -.31, Dt) * LK.span); const k = lerp(FO.k / Math.pow(LK.span, .7), 1.3, smooth(0, .55, o)) * (1 - .12 * D) * (1 + .06 * vnt); w.side.scale.set(w.side.userData.s * k, k, k);
         // the wings hold the air rather than sit stiff: each one is on a soft spring, loaded by speed, tilted by turns, with the tips trailing a beat behind
-        const s = w.side.userData.s, sp = clamp(Math.hypot(hero.vel.x, hero.vel.z) / 12, 0, 2), sink = clamp(-hero.vel.y / 6, -.5, 2), turn = clamp(hero.lean * 2.6, -1, 1) * s, ph = t * 2.1 + s * .6;
+        const s = w.side.userData.s, sp = clamp(Math.hypot(hero.vel.x, hero.vel.z) / 12, 0, 2), sink = clamp(-hero.vel.y / 6, -.5, 2), turn = clamp(L2 * 2.6, -1, 1) * s * lerp(.45, 1, hero.dive), ph = t * 2.1 + s * .6;
         const rest = (1 - e) * (Math.sin(t * 1.6 + s * .4) * .012 + A * .1 + W * Math.sin(p * 2 + .9) * .02), zT = lerp(FO.rz, .2, e) + rest + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * .34 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * .34 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
         if (w.z === undefined || dt > .1) { w.z = zT; w.tz = tipT; w.vz = w.vt = 0; } w.vz += ((zT - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tipT - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
         w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z);
