@@ -27,3 +27,20 @@ Against build 60 as in /mnt/project-files/high-claim/. Never released. Everythin
 - tests/l1.js (menu row, refusal without materials, no jump on A, build, throw to crest3, lift, take apart with refund), l2.js (pictures), l4.js (reach table). s45, s70, s23, s33, s40 pass on build 60 with launch.js in; s56 passes once BASE_STATS has drumPower.
 - Keyboard: Space builds, Q cancels. No touch buttons yet.
 - Not done: guide line for the drum kit, a catalog picture, sounds beyond a simple boing, kite drums (the floating kind) as a second thing to build.
+
+## Update 2026-12-29 14:10 ET: fix for drums (launch.js) and wind bellows (launch-with-bellows.js)
+
+### Fix in launch.js (please take into the live game)
+Leaving a throw by opening the wings had two holes in the mobility budget:
+1. The wings could open at the top of the throw (up to 26 m above the drum at power 34). Now they open only at or below 16 m above the drum (DRUM.maxRise); a held jump opens them as soon as he is low enough.
+2. Leaving the throw gave a free ground jump (stale `coyote` in main.js), about 3.5 m more. Now cleared.
+Both are in `fly()`, the two lines around "wings open only below the height". Measured with tests/v4.js on build 61: power 34, tilt 70: apex 26.1 m, wings open at 16.4 m, highest point after that 16.1 m. Before the fix a drum on belt2 could reach the crystal heights.
+
+### Wind bellows (launch-with-bellows.js = launch.js plus the bellows; NOT approved by Josh yet, pictures sent)
+Josh asked for "gadgets that create an uplift". A wind bellows is a second thing he sets down from the pack menu.
+- Ids, never rename: a_vent1 "Wind bellows" (stat ventLift 10), a_vent2 "Stormsilver bellows" (ventLift 16), in the Air tab after a_balloon, a_vent1 needs a_glider1. Save key S.vents = [{x,y,z}]. S.seen.ventAim, S.stats.bellows.
+- Each costs 2 steel + 2 stormsilver, refunded when taken apart. 4 standing at once. Column radius 3 m.
+- It pushes an entry into the game's own `vents` array (marked built: true), so main.js lifts him exactly as a natural updraft does, and the map draws it.
+- Extra hooks beyond the drum ones: ui.js pack panel `if (ST.ventLift) rows.push(launchers.ventRow(() => this.close()));` and data.js BASE_STATS `ventLift: 0`. Previews for a_vent1, a_vent2 needed.
+- Budget (tests/v2.js): the lowest step from a sky up to the next, from where stormsilver exists, is 21.7 m (frost2 to ruin1), then 22.8 (ruin2 to ember1), 23.4 (belt2 to crest4). A 16 m column reaches every island within a sky (largest step 15.2 m, crest4 to crest3) and no next sky. Riding it tops out at exactly the column height (tests/v1.js: 10.0 m and no gain from jumping at the top).
+- Checked on build 61 with the bellows in: v1 (place, refuse with empty pack, build, ride, lift, take apart with refund, upgrade raises standing bellows), v3 (ride and glide crest1 to Starfall), l1, s45, s70, s56, s23, s33 clean. Not checked: build 62, real controller, Xbox.

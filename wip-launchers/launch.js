@@ -127,7 +127,8 @@ const launchers = (() => {
       if (z.wind <= 0) { vel(d, v); z.h = { x: f.x, y: f.y, z: f.z, vx: v.x, vy: v.y, vz: v.z }; z.t = 0; z.end = trace(z.h, d); if (b) b.dipV = 7; hero.squashV = 5; z.n++; boing(1 + .12 * (z.n - 1)); z.flip = held ? 1e-4 : 0; z.spins = z.end.t > 2.2 ? 2 : 1; }
       return; }
     const h = z.h, e = z.end; z.t += dt;
-    if (pressed && ST.glide && z.t > .3 && z.t < e.t - .25) { v.set(h.vx, Math.min(h.vy - G * z.t, 2), h.vz); state.launch = null; hero.flipX = 0; airJumps = 0; return; } // wings out: the ordinary glide takes over and may not climb
+    if (pressed && p.y > h.y + DRUM.maxRise) z.want = 1; if (!held) z.want = 0;
+    if ((pressed || z.want) && ST.glide && z.t > .3 && z.t < e.t - .25 && p.y <= h.y + DRUM.maxRise) { /* wings open only below the height a drum may lift him, so a throw cannot be used to climb to the next sky */ v.set(h.vx, Math.min(h.vy - G * z.t, 2), h.vz); state.launch = null; hero.flipX = 0; airJumps = 0; coyote = 0; jumpBuf = 0; jumpHeld = true; hero.wantGlide = true; return; } // wings out: the ordinary glide takes over and may not climb
     const t = Math.min(z.t, e.t); at(h, t, p); v.set(h.vx, h.vy - G * t, h.vz); hero.yaw = Math.atan2(h.vx, h.vz);
     if (z.flip) { z.flip = Math.min(1, z.t / (e.t * .8)); hero.flipX = smooth(0, 1, z.flip) * 6.2832 * z.spins; } else hero.flipX = 0;
     if (z.t < e.t) return; hero.flipX = 0;
