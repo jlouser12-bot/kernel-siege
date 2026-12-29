@@ -30,8 +30,8 @@ const noise3 = (() => { const S = 48, d = new Uint8Array(S * S * S), h = new Flo
   const t = new T.Data3DTexture(d, S, S, S); t.format = T.RedFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
 
 const fsScene = new T.Scene(), fsCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsQuad = new T.Mesh(new T.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
-const P = { tScene: { value: null }, tDepth: { value: null }, tAO: { value: null }, tCloud: { value: null }, tHDR: { value: null }, tShaft: { value: null }, uInvP: { value: new T.Matrix4() }, uProj: { value: new T.Matrix4() }, uCamW: { value: new T.Matrix4() }, uRes: { value: new T.Vector2() }, uLow: { value: new T.Vector2() }, uSunS: { value: V3() }, uExp: { value: 1 }, uN3: { value: noise3 }, uBil: { value: billow }, uCam: { value: V3() }, uFrame: { value: 0 }, uUseAO: { value: 0 }, uUseVol: { value: 0 }, uFade: { value: 1 } };
-const pass = (frag, defines = {}) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, defines, uniforms: { ...U, ...P }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler3D; varying vec2 vUv; uniform sampler2D tScene, tDepth, tAO, tCloud, tHDR, tShaft, uBil; uniform mat4 uInvP, uProj, uCamW; uniform vec2 uRes, uLow; uniform vec3 uSunS, uCam; uniform float uExp, uFrame, uUseAO, uUseVol, uFade;
+const P = { tScene: { value: null }, tDepth: { value: null }, tAO: { value: null }, tCloud: { value: null }, tHDR: { value: null }, tShaft: { value: null }, uInvP: { value: new T.Matrix4() }, uProj: { value: new T.Matrix4() }, uCamW: { value: new T.Matrix4() }, uRes: { value: new T.Vector2() }, uLow: { value: new T.Vector2() }, uSunS: { value: V3() }, uExp: { value: 1 }, uN3: { value: noise3 }, uBil: { value: billow }, uCam: { value: V3() }, uFrame: { value: 0 }, uUseAO: { value: 0 }, uUseVol: { value: 0 }, uFade: { value: 1 }, uUp: { value: 1 } };
+const pass = (frag, defines = {}) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, defines, uniforms: { ...U, ...P }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `precision highp float; precision highp sampler3D; varying vec2 vUv; uniform sampler2D tScene, tDepth, tAO, tCloud, tHDR, tShaft, uBil; uniform mat4 uInvP, uProj, uCamW; uniform vec2 uRes, uLow; uniform vec3 uSunS, uCam; uniform float uExp, uFrame, uUseAO, uUseVol, uFade, uUp;
   vec3 vpos(vec2 uv, float d){ vec4 p = uInvP * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
   float lin(float d){ return ${(2 * 3000 * .25).toFixed(1)} / (3000.25 - (d * 2. - 1.) * 2999.75); }
   float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -58,7 +58,13 @@ const compMat = pass(`void main(){ vec4 s = texture2D(tScene, vUv); float d = te
   if (uUseAO > .5 && skyM < .5) { float a = 0., w = 0.; for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) { vec2 q = vUv + (vec2(x, y) - .5) * 2. / uRes; float k = 1. / (.02 + abs(lin(texture2D(tDepth, q).r) - z) / z * 12.); a += texture2D(tAO, q).r * k; w += k; } a /= w; float lum = dot(c, vec3(.3, .5, .2)); c *= mix(mix(vec3(a), vec3(1.), vec3(.08, .02, .12) * (1. - a)), vec3(1.), smoothstep(1.2, 3., lum)); }
   if (uUseVol > .5) { vec4 v = vec4(0.); float w = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 q = vUv + vec2(x, y) * .85 / uLow; float zq = lin(texture2D(tDepth, q).r), k = (x == 0 && y == 0 ? 1.4 : 1.) * (.0008 + smoothstep(.12, .0, abs(zq - z) / z)); v += texture2D(tCloud, q) * k; w += k; } v /= w; c = c * v.a + v.rgb; skyM *= v.a; }
   gl_FragColor = vec4(c, skyM); }`);
-const shaftMat = pass(`uniform vec3 uSunCol; void main(){ vec2 dir = (uSunS.xy - vUv); float a = 0., k = 1., w = 0.; vec2 s = dir * .92 / float(SH), p = vUv + s * ign(gl_FragCoord.xy); for (int i = 0; i < SH; i++) { vec4 h = textureLod(tHDR, p, 0.); vec2 g = (p - uSunS.xy) * vec2(uRes.x / uRes.y, 1.); a += h.a * k * exp(-dot(g, g) * 7.); w += k; k *= .965; p += s; } gl_FragColor = vec4(uSunCol * a / w * uSunS.z, 1.); }`, { SH: 32 });
+const shaftMat = pass(`uniform vec3 uSunCol; void main(){ vec2 dir = (uSunS.xy - vUv); float a = 0., k = 1., w = 0.; vec2 s = dir * .92 / float(SH), p = vUv + s * ign(gl_FragCoord.xy); for (int i = 0; i < SH; i++) { 
+#ifdef DIRECT
+    vec4 h = vec4(step(.99999, textureLod(tDepth, p, 0.).r));
+#else
+    vec4 h = textureLod(tHDR, p, 0.);
+#endif
+    vec2 g = (p - uSunS.xy) * vec2(uRes.x / uRes.y, 1.); a += h.a * k * exp(-dot(g, g) * 7.); w += k; k *= .965; p += s; } gl_FragColor = vec4(uSunCol * a / w * uSunS.z, 1.); }`, { SH: 32 });
 const finMat = pass(`uniform float uNight; uniform vec3 uSunCol;
   vec3 aces(vec3 v){ v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v; vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602) * (a / b), 0., 1.); }
   float lum(vec3 c){ float l = dot(c, vec3(.299, .587, .114)); return l / (1. + l); }
@@ -70,7 +76,7 @@ const finMat = pass(`uniform float uNight; uniform vec3 uSunCol;
     float red = max((lNW + lNE + lSW + lSE) * .03125, .0078125), rcp = 1. / (min(abs(dir.x), abs(dir.y)) + red); dir = clamp(dir * rcp, vec2(-8.), vec2(8.)) * e;
     vec3 A = .5 * (texture2D(tHDR, vUv + dir * (1. / 3. - .5)).rgb + texture2D(tHDR, vUv + dir * (2. / 3. - .5)).rgb), B = A * .5 + .25 * (texture2D(tHDR, vUv - dir * .5).rgb + texture2D(tHDR, vUv + dir * .5).rgb); float lB = lum(B);
     if (lMax - lMin > max(.06, lMax * .2)) c = mix(c, (lB < lMin || lB > lMax) ? A : B, .75); // only real edges are touched, so flat areas stay crisp
-    else { vec3 bl = (texture2D(tHDR, vUv + vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv - vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv + vec2(0., e.y)).rgb + texture2D(tHDR, vUv - vec2(0., e.y)).rgb) * .25; c = max(c + clamp(c - bl, -.12, .12) * .35, 0.); }
+    else { vec3 bl = (texture2D(tHDR, vUv + vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv - vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv + vec2(0., e.y)).rgb + texture2D(tHDR, vUv - vec2(0., e.y)).rgb) * .25; c = max(c + clamp(c - bl, -.12, .12) * mix(.35, .85, clamp(uUp - 1., 0., 1.)), 0.); }
     vec3 sh = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) sh += texture2D(tShaft, vUv + (vec2(x, y) - .5) * 5. / uRes).rgb * .25; c += sh * .055;
     c = aces(c * uExp * 1.32); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.13); c = mix(c, c * c * (3. - 2. * c), .16); c += vec3(.010, .0, .022) * (1. - l);
     c = pow(max(c, 0.), vec3(1. / 2.2)); c += (ign(gl_FragCoord.xy + uFrame * 5.588) - .5) / 160.; gl_FragColor = vec4(c * uFade, 1.); }`);
@@ -80,20 +86,96 @@ let RT = {}, level = -1, resScale = 1; const bloom = new T.UnrealBloomPass(new T
 const deviceMax = renderer.capabilities.maxTextureSize;
 function setLevel(i, scale = resScale) {
   level = clamp(i, 0, LEVELS.length - 1) | 0; resScale = scale; const L = LEVELS[level], asp = innerWidth / Math.max(1, innerHeight); let h = Math.round(L.h * scale), w = Math.round(h * asp); if (asp < 1) { w = Math.round(L.h * .62 * scale); h = Math.round(w / asp); }
-  Object.values(RT).forEach(r => r.dispose()); renderer.setSize(w, h, false); camera.aspect = asp; camera.fov = asp < 1 ? 64 : 50; camera.updateProjectionMatrix();
-  const depth = new T.DepthTexture(w, h, T.UnsignedIntType); RT = { scene: rt(w, h, { depthBuffer: true, depthTexture: depth, samples: L.msaa }), hdr: rt(w, h), shaft: rt(w / 4, h / 4) };
+  Object.values(RT).forEach(r => r.dispose()); const oh = Math.max(h, Math.min(Math.round((window.OUT || L.out || 0) * Math.min(scale, 1)), Math.round(innerHeight * devicePixelRatio))), ow = Math.round(w * oh / h); renderer.setSize(ow, oh, false); // `out`: the world is drawn at h lines and the last pass redraws it sharply at up to `out` lines, never more than the screen has
+  P.uUp.value = oh / h; camera.aspect = asp; camera.fov = asp < 1 ? 64 : 50; camera.updateProjectionMatrix();
+  const depth = new T.DepthTexture(w, h, T.UnsignedIntType); RT = { scene: rt(w, h, { depthBuffer: true, depthTexture: depth, samples: L.msaa }), shaft: rt(w / 4, h / 4) }; if (L.ao || L.vol || L.msaa) RT.hdr = rt(w, h); // the light levels work straight on the scene picture
   P.uRes.value.set(w, h); P.uUseAO.value = L.ao ? 1 : 0; P.uUseVol.value = L.vol ? 1 : 0;
   if (L.ao) { RT.ao = rt(w / 2, h / 2, { type: T.UnsignedByteType }); aoMat.defines.AO = L.ao; aoMat.needsUpdate = true; } if (L.vol) { RT.cloud = rt(w * L.volScale, h * L.volScale); P.uLow.value.set(RT.cloud.width, RT.cloud.height); volMat.defines.VOL = L.vol; volMat.defines.STEPK = (48 / L.vol).toFixed(2); volMat.needsUpdate = true; }
-  shaftMat.defines.SH = L.shaft; shaftMat.needsUpdate = true; bloom.setSize(w * L.bloom, h * L.bloom); const sz = Math.min(L.shadow, deviceMax); if (sc.mapSize.x !== sz) { sc.mapSize.set(sz, sz); sc.map?.dispose(); sc.map = null; }
+  shaftMat.defines.SH = L.shaft; if (L.ao || L.vol) delete shaftMat.defines.DIRECT; else shaftMat.defines.DIRECT = 1; shaftMat.needsUpdate = true; bloom.setSize(w * L.bloom, h * L.bloom); const sz = Math.min(L.shadow, deviceMax); if (sc.mapSize.x !== sz) { sc.mapSize.set(sz, sz); sc.map?.dispose(); sc.map = null; }
   window.motes.material.uniforms.uPx.value = h * .5;
 }
 function blit(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
 const sv = V3();
 function renderFrame() {
-  const L = LEVELS[level]; renderer.info.reset(); renderer.shadowMap.autoUpdate = false; if (P.uFrame.value % 2 === 0 || L.shadow > 1024) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
+  const L = LEVELS[level]; renderer.info.reset(); lampSync(); cullStep(); renderer.shadowMap.autoUpdate = false; if (P.uFrame.value % 2 === 0 || L.shadow > 1024) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels
+  camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
   renderer.setRenderTarget(RT.scene); renderer.render(scene, camera); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
   if (L.ao) { blit(aoMat, RT.ao); P.tAO.value = RT.ao.texture; } if (L.vol) { blit(volMat, RT.cloud); P.tCloud.value = RT.cloud.texture; }
-  blit(compMat, RT.hdr); P.tHDR.value = RT.hdr.texture;
+  const hdr = RT.hdr || RT.scene; if (RT.hdr) blit(compMat, RT.hdr); P.tHDR.value = hdr.texture;
   sv.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const f = camera.getWorldDirection(V3()).dot(U.uSun.value); P.uSunS.value.set(sv.x * .5 + .5, sv.y * .5 + .5, smooth(.1, .5, f) * .62); if (f < .05) P.uSunS.value.set(.5, .5, 0); blit(shaftMat, RT.shaft); P.tShaft.value = RT.shaft.texture;
-  bloom.render(renderer, null, RT.hdr, 0, false); blit(finMat, null);
+  bloom.render(renderer, null, hdr, 0, false); blit(finMat, null);
+  if (probe.q && !probe.busy) probe.step();
 }
+
+/* ---------- small lights ----------
+   Every lamp in the world used to be worked out for every pixel of every surface, lit or not, near or far. Now the
+   lamps are only places and colours; three real lights are moved to whichever lamps matter most where you are. */
+const LAMPS = { src: [], pool: [], scan: 0 };
+for (let i = 0; i < 3; i++) { const l = new T.PointLight('#fff', 0, 10, 1.7); l.userData.lampPool = 1; l.k = 0; l.src = null; scene.add(l); LAMPS.pool.push(l); }
+function lampStep(dt) {
+  if (LAMPS.scan-- <= 0) { LAMPS.scan = 45; scene.traverse(o => { if (o.isPointLight && !o.userData.lampPool && !o.userData.lampSrc && !o.children.length && !o.castShadow) { o.userData.lampSrc = 1; let vis = o.visible; Object.defineProperty(o, 'visible', { get: () => false, set: v => { vis = v; }, configurable: true }); o.lampOn = () => vis; o.wp = V3(); LAMPS.src.push(o); } }); }
+  const ref = typeof state !== 'undefined' && state.play ? hero.pos : camera.position, top = [];
+  for (const s of LAMPS.src) { s.sc = 0; if (!s.lampOn() || !(s.intensity > 0)) continue; let p = s.parent, ok = true; for (; p && p !== scene; p = p.parent) if (!p.visible) { ok = false; break; } if (!ok || p !== scene) continue;
+    s.getWorldPosition(s.wp); const reach = s.distance || 30; s.sc = s.intensity * clamp(1 - (s.wp.distanceTo(ref) - reach) / 45); if (s.sc > 0) top.push(s); }
+  top.sort((a, b) => b.sc - a.sc); top.length = Math.min(top.length, LAMPS.pool.length);
+  for (const l of LAMPS.pool) { const keep = l.src && top.includes(l.src); l.k = clamp(l.k + (keep ? dt : -dt) * 5); if (!keep && l.k <= 0) l.src = null; }
+  for (const s of top) if (!LAMPS.pool.some(l => l.src === s)) { const free = LAMPS.pool.find(l => !l.src); if (free) { free.src = s; free.k = 0; } }
+  lampSync();
+}
+function lampSync() { for (const l of LAMPS.pool) { const s = l.src; if (s) { if (s.parent) s.getWorldPosition(s.wp); l.position.copy(s.wp); l.color.copy(s.color); l.distance = s.distance; l.decay = s.decay; l.intensity = s.intensity * l.k; } else l.intensity = 0; } }
+tick.push((t, dt) => lampStep(dt));
+
+/* ---------- far and tiny things ----------
+   The console is held back by how many separate things are drawn, not by how big the picture is. Anything that would cover
+   only a few pixels (a workbench bar 300 m away, a post on another sky) is skipped until it is big enough to see. */
+const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
+function cullStep() {
+  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
+  const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1;
+  for (let i = CULL.flip; i < l.length; i += 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
+    let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
+    sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
+    const thr = m && m.transparent ? 14 : 7 + 9 * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
+    if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
+}
+
+/* ---------- power probe ----------
+   Once per picture level, while you stand still, the game spends about two seconds timing each part of the picture on
+   this very device and keeps the numbers in the save. That shows where the power really goes instead of guessing. */
+const PROBE_V = 2;
+const probe = { wait: 0, q: null, res: null, busy: false,
+  time(fn, K = 5) { const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    fn(); sync(); const t0 = performance.now(); for (let i = 0; i < K; i++) fn(); const t1 = performance.now(); sync(); const t2 = performance.now(); return [+((t2 - t0) / K).toFixed(2), +((t1 - t0) / K).toFixed(2)]; },
+  start() {
+    const L = LEVELS[level], gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), hdr = RT.hdr || RT.scene, r = this.res = { v: PROBE_V, at: Date.now(), build: window.BUILD, level: L.name, w: canvas.width, h: canvas.height, css: [innerWidth, innerHeight], dpr: devicePixelRatio, scr: [screen.width, screen.height], tris: renderer.info.render.triangles, calls: renderer.info.render.calls, fps: typeof fps !== 'undefined' ? [Math.round(1000 / fps.avg), Math.round(1000 / (fps.worst || fps.avg))] : 0, gpu: dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).slice(0, 90) : '', ua: navigator.userAgent.slice(0, 160), pos: hero.pos.toArray().map(Math.round), t: {} };
+    const sceneTo = (target, sh) => () => { renderer.shadowMap.needsUpdate = !!sh; renderer.setRenderTarget(target); renderer.render(scene, camera); };
+    const hide = (pick, fn) => () => { const l = []; scene.traverse(o => { if (o.visible && pick(o)) { l.push(o); o.visible = false; } }); try { return this.time(fn); } finally { for (const o of l) o.visible = true; } };
+    const inst = (...m) => o => o.isInstancedMesh && m.includes(o.material), plain = sceneTo(RT.scene, 0);
+    this.q = [
+      ['full', () => this.time(() => renderFrame(), 6)],
+      ['scene', () => this.time(sceneTo(RT.scene, 1))],
+      ['sceneNoShadowDraw', () => this.time(plain)],
+      ['noGrass', hide(inst(MAT.grass), plain)],
+      ['noPlants', hide(inst(MAT.grass, MAT.plant, MAT.leaf), plain)],
+      ['noSea', hide(o => o === window.seaMesh, plain)],
+      ['noSky', hide(o => o === sky, plain)],
+      ['flat', () => { const m = this.flatMat ||= new T.MeshBasicMaterial({ vertexColors: true, fog: false }); scene.overrideMaterial = m; try { return this.time(plain); } finally { scene.overrideMaterial = null; } }],
+      ['half', () => { const w = RT.scene.width >> 1, h = RT.scene.height >> 1, t = rt(w, h, { depthBuffer: true, depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }); try { return this.time(sceneTo(t, 0)); } finally { t.dispose(); } }],
+      ['shaft', () => this.time(() => blit(shaftMat, RT.shaft))],
+      ['bloom', () => this.time(() => bloom.render(renderer, null, hdr, 0, false))],
+      ['fin', () => this.time(() => blit(finMat, null))],
+      ['finBig', () => { const t = rt(RT.scene.width * 1.5, RT.scene.height * 1.5, { type: T.UnsignedByteType }); try { return this.time(() => blit(finMat, t)); } finally { t.dispose(); } }],
+    ];
+    if (typeof toast === 'function') toast('Measuring the picture for a moment…', 3500);
+  },
+  step() { // one part per frame, so the page never hangs for long
+    if (this.busy || !this.q) return; this.busy = true; const [name, fn] = this.q.shift();
+    try { this.res.t[name] = fn(); } catch (e) { this.res.t[name] = 'err ' + String(e.message || e).slice(0, 60); }
+    renderer.shadowMap.needsUpdate = true; this.busy = false;
+    if (!this.q.length) { this.q = null; try { (S.probe ||= {})[this.res.level] = this.res; Save.dirty = true; } catch { } if (typeof fps !== 'undefined') fps.reset(); }
+  },
+  watch(dt) { // start only in calm play, once per picture level
+    if (this.q || typeof S === 'undefined' || !S || state.freeze || !state.play || state.panel || !hero.grounded || state.falling || state.t < 25 || (S.probe && S.probe[LEVELS[level].name] && S.probe[LEVELS[level].name].v === PROBE_V)) { this.wait = 0; return; }
+    this.wait = hero.vel.lengthSq() < .04 ? this.wait + dt : 0; if (this.wait > 4) { this.wait = 0; this.start(); }
+  } };
+tick.push((t, dt) => probe.watch(dt));

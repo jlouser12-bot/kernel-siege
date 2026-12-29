@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, crests2, crests3, crests4, crests5a, crestsr, crests5b, crests6, crests7, crestsm, crestw2, crestw3a, crestw3b, crestw4, crestw4t, crestw5, crestw6, crestwl, crestw7, frost1, frost2, frost3, frost4, frost5, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, crests2, crests3, crests4, crests5a, crestsr, crests5b, crests6, crests7, crestsm, crestw2, crestw3a, crestw3b, crestw4, crestw4t, crestw5, crestw6, crestwl, crestw7, crestn2, crestn3a, crestn3b, crestn3, crestn4, crestn5, crestn6, crestn7, frost1, frost2, frost3, frost4, frost5, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -54,6 +54,8 @@ function rockNodeGeo(type, seed) {
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
 ['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember', 'star', 'pearl'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+// lodestone: the boulder wears a horseshoe of dark iron bristling with filings (the shape is the tell, not the colour)
+nodeGeo.lode = [1, 2].map(s => merge([rockNodeGeo('lode', s * 7 + 4), paint(move(new T.TorusGeometry(.62, .19, 6, 14, 3.7), 0, 1.0, 0, 0, s, -.28), C('#1c1e30'))].concat(Array.from({ length: 8 }, (_, i) => { const e = i < 4 ? 0 : 3.7, a = e - .28, cx = Math.cos(a) * .62, cy = Math.sin(a) * .62, k = (i % 4) - 1.5; return paint(move(new T.ConeGeometry(.04, .34, 4), cx * Math.cos(s) + k * .07, 1.0 + cy + (i < 4 ? -.2 : .12), -cx * Math.sin(s) + k * .07, k * .35, 0, (i < 4 ? 1 : -1) * 1.2 + k * .2), C('#dfe6ff')); }))));
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS; nodeGeo.chime = CHIMES; nodeGeo.bellquartz = [0, 1].map(i => paint(merge([CYL(.3, .36, 1.9 + i * .4, 6).translate(0, .95 + i * .2, 0), CYL(0, .3, .45, 6).translate(0, 2.1 + i * .4, 0), move(TOR(.4, .09, 6, 12), 0, 1.05 + i * .15, 0, 1.5708), CYL(.2, .24, 1.0, 6).translate(.45, .4, .2)]), (v, c) => c.set('#7fc4e8').lerp(C('#f4fdff'), clamp(v.y / 2.2)), .55)); nodeGeo.aurora = AURORAS;
 // spring salt: a crust of pale cubes round the hot spring, broken off by hand
 nodeGeo.salt = [0, 1].map(s => merge([0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.1 + s * .7, r = i ? .22 + (i % 3) * .13 : 0, k = .2 + (i % 3) * .08; return paint(move(new T.BoxGeometry(k, k, k), Math.cos(a) * r, k * .45, Math.sin(a) * r, .1 * i, a, .12 * (i % 2)), (v, c) => c.set('#d9d3c4').lerp(C('#ffffff'), clamp(v.y * 3)), 0); })));
@@ -104,7 +106,7 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
-const nodeOpen = n => n.type === 'glowsilk' ? ST.beacon >= 2 && !!(S && S.road && S.road.s && S.road.s.cap) : n.type === 'bellquartz' ? ST.beacon >= 2 && !!(S && S.road && S.road.w.bell) : HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
+const nodeOpen = n => n.type === 'star' && n.isle === 'crestn4' ? ST.beacon >= 2 && !!(S && S.road && S.road.n && S.road.n.star) : n.type === 'glowsilk' ? ST.beacon >= 2 && !!(S && S.road && S.road.s && S.road.s.cap) : n.type === 'bellquartz' ? ST.beacon >= 2 && !!(S && S.road && S.road.w.bell) : HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.ride : true;
 function setNodeAlive(n, alive) {
   n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
@@ -159,6 +161,7 @@ const FORM = (() => {
     star_iron: () => move(new T.TetrahedronGeometry(.21, 0), 0, 0, 0, .6, .3, 0),          // a four-cornered pyramid
     glowsilk: () => merge([move(new T.SphereGeometry(.1, 8, 6), 0, 0, 0, 0, 0, 0, 1, 2.1, 1), move(new T.TorusGeometry(.09, .02, 4, 10), 0, .06, 0, 1.5708), move(new T.TorusGeometry(.09, .02, 4, 10), 0, -.06, 0, 1.5708)]), // a spindle wound with thread
     lampcap: () => { const cap = new T.SphereGeometry(.15, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1); return merge([move(cap, 0, .02, 0), move(new T.CylinderGeometry(.035, .045, .2, 5), 0, -.08, 0)]); }, // a little mushroom
+    lodestone: () => merge([move(new T.TorusGeometry(.13, .05, 5, 10, 3.6), 0, 0, 0, 0, 0, -.25), move(new T.BoxGeometry(.11, .07, .11), .12, -.07, 0), move(new T.BoxGeometry(.11, .07, .11), -.14, .02, 0)]), // a horseshoe with two square feet
     bellquartz: () => merge([move(new T.CylinderGeometry(.09, .09, .34, 6), 0, 0, 0), move(new T.TorusGeometry(.12, .035, 5, 10), 0, 0, 0, 1.57)]), // a six-sided column with a raised ring round its middle
     prism: () => merge([move(new T.CylinderGeometry(.08, .08, .22, 6), 0, 0, 0, 0, 0, 1.57), move(new T.ConeGeometry(.08, .1, 6), .16, 0, 0, 0, 0, -1.57), move(new T.ConeGeometry(.08, .1, 6), -.16, 0, 0, 0, 0, 1.57)]), // a rod pointed at both ends
     glacier: () => merge([move(new T.ConeGeometry(.07, .34, 5), 0, .05, 0), move(new T.ConeGeometry(.055, .24, 5), .1, 0, .03, 0, 0, -.5), move(new T.ConeGeometry(.055, .24, 5), -.1, 0, -.02, 0, 0, .5)]), // three icicles
@@ -315,7 +318,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable6', post(crest1, 8.5, 5.5), post(crest2, -6.5, -3), 'Crown cable');
   more('chime', post(crest1, -10, -5.5), post(crest3, 6.2, 1.8), 'Chime line');
   more('deepLine', post(crest1, -7.6, 8.6), post(crests7, 4, -9.5), 'Deep line');
-  more('bellLine', post(crest1, -11.3, 1.2), post(crestw7, 8.6, 2.5), 'Bell line');
+  more('bellLine', post(crest1, -11.3, 1.2), post(crestw7, 8.6, 2.5), 'Bell line'); more('anvilLine', post(crest1, 1.5, -9.8), post(crestn7, -2, 8.8), 'Anvil line');
   more('cable7', post(crest2, 6.5, -2.5), post(frost1, -6, 6), 'Frost line');
   more('aurora', post(frost1, -3, 10.4), post(frost4, 3.4, -5.6), 'Aurora line');
   more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Upper frost cable');
@@ -735,7 +738,7 @@ function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in 
 function quickPlan(u) { const inv = {}, plan = [], lack = {}, hv = k => (k in inv ? inv[k] : (inv[k] = have(k)));
   const need = (item, n) => { const use = Math.min(hv(item), n); inv[item] -= use; let rest = n - use; if (rest <= 0) return; const r = RECIPES.find(q => q.out === item && (!q.needs || ST[q.needs])); if (!r) { lack[item] = (lack[item] || 0) + rest; return; } while (rest-- > 0) { for (const k in r.in) need(k, r.in[k]); plan.push(r); } };
   for (const k in u.mats || {}) need(k, u.mats[k]); const pend = {}; for (const id of S.quick || []) pend[id] = (pend[id] || 0) + 1; for (const x of S.smelt) pend[x.r] = (pend[x.r] || 0) + 1;
-  return { plan, lack: Object.keys(lack).map(k => `${lack[k]} ${ITEMS[k].name.toLowerCase()}`), secs: plan.reduce((a, r) => a + r.time, 0) / ST.smeltSpeed / Math.max(1, Math.min(ST.smeltSlots, plan.length)), busy: plan.length > 0 && plan.every(r => pend[r.id]-- > 0) }; }
+  return { plan, lackMap: lack, lack: Object.keys(lack).map(k => `${lack[k]} ${ITEMS[k].name.toLowerCase()}`), secs: plan.reduce((a, r) => a + r.time, 0) / ST.smeltSpeed / Math.max(1, Math.min(ST.smeltSlots, plan.length)), busy: plan.length > 0 && plan.every(r => pend[r.id]-- > 0) }; }
 function quickBuild(u) { if (!ST.smelter) { toast('Quick build needs a smelter.'); return false; } const q = quickPlan(u); if (!q.plan.length) return false; if (q.lack.length) { toast('Quick build cannot start yet. Still to mine: ' + q.lack.join(', ') + '.', 5000); return false; } if (q.busy) { toast(`The smelter is already on it: ${u.name}.`, 3500); return false; }
   S.quick = (S.quick || []).concat(q.plan.map(r => r.id)); S.quickFor = u.id; quickFeed(); Save.tick(true); sfx('drop'); const n = {}; for (const r of q.plan) n[r.name] = (n[r.name] || 0) + 1; toast(`Smelting for ${u.name}: ${Object.keys(n).map(k => n[k] + ' ' + k.toLowerCase()).join(', ')}. About ${q.secs >= 90 ? Math.round(q.secs / 60) + ' min' : Math.ceil(q.secs) + ' s'}.`, 6000); return true; }
 function quickFeed() { const Q = S.quick; if (!Q || !Q.length) { if (S.quickFor && !S.smelt.length) { const u = UPGRADES.find(q => q.id === S.quickFor); S.quickFor = ''; if (u && !owned(u.id) && !missingFor(u).length) { toast(`Everything for ${u.name} is poured. Build it at the workbench.`, 6000); sfx('ui'); } } return; }
@@ -772,19 +775,20 @@ function smelterWork(dt, busy) {
 }
 // What stands in front of an upgrade: a stated need, or the earlier step of the same thing (same tab, shares a stat), so a weaker version is never bought after a stronger one.
 // The network tab stays a strict line, because each cable starts from the island the one before it reaches.
-const blockerOf = u => { if (u.needs && !owned(u.needs)) return UPGRADES.find(q => q.id === u.needs); const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
-  for (let k = i - 1; k >= 0; k--) { const p = l[k]; if (u.track === 'network' || (p.fx && u.fx && Object.keys(u.fx).some(s => s in p.fx))) return owned(p.id) ? null : p; } return null; };
+const blockerOf = u => { if (u.needs && !owned(u.needs)) return UPGRADES.find(q => q.id === u.needs); if (u.needsAll) { const m = u.needsAll.find(id => !owned(id)); if (m) return UPGRADES.find(q => q.id === m); } const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
+  for (let k = i - 1; k >= 0; k--) { const p = l[k]; if ((u.track === 'network' && !u.needs) || (p.fx && u.fx && Object.keys(u.fx).some(s => s in p.fx))) return owned(p.id) ? null : p; } return null; };
 function trackView(trackId) { // what the catalog shows for one ladder: everything owned, up to three open choices, then one outline of what follows
   const list = UPGRADES.filter(u => u.track === trackId), out = []; let open = 0, sil = 0;
   for (const u of list) { if (owned(u.id)) { out.push({ u, state: 'owned' }); continue; }
     if (u.locked) { if (!open && !sil) out.push({ u, state: 'locked' }); sil = 1; continue; }
+    if (u.needsAll && (!u.needs || owned(u.needs)) && u.needsAll.some(id => !owned(id))) { out.push({ u, state: 'gated' }); continue; }
     if (!blockerOf(u) && open < 3) { open++; out.push({ u, state: 'next' }); } else if (!sil) { sil = 1; out.push({ u, state: 'silhouette' }); } }
   return out;
 }
 function buyBlueprint(u) { if (!u.bp || S.bp[u.id]) return false; if (S.coin < u.bp) { toast(`You need ${u.bp - S.coin} more coin for that blueprint.`); return false; } S.coin -= u.bp; S.bp[u.id] = 1; Save.tick(true); sfx('fanfare'); toast(`Blueprint bought: ${u.name}. Build it at the workbench.`, 4500); return true; }
 const blueprintsOnOffer = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && v.u.bp && !S.bp[v.u.id]) out.push(v.u); return out; };
 function missingFor(u) {
-  const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name);
+  const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name); for (const id of u.needsAll || []) if (!owned(id)) miss.push(UPGRADES.find(q => q.id === id).name);
   if (u.bp && !S.bp[u.id]) miss.push(`its blueprint (${u.bp} coin at the trade post)`);
   if (S.coin < (u.coin || 0)) miss.push(`${u.coin - S.coin} more coin`);
   for (const k in u.mats || {}) if (have(k) < u.mats[k]) miss.push(`${u.mats[k] - have(k)} more ${ITEMS[k].name.toLowerCase()}`);
@@ -932,3 +936,19 @@ const rain = (() => {
       setTimeout(() => out.disconnect(), 10500);
     } catch (e) { } });
 }
+
+// Low-stock hint (Josh, build 69): a rock or crystal he is short of gets a bobbing marker when he comes near, and one line says why.
+// "Short" = an open workbench choice still lacks it (counted through the smelter recipes), or fewer than 6 in pack and stockpile together.
+const lowHint = (() => {
+  const geo = merge([paint(move(new T.ConeGeometry(.34, .5, 4), 0, .25, 0, Math.PI, .785, 0), C('#fff3c4'), 1.25), paint(move(new T.BoxGeometry(.2, .42, .2), 0, .74, 0), C('#fff3c4'), 1.25), paint(move(TOR(.5, .045, 5, 20), 0, .42, 0, Math.PI / 2), C('#ffffff'), .9)]);
+  const marks = Array.from({ length: 3 }, () => { const m = new T.Mesh(geo, MAT.prop); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
+  let low = {}, wait = 0, near = []; const told = {};
+  function scan() { low = {}; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') { const u = v.u, q = quickPlan(u); for (const k in q.lackMap) if (!low[k] || q.lackMap[k] > low[k].n) low[k] = { n: q.lackMap[k], why: u.name }; }
+    for (const ty in NODE_TYPES) { const it = NODE_TYPES[ty].item; if (it && !low[it] && ITEMS[it] && eff(it) > 0 && eff(it) < 6) low[it] = { n: 0, why: '' }; } }
+  const eff = it => have(it) + RECIPES.reduce((a, r) => a + (Object.keys(r.in).length === 1 && r.in[it] ? have(r.out) : 0), 0);
+  tick.push((t, dt) => { if (!S || !state.play || S.settings.lowHint === false) { for (const m of marks) m.visible = false; return; }
+    if ((wait -= dt) < 0) { wait = 1.2; scan(); const p = hero.pos; near = []; for (const n of nodes) { if (!n.alive || !n.mesh.visible || !nodeOpen(n) || !low[n.d.item] || n.d.tier > ST.pickTier) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 34 && Math.abs(n.y - p.y) < 14) near.push([d, n]); } near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, marks.length);
+      const f = near[0]; if (f && f[0] < 16 && packRoom() > 0) { const it = f[1].d.item, L = low[it]; if (!told[it] || state.t - told[it] > 240) { told[it] = state.t; toast(L.why ? `You are short of ${ITEMS[it].name.toLowerCase()}: ${L.why} still needs ${L.n} more. The marked rock has it.` : `You are low on ${ITEMS[it].name.toLowerCase()}: ${eff(it)} left. The marked rock has it.`, 5000); } } }
+    marks.forEach((m, i) => { const e = near[i]; m.visible = !!e && e[1].alive; if (!m.visible) return; const n = e[1], s = .95 + Math.min(.8, e[0] / 30); m.position.set(n.x, n.y + n.size * 1.5 + 1.1 + Math.sin(t * 3 + i) * .14, n.z); m.rotation.y = t * 1.4; m.scale.setScalar(s); }); });
+  return { get low() { return low; }, get near() { return near; }, marks };
+})();

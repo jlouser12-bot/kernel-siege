@@ -49,12 +49,19 @@ vec3 skyCalm(vec3 d){
 T.ShaderChunk.fog_pars_vertex = 'varying vec3 vFogRel;';
 T.ShaderChunk.fog_vertex = 'vFogRel = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;';
 T.ShaderChunk.fog_pars_fragment = 'varying vec3 vFogRel; uniform float fogDensity; uniform vec3 fogColor;' + SKY;
-T.ShaderChunk.fog_fragment = `{ float fd = length(vFogRel); vec3 fdir = vFogRel / fd;
-  float wy = cameraPosition.y + vFogRel.y;
+T.ShaderChunk.fog_fragment = `{ float fd = length(vFogRel);
+  if (fd > 15.) { // nothing nearer than this is ever faded, so near ground skips the sky sums altogether
+  vec3 fdir = vFogRel / fd; float wy = cameraPosition.y + vFogRel.y;
   float haze = (1. - exp(-pow(fd * .0026, 1.35))) * smoothstep(18., 70., fd);
   haze = max(haze, (1. - exp(-max(-wy - 10., 0.) * .045)) * smoothstep(15., 120., fd));
-  vec3 fc = mix(skyCalm(normalize(vec3(fdir.x, max(fdir.y, .015), fdir.z))), skyGrad(normalize(vec3(fdir.x, max(fdir.y, .015), fdir.z))), smoothstep(150., 600., fd));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(haze, 0., .97)); }`;
+  vec3 fq = normalize(vec3(fdir.x, max(fdir.y, .015), fdir.z)), fc = skyCalm(fq); if (fd > 150.) fc = mix(fc, skyGrad(fq), smoothstep(150., 600., fd));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(haze, 0., .97)); } }`;
+
+/* shadows: four smooth taps on a fixed pattern instead of five on a per-pixel random one. Soft edges with no speckle, and less work per pixel. */
+{ const k = 'shadowmap_pars_fragment', from = /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \(([\s\S]*?)\) \* 0\.2;/, src = T.ShaderChunk[k];
+  if (from.test(src)) T.ShaderChunk[k] = src.replace(from, `vec2 so = texelSize * 1.05;
+				shadow = ( texture( shadowMap, vec3( shadowCoord.xy + vec2( -so.x, -so.y * .35 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( so.x * .35, -so.y ), shadowCoord.z ) )
+					+ texture( shadowMap, vec3( shadowCoord.xy + vec2( so.x, so.y * .35 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -so.x * .35, so.y ), shadowCoord.z ) ) ) * 0.25;`); else console.warn('shadow chunk not found'); }
 
 const SWAY = /* glsl */`
 #ifdef USE_INSTANCING
@@ -130,3 +137,19 @@ const grad = (a, b, y0, y1) => { a = C(a); b = C(b); return (v, c) => c.copy(a).
 function move(g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { return g.applyMatrix4(new T.Matrix4().compose(V3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V3(sx, sy, sz))); }
 function rough(g, amt, f = 1, seed = 0) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + amt * noise(x * f + seed, y * f + seed * 2, z * f); p.setXYZ(i, x * k, y * k, z * k); } return g; }
 const merge = a => T.mergeGeometries(a.map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'glow'].includes(k)) g.deleteAttribute(k); return g; }));
+
+/* ---------- grounding ----------
+   Grass and flowers are tinted a little darker and cooler where a rock, trunk or canopy stands over them, worked out once
+   while the world is built. Things then look planted in the ground instead of placed on it, at no cost while playing. */
+function groundShade(lists, extra = []) {
+  const cell = 5, grid = new Map(), add = (x, y, z, r, a) => { const o = { x, y, z, r, a }; for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++) for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) { const k = i + '_' + j; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(o); } };
+  for (const k of ['t0', 't1', 't2']) for (const o of lists[k] || []) { add(o.x, o.y, o.z, .95 * o.s, .5); add(o.x, o.y, o.z, 2.5 * o.s, .2); }
+  for (const o of lists.pine || []) { add(o.x, o.y, o.z, 1.7 * o.s, .42); }
+  for (const k of ['r0', 'r1', 'r2']) for (const o of lists[k] || []) add(o.x, o.y, o.z, 1.75 * o.s, .5);
+  for (const k of ['c0', 'c1', 'c2']) for (const o of lists[k] || []) add(o.x, o.y, o.z, 1.1 * o.s, .3);
+  for (const o of lists.cap || []) add(o.x, o.y, o.z, .95 * o.s, .34);
+  for (const o of extra) add(o.x, o.y, o.z, o.r, o.a ?? .4);
+  for (const k of ['grass', 'fl', 'pod', 'fan']) for (const g of lists[k] || []) { const l = grid.get(Math.floor(g.x / cell) + '_' + Math.floor(g.z / cell)); if (!l) continue; let lit = 1;
+    for (const o of l) { if (Math.abs(g.y - o.y) > 3.5) continue; const d = Math.hypot(g.x - o.x, g.z - o.z); if (d < o.r) { const t = 1 - d / o.r; lit *= 1 - o.a * t * t * (3 - 2 * t); } }
+    if (lit < .995) { const a = (1 - lit) * (k === 'grass' ? 1 : .6); (g.c ||= C('#fff')); g.c.r *= 1 - a * 1.0; g.c.g *= 1 - a * .86; g.c.b *= 1 - a * .62; } }
+}
