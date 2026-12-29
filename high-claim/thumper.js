@@ -6,7 +6,7 @@
      - rocks he has broken, which are still growing back, come up at once (not buried caches and other dig spots);
      - geodes heave up out of the ground near the piston: cracked boulders full of the best thing this island grows that
        his pick can cut. They break like any rock, last a while, and are saved;
-     - deep thumper only: standing rocks are shaken loose and give more pieces for a couple of minutes (they tremble).
+     - deep thumper only: standing rocks are shaken loose and give more pieces for a short while (they tremble).
    Then that island needs a rest (THUMP.rest seconds of play) before it answers again. Thumping a resting island still
    rings it, for the fun of it, but gives nothing and costs nothing.
    No movement comes from it at all: it does not lift, push or throw him, so it does not touch the mobility budget.
@@ -14,15 +14,15 @@
 const THUMP = {
   upgrades: [
     { id: 't_thumper1', track: 'tools', name: 'Thumper', desc: 'A brass pile-driver you carry folded in the pack. Set it down (pack menu) and it pounds the ground three times: the island rings, the nearest few rocks you have broken come straight back up, and a geode heaves out of the ground for you to crack. Its spring takes ten minutes to wind again, and an island needs most of an hour before it answers a second time.', mats: { steel: 8, stormsilver: 4, gear: 2 }, fx: { thump: 1 } },
-    { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, twice as many rocks come back, two geodes come up, and for a short while every rock it passed is shaken loose and gives three more pieces.', mats: { cloudsteel: 6, prism: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
+    { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, more rocks come back, two geodes come up, and for a short while every rock it passed is shaken loose and gives three more pieces.', mats: { cloudsteel: 6, glacier: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
   ], after: 't_pearl',
   rest: 3000,            // seconds of play before the same island answers again (Josh, 15:35 ET: "make it have a long cooldown")
   wind: 600,             // seconds of play before the thumper itself can be set down again, anywhere
   reach: [0, 22, 70],    // how far the ring wakes rocks, by tier (70 covers any island)
   geodes: [0, 1, 2],     // geodes per thump, by tier
-  wake: [0, 4, 8],       // at most this many broken rocks come back per thump (the nearest first), by tier
+  wake: [0, 4, 6],       // at most this many broken rocks come back per thump (the nearest first), by tier
   life: 900,             // seconds of play a geode waits to be cracked
-  loose: 45,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
+  loose: 20,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
   speed: 12,             // ring speed, m/s
   skip: ['bellquartz', 'glowsilk', 'lodestone'], // road-end materials are never handed out by a geode or woken early
 };
@@ -117,10 +117,12 @@ const thumper = (() => {
     if (!S.seen.thump) { S.seen.thump = 1; Save.dirty = true; toast('The thumper pounds three times. Watch the ring roll out on the third.', 6000); }
     return true;
   }
+  const K = () => typeof gkit !== 'undefined' ? gkit : null, dustC = C('#cfc6bb'), brassC = C('#d9a441'); // the gadget effects kit, when it is loaded: dust at each blow, chips where the island answers
   function strike(k) {
     const r = run, big = k === 2, near = Math.hypot(hero.pos.x - r.x, hero.pos.z - r.z) < 6 && hero.grounded;
     sfx('break', big ? .45 : .7, big ? 1 : .55); if (big) sfx('blast', .55, .5); if (near) hero.squashV = big ? -4.5 : -2;
     for (let i = 0; i < (big ? 9 : 4); i++) spawnChunk('stone', r.x, r.y + .25, r.z, null, true);
+    { const g = K(); if (g) { const n = big ? 9 : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = big ? 4.2 : 2.4; g.puff(r.x + Math.sin(a) * .9, r.y + .25, r.z + Math.cos(a) * .9, big ? 1 : .6, big ? 1.3 : .8, Math.sin(a) * v, .5, Math.cos(a) * v); } if (big) g.burst(r.x, r.y + .4, r.z, brassC, 14, 3.4, .1, 4.2); } }
     if (!big) return;
     if (r.ready) { // decide now what the island gives, so the ring only has to deliver it
       r.wake = nodes.filter(n => n.isle === r.k && !n.geode && !n.alive && !n.d.dig && !THUMP.skip.includes(n.type) && S.nodes[n.id] !== undefined && Math.hypot(n.x - r.x, n.z - r.z) <= r.reach).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z)).slice(0, THUMP.wake[tier()]);
@@ -132,8 +134,8 @@ const thumper = (() => {
   function ringPass(r, rad) {
     for (const n of nodes) { if (n.isle !== r.k || r.shook.has(n)) continue; const d = Math.hypot(n.x - r.x, n.z - r.z); if (d > rad) continue; r.shook.add(n);
       if (n.alive) { if (nodeOpen(n)) { n.shake = 1; if (r.ready && tier() > 1 && !n.d.dig && !n.geode && d <= r.reach) { n.charged = S.playtime + THUMP.loose; if (!loose.includes(n)) loose.push(n); } } }
-      else if (r.ready && r.wake.includes(n)) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = 0; n.shake = 1; r.woke++; if (tier() > 1) { n.charged = S.playtime + THUMP.loose; loose.push(n); } if (nodeOpen(n)) { for (let i = 0; i < 3; i++) spawnChunk('stone', n.x, n.y + .2, n.z, null, true); sfx('pick', .7 + r.woke * .04, .35); } } }
-    if (r.ready && r.geo) for (const q of r.geo) { if (q.in || q.d > rad) continue; q.in = 1; const L = store().geo, e = { k: q.k, x: q.x, z: q.z, t: q.t, u: q.u }, b = build(e, true); if (!b) continue; L.push(e); r.up++; for (let i = 0; i < 7; i++) spawnChunk('stone', b.n.x, b.n.y + .3, b.n.z, null, true); sfx('break', .8, .6); }
+      else if (r.ready && r.wake.includes(n)) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = 0; n.shake = 1; r.woke++; if (tier() > 1) { n.charged = S.playtime + THUMP.loose; loose.push(n); } if (nodeOpen(n)) { for (let i = 0; i < 3; i++) spawnChunk('stone', n.x, n.y + .2, n.z, null, true); sfx('pick', .7 + r.woke * .04, .35); const g = K(); if (g) { g.burst(n.x, n.y + .5, n.z, dustC, 9, 2, .09, 2.6); g.puff(n.x, n.y + .3, n.z, .8, .9, 0, .8, 0); } } } }
+    if (r.ready && r.geo) for (const q of r.geo) { if (q.in || q.d > rad) continue; q.in = 1; const L = store().geo, e = { k: q.k, x: q.x, z: q.z, t: q.t, u: q.u }, b = build(e, true); if (!b) continue; L.push(e); r.up++; for (let i = 0; i < 7; i++) spawnChunk('stone', b.n.x, b.n.y + .3, b.n.z, null, true); sfx('break', .8, .6); const g = K(); if (g) { g.burst(b.n.x, b.n.y + .5, b.n.z, brassC, 16, 2.8, .1, 4); for (let i = 0; i < 5; i++) g.puff(b.n.x + (Math.random() - .5) * 1.2, b.n.y + .3, b.n.z + (Math.random() - .5) * 1.2, .9, 1.1, (Math.random() - .5) * 2.4, .9, (Math.random() - .5) * 2.4); } }
   }
   tick.push((t, dt) => {
     if (!S || !state.play) return; syncGeodes();
