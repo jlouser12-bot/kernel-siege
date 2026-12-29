@@ -123,7 +123,7 @@ What changed to look at:
 - Order board: chalk is wiped and written line by line; a brass seal is thumped onto a filled slate; the parcel comes down on a parachute in front of the board and bursts open after about 3 s.
 - Bounty bell (p_bounty only; the courier swallow is gone for good): a thin ring spreads from the ringing rock, the brass ring shrinks as the minute runs out, a flourish when found.
 Balance retune (upgrades thread's estimate, coordinator's ask):
-- thumper.js: Deep thumper wakes 6 rocks (was 8), loosening lasts 20 s (was 45).
+- thumper.js: Deep thumper wakes 6 rocks (was 8), loosening lasts 20 s (was 45). Also (18:10 ET) dust lumps at each blow and chips where a rock comes back or a geode heaves up, through gkit when it is loaded (the file still runs without it).
 - orders.js: parcels 3 to 4 pieces at both tiers (tier 2 was 5 to 7) and at most one parcel per 10 min of play (S.orders.parcelT; the fourth stamp waits).
 - Second tiers a sky later: t_thumper2, t_line2, w_garden2 and w_orders2 each now need glacier ice (frost crown) in place of prism or stormsilver. Owned upgrades are untouched.
 Checks on build 75 with all files: cp1, gp1, op1 (pictures pending/polish-*.png), tr1, c1, c2, c4, g1, o1, th1 all pass with no errors; pre.sh: s70 567 panels no errors, s45, s38, s4, s37 clean, s33 unchanged; s56 and s23 report the same preview entries on the untouched live build 75 as with my files (those two tests look stale against the one-at-a-time menu pictures).

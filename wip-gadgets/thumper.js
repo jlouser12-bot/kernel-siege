@@ -117,10 +117,12 @@ const thumper = (() => {
     if (!S.seen.thump) { S.seen.thump = 1; Save.dirty = true; toast('The thumper pounds three times. Watch the ring roll out on the third.', 6000); }
     return true;
   }
+  const K = () => typeof gkit !== 'undefined' ? gkit : null, dustC = C('#cfc6bb'), brassC = C('#d9a441'); // the gadget effects kit, when it is loaded: dust at each blow, chips where the island answers
   function strike(k) {
     const r = run, big = k === 2, near = Math.hypot(hero.pos.x - r.x, hero.pos.z - r.z) < 6 && hero.grounded;
     sfx('break', big ? .45 : .7, big ? 1 : .55); if (big) sfx('blast', .55, .5); if (near) hero.squashV = big ? -4.5 : -2;
     for (let i = 0; i < (big ? 9 : 4); i++) spawnChunk('stone', r.x, r.y + .25, r.z, null, true);
+    { const g = K(); if (g) { const n = big ? 9 : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = big ? 4.2 : 2.4; g.puff(r.x + Math.sin(a) * .9, r.y + .25, r.z + Math.cos(a) * .9, big ? 1 : .6, big ? 1.3 : .8, Math.sin(a) * v, .5, Math.cos(a) * v); } if (big) g.burst(r.x, r.y + .4, r.z, brassC, 14, 3.4, .1, 4.2); } }
     if (!big) return;
     if (r.ready) { // decide now what the island gives, so the ring only has to deliver it
       r.wake = nodes.filter(n => n.isle === r.k && !n.geode && !n.alive && !n.d.dig && !THUMP.skip.includes(n.type) && S.nodes[n.id] !== undefined && Math.hypot(n.x - r.x, n.z - r.z) <= r.reach).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z)).slice(0, THUMP.wake[tier()]);
@@ -132,8 +134,8 @@ const thumper = (() => {
   function ringPass(r, rad) {
     for (const n of nodes) { if (n.isle !== r.k || r.shook.has(n)) continue; const d = Math.hypot(n.x - r.x, n.z - r.z); if (d > rad) continue; r.shook.add(n);
       if (n.alive) { if (nodeOpen(n)) { n.shake = 1; if (r.ready && tier() > 1 && !n.d.dig && !n.geode && d <= r.reach) { n.charged = S.playtime + THUMP.loose; if (!loose.includes(n)) loose.push(n); } } }
-      else if (r.ready && r.wake.includes(n)) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = 0; n.shake = 1; r.woke++; if (tier() > 1) { n.charged = S.playtime + THUMP.loose; loose.push(n); } if (nodeOpen(n)) { for (let i = 0; i < 3; i++) spawnChunk('stone', n.x, n.y + .2, n.z, null, true); sfx('pick', .7 + r.woke * .04, .35); } } }
-    if (r.ready && r.geo) for (const q of r.geo) { if (q.in || q.d > rad) continue; q.in = 1; const L = store().geo, e = { k: q.k, x: q.x, z: q.z, t: q.t, u: q.u }, b = build(e, true); if (!b) continue; L.push(e); r.up++; for (let i = 0; i < 7; i++) spawnChunk('stone', b.n.x, b.n.y + .3, b.n.z, null, true); sfx('break', .8, .6); }
+      else if (r.ready && r.wake.includes(n)) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = 0; n.shake = 1; r.woke++; if (tier() > 1) { n.charged = S.playtime + THUMP.loose; loose.push(n); } if (nodeOpen(n)) { for (let i = 0; i < 3; i++) spawnChunk('stone', n.x, n.y + .2, n.z, null, true); sfx('pick', .7 + r.woke * .04, .35); const g = K(); if (g) { g.burst(n.x, n.y + .5, n.z, dustC, 9, 2, .09, 2.6); g.puff(n.x, n.y + .3, n.z, .8, .9, 0, .8, 0); } } } }
+    if (r.ready && r.geo) for (const q of r.geo) { if (q.in || q.d > rad) continue; q.in = 1; const L = store().geo, e = { k: q.k, x: q.x, z: q.z, t: q.t, u: q.u }, b = build(e, true); if (!b) continue; L.push(e); r.up++; for (let i = 0; i < 7; i++) spawnChunk('stone', b.n.x, b.n.y + .3, b.n.z, null, true); sfx('break', .8, .6); const g = K(); if (g) { g.burst(b.n.x, b.n.y + .5, b.n.z, brassC, 16, 2.8, .1, 4); for (let i = 0; i < 5; i++) g.puff(b.n.x + (Math.random() - .5) * 1.2, b.n.y + .3, b.n.z + (Math.random() - .5) * 1.2, .9, 1.1, (Math.random() - .5) * 2.4, .9, (Math.random() - .5) * 2.4); } }
   }
   tick.push((t, dt) => {
     if (!S || !state.play) return; syncGeodes();
