@@ -26,7 +26,7 @@ function computeStats() {
   bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
   for (const c of cables) c.group.visible = !!ST[c.stat];
   if (typeof engineFx !== 'undefined') engineFx.forEach((m, i) => m.visible = ST.engine > i);
-  hero.setGear(ST.pickTier, ST.packLevel);
+  { const tech = UPGRADES.filter(u => /^p_pack\d+$/.test(u.id) && S.up[u.id]).length, wl = ['a_glider1', 'a_glider2', 'a_glider3', 'a_glider4', 'a_balloon', 'a_storm'].filter(id => S.up[id]).length; hero.setGear(ST.pickTier, ST.packLevel, tech, wl); }
   smelterFix.visible = !ST.smelter;
 }
 
@@ -581,12 +581,29 @@ const kit = (() => {
   const birds = [0, 1, 2, 3, 4].map(i => { const m = new T.Mesh(geo, MAT.prop); m.frustumCulled = true; scene.add(m); return m; }), c = V3(0, 0, 0); let init = false;
   tick.push((t, dt) => { if (!state.play) { for (const b of birds) b.visible = false; return; } const p = hero.pos; if (!init || c.distanceTo(p) > 140) { c.copy(p); init = true; } c.lerp(p, 1 - Math.exp(-.12 * dt));
     for (let i = 0; i < 5; i++) { const b = birds[i], a = t * (.16 + i * .012) + i * 1.3, R = 34 + i * 4 + Math.sin(t * .11 + i) * 6; b.visible = true; b.position.set(c.x + Math.cos(a) * R, c.y + 17 + i * 1.6 + Math.sin(t * .3 + i * 2) * 2.5, c.z + Math.sin(a) * R * .8); b.rotation.y = -a; b.scale.set(2.2, .3 + Math.abs(Math.sin(t * 3.2 + i * 1.7)) * 2, 2.2); } }); }
+// A streak of wind: a ribbon curling a third of the way round and rising, thin and clear at both ends (alpha is in the vertex colour).
+const streak = (turn, rise, wide, a) => { const g = new T.BufferGeometry(), P = [], Cc = [], n = 14; for (let i = 0; i <= n; i++) { const u = i / n, an = u * turn, w = wide * Math.sin(u * Math.PI), al = a * Math.pow(Math.sin(u * Math.PI), 1.5); for (const s of [-1, 1]) { P.push(Math.cos(an), u * rise + s * w, Math.sin(an)); Cc.push(1, 1, 1, al); } }
+  const idx = []; for (let i = 0; i < n; i++) { const o = i * 2; idx.push(o, o + 1, o + 3, o, o + 3, o + 2); } g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(Cc, 4)); g.setIndex(idx); return g; };
+const ventGeo = merge([streak(2.4, 1, .05, .5), move(streak(1.7, .8, .035, .38), 0, .35, 0, 0, 2.6, 0, .72, 1, .72)].map(g => g.toNonIndexed())), ventFoot = merge([0, 1, 2].map(i => move(streak(1.5, 0, .03, .42), 0, 0, 0, 0, i * 2.094, 0).toNonIndexed()));
+// Wingtip trails: two faint ribbons that follow the wingtips while the wings are open, stronger the faster you fly.
+const trails = (() => { const N = 26, mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide }), tmp = V3(), dir = V3(), sd = V3();
+  const R = [0, 1].map(() => { const g = new T.BufferGeometry(), pos = new Float32Array(N * 6), col = new Float32Array(N * 8), idx = []; for (let i = 0; i < N - 1; i++) { const o = i * 2; idx.push(o, o + 1, o + 3, o, o + 3, o + 2); } g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 4)); g.setIndex(idx); const m = new T.Mesh(g, mat); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, g, pos, col, pts: Array.from({ length: N }, () => V3()), live: false }; });
+  return { step() { const open = hero.open || 0, sp = hero.vel.length(), k = open > .6 && !hero.grounded ? clamp((sp - 7) / 12, .3, 1) * smooth(.6, 1, open) : 0;
+    R.forEach((r, wi) => { const w = hero.wings[wi]; if (k <= 0) { r.m.visible = false; r.live = false; return; } w.tip.getWorldPosition(tmp); if (!r.live) { r.pts.forEach(p => p.copy(tmp)); r.live = true; }
+      if (r.pts[1].distanceTo(tmp) > .32) { const last = r.pts.pop(); r.pts.unshift(last); } r.pts[0].copy(tmp); r.m.visible = true;
+      for (let i = 0; i < N; i++) { const p = r.pts[i], q = r.pts[Math.min(i + 1, N - 1)], o = r.pts[Math.max(i - 1, 0)]; dir.copy(o).sub(q); sd.copy(camera.position).sub(p); sd.crossVectors(dir, sd); const L = sd.length(); if (L > 1e-5) sd.multiplyScalar(1 / L); else sd.set(0, 1, 0); const u = i / (N - 1), wd = .05 * (1 - u * .6), al = k * .85 * Math.pow(1 - u, 1.4) * smooth(0, .08, u);
+        r.pos.set([p.x + sd.x * wd, p.y + sd.y * wd, p.z + sd.z * wd, p.x - sd.x * wd, p.y - sd.y * wd, p.z - sd.z * wd], i * 6); r.col.set([1, 1, 1, al, 1, 1, 1, al], i * 8); }
+      r.g.attributes.position.needsUpdate = true; r.g.attributes.color.needsUpdate = true; }); } }; })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2]].map(([x, z, y0, y1, gate]) => {
-  const N = 5, rings = [], mat = new T.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .22, depthWrite: false, fog: false, side: T.DoubleSide }), geo = new T.TorusGeometry(1, .035, 4, 28).rotateX(Math.PI / 2);
-  for (let i = 0; i < N; i++) { const m = new T.Mesh(geo, mat); scene.add(m); rings.push(m); }
-  const v = { x, z, y0, y1, r: 4.2, gate }; if (gate) mat.color.set('#ffb070');
-  tick.push(t => { const on = !!ST.glide && (!gate || !!gate()); for (let i = 0; i < N; i++) { const m = rings[i], f = (t * .22 + i / N) % 1; m.visible = on; m.position.set(x + Math.sin(t * .7 + i) * .4, lerp(y0, y1, f), z + Math.cos(t * .6 + i) * .4); const s = 2.2 + Math.sin(f * 3.14) * 1.6; m.scale.set(s, 1, s); m.rotation.y = t + i; } });
+  // drawn as wind you can read by shape, not colour: curled streaks that spiral up the column, plus a slow ring at the foot marking where to stand
+  const N = 9, sw = [], mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
+  for (let i = 0; i < N; i++) { const m = new T.Mesh(ventGeo, mat); m.frustumCulled = false; scene.add(m); sw.push(m); }
+  const foot = new T.Mesh(ventFoot, mat); foot.position.set(x, y0 + .3, z); scene.add(foot);
+  const v = { x, z, y0, y1, r: 4.2, gate };
+  tick.push(t => { const on = !!ST.glide && (!gate || !!gate()); foot.visible = on; foot.rotation.y = -t * .5; const fs = 3.6 + Math.sin(t * 1.3) * .25; foot.scale.set(fs, 1, fs);
+    for (let i = 0; i < N; i++) { const m = sw[i], f = (t * .16 + i / N) % 1, fade = smooth(0, .12, f) * (1 - smooth(.8, 1, f)); m.visible = on && fade > .02; if (!m.visible) continue;
+      m.position.set(x, lerp(y0, y1, f), z); const s = (1.5 + Math.sin(f * 3.14) * 1.5 + (i % 3) * .45) * (.5 + .5 * fade); m.scale.set(s, (2.2 + (i % 2) * 1.2) * fade, s); m.rotation.y = t * (1.5 + (i % 3) * .3) + i * 2.4; } });
   return v;
 });
 // The old lift engine on the far reef: a ruin that is rebuilt in three stages (the Great works page of the catalog).
@@ -618,6 +635,8 @@ function sell(item, n) {
 }
 const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([k, n]) => have(k) >= n);
 // the to-do follows what you have actually done: a step you walked past (never sold anything, say) does not hold the line up
+// The great work in reach, and exactly what it still lacks, so the to-do line never leaves him guessing.
+function greatNeed() { if (!S.stats.reef) return ''; const u = UPGRADES.find(q => q.track === 'project' && !q.locked && !owned(q.id) && !blockerOf(q)); if (!u) return ''; const m = missingFor(u); return ` Great work in reach: ${u.name}. ` + (m.length ? `Still needed: ${m.join(', ')}.` : 'Everything for it is at base: build it at the workbench.'); }
 function guideStep() { let last = -1; for (let i = 0; i < GUIDE.length; i++) if (GUIDE[i].done(S)) last = i; for (let i = last + 1; i < GUIDE.length; i++) if (!GUIDE[i].done(S)) return GUIDE[i]; return null; }
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
 function updateSmelter(dt) {
@@ -649,9 +668,16 @@ function smelterWork(dt, busy) {
   smFx.bar.rotation.y = Math.atan2(camera.position.x - smFx.bar.position.x, camera.position.z - smFx.bar.position.z);
   if (state.panel === 'smelter' && (smTick += dt) > .2) { smTick = 0; UI.render(); }
 }
-function trackView(trackId) { // what the catalog shows for one ladder
-  const list = UPGRADES.filter(u => u.track === trackId); let shown = 0;
-  return list.map(u => { if (owned(u.id)) return { u, state: 'owned' }; shown++; return shown === 1 ? { u, state: u.locked ? 'locked' : 'next' } : shown === 2 ? { u, state: 'silhouette' } : null; }).filter(Boolean);
+// What stands in front of an upgrade: a stated need, or the earlier step of the same thing (same tab, shares a stat), so a weaker version is never bought after a stronger one.
+// The network tab stays a strict line, because each cable starts from the island the one before it reaches.
+const blockerOf = u => { if (u.needs && !owned(u.needs)) return UPGRADES.find(q => q.id === u.needs); const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
+  for (let k = i - 1; k >= 0; k--) { const p = l[k]; if (u.track === 'network' || (p.fx && u.fx && Object.keys(u.fx).some(s => s in p.fx))) return owned(p.id) ? null : p; } return null; };
+function trackView(trackId) { // what the catalog shows for one ladder: everything owned, up to three open choices, then one outline of what follows
+  const list = UPGRADES.filter(u => u.track === trackId), out = []; let open = 0, sil = 0;
+  for (const u of list) { if (owned(u.id)) { out.push({ u, state: 'owned' }); continue; }
+    if (u.locked) { if (!open && !sil) out.push({ u, state: 'locked' }); sil = 1; continue; }
+    if (!blockerOf(u) && open < 3) { open++; out.push({ u, state: 'next' }); } else if (!sil) { sil = 1; out.push({ u, state: 'silhouette' }); } }
+  return out;
 }
 function buyBlueprint(u) { if (!u.bp || S.bp[u.id]) return false; if (S.coin < u.bp) { toast(`You need ${u.bp - S.coin} more coin for that blueprint.`); return false; } S.coin -= u.bp; S.bp[u.id] = 1; Save.tick(true); sfx('fanfare'); toast(`Blueprint bought: ${u.name}. Build it at the workbench.`, 4500); return true; }
 const blueprintsOnOffer = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && v.u.bp && !S.bp[v.u.id]) out.push(v.u); return out; };
@@ -663,7 +689,7 @@ function missingFor(u) {
   return miss;
 }
 function craft(u) {
-  if (u.locked || owned(u.id) || missingFor(u).length) return false;
+  if (u.locked || owned(u.id) || blockerOf(u) || missingFor(u).length) return false;
   S.coin -= u.coin || 0; for (const k in u.mats || {}) take(k, u.mats[k]); S.up[u.id] = 1; if (u.gadget && S.equip.length < S.slots) S.equip.push(u.id); computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Made: ${u.name}. ` + (u.gadget ? (S.equip.includes(u.id) ? 'It is clipped to your pack and working.' : 'Your gadget slots are full. Swap it in from the pack menu (Y).') : 'It is in use straight away, nothing to equip.'), 5200); return true;
 }
 function toggleGadget(id) {
