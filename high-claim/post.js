@@ -154,13 +154,26 @@ function weld(g) {
 function weldScene() { if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (o.isMesh && o.geometry && !o.isSkinnedMesh) weld(o.geometry); }); WELD.ms += performance.now() - t0; }
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
 function cullStep() {
-  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; if (!WELD.first) { WELD.first = 1; weldScene(); } scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
+  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; if (!WELD.first) { WELD.first = 1; weldScene(); } scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ if (!o.userData.cs) { o.userData.cs = 1; if (CULL.ran && o.geometry) ADMIT.ok.add(o.geometry); /* something made during play (a dropped chunk, a new prop) has usually been on screen already: it must not blink out to wait its turn */ } CULL.list.push(o); }); CULL.ran = 1; }
   const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1; const jump = !CULL.cp || CULL.cp.distanceToSquared(cp) > 64 || CULL.scan === 90; (CULL.cp || (CULL.cp = new T.Vector3())).copy(cp); /* after a jump (respawn, fast travel, a fresh scan) everything is checked at once, so the world never shows a frame late */
   for (let i = jump ? 0 : CULL.flip; i < l.length; i += jump ? 1 : 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
     sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
     const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
+    if (!hide && o.geometry && !ADMIT.ok.has(o.geometry)) { /* a shape the graphics chip has not been given yet waits its turn, nearest first */ if (!o.userData.wait) { o.userData.wait = 1; ADMIT.pend.push(o); } if (mask !== 32) o.layers.mask = 32; continue; }
     if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
+  admitStep(cp, k);
+}
+/* ---------- loading in turns ----------
+   Handing the graphics chip every island in one frame is what stalled the console for a second or more right after
+   loading. New shapes now join a few megabytes per frame, nearest first, so the load is spread over about a second and
+   later vistas arrive over a frame or two. window.ADMIT_MB sets the megabytes per frame (0 = no limit). */
+const ADMIT = { ok: new WeakSet(), pend: [], fr: new T.Frustum(), m: new T.Matrix4(), sp: new T.Sphere(), size: new WeakMap() };
+function geoBytes(g) { let b = ADMIT.size.get(g); if (b === undefined) { b = 0; for (const k in g.attributes) b += g.attributes[k].array.byteLength; if (g.index) b += g.index.array.byteLength; ADMIT.size.set(g, b); } return b; }
+function admitStep(cp, k) {
+  const P0 = ADMIT.pend; if (!P0.length) return; const lim = window.ADMIT_MB === undefined ? 2.5 : +window.ADMIT_MB, sp = ADMIT.sp; ADMIT.fr.setFromProjectionMatrix(ADMIT.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const c = []; for (let i = P0.length - 1; i >= 0; i--) { const o = P0[i]; if (!o.parent || ADMIT.ok.has(o.geometry)) { o.userData.wait = 0; P0[i] = P0[P0.length - 1]; P0.pop(); continue; } const bs = o.boundingSphere || o.geometry.boundingSphere; if (!bs) continue; sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp); let v = d - sp.radius < 60 || ADMIT.fr.intersectsSphere(sp); /* near things are made ready even behind him, so a quick turn shows no gaps */ for (let p = o; v && p; p = p.parent) if (!p.visible) v = false; if (v) c.push([d - sp.radius, o]); }
+  c.sort((x, y) => x[0] - y[0]); let left = lim ? lim * 1e6 : Infinity; for (const [d, o] of c) { if (ADMIT.ok.has(o.geometry)) { if (o.layers.mask === 32) o.layers.mask = 1; continue; } const b = geoBytes(o.geometry); if (left < b && left < lim * 1e6 && d > 45) break; /* what is right around him never waits */ left -= b; ADMIT.ok.add(o.geometry); if (o.layers.mask === 32) o.layers.mask = 1; }
 }
 
 /* ---------- power probe ----------

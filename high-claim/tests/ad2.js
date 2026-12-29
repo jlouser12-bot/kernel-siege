@@ -1,0 +1,3 @@
+renderFrame(); renderFrame(); const P0 = ADMIT.pend; let noParent = 0, inv = 0, nobs = 0, vis = 0, okc = 0; for (const o of P0) { if (!o.parent) noParent++; if (ADMIT.ok.has(o.geometry)) okc++; let v = true; for (let p = o; p; p = p.parent) if (!p.visible) v = false; if (!v) inv++; else vis++; if (!(o.boundingSphere || o.geometry.boundingSphere)) nobs++; }
+let nofc = 0, keep = 0, tot = 0; scene.traverse(o => { if (!o.isMesh) return; let v = true; for (let p = o; p; p = p.parent) if (!p.visible) v = false; if (!v) return; tot++; if (o.frustumCulled === false) nofc++; else if (o.userData.keep) keep++; });
+return { pend: P0.length, noParent, inv, vis, nobs, okc, visibleMeshes: tot, nofc, keep, cam: camera.position.toArray().map(Math.round), list: CULL.list.length };
