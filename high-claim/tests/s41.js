@@ -1,0 +1,1 @@
+tap(0); run(.5); tap(0); run(2.5); UI.open('map'); run(.3); await shot('map1'); UI.close(); for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; computeStats(); S.stats.reef = 1; UI.open('map'); run(.3); await shot('map2'); return 1;

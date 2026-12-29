@@ -1,0 +1,4 @@
+tap(0); run(.5); tap(0); run(2.5); setLevel(2, 1); S.up.w_smelter = 1; computeStats(); S.stock.copper_ore = 12; S.stock.tin_ore = 4;
+for (let i = 0; i < 4; i++) queueSmelt(RECIPES[0]); queueSmelt(RECIPES[1]); put(13.5, -6); run(3.5); document.getElementById('ui').style.display = 'none';
+const sm = previewSrc.smelter; camera.position.set(sm.position.x + 5, sm.position.y + 3.2, sm.position.z - 4.5); camera.lookAt(sm.position.x, sm.position.y + 2.6, sm.position.z); smFx.bar.rotation.y = Math.atan2(camera.position.x - smFx.bar.position.x, camera.position.z - smFx.bar.position.z); await shot('smelt');
+document.getElementById('ui').style.display = ''; UI.open('smelter'); run(.5); await shot('smeltmenu'); UI.close(); run(60); return { left: S.smelt.length, bar: smFx.bar.visible, stock: S.stock };

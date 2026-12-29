@@ -1,0 +1,13 @@
+tap(0); run(.5); tap(0); run(2.5); setLevel(1, 1); put(5, 19); state.camYaw = .3; state.camPitch = .2; run(.3);
+const gl = renderer.getContext(), px = new Uint8Array(4); const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+const time = (n = 4) => { renderFrame(); sync(); const t = performance.now(); for (let i = 0; i < n; i++) { renderFrame(); sync(); } return Math.round((performance.now() - t) / n); };
+const o = { size: canvas.width + 'x' + canvas.height }; o.full = time();
+const br = bloom.render; bloom.render = () => { }; o.noBloom = time(); bloom.render = br;
+const sv2 = LEVELS[1].shaft; 
+const grass = []; scene.traverse(m => { if (m.isInstancedMesh && m.material === MAT.grass) grass.push(m); }); const fp = farPatches.splice(0);
+grass.forEach(m => m.visible = false); o.noGrass = time(); grass.forEach(m => m.visible = true);
+const plants = []; scene.traverse(m => { if (m.isInstancedMesh) plants.push(m); }); plants.forEach(m => m.visible = false); o.noInstanced = time(); plants.forEach(m => m.visible = true);
+renderer.shadowMap.enabled = false; scene.traverse(m => m.material && (m.material.needsUpdate = true)); o.noShadows = time(); renderer.shadowMap.enabled = true; scene.traverse(m => m.material && (m.material.needsUpdate = true));
+const sk = scene.children.filter(c => c.isMesh && c.geometry.type === 'SphereGeometry' && c.geometry.parameters.radius > 1000); sk.forEach(m => m.visible = false); o.noSky = time(); sk.forEach(m => m.visible = true);
+scene.visible = false; o.postOnly = time(); scene.visible = true;
+return o;
