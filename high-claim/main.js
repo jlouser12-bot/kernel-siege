@@ -102,7 +102,7 @@ function step(dt, pad, mining) {
   if (state.skiff) { // sailing the skiff: no falling, A rises, LB sinks
     const k = 1 - Math.exp(-(m > .05 ? 2.2 : 3.6) * dt), up = (held ? 1 : 0) - (free && run ? 1 : 0); const sk = ST.skiff >= 2 ? 1.5 : 1; v.x += (wx * 17 * sk - v.x) * k; v.z += (wz * 17 * sk - v.z) * k; v.y += (up * (sk > 1 ? 13 : 7) - v.y) * (1 - Math.exp(-3 * dt));
     if (m > .05) { let d = Math.atan2(v.x, v.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-4 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .06, -.4, .4), .1); } else hero.lean *= .92;
-    p.x += v.x * dt; p.z += v.z * dt; p.y = clamp(p.y + v.y * dt, -8, 235); const g = groundAt(p.x, p.z, p.y + 1.5); if (g > -1000 && p.y < g + .6) { p.y = g + .6; v.y = Math.max(v.y, 0); }
+    p.x += v.x * dt; p.z += v.z * dt; p.y = clamp(p.y + v.y * dt, -8, 340); const g = groundAt(p.x, p.z, p.y + 1.5); if (g > -1000 && p.y < g + .6) { p.y = g + .6; v.y = Math.max(v.y, 0); }
     for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .7, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 + .3 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
     hero.grounded = false; hero.glide = 0; hero.wantGlide = false; return;
   }

@@ -1,9 +1,9 @@
-const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm', 'prism', 'starmetal'];
+const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm', 'prism', 'starmetal', 'sunbrass'];
 const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, ruin1, ruin2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -50,7 +50,7 @@ function rockNodeGeo(type, seed) {
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
-['stone', 'copper', 'tin', 'iron', 'storm'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+['stone', 'copper', 'tin', 'iron', 'storm', 'brass'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS;
 nodeGeo.moss = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => paint(move(rough(ICO(.2 + (i % 3) * .06, 1), .12, 3, 40 + i + s), Math.cos(i * 1.3 + s) * .28, .16 + (i % 2) * .08, Math.sin(i * 1.3 + s) * .28), (v, c) => c.set('#f4f7fb').lerp(C('#bcd3ea'), clamp(.6 - v.y * 2))))));
 nodeGeo.wreck = [0, 1].map(s => { const wd = C('#6d4440'), lt = C('#8d583f'), parts = [paint(move(new T.BoxGeometry(.16, .14, 2.6), 0, .12, 0, 0, 0, .06), wd)];
@@ -95,7 +95,7 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
-const nodeOpen = n => n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.skiff : true;
+const nodeOpen = n => HI[hiKey(n.isle)] ? !!hiOpen(n.isle) : n.isle.startsWith('frost') ? !!ST.cable6 : n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.skiff : true;
 function setNodeAlive(n, alive) {
   n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
@@ -115,7 +115,7 @@ function hitNode(n, mult = 1) {
   for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
-  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; if (n.isle.startsWith('crest')) S.stats.crest = 1; if (n.isle.startsWith('frost')) S.stats.frost = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; if (n.isle.startsWith('crest')) S.stats.crest = 1; if (n.isle.startsWith('frost')) S.stats.frost = 1; if (HI[hiKey(n.isle)]) S.stats[hiKey(n.isle)] = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
 /* ---------- loose pieces ---------- */
@@ -259,7 +259,9 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable5', post(belt2, -6.5, .5), post(crest1, 3.5, -7.2), 'Beacon line');
   more('cable6', post(crest1, 8.5, 5.5), post(crest2, -6.5, -3), 'Crown cable');
   more('cable7', post(crest2, 6.5, -2.5), post(frost1, -6, 6), 'Frost line');
-  more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Summit cable');
+  more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Upper frost cable');
+  more('cable9', post(frost2, 5.5, -2.8), post(ruin1, -5.5, 3.8), 'Ruin line');
+  more('cable10', post(ruin1, 3.5, -4.5), post(ruin2, -5, 3.2), 'Colonnade cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
 // Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
@@ -283,6 +285,7 @@ const cart = (() => {
   return grp;
 })();
 // The storm belt stays out of the world until the lift engine runs; its rocks appear with it.
+for (const k in HI) { let was = null; tick.push(() => { const open = !!HI[k](); if (open === was) return; was = open; for (const n of nodes) if (hiKey(n.isle) === k) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.cable6; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('frost')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = ST.beacon >= 2; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('crest')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.skiff; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('wreck')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
@@ -349,10 +352,25 @@ const skiff = (() => {
 // Maren's notes: a small cairn with a page under the top stone, one on each of five islands.
 { const geo = merge([paint(move(rough(ICO(.34, 1), .05, 2, 5), 0, .2, 0), C('#8c8494')), paint(move(rough(ICO(.26, 1), .04, 2, 6), .05, .58, 0), C('#9a92a0')), paint(move(rough(ICO(.18, 1), .03, 2, 7), -.02, .88, .02), C('#a89fae')), paint(move(new T.BoxGeometry(.3, .012, .22), .04, .76, .03, 0, .4, .08), C('#f2ead8')), paint(move(CYL(.02, .025, 1.5, 5), .42, .75, -.1), C('#6d4440')), paint(move(new T.BoxGeometry(.02, .2, .34), .42, 1.4, .08), C('#d8433a'))]);
   NOTES.forEach((nt, i) => { const isl = ISLES[nt.isle], x = isl.x + nt.x, z = isl.z + nt.z, y = isl.y + isl.local(nt.x, nt.z), m = new T.Mesh(geo, MAT.prop); m.position.set(x, y - .05, z); m.rotation.y = i * 1.3; m.castShadow = true; scene.add(m);
-    const open = () => nt.isle.startsWith('frost') ? !!ST.cable6 : nt.isle.startsWith('crest') ? ST.beacon >= 2 : nt.isle.startsWith('belt') ? !!ST.skylift : true, col = { x, z, r: .45, y0: y - 1, y1: y + 1 }; colliders.push(col);
+    const open = () => HI[hiKey(nt.isle)] ? !!hiOpen(nt.isle) : nt.isle.startsWith('frost') ? !!ST.cable6 : nt.isle.startsWith('crest') ? ST.beacon >= 2 : nt.isle.startsWith('belt') ? !!ST.skylift : true, col = { x, z, r: .45, y0: y - 1, y1: y + 1 }; colliders.push(col);
     tick.push(() => { const o = open(); if (m.visible !== o) { m.visible = o; col.y1 = o ? y + 1 : y - 6; } });
     stations.push({ id: 'note' + i, name: 'A cairn', x, z, y, r: 1.9, hidden: () => !open(), prompt: () => nt.title ? 'Read the old plate' : S.seen['note' + i] ? 'Read Maren\'s note again' : 'Read the page under the stones', use: () => { UI.note = i; UI.open('note'); } }); }); }
 const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
+// The sunken ruins: fallen colonnades left by the builders, and their gate, which is the fourth great work.
+{ const stn = C('#d9cfae'), dk = C('#a89a78'), br = C('#ffcf5a'), col = (x, z, h, tilt = 0) => [paint(move(CYL(.42, .48, h, 10), x, h / 2, z, tilt, 0, tilt * .6), stn), paint(move(new T.BoxGeometry(1.15, .22, 1.15), x, .11, z), dk), ...(h > 3 ? [paint(move(new T.BoxGeometry(1.1, .24, 1.1), x, h + .1, z), dk)] : [])];
+  const put = (isl, parts, cols) => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(isl.x, 0, isl.z); m.castShadow = m.receiveShadow = true; m.visible = false; scene.add(m); const cs = cols.map(([x, z, r]) => { const c = { x: isl.x + x, z: isl.z + z, r, y0: isl.y - 2, y1: isl.y - 8 }; colliders.push(c); return c; }); tick.push(() => { const on = !!HI.ruin(); if (m.visible !== on) { m.visible = on; for (const c of cs) c.y1 = on ? isl.y + 6 : isl.y - 8; } }); return m; };
+  const at = (isl, x, z, parts) => parts.map(p => move(p, 0, isl.y + isl.local(x, z) - .1, 0));
+  const A = [[-8.5, -3, 4.6], [-8, 3, 2.2], [6.5, 0, 4.6], [2.5, -8.5, 1.4], [-1, 7, 3.4], [-2, -9.5, 4.6]];
+  put(ruin1, A.flatMap(([x, z, h], i) => at(ruin1, x, z, col(x, z, h, h < 3 ? .08 : 0))).concat(at(ruin1, -2.5, 2.6, [paint(move(CYL(.42, .46, 3.6, 10), -2.5, .4, 2.6, 0, .4, Math.PI / 2 - .06), stn)])), A.map(([x, z]) => [x, z, .6]));
+  const gx = -2, gz = -5.5, gy = ruin2.y + ruin2.local(gx, gz) - .1, G = (parts) => parts.map(p => move(p, ruin2.x + gx, gy, ruin2.z + gz));
+  const mk = parts => { const m = new T.Mesh(merge(G(parts)), MAT.prop); m.castShadow = true; m.visible = false; scene.add(m); return m; };
+  const base = mk([paint(move(new T.BoxGeometry(7, .4, 2.2), 0, .2, 0), dk), paint(move(CYL(.6, .66, 1.6, 10), -2.6, 1, 0), stn), paint(move(CYL(.6, .66, 2.4, 10), 2.6, 1.4, 0, 0, 0, .1), stn), paint(move(new T.BoxGeometry(1.6, .5, 1), 1, .55, 1.4, 0, .5, .2), stn)]);
+  const pillars = mk([paint(move(CYL(.55, .6, 6.4, 10), -2.6, 3.6, 0), stn), paint(move(CYL(.55, .6, 6.4, 10), 2.6, 3.6, 0), stn), paint(move(new T.BoxGeometry(1.5, .3, 1.5), -2.6, 6.9, 0), dk), paint(move(new T.BoxGeometry(1.5, .3, 1.5), 2.6, 6.9, 0), dk)]);
+  const key = mk([paint(move(TOR(2.6, .3, 8, 24, Math.PI), 0, 7, 0), stn), paint(move(new T.BoxGeometry(.7, .9, .7), 0, 9.6, 0), br, 1.6), paint(move(TOR(2.0, .07, 6, 24), 0, 4.2, 0), br, 2)]);
+  const c1 = { x: ruin2.x + gx - 2.6, z: ruin2.z + gz, r: .75, y0: gy - 1, y1: gy - 8 }, c2 = { x: ruin2.x + gx + 2.6, z: ruin2.z + gz, r: .75, y0: gy - 1, y1: gy - 8 }; colliders.push(c1, c2);
+  tick.push(() => { const on = !!HI.ruin(); base.visible = on; pillars.visible = on && ST.gate >= 1; key.visible = on && ST.gate >= 2; c1.y1 = c2.y1 = on ? gy + (ST.gate >= 1 ? 7 : 2.4) : gy - 8; });
+  stations.push({ id: 'gate', name: 'Builders\' gate', x: ruin2.x + gx, z: ruin2.z + gz + 2.2, y: gy, r: 2.6, hidden: () => !HI.ruin(), prompt: () => ST.gate >= 2 ? 'Look through the gate' : 'Look over the broken gate', use: () => toast(ST.gate >= 2 ? 'Through the ring the sky is a different colour: a warm red glow, far up and away. Something is burning quietly up there.' : ST.gate >= 1 ? 'The pillars stand again. The ring that sat between them lies in pieces: it needs a keystone (Great works).' : 'A gate facing nothing but sky. The pillars are down, but the footings are sound. It could be raised again (Great works at the workbench).', 8000) });
+  previewSrc.gate = pillars; }
 // Every fire in the world shares ONE light, which sits on whichever lit fire is nearest. More lights would cost every pixel on the console.
 const fires = [];
 { const l = new T.PointLight('#ffb060', 0, 10, 1.6); scene.add(l); tick.push(t => { let best = null, bd = 45; const p = hero.pos; for (const f of fires) { if (!f.lit) continue; const d = Math.hypot(p.x - f.x, p.z - f.z) + Math.abs(p.y - f.y); if (d < bd) { bd = d; best = f; } } if (best) { l.position.set(best.x, best.y + (best.h || 1.3), best.z); l.intensity = 7 + Math.sin(t * 9) * 1.1; } else l.intensity = 0; }); }
