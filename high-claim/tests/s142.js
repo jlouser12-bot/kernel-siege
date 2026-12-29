@@ -1,0 +1,5 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1; for (const id of ['guide', 'goal', 'toast', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 300; B(0, 1); pad.axes[1] = -1; run(4);
+const view = async (n, side, up, back, d = 6) => { const f = V3(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)), r = V3(f.z, 0, -f.x), c = hero.pos.clone().add(V3(0, 1, 0)); camera.position.copy(c).addScaledVector(r, side * d).addScaledVector(f, -back * d).add(V3(0, up * d, 0)); camera.lookAt(c); camera.updateMatrixWorld(); renderFrame(); await shot(n); };
+const set = async tag => { renderFrame(); await shot(tag + '_cam'); await view(tag + '_side', 1, .1, .1); await view(tag + '_top', .05, 1, .35); await view(tag + '_q', .6, .45, .7); };
+await set('a'); B(6, 1); run(.14); await set('b'); run(.14); await set('c'); run(1.2); await set('e'); return { errs, look: hero.wingLook, vy: hero.vel.y };
