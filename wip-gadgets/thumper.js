@@ -13,14 +13,16 @@
    No flash and no camera shake (Josh had the storm lightning removed for that). */
 const THUMP = {
   upgrades: [
-    { id: 't_thumper1', track: 'tools', name: 'Thumper', desc: 'A brass pile-driver you carry folded in the pack. Set it down (pack menu) and it pounds the ground three times: the island rings, rocks you have broken come straight back up within twenty steps, and two geodes heave out of the ground for you to crack. Each island needs half an hour before it answers again.', mats: { steel: 8, stormsilver: 4, gear: 2 }, fx: { thump: 1 } },
-    { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, three geodes come up, and every standing rock it passes is shaken loose: three more pieces from each for two minutes.', mats: { cloudsteel: 6, prism: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
+    { id: 't_thumper1', track: 'tools', name: 'Thumper', desc: 'A brass pile-driver you carry folded in the pack. Set it down (pack menu) and it pounds the ground three times: the island rings, the nearest few rocks you have broken come straight back up, and a geode heaves out of the ground for you to crack. Its spring takes ten minutes to wind again, and an island needs most of an hour before it answers a second time.', mats: { steel: 8, stormsilver: 4, gear: 2 }, fx: { thump: 1 } },
+    { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, twice as many rocks come back, two geodes come up, and for a short while every rock it passed is shaken loose and gives three more pieces.', mats: { cloudsteel: 6, prism: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
   ], after: 't_pearl',
-  rest: 1800,            // seconds of play before the same island answers again
+  rest: 3000,            // seconds of play before the same island answers again (Josh, 15:35 ET: "make it have a long cooldown")
+  wind: 600,             // seconds of play before the thumper itself can be set down again, anywhere
   reach: [0, 22, 70],    // how far the ring wakes rocks, by tier (70 covers any island)
-  geodes: [0, 2, 3],     // geodes per thump, by tier
+  geodes: [0, 1, 2],     // geodes per thump, by tier
+  wake: [0, 4, 8],       // at most this many broken rocks come back per thump (the nearest first), by tier
   life: 900,             // seconds of play a geode waits to be cracked
-  loose: 120,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
+  loose: 45,            // deep thumper: seconds a shaken rock gives extra pieces (the game's own "charged" bonus, +3)
   speed: 12,             // ring speed, m/s
   skip: ['bellquartz', 'glowsilk', 'lodestone'], // road-end materials are never handed out by a geode or woken early
 };
@@ -109,7 +111,7 @@ const thumper = (() => {
     if (!tier() || run) return false; if (!hero.grounded || state.zip || state.skiff || state.falling || state.launch || state.grapple) { toast('Stand on the ground to set the thumper down.'); return false; }
     const p = hero.pos, k = isleAt(p.x, p.z, p.y); if (!k) { toast('The thumper needs an island under it.'); return false; }
     let x = p.x + Math.sin(hero.yaw) * 1.7, z = p.z + Math.cos(hero.yaw) * 1.7, y = groundAt(x, z, p.y + 1.2); const blocked = () => Math.abs(y - p.y) > 1 || colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + .7 && y < c.y1 && y > c.y0 - 2); if (blocked()) { x = p.x + Math.sin(hero.yaw) * .9; z = p.z + Math.cos(hero.yaw) * .9; y = groundAt(x, z, p.y + 1.2); if (blocked()) { toast('No room for the thumper here. Stand on level ground.'); return false; } }
-    const st = store(), left = (st.rest[k] || 0) - S.playtime;
+    const st = store(), left = (st.rest[k] || 0) - S.playtime, wait = (st.next || 0) - S.playtime; if (wait > 0) { sfx('ui', .6); toast(`The thumper's spring is still winding. It is ready in ${mins(wait)}.`, 4000); return false; }
     run = { x, y, z, k, t: 0, hit: 0, ready: left <= 0, left, reach: THUMP.reach[tier()], woke: 0, up: 0, shook: new Set(), geo: null, done: false };
     pis.g.position.set(x, y, z); pis.g.rotation.y = hero.yaw; pis.g.visible = true; pis.g.scale.setScalar(.01); sfx('drop', .7); S.stats.thumps = (S.stats.thumps || 0) + 1;
     if (!S.seen.thump) { S.seen.thump = 1; Save.dirty = true; toast('The thumper pounds three times. Watch the ring roll out on the third.', 6000); }
@@ -121,10 +123,10 @@ const thumper = (() => {
     for (let i = 0; i < (big ? 9 : 4); i++) spawnChunk('stone', r.x, r.y + .25, r.z, null, true);
     if (!big) return;
     if (r.ready) { // decide now what the island gives, so the ring only has to deliver it
-      r.wake = nodes.filter(n => n.isle === r.k && !n.geode && !n.alive && !n.d.dig && !THUMP.skip.includes(n.type) && S.nodes[n.id] !== undefined && Math.hypot(n.x - r.x, n.z - r.z) <= r.reach);
+      r.wake = nodes.filter(n => n.isle === r.k && !n.geode && !n.alive && !n.d.dig && !THUMP.skip.includes(n.type) && S.nodes[n.id] !== undefined && Math.hypot(n.x - r.x, n.z - r.z) <= r.reach).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z)).slice(0, THUMP.wake[tier()]);
       const t = prize(r.k); r.geo = spots(r.k, r.x, r.z, THUMP.geodes[tier()]).map(o => ({ k: r.k, x: o.x, z: o.z, t, u: Math.round(S.playtime + THUMP.life), d: o.d }));
       const any = r.wake.length || r.geo.length || (tier() > 1 && nodes.some(n => n.isle === r.k && n.alive && !n.d.dig && nodeOpen(n)));
-      if (any) { store().rest[r.k] = Math.round(S.playtime + THUMP.rest); Save.dirty = true; } else r.ready = false, r.empty = true;
+      if (any) { store().rest[r.k] = Math.round(S.playtime + THUMP.rest); store().next = Math.round(S.playtime + THUMP.wind); Save.dirty = true; } else r.ready = false, r.empty = true;
     }
   }
   function ringPass(r, rad) {
@@ -142,13 +144,13 @@ const thumper = (() => {
     if (r.hit === 3) { const rad = (r.t - HITS[2]) * THUMP.speed, end = Math.min(r.reach, 45) + 4;
       if (rad < end) { lumps.visible = true; drawRing(rad, r.x, r.y, r.z, end - 3, t); ringPass(r, rad); }
       else if (!r.done) { r.done = true; lumps.visible = false; ringPass(r, 1e3);
-        if (r.ready) { const bits = []; if (r.woke) bits.push(`${r.woke} rock${r.woke > 1 ? 's' : ''} back up`); if (r.up) bits.push(`${r.up} geode${r.up > 1 ? 's' : ''} out of the ground`); if (tier() > 1 && loose.length) bits.push('every rock shaken loose'); toast(`The island answers: ${bits.join(', ')}. It rests for ${mins(THUMP.rest)}.`, 6000); Save.tick && Save.tick(true); }
+        if (r.ready) { const bits = []; if (r.woke) bits.push(`${r.woke} rock${r.woke > 1 ? 's' : ''} back up`); if (r.up) bits.push(`${r.up} geode${r.up > 1 ? 's' : ''} out of the ground`); if (tier() > 1 && loose.length) bits.push('every rock shaken loose'); toast(`The island answers: ${bits.join(', ')}. It rests for ${mins(THUMP.rest)}, and the spring winds for ${mins(THUMP.wind)}.`, 7000); Save.tick && Save.tick(true); }
         else toast(r.empty ? 'The island rings, but there is nothing under here to shake up.' : `The island rings, but it has given what it had. It answers again in ${mins(r.left)}.`, 5000); } }
     if (r.t > 5) { pis.g.visible = false; lumps.visible = false; run = null; }
   });
 
-  const packRow = close => { const k = hero.grounded ? isleAt(hero.pos.x, hero.pos.z, hero.pos.y) : null, left = k ? (store().rest[k] || 0) - S.playtime : 0;
-    return { img: 't_thumper1', html: 'Thump the ground here', sub: !k ? 'Stand on an island first.' : left > 0 ? `This island is resting. It answers again in ${mins(left)}. (It will still ring.)` : `This island is ready: rocks come back up and ${THUMP.geodes[tier()]} geodes rise.`, act: () => { close(); begin(); } }; };
+  const packRow = close => { const k = hero.grounded ? isleAt(hero.pos.x, hero.pos.z, hero.pos.y) : null, left = k ? (store().rest[k] || 0) - S.playtime : 0, wait = (store().next || 0) - S.playtime;
+    return { img: 't_thumper1', html: 'Thump the ground here', sub: wait > 0 ? `Its spring is still winding: ready in ${mins(wait)}.` : !k ? 'Stand on an island first.' : left > 0 ? `This island is resting. It answers again in ${mins(left)}. (It will still ring.)` : 'This island is ready.', act: () => { close(); begin(); } }; };
   function preview() { const m = model(); m.weight.position.y = 1.1; m.g.scale.setScalar(.62); const g = new T.Group(); g.add(m.g); return [g, .7, .3]; }
   return { begin, packRow, preview, built, get run() { return run; }, isleAt, prize, model };
 })();
