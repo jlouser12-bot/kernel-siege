@@ -110,7 +110,7 @@ function updateNodes(dt) {
 const lootOf = n => { const L = n.d.loot; if (!L) return n.d.item; let t = 0; for (const [, w] of L) t += w; let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return L[0][0]; };
 function hitNode(n, mult = 1) {
   n.hp -= ST.pickPower * mult; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
-  const drops = n.d.drops + (n.d.crystal || n.d.dig ? 0 : ST.extraDrop), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
+  const drops = n.d.drops + (n.d.crystal || n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
@@ -339,6 +339,20 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
+// Storm belt weather: now and then lightning comes down on the island you stand on. A struck rock holds the charge for a while and gives more.
+const lightning = { t: 30, phase: 0, x: 0, y: 0, z: 0, node: null, charged: null, seen: 0 };
+{ const ring = new T.Mesh(new T.TorusGeometry(2.3, .07, 5, 32).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: .7, depthWrite: false })); ring.visible = false; scene.add(ring);
+  const bolt = new T.Mesh(merge([0, 1, 2, 3, 4].map(i => move(new T.BoxGeometry(.11, 8.4, .11), Math.sin(i * 2.4) * .5, 4 + i * 8, Math.cos(i * 1.7) * .5, 0, 0, Math.sin(i * 3.1) * .12))), new T.MeshBasicMaterial({ color: '#eaf2ff' })); bolt.visible = false; scene.add(bolt);
+  const halo = new T.Mesh(new T.TorusGeometry(.9, .035, 5, 20).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#b48cff', transparent: true, opacity: .8, depthWrite: false })); halo.visible = false; scene.add(halo);
+  tick.push((t, dt) => { const L = lightning, c = L.charged; if (c && (c.charged <= S.playtime || !c.alive)) { c.charged = 0; L.charged = null; } halo.visible = !!L.charged; if (L.charged) { halo.position.set(L.charged.x, L.charged.y + 1.1 * L.charged.size + Math.sin(t * 3) * .12, L.charged.z); halo.rotation.y = t * 2; }
+    if (!S || !state.play || state.panel || !ST.skylift) { ring.visible = bolt.visible = false; return; } const isl = [belt1, belt2].find(i => Math.hypot(hero.pos.x - i.x, hero.pos.z - i.z) < i.R + 6 && Math.abs(hero.pos.y - i.y) < 25);
+    if (L.phase === 0) { if (!isl) return; if ((L.t -= dt) > 0) return; const rocks = nodes.filter(n => n.alive && n.isl === isl && !n.d.dig), n = Math.random() < .7 && rocks.length ? rocks[Math.random() * rocks.length | 0] : null;
+      if (n) { L.x = n.x; L.z = n.z; L.y = n.y; } else { const a = Math.random() * 6.28, d = 4 + Math.random() * 5; L.x = hero.pos.x + Math.cos(a) * d; L.z = hero.pos.z + Math.sin(a) * d; L.y = groundAt(L.x, L.z, hero.pos.y + 6); if (L.y < -1000) { L.t = 2; return; } } L.node = n; L.phase = 1; L.t = 1.7; ring.position.set(L.x, L.y + .45, L.z); sfx('clink'); }
+    else if (L.phase === 1) { L.t -= dt; ring.visible = true; ring.scale.setScalar(1.5 - (1.7 - L.t) * .45); ring.material.opacity = .4 + .4 * Math.sin(t * 30);
+      if (L.t <= 0) { ring.visible = false; bolt.visible = true; bolt.position.set(L.x, L.y, L.z); bolt.rotation.y = Math.random() * 6; L.phase = 2; L.t = .16; sfx('blast'); if (L.node && L.node.alive) { L.node.charged = S.playtime + 30; L.charged = L.node; L.node.shake = 1; }
+        const dx = hero.pos.x - L.x, dz = hero.pos.z - L.z, d = Math.hypot(dx, dz); if (d < 3 && !state.zip && !state.skiff) { const k = 7 / Math.max(d, .4); hero.vel.x += dx * k / 3; hero.vel.z += dz * k / 3; hero.vel.y = 6; hero.grounded = false; hero.squashV = -5; }
+        if (!S.seen.bolt) { S.seen.bolt = 1; toast(L.node ? 'Lightning. The rock it struck holds the charge for a while: break it now and it gives more.' : 'Lightning. Stand clear of the ring and it only makes you jump.', 6500); } } }
+    else { if ((L.t -= dt) <= 0) { bolt.visible = false; L.phase = 0; L.t = 35 + Math.random() * 25; } } }); }
 // The last thing built: one quiet page to mark it.
 { let wait = 0; tick.push((t, dt) => { if (!S || S.seen.whole || !state.play || state.panel || (wait += dt) < 3) return; wait = 0; if (UPGRADES.every(u => u.locked || S.up[u.id]) && hero.grounded && !state.zip && !state.skiff) { UI.open('whole'); sfx('coin'); } }); }
 // Thunder charge: RB breaks into every rock close by, then recharges.

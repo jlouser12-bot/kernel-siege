@@ -1,0 +1,2 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 120)));
+const o = { pre: [level, resScale, state.auto, S && S.settings.quality, canvas.height] }; tap(0); run(.5); tap(0); run(3); o.t3 = [level, resScale, state.auto, S.settings.quality, canvas.height]; pad.axes[1] = -1; run(20); pad.axes[1] = 0; o.t23 = [level, resScale, state.auto, canvas.height, fps.stuck, fps.avg]; o.gfx = localStorage.getItem('highclaim.gfx5'); o.errs = errs; return o;
