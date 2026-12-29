@@ -2,7 +2,7 @@
    Loaded after launch.js. Everything lives in this file; the hooks elsewhere are listed in gadgets/GADGET-HOOKS.md.
    How it plays:
      - Look at rock (the side or underside of any island, or a cliff above you). A white target mark shows where the hook will bite.
-     - RB fires. (RB is still the thunder charge whenever no mark is showing.) Fired again from the line, it swaps to the new mark.
+     - RB fires. (RB is still the thunder charge whenever no mark is showing.) Pressed again on the line, it lets go (B does too).
      - On the line: hold RT to reel in, LT lets line out, the stick swings you, A leaps off (keep A held to open the wings), B lets go.
      - Reeled right up to an edge, he hauls himself over it and stands on top.
    The mobility budget (Josh: track his reach; a gadget must never let him skip a sky):
@@ -81,7 +81,7 @@ const grapple = (() => {
   let shot = null;           // the claw on its way out: { p, a, n, t }  or on its way back: { back: 1, p }
   let baseY = 0, throwK = 0, scan = 0, hintT = 0, hangK = 0, reelTick = 0, saidTop = 0, mantle = null;
   const hand = V3(), G = V3(), up = V3(0, 1, 0), u = V3(0, 1, 0), q4 = new T.Quaternion();
-  const busy = () => !state.play || state.panel || state.falling || state.zip || state.skiff || state.launch || (typeof launchers !== 'undefined' && launchers.aim) || state.build;
+  const busy = () => !state.play || state.panel || state.falling || state.zip || state.skiff || state.launch || state.kite || (typeof launchers !== 'undefined' && launchers.aim) || state.build;
   const chest = out => out.copy(hero.pos).setY(hero.pos.y + 1.2);
   function valid(h, c) { if (!h) return false; const d = h.point.distanceTo(c); if (d > len() || d < 3) return false; if (hero.grounded && h.point.y < hero.pos.y + 2.2) return false; if (state.grapple && h.point.distanceTo(state.grapple.a) < 3) return false; if (api.block && api.block(c, h.point)) return false; /* a gate other files may set: block(from, to) true = the claw will not bite there */ return true; }
   function findAim() { // straight down the view first; then a little above and to the sides, so a controller does not need to be exact
@@ -92,12 +92,12 @@ const grapple = (() => {
     return h ? { p: h.point.clone(), n: h.n } : null; }
 
   function fire() { // RB. Returns true when the press was used.
-    if (!ST.grapple || busy()) return false; if (shot || mantle) return true;
+    if (!ST.grapple || busy()) return false; if (shot || mantle) return true; if (state.grapple) { release(false); return true; } /* Josh, 15:50 ET: RB puts the line on, RB again lets it go. To swap marks he lets go and fires again, which works in mid-air. */
     if (!aim) { if (state.grapple) return true; if (!ST.charge) { sfx('ui', .6); if (performance.now() - hintT > 6000) { hintT = performance.now(); toast(`Nothing in reach of the line. Look at a rock face or the underside of an island within ${len()} m.`, 3500); } return true; } return false; }
     shot = { p: hand.clone(), a: aim.p.clone(), n: aim.n.clone(), t: 0 }; throwK = 1; sfx('zip', 2.6, .7); sfx('pick', 1.5, .6); hero.squashV = 2.2; return true; }
   function attach() { const old = state.grapple, c = old && old.air ? G.clone() : chest(V3()), d = c.distanceTo(shot.a); if (d > len() + 2.5) { shot = { back: 1, p: shot.a.clone() }; sfx('clink', .7); return; }
     state.grapple = { a: shot.a, n: shot.n, L: Math.max(K.min, d), top: Math.max(baseY + lift(), hero.pos.y), air: !!(old && old.air), u: old && old.u, t: 0 }; /* a second shot from the line swaps to the new claw; the ceiling stays where it was, because he has not stood anywhere new */ shot = null; saidTop = 0;
-    sfx('hit', 1.3, .8); sfx('clink', 1.4); S.stats.grapples = (S.stats.grapples || 0) + 1; if (!S.seen.grapple) { S.seen.grapple = 1; Save.dirty = true; } else if (!S.seen.grapple2 && S.stats.grapples >= 3) { S.seen.grapple2 = 1; Save.dirty = true; toast(state.pad ? 'From the line you can fire again: look at a new mark and press RB to swap to it.' : 'From the line you can fire again: look at a new mark and press Q to swap to it.', 7000); } }
+    sfx('hit', 1.3, .8); sfx('clink', 1.4); S.stats.grapples = (S.stats.grapples || 0) + 1; if (!S.seen.grapple) { S.seen.grapple = 1; Save.dirty = true; } else if (!S.seen.grapple2 && S.stats.grapples >= 3) { S.seen.grapple2 = 1; Save.dirty = true; toast(state.pad ? 'RB again lets go of the line. In the air you can fire straight at a new mark.' : 'Q again lets go of the line. In the air you can fire straight at a new mark.', 7000); } }
   function release(hop) { const g = state.grapple; if (!g) return; state.grapple = null; mantle = null; shot = { back: 1, p: g.a.clone() }; sfx('pick', .8, .7);
     if (g.air) { const v = hero.vel; if (hop) { v.y = Math.min(Math.max(v.y, 0) + 5.5, 11); hero.squashV = 3.4; if (ST.glide) hero.wantGlide = true; } jumpHeld = true; jumpBuf = 0; coyote = 0; airJumps = 0;
       v.y = Math.min(v.y, Math.sqrt(2 * 19 * Math.max(0, g.top - hero.pos.y))); } } // letting go: whatever speed he has, it cannot carry him over the ceiling, and there is no air jump left to add to it (wings never climb)
@@ -161,7 +161,7 @@ const grapple = (() => {
     const g2 = state.grapple; if (g2) { setClaw(held0, g2.a, V3().copy(g2.n).negate()); const d = hand.distanceTo(g2.a); drawRope(held0, hand, g2.a, g2.air ? clamp(Math.sqrt(Math.max(0, g2.L * g2.L - d * d)) * .3, 0, 2.5) : .25, 0); }
     else held0.claw.visible = held0.rope.visible = false;
     const K2 = state.pad ? ['RT', 'LT', 'A', 'B', 'the stick', 'RB'] : ['R', 'Shift', 'Space', 'X', 'the move keys', 'Q'];
-    say(g2 && (S.stats.grapples || 0) <= 12 ? (g2.air ? `${K2[0]} reel in · ${K2[1]} let line out · ${K2[4]} swings · ${K2[2]} leap off · ${K2[3]} let go` : `Hold ${K2[0]} to be hauled up, or step off the edge to swing · ${K2[3]} let go`) : '');
+    say(g2 && (S.stats.grapples || 0) <= 12 ? (g2.air ? `${K2[0]} reel in · ${K2[1]} let line out · ${K2[4]} swings · ${K2[2]} leap off · ${K2[5]} let go` : `Hold ${K2[0]} to be hauled up, or step off the edge to swing · ${K2[5]} let go`) : '');
   });
   // the pose: one arm up the line, body along it, legs trailing. Applied after the usual animation.
   const anim = hero.animate;

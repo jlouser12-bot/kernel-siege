@@ -63,3 +63,6 @@ Geodes are real entries in `nodes` with ids `geode@isle:x,z` and a `geode` field
 Numbers are in THUMP at the top of the file.
 
 Checks: th1 (home island, tier 1: 4 rocks back, 1 geode, second thump on a resting island gives nothing), th2 (crest1, tier 2, pictures), th3 (geodes survive a reload, expire cleanly with node and collider counts back to the start, a thump on every island: no errors; ring costs 0.19 ms a frame headless). pre.sh on build 67 + grapple + thumper: s70, s45, s38, s4, s23 clean, s56 clean once `thump: 0` is in BASE_STATS, s33 and s37 as on plain 67.
+
+## Grapple: RB toggles (Josh, 15:50 ET: "make it so that the grapples on with the RB button, and then it also releases with another press of that button")
+grapple.js in this folder: RB fires; RB again on the line lets go (B still lets go too, A still leaps). The old "RB from the line swaps to a new mark" is gone: he lets go and fires again, which works in mid-air (test gr9.js). Changed lines: fire() (one early return), two hint texts, the header comment, and `state.kite` added to busy() for the coming kite posts (harmless without them). gr1.js's second shot relied on the swap and no longer applies; gr2, gr3, gr8, gr9 pass. The height cap is unchanged.
