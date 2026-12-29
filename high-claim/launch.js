@@ -14,7 +14,7 @@
 const DRUM = {
   cost: { steel: 2, stormsilver: 1 },   // per drum (pack and stockpile count, as for the builder's kit); all of it comes back to the pack when a drum is taken apart
   max: 10,                              // drums standing at once
-  tiltMin: 30, tiltMax: 70,             // degrees above level
+  tiltMin: 30, tiltMax: 82,             // degrees above level
   maxRise: 16,                          // a drum will not be set where its throw would land more than this far above it
   gravity: 20,                          // while thrown
   upgrades: [                           // the craft, learned at the workbench; placed after `after` in the Network tab
@@ -60,7 +60,8 @@ const launchers = (() => {
   /* ----- the throw: one formula for the preview and the real thing ----- */
   const power = () => ST.drumPower || 0;
   const feet = d => q.set(d.x, d.y + TOP, d.z);
-  const vel = (d, out, pw = power()) => { const e = d.tilt * RAD; return out.set(Math.sin(d.yaw) * Math.cos(e) * pw, Math.sin(e) * pw, Math.cos(d.yaw) * Math.cos(e) * pw); };
+  const fixed = []; // drums other files stand up at set places (roads.js): { x, y, z, yaw, tilt, pw }, thrown from like any other, never lifted
+  const vel = (d, out, pw = d.pw || power()) => { const e = d.tilt * RAD; return out.set(Math.sin(d.yaw) * Math.cos(e) * pw, Math.sin(e) * pw, Math.cos(d.yaw) * Math.cos(e) * pw); };
   const at = (h, t, out) => out.set(h.x + h.vx * t, h.y + h.vy * t - .5 * G * t * t, h.z + h.vz * t);
   const drums = () => S.drums || (S.drums = []);
   const winds = () => S.vents || (S.vents = []); // wind bellows: [{x,y,z}]
@@ -103,8 +104,16 @@ const launchers = (() => {
   /* ----- building and aiming ----- */
   const ghostV = bellows(true); ghostV.g.visible = false; ghostV.g.traverse(o => { o.renderOrder = 4; }); scene.add(ghostV.g);
   const ghost = model(true); ghost.g.visible = false; ghost.g.traverse(o => { o.renderOrder = 4; }); scene.add(ghost.g);
-  const DOTS = 44, dotMesh = new T.InstancedMesh(new T.IcosahedronGeometry(.11, 1), new T.MeshBasicMaterial({ color: '#ffffff', fog: false, depthTest: false, transparent: true, opacity: .95 }), DOTS); dotMesh.frustumCulled = false; dotMesh.renderOrder = 6; dotMesh.visible = false; scene.add(dotMesh);
-  const ring = new T.Mesh(new T.TorusGeometry(1.1, .09, 6, 28), new T.MeshBasicMaterial({ color: '#ffffff', fog: false, depthTest: false, transparent: true, opacity: .95 })); ring.rotation.x = Math.PI / 2; ring.renderOrder = 6; ring.visible = false; scene.add(ring);
+  const SEGS = 180, segGeo = new T.CylinderGeometry(1, 1, 1, 6, 1, true), arcMat = (c, o) => new T.MeshBasicMaterial({ color: c, fog: false, depthTest: false, transparent: true, opacity: o });
+  const arcIn = new T.InstancedMesh(segGeo, arcMat('#ffffff', 1), SEGS), arcOut = new T.InstancedMesh(segGeo, arcMat('#1d1630', .9), SEGS); for (const m of [arcIn, arcOut]) { m.frustumCulled = false; m.visible = false; m.userData.keep = true; scene.add(m); } arcIn.renderOrder = 6; arcOut.renderOrder = 5;
+  const dotMesh = { set visible(v) { if (!v) arcIn.visible = arcOut.visible = false; } };
+  const PTS = Array.from({ length: SEGS + 1 }, () => V3()), aQ = new T.Quaternion(), aS = V3(), aM = V3(), aD = V3(), aUp = V3(0, 1, 0), aMx = new T.Matrix4(); let nPts = 0;
+  // the throw as a bold line: collect the path, then draw it as a white tube with a dark edge so it reads against sky, cloud and rock alike. A throw that fails is drawn broken into dashes.
+  function arcTrace(d, skip) { const f = feet(d), h = { x: f.x, y: f.y, z: f.z }, v = vel(d, V3()); h.vx = v.x; h.vy = v.y; h.vz = v.z; nPts = 0; PTS[nPts++].set(f.x, f.y, f.z); const land = trace(h, skip, pt => { if (nPts <= SEGS) PTS[nPts++].copy(pt); }); if (land && land.ground && nPts > 0) PTS[nPts - 1].copy(land.p); return land; }
+  function arcDraw(dashed) { let n = 0; for (let i = 0; i < nPts - 1; i++) { if (dashed && i % 6 > 2) continue; const a = PTS[i], b = PTS[i + 1]; aD.subVectors(b, a); const len = aD.length(); if (len < 1e-4) continue; aM.addVectors(a, b).multiplyScalar(.5); aQ.setFromUnitVectors(aUp, aD.multiplyScalar(1 / len)); const r = .075 * Math.max(1, camera.position.distanceTo(aM) / 10);
+      aMx.compose(aM, aQ, aS.set(r, len * 1.04, r)); arcIn.setMatrixAt(n, aMx); aMx.compose(aM, aQ, aS.set(r * 2, len * 1.04, r * 2)); arcOut.setMatrixAt(n, aMx); n++; }
+    arcIn.count = arcOut.count = n; arcIn.instanceMatrix.needsUpdate = arcOut.instanceMatrix.needsUpdate = true; arcIn.visible = arcOut.visible = n > 0; }
+  const ring = new T.Mesh(new T.TorusGeometry(1.1, .09, 6, 28), new T.MeshBasicMaterial({ color: '#ffffff', fog: false, depthTest: false, transparent: true, opacity: .95 })); ring.rotation.x = Math.PI / 2; ring.renderOrder = 6; ring.visible = false; scene.add(ring); { const disc = new T.Mesh(new T.CircleGeometry(1.0, 24), arcMat('#ffffff', .35)); disc.renderOrder = 5; ring.add(disc); const edge = new T.Mesh(new T.TorusGeometry(1.1, .2, 6, 28), arcMat('#1d1630', .9)); edge.renderOrder = 5; ring.add(edge); const dot = new T.Mesh(new T.CircleGeometry(.28, 12), arcMat('#1d1630', .95)); dot.renderOrder = 6; ring.add(dot); }
   const cross = new T.Mesh(merge([move(new T.BoxGeometry(1.6, .14, .14), 0, 0, 0, 0, 0, Math.PI / 4), move(new T.BoxGeometry(1.6, .14, .14), 0, 0, 0, 0, 0, -Math.PI / 4)]), ring.material); cross.renderOrder = 6; cross.visible = false; scene.add(cross);
   const beam = new T.Mesh(new T.CylinderGeometry(.06, .06, 8, 5), ring.material); beam.renderOrder = 6; beam.visible = false; scene.add(beam); // a tall marker over the landing ring, so it can be found at a distance
   const hint = document.createElement('div'); hint.id = 'drumHint'; hint.style.cssText = 'position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);max-width:70vw;text-align:center;font-size:1.1em;background:#2a1f3dd0;border-radius:1.2em;padding:.45em 1.2em;display:none'; document.getElementById('ui').appendChild(hint);
@@ -121,20 +130,18 @@ const launchers = (() => {
       : `Its wind lifts you ${up} m, as high as the ring. Jump in and open your wings to ride it.  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText(VENT) + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`); }
   function aimStep() { if (aim.kind === 'vent') return aimVent();
     const d = aim.d, p = hero.pos, fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); // the way the camera looks
-    d.yaw = Math.atan2(fx, fz); d.tilt = Math.round(clamp(lerp(DRUM.tiltMax, DRUM.tiltMin, (state.camPitch + .45) / 1.1), DRUM.tiltMin, DRUM.tiltMax)); // look up (camera low) for a steep throw, down for a flat one
-    const x = p.x + fx * 2.3 - fz * 1.5, z = p.z + fz * 2.3 + fx * 1.5, g = groundAt(x, z, p.y + 1.6); d.x = x; d.z = z; d.y = g > -1000 ? g : p.y;
-    const room = hero.grounded && g > -1000 && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 3);
+    d.yaw = Math.atan2(fx, fz); { const pw = power(), rMax = pw * pw / G, rMin = rMax * Math.sin(2 * DRUM.tiltMax * RAD), want = lerp(rMin, rMax, clamp((state.camPitch + .45) / 1.1, 0, 1)); d.tilt = Math.round((90 - .5 * Math.asin(clamp(want / rMax, 0, 1)) / RAD) * 10) / 10; } // looking up or down picks how FAR the throw goes, evenly; the drum takes the high arc that reaches it // look up (camera low) for a steep throw, down for a flat one
+    let x = 0, z = 0, g = 0, room = false; const fits = () => hero.grounded && g > -1000 && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 3);
+    for (const [fw, sd] of [[2.3, 1.5], [1.3, 1.5], [.2, 1.7], [-1, 1.6], [.2, -1.7], [-1.8, 0]]) { x = p.x + fx * fw - fz * sd; z = p.z + fz * fw + fx * sd; g = groundAt(x, z, p.y + 1.6); if ((room = fits())) break; } if (!room) { x = p.x + fx * 2.3 - fz * 1.5; z = p.z + fz * 2.3 + fx * 1.5; g = groundAt(x, z, p.y + 1.6); } d.x = x; d.z = z; d.y = g > -1000 ? g : p.y;
     pose(ghost, d); ghost.g.visible = true;
-    let n = 0, k = 0; const f = feet(d), h = { x: f.x, y: f.y, z: f.z }, v = vel(d, V3()); h.vx = v.x; h.vy = v.y; h.vz = v.z;
-    const land = room ? trace(h, null, pt => { if (k++ % 2 === 0 && n < DOTS) { const sc = Math.max(1, camera.position.distanceTo(pt) / 9); M4.makeScale(sc, sc, sc).setPosition(pt.x, pt.y, pt.z); dotMesh.setMatrixAt(n++, M4); } }) : null; aim.land = land;
-    const high = !!land && (land.ground || land.drum) && land.p.y - d.y > DRUM.maxRise; aim.ok = room && !high; ghostMat.opacity = aim.ok ? .5 : .2;
-    dotMesh.count = n; dotMesh.instanceMatrix.needsUpdate = true; dotMesh.visible = n > 0;
+    const land = room ? arcTrace(d, null) : null; aim.land = land; if (!room) nPts = 0;
+    const high = !!land && (land.ground || land.drum) && land.p.y - d.y > DRUM.maxRise; aim.ok = room && !high; ghostMat.opacity = aim.ok ? .5 : .2; arcDraw(!(land && !high && (land.ground || land.drum)));
     ring.visible = !!land && !high && (land.ground || !!land.drum); cross.visible = !!land && !ring.visible; if (land) { const mk = ring.visible ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (cross.visible) cross.quaternion.copy(camera.quaternion); beam.visible = ring.visible; beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } else beam.visible = false;
     const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay();
     say(!room ? `No room for a drum here. Stand on open, level ground.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
       : high ? `Too high: a drum cannot throw you up onto that ledge. Aim lower.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
       : !pay ? `A drum takes ${costText()}. You do not have that yet.  ${K[1]}: cancel`
-      : `Look around to aim, up and down to tilt (${d.tilt}°). ${land.drum ? 'It lands on your other drum.' : land.ground ? 'The ring shows where you come down.' : land.wall ? 'This throw hits the rock face.' : 'This throw lands nowhere.'}  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText() + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`);
+      : `${land.drum ? '✓ GOOD: lands on your other drum.' : land.ground ? '✓ GOOD LANDING, ' + Math.round(Math.hypot(land.p.x - d.x, land.p.z - d.z)) + ' m away. The ring is where you come down.' : land.wall ? '✕ MISS: this throw hits the rock face. Tilt it up.' : '✕ MISS: this throw lands nowhere. Look up or down to change the tilt.'} Tilt ${d.tilt}°.  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText() + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`);
   }
   const endAim = () => { aim = null; ring.scale.setScalar(1); beam.scale.set(1, 1, 1); ghostV.g.visible = ghost.g.visible = dotMesh.visible = ring.visible = cross.visible = beam.visible = false; say(''); };
   function beginV() { // from the pack menu
@@ -169,7 +176,7 @@ const launchers = (() => {
   /* ----- being thrown ----- */
   function start(d) { state.launch = { d, wind: .2, h: null, t: 0, flip: 0, n: 0 }; hero.vel.set(0, 0, 0); const b = built[drums().indexOf(d)]; if (b) b.dipV = -3.2; sfx('drop', .8, .7);
     if (!S.seen.drum) { S.seen.drum = 1; Save.dirty = true; toast('Thrown! Hold jump as you hit a drum for a flip. Press jump in mid-air to open your wings and leave the throw.', 8000); } }
-  let wasHeld = false, cool = null;
+  let wasHeld = false, cool = null, showing = false;
   function fly(dt, held) { // called from main.js step() in place of normal movement while state.launch is set
     const z = state.launch, p = hero.pos, v = hero.vel, pressed = held && !wasHeld; wasHeld = held; hero.grounded = false; hero.glide = 0; hero.wantGlide = false;
     if (z.wind > 0) { const d = z.d, f = feet(d), b = built[drums().indexOf(d)]; z.wind -= dt; p.x = lerp(p.x, f.x, 1 - Math.exp(-18 * dt)); p.z = lerp(p.z, f.z, 1 - Math.exp(-18 * dt)); p.y = f.y + (b ? b.dip : 0); hero.grounded = true; v.set(0, 0, 0);
@@ -189,13 +196,15 @@ const launchers = (() => {
   }
   tick.push((t, dt) => { if (!S) return; sync(); syncV(); windStep(t); input(); if (aim) aimStep();
     built.forEach(b => { b.dipV += (-b.dip * 190 - b.dipV * 9) * dt; b.dip = clamp(b.dip + b.dipV * dt, -.42, .3); b.skin.position.y = TOP - HEAD + b.dip; const k = 1 + b.dip * .25; b.skin.scale.set(k, 1, k); });
+    if (showing && !aim && (state.launch || !state.play || state.panel || state.falling || state.zip || state.skiff)) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; }
     if (state.launch || aim || !state.play || state.panel || state.falling || state.zip || state.skiff ) return; const p = hero.pos;
-    if (cool && (!drums().includes(cool) || Math.hypot(p.x - cool.x, p.z - cool.z) > PR + .9)) cool = null;
-    for (const d of drums()) if (d !== cool && Math.hypot(p.x - d.x, p.z - d.z) < PR - .1 && p.y > d.y - .3 && p.y < d.y + TOP + .7 && hero.vel.y <= .5) { start(d); break; }
+    { let nd = null, bd = 4.6; for (const d of drums().concat(fixed)) { const q2 = Math.hypot(p.x - d.x, p.z - d.z); if (q2 < bd && Math.abs(p.y - d.y) < 4) { bd = q2; nd = d; } } if (nd) { const land = arcTrace(nd, nd), good = !!land && (land.ground || !!land.drum); arcDraw(!good); ring.visible = beam.visible = good; cross.visible = !!land && !good; if (land) { const mk = good ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (!good) cross.quaternion.copy(camera.quaternion); beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } showing = true; } else if (showing) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; } }
+    if (cool && ((!drums().includes(cool) && !fixed.includes(cool)) || Math.hypot(p.x - cool.x, p.z - cool.z) > PR + .9)) cool = null;
+    for (const d of drums().concat(fixed)) if (d !== cool && Math.hypot(p.x - d.x, p.z - d.z) < PR - .1 && p.y > d.y - .3 && p.y < d.y + TOP + .7 && hero.vel.y <= .5) { start(d); break; }
   });
   // a somersault for a well-timed bounce: turn the whole figure about its middle after the usual animation has posed it
   const anim = hero.animate; hero.flipX = 0;
   hero.animate = function (t, dt) { anim.call(hero, t, dt); if (!hero.flipX) return; const r = hero.root, a = hero.flipX, cy = .95; r.rotation.order = 'YXZ'; r.rotation.x = a; r.position.set(hero.pos.x - Math.sin(hero.yaw) * Math.sin(a) * cy, hero.pos.y + cy - Math.cos(a) * cy, hero.pos.z - Math.cos(hero.yaw) * Math.sin(a) * cy); r.updateMatrixWorld(true); };
   tick.push(() => { if (!hero.flipX && hero.root.rotation.x) hero.root.rotation.x = 0; });
-  return { fly, begin, beginV, lift, liftV, confirm, cancel, packRow, ventRow, winds, trace, vel, model, pose, drums, get aim() { return aim; } };
+  return { fixed, fly, begin, beginV, lift, liftV, confirm, cancel, packRow, ventRow, winds, trace, vel, model, pose, drums, get aim() { return aim; } };
 })();

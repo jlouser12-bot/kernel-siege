@@ -775,19 +775,20 @@ function smelterWork(dt, busy) {
 }
 // What stands in front of an upgrade: a stated need, or the earlier step of the same thing (same tab, shares a stat), so a weaker version is never bought after a stronger one.
 // The network tab stays a strict line, because each cable starts from the island the one before it reaches.
-const blockerOf = u => { if (u.needs && !owned(u.needs)) return UPGRADES.find(q => q.id === u.needs); const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
-  for (let k = i - 1; k >= 0; k--) { const p = l[k]; if (u.track === 'network' || (p.fx && u.fx && Object.keys(u.fx).some(s => s in p.fx))) return owned(p.id) ? null : p; } return null; };
+const blockerOf = u => { if (u.needs && !owned(u.needs)) return UPGRADES.find(q => q.id === u.needs); if (u.needsAll) { const m = u.needsAll.find(id => !owned(id)); if (m) return UPGRADES.find(q => q.id === m); } const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
+  for (let k = i - 1; k >= 0; k--) { const p = l[k]; if ((u.track === 'network' && !u.needs) || (p.fx && u.fx && Object.keys(u.fx).some(s => s in p.fx))) return owned(p.id) ? null : p; } return null; };
 function trackView(trackId) { // what the catalog shows for one ladder: everything owned, up to three open choices, then one outline of what follows
   const list = UPGRADES.filter(u => u.track === trackId), out = []; let open = 0, sil = 0;
   for (const u of list) { if (owned(u.id)) { out.push({ u, state: 'owned' }); continue; }
     if (u.locked) { if (!open && !sil) out.push({ u, state: 'locked' }); sil = 1; continue; }
+    if (u.needsAll && (!u.needs || owned(u.needs)) && u.needsAll.some(id => !owned(id))) { out.push({ u, state: 'gated' }); continue; }
     if (!blockerOf(u) && open < 3) { open++; out.push({ u, state: 'next' }); } else if (!sil) { sil = 1; out.push({ u, state: 'silhouette' }); } }
   return out;
 }
 function buyBlueprint(u) { if (!u.bp || S.bp[u.id]) return false; if (S.coin < u.bp) { toast(`You need ${u.bp - S.coin} more coin for that blueprint.`); return false; } S.coin -= u.bp; S.bp[u.id] = 1; Save.tick(true); sfx('fanfare'); toast(`Blueprint bought: ${u.name}. Build it at the workbench.`, 4500); return true; }
 const blueprintsOnOffer = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && v.u.bp && !S.bp[v.u.id]) out.push(v.u); return out; };
 function missingFor(u) {
-  const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name);
+  const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name); for (const id of u.needsAll || []) if (!owned(id)) miss.push(UPGRADES.find(q => q.id === id).name);
   if (u.bp && !S.bp[u.id]) miss.push(`its blueprint (${u.bp} coin at the trade post)`);
   if (S.coin < (u.coin || 0)) miss.push(`${u.coin - S.coin} more coin`);
   for (const k in u.mats || {}) if (have(k) < u.mats[k]) miss.push(`${u.mats[k] - have(k)} more ${ITEMS[k].name.toLowerCase()}`);

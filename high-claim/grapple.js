@@ -22,7 +22,8 @@ const GRAPPLE = {
 };
 const grapple = (() => {
   const K = GRAPPLE, RAD = Math.PI / 180;
-  for (const u of K.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === (u.needs || K.after)); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); }
+  // REMOVED from the game in build 71 (Josh: "get rid of the grapple. I don't think it's necessary"). The upgrades are no longer offered; a save that owns one gets its materials back. Ids are kept so nothing else can reuse them.
+  tick.push(() => { if (!S || !S.up) return; for (const u of K.upgrades) if (S.up[u.id]) { delete S.up[u.id]; const got = []; for (const k in u.mats || {}) { give(S.stock, k, u.mats[k]); got.push(u.mats[k] + ' ' + ITEMS[k].name.toLowerCase()); } if (u.coin) S.coin += u.coin; state.grapple = null; computeStats(); Save.tick('big'); toast(`${u.name} has been taken out of the game. ${got.join(', ')} are back in your stockpile.`, 8000); } });
   const len = () => ST.grappleLen || 0, lift = () => ST.grappleLift || 0;
 
   /* ----- finding rock: rays against the island meshes -----
