@@ -424,6 +424,35 @@ const drone = (() => {
   });
   return grp;
 })();
+// The storm gull: a creature, not a machine. It nests on the storm island, takes to you for a gift of skyglass,
+// then follows you everywhere and will carry a full pack home to the stockpile (D-pad right), so you can keep working.
+const gull = (() => {
+  const W = C('#f2f4f8'), G = C('#56698c'), O = C('#ff9d2e'), mkBird = () => { const grp = new T.Group();
+    const body = new T.Mesh(merge([paint(move(ICO(.3, 2), 0, 0, 0), (v, c) => c.copy(W).lerp(G, clamp(v.y * 2.2 + .15))), paint(move(ICO(.19, 2), 0, .22, .25), W), paint(move(CYL(.0, .06, .2, 6), 0, .2, .47, Math.PI / 2), O), paint(move(ICO(.035, 0), .09, .28, .38), C('#2b2233')), paint(move(ICO(.035, 0), -.09, .28, .38), C('#2b2233')), paint(move(new T.BoxGeometry(.3, .03, .34), 0, .02, -.38, .25), G), paint(move(new T.BoxGeometry(.2, .16, .14), 0, -.3, .02), C('#8d583f'))]), MAT.prop); body.castShadow = true; body.scale.z = 1.25;
+    const wing = s => { const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(.62, .04, .3), s * .31, 0, 0), W), paint(move(new T.BoxGeometry(.34, .035, .22), s * .76, 0, -.03), G)]), MAT.prop); m.position.set(s * .2, .1, 0); m.castShadow = true; return m; };
+    const l = wing(-1), r = wing(1); grp.add(body, l, r); grp.l = l; grp.r = r; scene.add(grp); return grp; };
+  const nx = belt1.x + 8.5, nz = belt1.z - 5.5, ny = belt1.y + belt1.local(8.5, -5.5), tw = C('#8d583f');
+  const nest = new T.Mesh(merge([paint(move(TOR(.62, .2, 6, 12), 0, .16, 0, Math.PI / 2), tw), paint(move(CYL(.6, .5, .12, 10), 0, .06, 0), C('#6d4440')), ...[0, 1, 2, 3, 4, 5, 6].map(i => paint(move(CYL(.025, .025, .9, 4), Math.cos(i * .9) * .6, .22, Math.sin(i * .9) * .6, 1.4, i * 1.7, .3), i % 2 ? tw : C('#b98a5e'))), paint(move(ICO(.1, 1), .2, .2, .1), C('#7fe6f0'), 1.2)]), MAT.prop); nest.position.set(nx, ny, nz); nest.castShadow = nest.receiveShadow = true; nest.visible = false; scene.add(nest);
+  const bird = mkBird(); bird.visible = false; const want = V3(); const o = { away: 0, bird, nest };
+  const friend = () => !!(S && S.friends && S.friends.gull);
+  stations.push({ id: 'nest', name: 'Storm gull', x: nx, z: nz, y: ny, r: 2.6, hidden: () => !ST.skylift || friend(), prompt: () => 'Offer the gull something shiny', use: () => {
+    if (have('skyglass') < 4) { toast(`The gull tilts its head at you. It keeps a piece of skyglass in its nest. It might take to you for 4 pieces (you have ${have('skyglass')}).`, 6500); sfx('clink'); return; }
+    take('skyglass', 4); S.friends = S.friends || {}; S.friends.gull = 1; bird.position.set(nx, ny + .4, nz); Save.tick('big'); sfx('fanfare'); UI.bump();
+    toast('The storm gull takes the skyglass, then takes to you. It will follow you now. Press D-pad right (or G) and it carries your pack home to the stockpile.', 9000); } });
+  o.send = () => { if (!friend() || !state.play || state.panel) return; if (o.away > 0) { toast(`The gull is still on its way back (${Math.ceil(o.away)} s).`); return; } const n = packCount(); if (!n) { toast('Your pack is empty. The gull looks unimpressed.'); return; }
+    for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; S.stats.gull = (S.stats.gull || 0) + n; o.away = 50; Save.tick(true); sfx('drop'); UI.bump(); toast(`The gull takes your ${n} piece${n > 1 ? 's' : ''} home to the stockpile. Back in under a minute.`, 4500); };
+  let shown = '', hinted = 0;
+  tick.push((t, dt) => { const open = !!ST.skylift, f = friend(); nest.visible = open; if (!S || !state.play) { bird.visible = false; return; } const p = hero.pos;
+    if (open && !f && !hinted && !S.seen.gullcall && Math.hypot(p.x - belt1.x, p.z - belt1.z) < 16 && Math.abs(p.y - belt1.y) < 8) { hinted = 1; S.seen.gullcall = 1; toast('Something is calling from a nest on this island.', 5000); }
+    bird.visible = open || f; if (!bird.visible) return; const flap = f ? Math.sin(t * (o.away > 0 ? 13 : 9)) * .55 : -1.15 + Math.sin(t * 1.3) * .04; bird.l.rotation.z = -flap; bird.r.rotation.z = flap; bird.l.scale.x = bird.r.scale.x = f ? 1 : .5;
+    if (!f) { bird.position.set(nx, ny + .42 + Math.sin(t * 1.3) * .015, nz); bird.rotation.y = Math.atan2(p.x - nx, p.z - nz); return; }
+    if (o.away > 0) { o.away -= dt; const k = o.away > 44 ? (50 - o.away) / 6 : o.away < 6 ? o.away / 6 : 1; want.set(p.x + 30 * k, p.y + 2.4 + 26 * k, p.z + 18 * k); bird.visible = k < 1; if (o.away <= 0) sfx('ding'); }
+    else want.set(p.x - Math.sin(hero.yaw - 1.1) * 1.3, p.y + 2.7 + Math.sin(t * 1.7) * .18, p.z - Math.cos(hero.yaw - 1.1) * 1.3);
+    if (bird.position.distanceTo(want) > 60) bird.position.copy(want); const before = bird.position.clone(); bird.position.lerp(want, 1 - Math.exp(-3.2 * dt)); const dx = bird.position.x - before.x, dz = bird.position.z - before.z; bird.rotation.y = Math.hypot(dx, dz) > .004 ? Math.atan2(dx, dz) : hero.yaw;
+    const el = document.getElementById('gull'); if (el) { const txt = o.away > 0 ? `Gull back in ${Math.ceil(o.away)}` : 'Gull ready'; if (txt !== shown) { shown = txt; el.hidden = false; el.className = o.away > 0 ? '' : 'ready'; el.innerHTML = `<span class="k">D-pad &#9656;</span> ${txt}`; } } });
+  tick.push(() => { const el = document.getElementById('gull'); if (el && (!friend() || !state.play) && !el.hidden) { el.hidden = true; shown = ''; } });
+  previewSrc.gull = bird; return o;
+})();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
   const N = 5, rings = [], mat = new T.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .22, depthWrite: false, fog: false, side: T.DoubleSide }), geo = new T.TorusGeometry(1, .035, 4, 28).rotateX(Math.PI / 2);
