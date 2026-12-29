@@ -1,0 +1,2 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; run(1); renderFrame(); await new Promise(r => setTimeout(r, 1200)); renderFrame(); await shot('todo_need');
+UI.open('catalog'); UI.tab = 2; run(.1); renderFrame(); await new Promise(r => setTimeout(r, 600)); await shot('choice_foot'); return { errs, t: document.getElementById('guide').textContent };

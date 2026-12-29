@@ -1,0 +1,2 @@
+tap(0); run(.3); tap(0); run(3); const o = {}; for (const t of TRACKS) o[t.id] = trackView(t.id).filter(v => v.state === 'next').map(v => v.u.name + ' [' + Object.entries(v.u.mats || {}).map(([k, n]) => `${k} ${have(k)}/${n}`).join(', ') + (v.u.coin ? ', coin ' + S.coin + '/' + v.u.coin : '') + (v.u.bp && !S.bp[v.u.id] ? ', BLUEPRINT ' + v.u.bp : '') + ']' + (missingFor(v.u).length ? '' : ' READY'));
+o.guide = guideStep && guideStep().text; return o;

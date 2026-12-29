@@ -38,11 +38,43 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   hero.pick = bone(hero.aR.low, 0, -.25, 0); hero.pickLevels = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0', '#56698c', '#ffb52e', '#bfeaff', '#ff9ad8', '#d6f0ff', '#ffcf5a', '#ff7a2a'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.026, .032, .95, 6), 0, 0, .36, Math.PI / 2), C('#8d583f')), paint(move(TOR(.36, .045 + i * .004, 5, 9, 1.5), 0, -.33, .8, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .9 : 0), paint(move(cyl(.045, .045, .1, 6), 0, 0, .8, Math.PI / 2), C(c.brass))]), M); m.castShadow = true; m.visible = false; hero.pick.add(m); return m; });
   // eyelids for blinking
   hero.lids = [-1, 1].map(s => { const m = new T.Mesh(paint(move(ico(.04, 1), s * .1, .168, .266, 0, 0, 0, .9, 1.3, .55), C(c.skin)), M); m.visible = false; hero.head.add(m); return m; });
-  // glider wing, unfolds from the pack
-  const wing = [], pts = []; for (let i = 0; i <= 8; i++) { const t = i / 4 - 1; pts.push(V3(t * 1.95, .3 * (1 - t * t) + .1, -.35 - Math.abs(t) * .55)); } const pos = [], cc = [];
-  for (let i = 0; i < 8; i++) { const a = pts[i], d = pts[i + 1], A = a.clone().add(V3(0, .12, .95 - Math.abs(i / 4 - 1) * .5)), D = d.clone().add(V3(0, .12, .95 - Math.abs((i + 1) / 4 - 1) * .5)); for (const q of [a, d, A, d, D, A]) pos.push(q.x, q.y, q.z); for (let k = 0; k < 6; k++) cc.push(...C(i % 2 ? '#ffe9c9' : '#ff6f5a').toArray()); }
-  const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('color', new T.Float32BufferAttribute(cc, 3)); wg.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(48), 1)); wg.computeVertexNormals();
-  hero.wing = new T.Mesh(wg, patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .3, leaf: .5 })); hero.wing.castShadow = true; hero.wing.position.set(0, 2.05, 0); b.add(hero.wing);
+  // WINGS. The glider is a pair of feathered wings that unfold out of the pack: an inner and an outer bone a side, so they can
+  // spread, sweep back into a falcon's tuck, and fold away. Each glider upgrade has its own plumage (LOOKS).
+  const WM = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .3, leaf: .35, glowAttr: 1, day: .7, nightGlow: 1.3 });
+  // one feather: a ridged blade, lighter down the shaft and darker at the edges so each one reads on its own
+  const feather = (len, w, a, b, gl = 0, bend = .07, edge = .8) => { const g = new T.BufferGeometry(), P = [], Cc = [], G = [], rows = [[0, .55], [.35, 1], [.72, .82], [.93, .42]], col = C();
+    rows.forEach(([u, k]) => { for (const sx of [-1, 0, 1]) { P.push([sx * w * .5 * k, (sx ? 0 : .014) - len * bend * u * u, -len * u]); col.copy(a).lerp(b, smooth(.3, 1, u)).multiplyScalar(sx ? edge : 1); Cc.push(col.toArray()); G.push(gl * smooth(.35, 1, u)); } });
+    P.push([0, -len * bend, -len]); Cc.push(col.copy(b).toArray()); G.push(gl);
+    const idx = []; for (let r = 0; r < 3; r++) { const o = r * 3; idx.push(o, o + 1, o + 4, o, o + 4, o + 3, o + 1, o + 2, o + 5, o + 1, o + 5, o + 4); } idx.push(9, 10, 12, 10, 11, 12);
+    g.setAttribute('position', new T.Float32BufferAttribute(idx.flatMap(k => P[k]), 3)); g.setAttribute('color', new T.Float32BufferAttribute(idx.flatMap(k => Cc[k]), 3)); g.setAttribute('glow', new T.Float32BufferAttribute(idx.map(k => G[k]), 1)); g.computeVertexNormals(); return g; };
+  const LOOKS = [ // span, base, tip, covert, spar, tip glow, primaries
+    { span: .86, base: '#f3e6cf', tip: '#dcc59c', cov: '#ffb08f', spar: '#8d583f', glow: 0, n: 6, patch: ['#ff8f6a', '#f3e6cf', '#5fb7b0', '#f3e6cf'] }, // patchwork
+    { span: .96, base: '#ffffff', tip: '#c2d0dc', cov: '#eef3f7', spar: '#b9c6d6', glow: 0, n: 7 },                                                    // tin-rib
+    { span: 1.04, base: '#ffffff', tip: '#6fe3f2', cov: '#e8f8fb', spar: '#bfeef5', glow: .45, n: 8 },                                                 // skyglass
+    { span: 1.14, base: '#fffaf5', tip: '#ff8f6f', cov: '#ffe3d4', spar: '#8f98ab', glow: .12, n: 9 },                                                 // reef
+    { span: 1.22, base: '#fffaf0', tip: '#ffbf3a', cov: '#ffedc2', spar: '#e0b04e', glow: .5, n: 9 },                                                  // sunstone
+    { span: 1.34, base: '#f7fbff', tip: '#7ab8ff', cov: '#e2efff', spar: '#cfe6ff', glow: .65, n: 10 },                                                // storm
+  ];
+  const Li = .7, Lo = .9;
+  const plume = (k, part) => { const L = LOOKS[k], base = C(L.base), tip = C(L.tip), cov = C(L.cov), parts = [], S = L.span, pc = i => L.patch ? C(L.patch[i % L.patch.length]) : base;
+    const put = (g, x, y, z, ry) => { parts.push(move(g, x, y, z, 0, ry, 0)); }, spar = (r, len, x) => { const g = paint(move(new T.CapsuleGeometry(r, len, 3, 6), x, .03, .05, 0, 0, Math.PI / 2), C(L.spar)); parts.push(g); };
+    if (part === 0) { // inner arm: broad secondaries, with two rows of coverts laid over them like tiles
+      for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.62, .92, u) * S, a = pc(i); put(feather(len, .2 * S, a, L.patch ? a.clone().multiplyScalar(.8) : tip.clone().lerp(base, .55), L.glow * .25), .05 + u * (Li - .04), -.006 * i, 0, lerp(-.3, .06, u)); }
+      for (let i = 0; i < 6; i++) { const u = i / 5, len = lerp(.3, .42, u) * S; put(feather(len, .18 * S, cov, cov.clone().lerp(base, .6), 0, .1, .86), .04 + u * (Li - .04), .02, .03, lerp(-.25, .05, u)); }
+      for (let i = 0; i < 5; i++) { const u = i / 4, len = lerp(.16, .2, u) * S; put(feather(len, .17 * S, base, cov, 0, .12, .9), .09 + u * (Li - .1), .036, .05, lerp(-.2, .05, u)); }
+      spar(.036, Li - .04, Li / 2);
+    } else { // outer hand: the long primaries, fanned round to the tip with daylight between them
+      const n = L.n; for (let i = 0; i < n; i++) { const u = i / (n - 1), len = (lerp(.95, 1.42, Math.sin(u * 2.4)) - u * .1) * S, a = pc(i + 1); put(feather(len, lerp(.19, .12, u) * S, a, L.patch ? a.clone().multiplyScalar(.78) : tip, L.glow, .09), u * Lo * .95, -.006 * i, 0, lerp(.08, 1.12, Math.pow(u, 1.5))); }
+      for (let i = 0; i < 5; i++) { const u = i / 4, len = lerp(.44, .3, u) * S; put(feather(len, .16 * S, cov, cov.clone().lerp(base, .6), 0, .1, .86), .03 + u * Lo * .78, .02, .03, lerp(.08, .62, u)); }
+      for (let i = 0; i < 4; i++) { const u = i / 3, len = lerp(.2, .15, u) * S; put(feather(len, .15 * S, base, cov, 0, .12, .9), .05 + u * Lo * .62, .036, .05, lerp(.08, .45, u)); }
+      spar(.028, Lo * .7, Lo * .37);
+    }
+    return merge(parts); };
+  hero.wings = [1, -1].map(s => { const side = new T.Group(); side.userData.s = s; side.position.set(s * .13, .2, -.34); hero.pack.add(side);
+    const root = new T.Group(), inner = new T.Group(), outer = new T.Group(), tip = new T.Object3D(); side.add(root); root.add(inner); inner.add(outer); outer.position.x = Li; outer.add(tip); tip.position.set(Lo * 1.25, 0, -.75);
+    const looks = LOOKS.map((L, k) => [0, 1].map(part => { const m = new T.Mesh(plume(k, part), WM); m.castShadow = true; m.visible = false; (part ? outer : inner).add(m); return m; }));
+    return { side, root, inner, outer, tip, looks }; });
+  hero.wingLook = 0; hero.dive = 0; hero.flare = 0; hero.open = 0;
   // scarf tails: a little cloth chain
   const n = 11, mk = off => ({ p: Array.from({ length: n }, () => V3(0, 5, 0)), o: Array.from({ length: n }, () => V3(0, 5, 0)), off, g: new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)).setIndex(Array.from({ length: n - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat()) });
   hero.scarves = [mk(V3(-.1, .0, -.2)), mk(V3(.06, -.02, -.2))]; const sm = patch(new T.MeshLambertMaterial({ color: c.scarf, side: T.DoubleSide, }), { rim: .5, leaf: .45 });
@@ -65,18 +97,32 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   });
   scene.add(hero.root);
   hero.light = new T.PointLight('#ffb765', 0, 9, 1.7); hero.light.position.set(-.5, .9, -.3); hero.root.add(hero.light);
-  // the pack grows as it is upgraded: extra pouches, a pot, a crate on top
-  hero.packExtras = [
-    [paint(move(box(.2, .26, .2, .05), -.36, .18, -.2), C('#b9632f')), paint(move(box(.2, .26, .2, .05), .36, -.02, -.2), C('#a4552f'))],
-    [paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(TOR(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58')), paint(move(cyl(.14, .14, .5, 10), 0, -.3, -.2, 0, 0, Math.PI / 2), C('#8fbf55'))],
-    [paint(move(box(.46, .3, .34, .04), 0, .86, -.2), C('#b87f52')), paint(move(box(.5, .05, .38, .01), 0, .86, -.2), C(c.strap)), paint(move(cyl(.02, .02, .5, 5), -.2, 1.2, -.2), C('#8d583f')), paint(move(box(.02, .16, .24, .005), -.2, 1.36, -.08), C(c.scarf))],
-  ].map(parts => { const m = new T.Mesh(merge(parts), M); m.castShadow = true; m.visible = false; hero.pack.add(m); return m; });
+  // The pack stays one sensible size. Each storage upgrade changes how it is MADE instead: leather, then a brass frame, iron and
+  // steel plate, and from the storm belt up a sealed shell with a lit core in the colour of the metal it is built from.
+  const mkx = parts => { const m = new T.Mesh(merge(parts), M); m.castShadow = true; m.visible = false; hero.pack.add(m); return m; };
+  const shell = (a, trim, glowCol, extra = []) => mkx([
+    paint(move(box(.62, .74, .4, .13), 0, .13, -.2), grad(a[0], a[1], -.25, .5)), paint(move(box(.66, .09, .44, .04), 0, .46, -.2), C(trim)), paint(move(box(.66, .07, .44, .03), 0, -.2, -.2), C(trim)),
+    paint(move(cyl(.145, .145, .7, 12), 0, .57, -.2, 0, 0, Math.PI / 2), C(a[1])), ...[-.27, .27].map(x => paint(move(cyl(.155, .155, .06, 12), x, .57, -.2, 0, 0, Math.PI / 2), C(trim))),
+    paint(move(cyl(.11, .11, .04, 14), 0, .14, -.405, Math.PI / 2), C(glowCol), 1.5), paint(move(TOR(.125, .022, 5, 16), 0, .14, -.405), C(trim)),
+    ...[-.2, .2].map(x => paint(move(box(.035, .4, .02, .008), x, .14, -.405), C(glowCol), .9)), ...extra]);
+  hero.packTiers = [
+    { from: 1, to: 5, m: mkx([paint(move(box(.2, .26, .2, .05), -.36, .14, -.2), C('#b9632f')), paint(move(box(.2, .26, .2, .05), .36, -.02, -.2), C('#a4552f'))]) },                       // side pouches
+    { from: 2, to: 5, m: mkx([paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(TOR(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58'))]) },                         // the pot
+    { from: 3, to: 5, m: mkx([...[-.27, .27].map(x => paint(move(cyl(.022, .022, .86, 6), x, .16, -.39), C(c.brass))), paint(move(cyl(.022, .022, .56, 6), 0, .6, -.39, 0, 0, Math.PI / 2), C(c.brass)), paint(move(cyl(.022, .022, .56, 6), 0, -.26, -.39, 0, 0, Math.PI / 2), C(c.brass)), ...[[-.27, .6], [.27, .6], [-.27, -.26], [.27, -.26]].map(([x, y]) => paint(move(ico(.04, 1), x, y, -.39), C('#ffd27a')))]) }, // brass frame
+    { from: 4, to: 5, m: mkx([...[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, y]) => paint(move(box(.16, .16, .05, .02), x * .2, .08 + y * .22, -.385), C('#8f98ab'))), ...[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, y]) => paint(move(ico(.022, 1), x * .2, .08 + y * .22, -.415), C('#d9dee8')))]) }, // iron corner plates
+    { from: 5, to: 5, m: mkx([paint(move(box(.3, .3, .05, .02), 0, .08, -.39), C('#7f93b8')), paint(move(cyl(.05, .05, .04, 10), 0, .08, -.42, Math.PI / 2), C('#ffb52e'), 1.2)]) },         // steel plate with a sunstone lamp
+    { from: 6, to: 6, m: shell(['#5f7fa3', '#8fb6d9'], '#cfe6ff', '#8fd8ff') },                                                                                                              // stormsilver shell
+    { from: 7, to: 7, m: shell(['#cfd6ea', '#f4f6ff'], '#b9a6e8', '#d9b8ff', [paint(move(cyl(.012, .012, .34, 5), .24, .78, -.2), C('#b9a6e8')), paint(move(ico(.03, 1), .24, .96, -.2), C('#d9b8ff'), 1.4)]) }, // cloudsteel, with an aerial
+    { from: 8, to: 8, m: shell(['#b8d4ea', '#e8f6ff'], '#d6f0ff', '#bfeaff', [...[-1, 1].map(s => paint(move(box(.03, .3, .22, .01), s * .34, .2, -.2, 0, 0, s * -.25), C('#d6f0ff'), .4))]) },                 // starmetal, with fins
+    { from: 9, to: 9, m: shell(['#c9a24a', '#ffe08a'], '#fff0b8', '#ffcf5a', [...[-1, 1].map(s => paint(move(cyl(.05, .05, .05, 8), s * .2, -.1, -.405, Math.PI / 2), C('#ffcf5a'), 1.2))]) },                  // sunbrass, with twin vents
+    { from: 10, to: 99, m: shell(['#3a2a35', '#6a4048'], '#ff9a4a', '#ff7a2a', [...[-1, 1].map(s => paint(move(box(.03, .34, .26, .01), s * .34, .2, -.2, 0, 0, s * -.3), C('#ff9a4a'), .7)), paint(move(TOR(.17, .018, 5, 18), 0, .14, -.405), C('#ff7a2a'), 1.2)]) }, // ember-forged
+  ];
   // the head of the pick strapped to the pack matches the pick you own
   hero.packPicks = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0', '#56698c', '#ffb52e', '#bfeaff', '#ff9ad8', '#d6f0ff', '#ffcf5a', '#ff7a2a'].map((col, i) => { const m = new T.Mesh(merge([paint(move(TOR(.34, .042 + i * .006, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C(col), i === 3 ? .6 : 0)]), M); m.castShadow = true; m.visible = !i; hero.pack.add(m); return m; });
-  hero.setGear = (pickLevel, packLevel) => {
-    hero.pickLevel = pickLevel; hero.packLevel = packLevel;
-    hero.packExtras.forEach((m, i) => m.visible = packLevel > i);
-    hero.pack.scale.setScalar(1 + packLevel * .06);
+  hero.setGear = (pickLevel, packLevel, tech = packLevel, wingLook = 0) => {
+    hero.pickLevel = pickLevel; hero.packLevel = packLevel; hero.packTech = tech; hero.wingLook = clamp(wingLook, 1, LOOKS.length) - 1;
+    hero.packTiers.forEach(p => p.m.visible = tech >= p.from && tech <= p.to);
+    hero.wings.forEach(w => w.looks.forEach((pair, k) => pair.forEach(m => m.userData.on = k === hero.wingLook)));
   };
 
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -102,7 +148,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     const bob = (.5 - .5 * Math.cos(p * 2 + .6));
     b.position.y = W * (bob * lerp(.055, .12, run) - .035 * run - .02) + idle * .008 * (1 - W);
     b.position.x = S * .022 * W * (1 - run);
-    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + G * .75 + Mn * .12, 0, hero.lean * (.6 + G));
+    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + G * (.8 + hero.dive * .28 - hero.flare * .3) + Mn * .12, 0, hero.lean * (.6 + G * 1.5));
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .045 * W);
     hero.torso.rotation.set(idle * .015 + bob * .04 * W, -S * lerp(.2, .34, run) * W, -Q * .035 * W);
     hero.torso.scale.y = 1 + idle * .012 * (1 - W);
@@ -149,7 +195,12 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     hero.pack.rotation.x = hero.packLag - q * .5 + W * .03; hero.pack.position.y = .3 + hero.packLag * .12;
     hero.pack.rotation.z = -Q * .03 * W;
 
-    hero.wing.visible = G > .02; hero.wing.scale.set(Math.max(G, .01), 1, lerp(.3, 1, G)); hero.wing.rotation.z = Math.sin(t * 3) * .03;
+    // wings: out of the pack and open as the glide takes hold, swept back in a dive, lifted in a flare
+    { const D = hero.dive, F = hero.flare, o = hero.open = ease(hero.open, G > .5 ? 1 : 0, G > .5 ? 5.5 : 9, dt), show = G > .02 || o > .02, pitch = b.rotation.x, e = smooth(0, 1, o);
+      for (const w of hero.wings) { w.looks.forEach(pair => pair.forEach(m => m.visible = show && !!m.userData.on)); if (!show) continue;
+        const k = lerp(.1, 1.5, e); w.side.scale.set(w.side.userData.s * k, k, k);
+        w.root.rotation.set(-pitch * (.92 - .3 * D) - .2 + D * .2, lerp(.5, 0, e), lerp(1.15, .3, e) + F * .28 - D * .1 + Math.sin(t * 2.6) * .025 + Math.sin(t * 11) * .012 * D);
+        w.inner.rotation.y = lerp(1.35, lerp(-.3, -.15, D), e); w.outer.rotation.y = lerp(-2.4, lerp(.62, 1.15, D), e); } }
     hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();

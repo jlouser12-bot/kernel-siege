@@ -1,0 +1,6 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200))); tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.clock = .3; ['a_glider1'].forEach(id => S.up[id] = 1); S.seen.wings = 1; computeStats(); for (const id of ['hud', 'guide', 'goal', 'toast', 'prompt']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+const cam = (dx, dy, dz, n, ly = .9) => { const f = V3(Math.sin(hero.yaw), 0, Math.cos(hero.yaw)), r = V3(f.z, 0, -f.x); camera.position.copy(hero.pos).addScaledVector(f, dz).addScaledVector(r, dx); camera.position.y += dy; camera.lookAt(hero.pos.x, hero.pos.y + ly, hero.pos.z); camera.updateMatrixWorld(); renderFrame(); return shot(n); };
+run(.5); for (const p of [1, 3, 5, 6, 8, 10]) { hero.setGear(ST.pickTier, 3, p, 1); run(.1); await cam(1.3, 1.5, -2.3, 'pk' + p, 1.0); }
+hero.pos.set(5, 60, 19); hero.vel.set(0, 0, 0); hero.grounded = false; state.camYaw = hero.yaw + Math.PI; state.camPitch = .24; run(.3); B(0, 1); run(.05); B(0, 0); run(.05); B(0, 1); run(2.5);
+for (let k = 1; k <= 6; k++) { hero.setGear(ST.pickTier, 3, [1, 2, 3, 5, 6, 9][k - 1], k); run(.05); await cam(0, 3.4, -3.2, 'wl' + k); }
+return { errs, tris: renderer.info.render.triangles };

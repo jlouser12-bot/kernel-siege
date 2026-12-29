@@ -81,7 +81,7 @@ function readPad(dt) {
 }
 
 /* ---------- movement ---------- */
-let jumpBuf = 0, coyote = 0, jumpHeld = false, airJumps = 0, liftLeft = 0; const safe = V3(5, 3, 18);
+let jumpBuf = 0, coyote = 0, jumpHeld = false, airJumps = 0, liftLeft = 0, glideS = 0, wasGliding = false; const safe = V3(5, 3, 18);
 function step(dt, pad, mining) {
   const free = state.play && !state.panel && !state.falling;
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.mx + (pad?.x || 0), mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.my + (pad?.y || 0);
@@ -98,7 +98,7 @@ function step(dt, pad, mining) {
     if (done) { const e = z.dir > 0 ? zc.B : zc.A; p.set(e.x - Math.sin(hero.yaw) * -1.2, 0, e.z - Math.cos(hero.yaw) * -1.2); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); lastCamp = p.clone(); if (z.dir > 0) S.stats.spire = 1; }
     return;
   }
-  const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
+  const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wantDive = free && (pad?.mine || keys.has('KeyE') || touch.mine); let wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
   if (state.skiff) { // sailing the skiff: no falling, A rises, LB sinks
     const k = 1 - Math.exp(-(m > .05 ? 2.2 : 3.6) * dt), up = (held ? 1 : 0) - (free && run ? 1 : 0); const sk = ST.skiff >= 3 ? 2 : ST.skiff >= 2 ? 1.5 : 1; v.x += (wx * 17 * sk - v.x) * k; v.z += (wz * 17 * sk - v.z) * k; v.y += (up * (sk > 1 ? 13 : 7) - v.y) * (1 - Math.exp(-3 * dt));
     if (m > .05) { let d = Math.atan2(v.x, v.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-4 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .06, -.4, .4), .1); } else hero.lean *= .92;
@@ -106,7 +106,14 @@ function step(dt, pad, mining) {
     for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .7, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 + .3 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
     hero.grounded = false; hero.glide = 0; hero.wantGlide = false; return;
   }
-  const gliding = hero.glide > .5, sp = (gliding ? ST.glideSpeed : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
+  // GLIDING. The wings fly on airspeed: look down to drop the nose and gather speed, look up to flatten out and trade that
+  // speed back for height, hold the trigger to tuck the wings and stoop like a falcon. Nothing is ever gained for free.
+  const gliding = hero.glide > .5, eg = 1 - Math.exp(-6 * dt), nose = gliding ? clamp((state.camPitch - .24) / .5, -1, 1) : 0, stoop = gliding && !!wantDive;
+  hero.dive += ((stoop ? 1 : Math.max(nose, 0) * .45) * (gliding ? 1 : 0) - hero.dive) * eg; hero.flare += ((gliding && !stoop ? Math.max(-nose, 0) : 0) - hero.flare) * eg;
+  if (gliding) { if (!wasGliding) glideS = Math.max(Math.hypot(v.x, v.z), ST.glideSpeed * .55) + Math.min(Math.max(-v.y - 4, 0) * .45, ST.glideSpeed * .8); // a long fall becomes speed as the wings bite
+    const tS = ST.glideSpeed * (1 + .5 * Math.max(nose, 0) - .28 * Math.max(-nose, 0) + (stoop ? 1.25 : 0)); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : .32) * dt)); } wasGliding = gliding;
+  const sp = (gliding ? glideS : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.6 : 4.5, k = 1 - Math.exp(-acc * dt);
+  if (gliding) { if (m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } else { wx /= m; wz /= m; } } // wings keep flying where they point, at full airspeed
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
   if ((m > .05 || gliding) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
   const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
@@ -116,7 +123,10 @@ function step(dt, pad, mining) {
   if (!held || hero.grounded) hero.wantGlide = false;
   const vent = hero.wantGlide && ST.glide ? vents.find(vn => (!vn.gate || vn.gate()) && p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
   const gl = hero.wantGlide && (v.y < 3 || vent); hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
-  if (gl) { v.y = Math.max(v.y, -ST.glideSink); if (vent) { v.y = lerp(v.y, 7.5, 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep the glider open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
+  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), fl = stoop ? 0 : Math.max(-nose, 0), lift = fl * over * .85 + (stoop ? 0 : over * .1), vyT = -(ST.glideSink * (1 + 1.5 * Math.max(nose, 0) - .25 * fl) + hero.dive * (stoop ? 17 : 3)) + lift;
+    glideS -= lift * .55 * dt; // height bought with speed
+    if (v.y <= vyT + .05) { v.y += 27 * dt; v.y += (vyT - v.y) * (1 - Math.exp(-(lift > 1 ? 5 : v.y < vyT - 6 ? 2.3 : 3.4) * dt)); } // the wings take a moment to catch the air
+    if (!S.seen.wings && hero.glide > .9) { S.seen.wings = 1; Save.dirty = true; toast(state.pad ? 'Wings out. Look down to dive and gather speed, look up to level off and climb on it. Hold RT to tuck in and stoop.' : 'Wings out. Look down to dive and gather speed, look up to level off and climb on it. Hold E to tuck in and stoop.', 9000); } if (vent) { v.y = lerp(v.y, 7.5, 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep your wings open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
   if (ST.climb && !hero.grounded && !gl && v.y < 2 && v.y > -22) { // climbing spikes: catch a ledge just above and ahead
     const wl = Math.hypot(wx, wz), now = performance.now() / 1000, fx = wl > .05 ? wx / wl : Math.sin(hero.yaw), fz = wl > .05 ? wz / wl : Math.cos(hero.yaw), g2 = groundAt(p.x + fx * .9, p.z + fz * .9, p.y + 2.5);
     if (g2 > p.y + .35 && g2 < p.y + 2.4) { v.y = 7.6; v.x = fx * 3; v.z = fz * 3; hero.squashV = 3; if (!state.climbed || now - state.climbed > .6) sfx('pick', .5); state.climbed = now; } }
@@ -144,7 +154,7 @@ function clearDist(D, cp, dt) { // pull the camera in when a tree, wall or hill 
   ok = Math.max(ok, 1.6); camD = lerp(camD, ok, 1 - Math.exp(-(ok < camD ? 14 : 3) * dt)); return camD;
 }
 function moveCamera(dt, t) {
-  const p = hero.pos; look.x = lerp(look.x, p.x, 1 - Math.exp(-14 * dt)); look.z = lerp(look.z, p.z, 1 - Math.exp(-14 * dt)); look.y = lerp(look.y, p.y, 1 - Math.exp(-(hero.grounded ? 9 : 6) * dt)); if (look.distanceTo(p) > 12) look.copy(p);
+  const p = hero.pos; look.x = lerp(look.x, p.x, 1 - Math.exp(-14 * dt)); look.z = lerp(look.z, p.z, 1 - Math.exp(-14 * dt)); look.y = lerp(look.y, p.y + hero.glide * clamp(hero.vel.y * .13, -2.6, 1), 1 - Math.exp(-(hero.grounded ? 9 : 6 + Math.min(Math.abs(hero.vel.y), 22) * .5) * dt)); if (look.distanceTo(p) > 12) look.copy(p);
   const cp = Math.cos(state.camPitch), D = clearDist(state.dist * (1 + hero.glide * .35), cp, dt); want.set(look.x + Math.sin(state.camYaw) * cp * D, look.y + 1.55 + Math.sin(state.camPitch) * D, look.z + Math.cos(state.camYaw) * cp * D);
   const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) want.y = g + 1.05; aim.set(look.x, look.y + 1.35, look.z);
   state.blend = clamp(state.blend + (state.play ? dt / 2.2 : -dt / 2.2)); const k = smooth(0, 1, state.blend);
@@ -179,7 +189,7 @@ function advance(dt) {
   applyLook();
   for (const f of tick) f(t, dt);
   if (!paused) { let left = dt; if (dt > .025) { step(dt / 2, pad, mining); left = dt / 2; } step(left, pad, mining); }
-  hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); UI.hud();
+  hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); trails.step(); UI.hud();
   const c = state.play ? hero.pos : V3(3, 0, -4), s = 68 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
 }
 

@@ -59,6 +59,7 @@ const UI = {
         else if (v.state === 'locked') rows.push({ img: u.id, lock: 1, html: `<span class="tick">↑</span>${esc(u.name)}`, sub: esc(u.desc), right: 'needs a higher sky', dim: true, act: () => toast('This needs something you have not found yet. It is higher up.') });
         else { const miss = missingFor(u); rows.push({ next: !rows.some(r => r.next), img: u.id, html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
       }
+      { const op = rows.filter(r => r.next !== undefined && !r.done), rd = op.find(r => r.ready); if (rd) op.forEach(r => r.next = r === rd); if (op.length > 1) head += ` <b>${op.length} choices</b> are open here: make them in any order.`; }
       if (tr.id === 'gadgets') { const cost = SLOT_COSTS[S.slots - 1]; head += ` Gadgets only work while they sit in a slot on your pack: <b>${S.equip.length} of ${S.slots}</b> slots in use. Swap them from the pack menu.`;
         if (cost !== undefined) rows.push({ html: `<span class="tick">${S.coin >= cost ? '★' : '+'}</span>Another gadget slot`, sub: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span> · you have ${S.coin} · coin comes from selling what you do not need`, ready: S.coin >= cost, act: () => buySlot() }); }
       foot = `${key('LB / RB', '← →')} change page · ${key('A', 'Enter')} make it · ${key('B', 'Esc')} close`;
@@ -91,7 +92,7 @@ const UI = {
       rows.push({ html: 'Claim ledger', act: () => this.open('ledger') });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m` + (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean) ? '<br><i>On Xbox: hold Menu (three lines) to switch between game controls and browser controls. Hold View (two squares) for the browser\'s full screen.</i>' : '');
-      { const g = guideStep(); if (g) head = `<b style="color:#ffcf7a">To do</b> ${esc(!state.pad && g.keys || g.text)}<br><br>` + head; }
+      { const g = guideStep(); if (g) head = `<b style="color:#ffcf7a">To do</b> ${esc((!state.pad && g.keys || g.text) + greatNeed())}<br><br>` + head; }
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
     } else if (k === 'kit') {
       title = 'Builder\'s kit'; head = `It goes down a step in front of you. Walk up to a piece and press X to pick it up again: the materials come back. <b>${S.placed.length} of ${KIT_MAX}</b> pieces out.`;
@@ -168,8 +169,8 @@ const UI = {
     const base = ord(S.stock); $('base').hidden = !hub || !base; $('base').innerHTML = `<div class="hh">At base</div><div class="hg">${base}</div>`;
     document.querySelectorAll('#pack img.mi, #base img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('prompt').innerHTML = prompt; $('prompt').classList.toggle('on', !!prompt);
-    { const gt = g && S.settings.todo !== false ? (!state.pad && g.keys || g.text) : ''; if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
-    $('goal').innerHTML = goal ? `Next: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : ''; $('goal').querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
+    { const gt = g && S.settings.todo !== false ? (!state.pad && g.keys || g.text) + greatNeed() : ''; if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
+    $('goal').innerHTML = goal ? `Suggested: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : ''; $('goal').querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },
 };
