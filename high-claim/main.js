@@ -17,10 +17,10 @@ function applyLook() {
 // has run safely on this device, and step down by itself if the 3D view is ever lost or a start-up does not survive.
 const AUTO_MAX = onXbox ? 4 : -1; // consoles may step themselves up as far as 'Rich clouds'; the levels above use features that lost the 3D view on an Xbox
 const GFX_KEY = 'highclaim.gfx5';
-const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 2 : 6, scale: 1 }; if (g.booting) { g.no = [...new Set([...(g.no || []), g.cap])]; if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; } g.booting = true; return g; })();
-const saveGfx = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify(gfx)); } catch { } };
+const gfx = (() => { let g = null; try { g = JSON.parse(localStorage.getItem(GFX_KEY)); } catch { } g = g && typeof g.cap === 'number' ? g : { cap: lean ? 0 : onXbox ? 2 : 6, scale: 1 }; if (g.booting) { g.no = [...new Set([...(g.no || []), g.cap])]; if (g.cap > 0) g.cap--; else g.scale = Math.max(.55, (g.scale || 1) * .8); g.lowered = true; g.just = true; } else if (!g.v59) { g.no = (g.no || []).filter(l => l > 2); if ((g.scale || 1) < 1 && g.cap === 0) g.scale = 1; } g.v59 = 1; g.booting = true; return g; })(); /* levels 1 and 2 only draw larger, so one bad start long ago no longer locks them out for good */
+const saveGfx = () => { try { const { just, ...g } = gfx; localStorage.setItem(GFX_KEY, JSON.stringify(g)); } catch { } };
 saveGfx(); setTimeout(() => { gfx.booting = false; saveGfx(); }, 12000);
-function applyQuality() { let q = S.settings.quality; fps.reset(); if (gfx.lowered && q > gfx.cap) q = S.settings.quality = -1; if (q < 0) { state.auto = true; setLevel(gfx.cap, gfx.scale || 1); } else { state.auto = false; setLevel(q, 1); } }
+function applyQuality() { let q = S.settings.quality; fps.reset(); if (q > gfx.cap && (gfx.just || (gfx.lowered && q > 2))) q = S.settings.quality = -1; if (q < 0) { state.auto = true; setLevel(gfx.cap, gfx.scale || 1); } else { state.auto = false; setLevel(q, 1); } }
 function toggleStats() { state.stats = !state.stats; $('stats').hidden = !state.stats; }
 
 function start() {
@@ -114,7 +114,7 @@ function step(dt, pad, mining) {
   const sp = (gliding ? glideS : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
   if (stoop && m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } // a stoop keeps going the way you face
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
-  if ((m > .05 || (gliding && Math.hypot(v.x, v.z) > 1.2)) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
+  if ((m > .05 || (gliding && Math.hypot(v.x, v.z) > 1.2)) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = gliding ? lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .12, -.3, .3), 1 - Math.exp(-5 * dt)) : lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
   const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
   if (hero.grounded) { airJumps = Math.min(ST.airJumps, 1); /* one jump in the air at most; boots beyond the first make that jump stronger */ liftLeft = 3 * (ST.glideLift || 1); }
   if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; }

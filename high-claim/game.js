@@ -383,7 +383,7 @@ const skiff = (() => {
     paint(move(CYL(.035, .045, 1.5, 6), 0, .8, -1.2), C('#6d4440')), paint(move(new T.BoxGeometry(.02, .3, .55), 0, 1.4, -.9), C('#d8433a')), paint(move(ICO(.11, 1), 0, .42, 1.5), C('#ffc45e'), 1.5), paint(move(new T.BoxGeometry(.05, .55, .32), 0, -.15, -1.4), C('#6d4440'))]), MAT.prop); body.castShadow = true; grp.add(body); grp.visible = false; scene.add(grp);
   const load = new T.Mesh(merge([paint(move(new T.BoxGeometry(.62, .5, .62), 0, .42, .35), wood), paint(move(new T.BoxGeometry(.56, .44, .56), .05, .4, -.45), C('#b98a5e')), paint(move(new T.BoxGeometry(.5, .4, .5), -.04, .88, .0), C('#6d4440')), paint(move(new T.BoxGeometry(.66, .06, .66), 0, .68, .35), C('#56698c'))]), MAT.prop); load.castShadow = true; grp.add(load);
   const HOME_DOCK = () => V3(main.x - .6, main.y + main.local(-.6, -9.6) + 1.5, main.z - 9.6);
-  const CAP = () => [0, 120, 200, 300][Math.min(3, ST.skiff | 0)], SPEED = () => [0, 4, 5.5, 7][Math.min(3, ST.skiff | 0)];
+  const CAP = () => [0, 120, 200, 300][Math.min(3, ST.skiff | 0)], SPEED = () => [0, 3.2, 4.4, 6.2][Math.min(3, ST.skiff | 0)];
   const B = () => { if (!S.barge) { const d = HOME_DOCK(); S.barge = { mode: 'home', k: 0, f: [d.x, d.y, d.z], t: [d.x, d.y, d.z], items: {} }; } return S.barge; };
   const aboard = () => Object.values(B().items).reduce((a, n) => a + n, 0), r2 = v => +v.toFixed(2);
   const dist = b => Math.max(1, Math.hypot(b.t[0] - b.f[0], b.t[1] - b.f[1], b.t[2] - b.f[2])), left = b => Math.ceil((1 - b.k) * dist(b) / SPEED());
@@ -456,7 +456,7 @@ const MAREN = [
   const base = mk([paint(move(CYL(3, 3.4, 1, 16), 0, .5, 0), st), paint(move(CYL(2.2, 2.6, .5, 16), 0, 1.25, 0), dk), ...[0, 1, 2, 3].map(i => paint(move(CYL(.22, .26, 5.4, 8), Math.cos(i * 1.571 + .785) * 2.5, 3.7, Math.sin(i * 1.571 + .785) * 2.5), st)), paint(move(TOR(2.55, .16, 8, 28), 0, 6.4, 0, Math.PI / 2), dk)]);
   const ringA = mk([paint(TOR(2.0, .13, 8, 32), br), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(3.9, .1, .1), 0, 0, 0, 0, 0, i * 1.047), br))], x, y + 3.8, z);
   const ringB = mk([paint(TOR(1.35, .1, 8, 28), C('#bfeaff')), paint(move(CYL(.07, .07, 2.7, 6), 0, 0, 0), C('#bfeaff'))], x, y + 3.8, z);
-  const heart = mk([paint(ICO(.55, 2), C('#ffb52e'), 2.4), paint(move(CYL(.03, .2, 70, 6), 0, 36, 0), C('#fff0c8'), 1.2)], x, y + 3.8, z);
+  const heart = mk([paint(ICO(.55, 2), C('#ffb52e'), 1.55), paint(move(CYL(.03, .2, 70, 6), 0, 36, 0), C('#fff0c8'), 1.2)], x, y + 3.8, z);
   const col = { x, z, r: 3.3, y0: y - 1, y1: y - 8 }; colliders.push(col);
   const mx = quiet1.x - 5.5, mz = quiet1.z + 4.5, my = quiet1.y + quiet1.local(-5.5, 4.5) - .05, skin = C('#c98f6a'), coat = C('#3f8f84'), red = C('#d8433a'), hair = C('#d9dde4');
   const camp = mk([paint(move(new T.ConeGeometry(1.5, 2.1, 6), -1.9, 1.05, -.6), C('#b98a5e')), paint(move(new T.BoxGeometry(.7, .5, .6), 1.5, .25, -.5, 0, .4, 0), C('#8d583f')),
@@ -464,7 +464,7 @@ const MAREN = [
     paint(move(new T.ConeGeometry(.42, .8, 10), 0, .86, 0), coat), paint(move(ICO(.2, 2), 0, 1.42, .02), skin), paint(move(ICO(.21, 2), 0, 1.5, -.05, 0, 0, 0, 1, .7, 1), hair), paint(move(ICO(.1, 1), 0, 1.6, -.18), hair), paint(move(TOR(.2, .05, 6, 14), 0, 1.24, 0, Math.PI / 2), red), paint(move(new T.BoxGeometry(.26, .06, .06), 0, 1.585, .13), C('#e0b04e')), paint(move(ICO(.028, 0), .075, 1.45, .185), C('#2b2233')), paint(move(ICO(.028, 0), -.075, 1.45, .185), C('#2b2233')),
     paint(move(CYL(.06, .06, .5, 6), -.2, .75, .3, 1.2), coat), paint(move(CYL(.06, .06, .5, 6), .2, .75, .3, 1.2), coat), paint(move(CYL(.03, .03, 1.3, 5), .9, .65, .3, 0, 0, .25), C('#8d583f')), paint(move(new T.BoxGeometry(.5, .08, .1), 1.05, 1.28, .3, 0, 0, .25), C('#b9c6d6'))], mx, my, mz); camp.rotation.y = 2.5;
   const ccol = { x: mx, z: mz, r: .7, y0: my - 1, y1: my - 8 }; colliders.push(ccol); const fire = { x: mx + 1.2, y: my, z: mz + 1.3, lit: false, h: 1 }; fires.push(fire);
-  const fm = mk([paint(move(CYL(.4, .5, .3, 8), 0, .15, 0), C('#5b4a63')), paint(move(ICO(.24, 1), 0, .5, 0), C('#ffb52e'), 2.2)], fire.x, my, fire.z);
+  const fm = mk([paint(move(CYL(.4, .5, .3, 8), 0, .15, 0), C('#5b4a63')), paint(move(ICO(.24, 1), 0, .5, 0), C('#ffb52e'), 1.55)], fire.x, my, fire.z);
   tick.push((t, dt) => { const on = !!HI.quiet(); base.visible = ringA.visible = ringB.visible = camp.visible = fm.visible = on; heart.visible = on && ST.anchor >= 3; fire.lit = on; col.y1 = on ? y + 7 : y - 8; ccol.y1 = on ? my + 1.6 : my - 8; if (!on) return;
     const sp = [.12, .3, .5, .9][ST.anchor | 0] * (ST.anchor ? 1 : .6 + .4 * Math.sin(t * .7)); ringA.rotation.y += dt * sp; ringA.rotation.x = .5; ringB.rotation.y -= dt * sp * 1.6; ringB.rotation.z = .7;
     if (S && state.play && !S.stats.quietSeen && Math.hypot(hero.pos.x - quiet1.x, hero.pos.z - quiet1.z) < 16 && Math.abs(hero.pos.y - quiet1.y) < 10) { S.stats.quietSeen = 1; Save.dirty = true; toast('The quiet sky. No wind at all up here. Something large is turning, slowly, and there is a camp beside it.', 8000); }
@@ -476,7 +476,7 @@ const MAREN = [
 // Nothing is ever lost to the cold: at worst you wake beside the last brazier you warmed at.
 const cold = { w: 1, on: false, last: null, braziers: [], shown: '' };
 { const mk = (isl, lx, lz) => { const x = isl.x + lx, z = isl.z + lz, y = isl.y + isl.local(lx, lz), st = C('#5b4a63');
-    const m = new T.Mesh(merge([paint(move(CYL(.5, .62, .5, 8), 0, .25, 0), st), paint(move(CYL(.62, .42, .3, 8), 0, .62, 0), C('#3d3346')), ...[0, 1, 2].map(i => paint(move(CYL(.04, .04, .9, 4), Math.cos(i * 2.1) * .45, .3, Math.sin(i * 2.1) * .45, 0, 0, .2), st)), paint(move(ICO(.3, 1), 0, .9, 0), C('#ffb52e'), 2.2), paint(move(ICO(.18, 1), .12, 1.12, .05), C('#ffe98a'), 2.6)]), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m);
+    const m = new T.Mesh(merge([paint(move(CYL(.5, .62, .5, 8), 0, .25, 0), st), paint(move(CYL(.62, .42, .3, 8), 0, .62, 0), C('#3d3346')), ...[0, 1, 2].map(i => paint(move(CYL(.04, .04, .9, 4), Math.cos(i * 2.1) * .45, .3, Math.sin(i * 2.1) * .45, 0, 0, .2), st)), paint(move(ICO(.3, 1), 0, .9, 0), C('#ffb52e'), 1.55), paint(move(ICO(.18, 1), .12, 1.12, .05), C('#ffe98a'), 1.55)]), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m);
     const col = { x, z, r: .7, y0: y - 1, y1: y - 6 }; colliders.push(col); const b = { x, y, z, m, col, isl, lit: false }; cold.braziers.push(b); fires.push(b); };
   mk(frost1, -3.5, 4); mk(frost1, 2.5, -2); mk(frost1, 5.5, -6); mk(frost2, .5, -4.5); mk(frost2, -1.5, 2.8);
   tick.push((t, dt) => { const open = !!ST.cable6; for (const b of cold.braziers) { if (b.m.visible !== open) { b.m.visible = open; b.col.y1 = open ? b.y + 1.2 : b.y - 6; } b.lit = open; }
@@ -551,8 +551,8 @@ const drone = (() => {
 const kit = (() => {
   const wood = C('#8d583f'), dark = C('#6d4440'), st = C('#5b4a63'), brass = C('#e0b04e');
   const GEO = { crate: merge([paint(move(new T.BoxGeometry(.9, .7, .7), 0, .37, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .76), 0, .74, 0), dark), paint(move(new T.BoxGeometry(.96, .08, .76), 0, .06, 0), dark), paint(move(new T.BoxGeometry(.12, .7, .74), 0, .37, 0), C('#56698c')), paint(move(CYL(.03, .03, 1.1, 5), .4, 1.1, -.3), dark), paint(move(new T.BoxGeometry(.34, .22, .02), .57, 1.5, -.3), C('#d8433a'))]),
-    fire: merge([paint(move(CYL(.4, .5, .4, 8), 0, .2, 0), st), paint(move(CYL(.5, .34, .24, 8), 0, .5, 0), C('#3d3346')), paint(move(ICO(.24, 1), 0, .74, 0), C('#ffb52e'), 2.2), paint(move(ICO(.14, 1), .1, .92, .04), C('#ffe98a'), 2.6)]),
-    lamp: merge([paint(move(CYL(.06, .09, 2.3, 6), 0, 1.15, 0), dark), paint(move(CYL(.2, .2, .06, 6), 0, .03, 0), dark), paint(move(new T.BoxGeometry(.5, .06, .06), .22, 2.26, 0), dark), paint(move(ICO(.16, 1), .44, 2.02, 0), C('#ffd27a'), 2.4), paint(move(CYL(.19, .12, .1, 6), .44, 2.2, 0), brass)]) };
+    fire: merge([paint(move(CYL(.4, .5, .4, 8), 0, .2, 0), st), paint(move(CYL(.5, .34, .24, 8), 0, .5, 0), C('#3d3346')), paint(move(ICO(.24, 1), 0, .74, 0), C('#ffb52e'), 1.55), paint(move(ICO(.14, 1), .1, .92, .04), C('#ffe98a'), 1.55)]),
+    lamp: merge([paint(move(CYL(.06, .09, 2.3, 6), 0, 1.15, 0), dark), paint(move(CYL(.2, .2, .06, 6), 0, .03, 0), dark), paint(move(new T.BoxGeometry(.5, .06, .06), .22, 2.26, 0), dark), paint(move(ICO(.16, 1), .44, 2.02, 0), C('#ffd27a'), 1.55), paint(move(CYL(.19, .12, .1, 6), .44, 2.2, 0), brass)]) };
   const live = [], o = { live };
   const add = (e, quiet) => { const def = KITS.find(q => q.k === e.k); if (!def) return; const m = new T.Mesh(GEO[e.k], MAT.prop); m.position.set(e.x, e.y, e.z); m.rotation.y = e.r || 0; m.castShadow = true; scene.add(m);
     const col = { x: e.x, z: e.z, r: e.k === 'lamp' ? .2 : .55, y0: e.y - 1, y1: e.y + (e.k === 'lamp' ? 2.3 : .9) }; colliders.push(col);
@@ -715,7 +715,7 @@ function nextGoal() { // the cheapest thing you could work toward right now, for
 }
 
 /* ---------- falling: your carried ore lands where you last stood ---------- */
-const bundleMesh = new T.Mesh(merge([paint(move(rough(ICO(.42, 1), .2, 2, 3), 0, .36, 0, 0, 0, 0, 1, .85, 1), grad('#a4552f', '#e79a55', 0, .8)), paint(move(TOR(.2, .05, 5, 10), 0, .72, 0, Math.PI / 2), C('#5c3a34')), paint(move(CYL(.03, .03, 5, 5), 0, 3.4, 0), C('#ffe9a8'), 2.5)]), MAT.prop);
+const bundleMesh = new T.Mesh(merge([paint(move(rough(ICO(.42, 1), .2, 2, 3), 0, .36, 0, 0, 0, 0, 1, .85, 1), grad('#a4552f', '#e79a55', 0, .8)), paint(move(TOR(.2, .05, 5, 10), 0, .72, 0, Math.PI / 2), C('#5c3a34')), paint(move(CYL(.03, .03, 5, 5), 0, 3.4, 0), C('#ffe9a8'), 1.55)]), MAT.prop);
 bundleMesh.visible = false; scene.add(bundleMesh);
 function dropBundle(at) {
   const items = {}; let n = 0; for (const k in S.pack) if (ITEMS[k].natural) { items[k] = S.pack[k]; n += S.pack[k]; delete S.pack[k]; }

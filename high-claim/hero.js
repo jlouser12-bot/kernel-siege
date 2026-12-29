@@ -19,7 +19,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     ...[-.17, .17].map(x => paint(move(box(.06, .5, .02, .008), x, .12, -.385), C(c.strap))),
     // pickaxe strapped to the side, lantern on the other
     paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')),
-    paint(move(ico(.085, 1), -.36, -.05, -.22), C('#ffc45e'), 2.6), paint(move(cyl(.05, .1, .06, 8), -.36, .06, -.22), C(c.brass)), paint(move(cyl(.1, .1, .04, 8), -.36, -.15, -.22), C(c.brass)),
+    paint(move(ico(.085, 1), -.36, -.05, -.22), C('#ffc45e'), 1.45), paint(move(cyl(.05, .1, .06, 8), -.36, .06, -.22), C(c.brass)), paint(move(cyl(.1, .1, .04, 8), -.36, -.15, -.22), C(c.brass)),
     paint(move(cyl(.075, .075, .4, 8), .19, .08, -.42), C('#d8e2e6')), paint(move(ico(.075, 1), .19, .28, -.42), C('#7fd6d0')),
   ]);
   hero.head = bone(hero.torso, 0, .66, .02, [
@@ -148,7 +148,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     const bob = (.5 - .5 * Math.cos(p * 2 + .6));
     b.position.y = W * (bob * lerp(.055, .12, run) - .035 * run - .02) + idle * .008 * (1 - W);
     b.position.x = S * .022 * W * (1 - run);
-    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + G * (.8 + hero.dive * .28 - hero.flare * .3) + Mn * .12, 0, hero.lean * (.6 + G * 1.5));
+    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + G * (.8 + hero.dive * (Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, Math.hypot(hero.vel.x, hero.vel.z) + .01), 0, 1.3) * .92 - .8) - hero.flare * .3) + Mn * .12, 0, hero.lean * (.6 + G * 1.5));
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .045 * W);
     hero.torso.rotation.set(idle * .015 + bob * .04 * W, -S * lerp(.2, .34, run) * W, -Q * .035 * W);
     hero.torso.scale.y = 1 + idle * .012 * (1 - W);
@@ -196,15 +196,15 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     hero.pack.rotation.z = -Q * .03 * W;
 
     // wings: out of the pack and open as the glide takes hold, swept back in a dive, lifted in a flare
-    { const D = hero.dive, F = hero.flare, o = hero.open = ease(hero.open, G > .5 ? 1 : 0, G > .5 ? 5.5 : 9, dt), show = G > .02 || o > .02, pitch = b.rotation.x, e = smooth(0, 1, o);
+    { const D = hero.dive, F = hero.flare, o = hero.open = clamp(hero.open + (G > .5 ? 1.9 : -4) * dt, 0, 1), show = G > .02 || o > .02, pitch = b.rotation.x, e = smooth(0, .75, o), eo = smooth(.3, 1, o);
       for (const w of hero.wings) { w.looks.forEach(pair => pair.forEach(m => m.visible = show && !!m.userData.on)); if (!show) continue;
-        const k = lerp(.1, 1.3, e); w.side.scale.set(w.side.userData.s * k, k, k);
+        const k = lerp(.5, 1.3, smooth(0, .6, o)); w.side.scale.set(w.side.userData.s * k, k, k);
         // the wings hold the air rather than sit stiff: each one is on a soft spring, loaded by speed, tilted by turns, with the tips trailing a beat behind
         const s = w.side.userData.s, sp = clamp(Math.hypot(hero.vel.x, hero.vel.z) / 12, 0, 2), sink = clamp(-hero.vel.y / 6, -.5, 2), turn = clamp(hero.lean * 2.6, -1, 1) * s, ph = t * 2.1 + s * .6;
         const zT = lerp(1.15, .2, e) + F * .28 - D * .3 + (.07 * sink + .05 * sp - turn * .2 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp - turn * .28 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D * .6);
         if (w.z === undefined || dt > .1) { w.z = zT; w.tz = tipT; w.vz = w.vt = 0; } w.vz += ((zT - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tipT - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
-        w.root.rotation.set(-pitch * (.92 - .5 * D) - .2 + D * -.6 + Math.sin(ph * .7) * .02 * e, lerp(.5, 0, e) + turn * .08 * e, w.z);
-        w.inner.rotation.set(-.04 * sp * e, lerp(1.35, lerp(-.06, .3, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(-2.4, lerp(-.04, .6, D), e) + w.tz * .3, w.tz); } }
+        w.root.rotation.set(lerp(-pitch * .92 - .2, -.35, D) + Math.sin(ph * .7) * .02 * e, lerp(.5, 0, e) + turn * .08 * e, w.z);
+        w.inner.rotation.set(-.04 * sp * e, lerp(1.35, lerp(-.06, .45, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(-2.4, lerp(-.04, .95, D), eo) + w.tz * .3, w.tz); } }
     hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
