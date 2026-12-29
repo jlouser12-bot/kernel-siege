@@ -109,7 +109,7 @@ const farPatches = []; // patches of small things that are hidden once they are 
 function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, thin = 0 } = {}) {
   if (!list.length) return;
   // big sets are split into patches of ground, so patches off screen are skipped instead of drawn
-  if (list.length > 40) { const cells = {}; for (const o of list) (cells[Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { last = scatterOne(geo, mat, l.filter((o, i) => i % 2), cast, depth, parent, far); scatterOne(geo, mat, l.filter((o, i) => !(i % 2)), cast, depth, parent, thin); } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
+  if (list.length > 5) { const cells = {}; for (const o of list) (cells[Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { last = scatterOne(geo, mat, l.filter((o, i) => i % 2), cast, depth, parent, far); scatterOne(geo, mat, l.filter((o, i) => !(i % 2)), cast, depth, parent, thin); } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
   return scatterOne(geo, mat, list, cast, depth, parent, far);
 }
 function scatterOne(geo, mat, list, cast, depth, parent, far) {
@@ -119,20 +119,22 @@ function scatterOne(geo, mat, list, cast, depth, parent, far) {
 }
 
 /* ---------- plant and rock shapes ---------- */
-function treeGeo(seed, h, blobs, cols) {
+function treeGeo(seed, h, blobs, cols, det = 3) {
   const r = rng(seed), parts = [], tr = CYL(.13, .42, h, 7, 6).translate(0, h / 2, 0), p = tr.attributes.position;
   const bx = y => Math.sin(y / h * 2.4 + seed) * .55 * (y / h), bz = y => Math.cos(y / h * 2 + seed * 2) * .4 * (y / h) - .4 * (y / h) * Math.cos(seed * 2);
   for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (y < .4 ? 1.35 : 1) + bx(y)); p.setZ(i, p.getZ(i) * (y < .4 ? 1.35 : 1) + bz(y)); }
   parts.push(paint(tr, grad('#4a2f3f', '#9a6353', 0, h)));
   for (let i = 0; i < blobs; i++) {
     const a = i * 2.4 + r(), k = i === 0 ? 0 : .55 + r() * .75, s = i === 0 ? 1.65 : .8 + r() * .55, y = h + .35 + (i === 0 ? .35 : (r() - .55) * 1.5);
-    const g = rough(rough(new T.IcosahedronGeometry(1, 3), .3, 1.3, seed + i * 3), .06, 2.4, seed + i); move(g, bx(h) + Math.cos(a) * k * 1.5, y, bz(h) + Math.sin(a) * k * 1.5, 0, r() * 6, 0, s, s * .74, s);
+    const g = rough(rough(new T.IcosahedronGeometry(1, det), .3, 1.3, seed + i * 3), .06, 2.4, seed + i); move(g, bx(h) + Math.cos(a) * k * 1.5, y, bz(h) + Math.sin(a) * k * 1.5, 0, r() * 6, 0, s, s * .74, s);
     const lo = C(cols[0]), mi = C(cols[1]), hi = C(cols[2]);
     parts.push(paint(g, (v, c) => { const t = clamp((v.y - y + s * .7) / (s * 1.45)); return c.copy(lo).lerp(mi, smooth(0, .55, t)).lerp(hi, smooth(.5, 1, t)); }));
   }
   return merge(parts);
 }
 const TREES = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'])];
+// simple copies for the far-off islands nobody can walk on
+const TREES_FAR = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a'], 1), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85'], 1), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'], 1)];
 const pineGeo = (() => { const parts = [paint(CYL(.1, .24, 1.4, 6).translate(0, .7, 0), C('#5b3a45'))]; for (let i = 0; i < 4; i++) { const g = new T.ConeGeometry(1.25 - i * .27, 1.5, 18, 4).translate(0, 1.5 + i * .85, 0); rough(g, .07, 1.6, i); parts.push(paint(g, grad('#14555d', i > 2 ? '#8fd0a0' : '#3f9d86', 1 + i * .85, 2.3 + i * .85))); } return merge(parts); })();
 const rockGeo = s => { const g = rough(ICO(1, 1), .55, 1.1, s); move(g, 0, .25, 0, 0, 0, 0, 1, .75, .9); return paint(g, grad('#5d4560', '#c99080', -.4, 1)); };
 const ROCKS = [rockGeo(2), rockGeo(5), rockGeo(9)];
@@ -191,8 +193,10 @@ function dress(isl, nT, nP, nG) {
 }
 const lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent); // phones and tablets
 dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200);
-steps.forEach(s => dress(s, 0, 1, 160)); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
+steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
+const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFrom[i]));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
+[0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant, far: 85 }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant, far: 85 }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant, far: 85 });
 MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 80, thin: 38 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 60, thin: 26 });
