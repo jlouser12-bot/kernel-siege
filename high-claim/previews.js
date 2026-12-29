@@ -9,7 +9,7 @@ const Preview = (() => {
   const brass = '#e6a94c', wood = '#8d583f', strap = '#5c3a34';
 
   // what each upgrade looks like: [object, view angle around, view angle up]
-  const MODELS = {
+  const MODELS = { n_stream1: () => streams.preview(), n_stream2: () => streams.preview(),
     w_smelter: () => [group(show(previewSrc.smelter), mesh([paint(move(ico(.34), 0, .5, .62), C('#ff8a2c'), 1.4)])), -.35, .2],
     w_bellows: () => [mesh([paint(move(box(.9, .12, .7), 0, .55, 0, 0, 0, .28), C(wood)), paint(move(box(.9, .12, .7), 0, .12, 0), C(wood)), paint(move(box(.8, .34, .6, .1), .05, .32, 0, 0, 0, .14), C('#b9632f')), paint(move(cyl(.05, .1, .5), -.62, .2, 0, 0, 0, Math.PI / 2), C(brass)), paint(move(box(.5, .08, .1), .7, .6, 0, 0, 0, .28), C(strap))]), .7, .35],
     w_twin: () => [mesh([-1, 1].flatMap(s => [paint(move(cyl(.34, .22, .5, 9), s * .42, .3, 0), C('#5b4a63')), paint(move(cyl(.27, .27, .06, 9), s * .42, .53, 0), C('#ff9a3c'), 1.6), paint(move(TOR(.35, .04, 5, 12), s * .42, .5, 0, Math.PI / 2), C(brass))]).concat([paint(move(box(1.7, .1, .12), 0, .62, .42), C(wood))])), .5, .5],
@@ -59,17 +59,28 @@ const Preview = (() => {
     cam.position.set(Math.sin(around) * Math.cos(up) * dist, Math.sin(up) * dist, Math.cos(around) * Math.cos(up) * dist); cam.near = .1; cam.far = 20; cam.updateProjectionMatrix(); cam.lookAt(0, 0, 0);
     const prevT = renderer.getRenderTarget(), col = new T.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(col);
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.readRenderTargetPixels(rt, 0, 0, BIG, BIG, buf);
-    renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder);
+    renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder); holder.traverse(c => { if (c.geometry && !inWorld(c.geometry)) c.geometry.dispose(); }); /* models built only for this picture give their graphics memory straight back */
     const img = ctx.createImageData(SIZE, SIZE), o = img.data; // flip, tone and gamma
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = (y * SIZE + x) * 4, acc = [0, 0, 0, 0]; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const s = ((BIG - 1 - (y * SS + j)) * BIG + x * SS + i) * 4; for (let k = 0; k < 4; k++) acc[k] += buf[s + k]; } for (let k = 0; k < 3; k++) { const v = acc[k] / (SS * SS) / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = acc[3] / (SS * SS); }
     ctx.putImageData(img, 0, 0); return cvs.toDataURL('image/png');
   }
-  /* Each picture costs a draw plus a read-back from the graphics card, tens of milliseconds apiece. A menu that asks for forty new ones at once used to stall the game for seconds (a stall that long is what came just before the console lost its 3D picture). Now one is made straight away, the rest one at a time between frames, and the menu's images fill in as they arrive. */
-  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', pend = []; let lastAt = -1e9, timer = 0;
-  const make = (id, locked) => { const k = locked ? '_locked' : id; try { cache[k] = draw(id, locked); } catch (e) { console.warn('preview failed', id, e); cache[k] = ''; } return cache[k]; };
-  function pump() { timer = 0; const j = pend.shift(); if (!j) return; const k = j[1] ? '_locked' : j[0]; const src = cache[k] !== undefined ? cache[k] : make(j[0], j[1]); lastAt = performance.now();
-    document.querySelectorAll('img[data-pv]').forEach(im => { if (im.dataset.pv === j[0] && !!im.dataset.lock === !!j[1]) { if (src) im.src = src; else im.remove(); } });
-    if (pend.length) timer = setTimeout(pump, 34); }
-  return { get(id, locked) { const k = locked ? '_locked' : id; if (cache[k] !== undefined) return cache[k]; const now = performance.now(); if (window.PV_SYNC || (now - lastAt > 120 && !pend.length)) { lastAt = now; return make(id, locked); }
-      if (!pend.some(j => j[0] === id && !!j[1] === !!locked)) pend.push([id, locked]); if (!timer) timer = setTimeout(pump, 34); return BLANK; }, pending: () => pend.length };
+  /* Pictures are drawn ONE PER FRAME, never in a burst. Opening the workbench used to draw about forty in a single frame (forty
+     renders and forty read-backs from the graphics chip), a freeze of a second or more, and the Xbox dropped the whole 3D picture
+     right after such freezes. A picture that is not ready yet shows empty for a few frames and then fills in.
+     If the picture is ever lost within a moment of drawing one, later pictures are drawn slowly (one a second) so that a repeat
+     points at a single model; a model caught that way twice is never drawn again (it shows as a parcel). */
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', queue = [], recent = [];
+  const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; };
+  const bad = new Set(LS('highclaim.pvbad') || []); let slow = LS('highclaim.pvslow') === (window.BUILD || 0), lastAt = 0, geos = null, geosAt = 0;
+  function inWorld(g) { const now = performance.now(); if (!geos || now - geosAt > 4000) { geos = new Set(); geosAt = now; scene.traverse(o => { if (o.geometry) geos.add(o.geometry); }); if (typeof chunkGeo !== 'undefined') for (const k in chunkGeo) geos.add(chunkGeo[k]); } return geos.has(g); }
+  const fill = (id, locked, url) => document.querySelectorAll('img.pv, img.mi').forEach(im => { if (im.dataset.pv === id && !!im.dataset.lock === !!locked) { if (url) im.src = url; else im.remove(); } });
+  function pump() {
+    if (!queue.length) return; const now = performance.now(); if (now - lastAt < (slow ? 1000 : 0)) return; try { if (renderer.getContext().isContextLost()) return; } catch (e) { return; }
+    const q = queue.pop(); lastAt = now; let url = '';
+    try { recent.push([Date.now(), q.k]); if (recent.length > 8) recent.shift(); if (typeof RunLog !== 'undefined' && RunLog.mark) RunLog.mark('pv:' + q.k); url = draw(q.id, q.locked || bad.has(q.k)); } catch (e) { console.warn('preview failed', q.id, e); }
+    cache[q.k] = url; delete waiting[q.k]; fill(q.id, q.locked, url);
+  }
+  const waiting = {}; tick.push(pump);
+  canvas.addEventListener('webglcontextlost', () => { const now = Date.now(), sus = recent.filter(r => now - r[0] < 900).map(r => r[1]); if (!sus.length) return; if (slow && sus.length === 1) { bad.add(sus[0]); LS('highclaim.pvbad', [...bad]); } slow = true; LS('highclaim.pvslow', window.BUILD || 0); });
+  return { queue, bad, get(id, locked) { const k = locked ? '_locked' : id; if (k in cache) return cache[k]; if (!waiting[k]) { waiting[k] = 1; queue.push({ k, id, locked }); } else { const i = queue.findIndex(q => q.k === k); if (i >= 0) queue.push(queue.splice(i, 1)[0]); } return BLANK; } };
 })();
