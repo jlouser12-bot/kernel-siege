@@ -22,7 +22,7 @@ const frostRoad = (() => {
   { let acc = 0; const c = new T.Vector3(); tick.push((t, dt) => { if ((acc += dt) < .5) return; acc = 0; const far2 = FROSTCFG.detailFar * FROSTCFG.detailFar; grp.traverse(o => { if (!o.isMesh || !o.geometry) return; let u = o.userData.fc; if (!u) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); u = o.userData.fc = { r: o.geometry.boundingSphere.radius }; } c.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld); const d = Math.max(0, c.distanceTo(hero.pos) - u.r); o.layers.set(d * d > far2 ? 1 : 0); }); }); }
   const R5 = () => { const r = (S.road5 ||= {}); r.l ||= {}; r.n ||= {}; r.w ||= {}; return r; };
   const at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
-  const ice = C('#bfe4ff'), snow = C('#f4f9ff'), deep = C('#6fa8d8'), stoneC = C('#56506a'), dark = C('#2a2c3a'), brass = C('#e0b04e'), wood = C('#8d583f'), bone = C('#e9e2d0'), P = [];
+  const ice = C('#bfe4ff'), snow = C('#f4f9ff'), deep = C('#6fa8d8'), stoneC = C('#56506a'), dark = C('#2a2c3a'), brass = C('#e0b04e'), wood = C('#8d583f'), bone = C('#e9e2d0'), strapC = C('#5c3a34'), boneOld = C('#b9a98a'), P = [];
   const iceCol = (y0, h) => (v, c) => c.copy(deep).lerp(snow, clamp((v.y - y0) / h));
   const basic = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false, side: T.DoubleSide });
   let now = 0, hudOn = 0; const moves = {}, rings = [], NAMES = {};
@@ -238,9 +238,14 @@ const frostRoad = (() => {
     // the Jaw: a skull the size of a house. The chute runs in between the jawbones to a plug of ice.
     const [JX, JY, JZ] = [END[0], gnd(END[0], END[2]), END[2]], ju = V3(dirs[4][0], 0, dirs[4][1]), js = V3(-ju.z, 0, ju.x), yawJ = Math.atan2(ju.x, ju.z);
     { const teeth = []; for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) { const z = -8 + i * 1.75, w = 1.1 + (z + 9) / 13 * 1.5; teeth.push(move(new T.ConeGeometry(.3, 1.2, 5), sd * w, 4.45, z, 3.1416, 0, 0), move(new T.ConeGeometry(.28, 1.05, 5), sd * (3.5 + (z + 8) * .08), 1.55, z, 0, 0, 0)); }
-      const sk = merge([move(new T.SphereGeometry(4.4, 14, 9), 0, 3.6, 7.2, 0, 0, 0, 1.1, .8, 1.1), move(new T.CylinderGeometry(.55, 3, 13.5, 8), 0, 5.5, -2.6, -1.5708, 0, 0, 1, 1, .32), move(new T.CylinderGeometry(.3, 1.5, 9, 6), 0, 6.3, -.5, -1.5708, 0, 0, 1, 1, .5),
+      const sk = merge([move(new T.SphereGeometry(4.4, 56, 34), 0, 3.6, 7.2, 0, 0, 0, 1.1, .8, 1.1), move(new T.CylinderGeometry(.55, 3, 13.5, 8), 0, 5.5, -2.6, -1.5708, 0, 0, 1, 1, .32), move(new T.CylinderGeometry(.3, 1.5, 9, 6), 0, 6.3, -.5, -1.5708, 0, 0, 1, 1, .5),
         ...[-1, 1].map(sd => move(new T.CylinderGeometry(.32, .8, 13.5, 6), sd * 3.75, .75, -1.6, -1.5708, sd * .075, 0, 1, 1, .8)), ...[-1, 1].map(sd => move(new T.SphereGeometry(1, 8, 6), sd * 4.1, 3.9, 5, 0, 0, 0, .6, 1, 1.2)), ...[-1, 1].map(sd => move(new T.CylinderGeometry(.7, .8, 4.4, 6), sd * 4.1, 2.4, 5.4, .25, 0, 0)), ...teeth]);
-      P.push(paint(move(sk, JX, JY, JZ, 0, yawJ, 0), (v, c) => { const lx = (v.x - JX) * js.x + (v.z - JZ) * js.z, lz = (v.x - JX) * ju.x + (v.z - JZ) * ju.z; c.copy(Math.abs(Math.abs(lx) - 4.2) < .75 && Math.abs(lz - 5) < 1.25 && v.y > JY + 3 && v.y < JY + 4.9 ? dark : bone).multiplyScalar(.82 + .18 * clamp((v.y - JY) / 6)); }));
+      P.push(paint(move(sk, JX, JY, JZ, 0, yawJ, 0), (v, c) => { const lx = (v.x - JX) * js.x + (v.z - JZ) * js.z, lz = (v.x - JX) * ju.x + (v.z - JZ) * ju.z; const ly = v.y - JY, eye = Math.abs(Math.abs(lx) - 4.2) < .75 && Math.abs(lz - 5) < 1.25 && ly > 3 && ly < 4.9;
+        if (eye) return c.copy(dark); const w = .5 + .5 * noise(v.x * .55, v.y * .55, v.z * .55), dome = lz > 3.2 && ly > 2.2;
+        c.copy(bone).lerp(boneOld, clamp(w * 1.6 - .2) * .8 + (dome ? clamp((lz - 9) / 4) * .35 : 0) + clamp((2.6 - ly) / 2) * .5);
+        // bone lines: a seam down the middle of the dome, two plate seams across it, growth rings round the back
+        if (dome) { const band = (d, wd) => clamp(1 - Math.abs(d) / wd), k = Math.max(band(lx, .5), band(lz - 5.6 - Math.abs(lx) * .25, .5), band(lz - 8.3 + Math.abs(lx) * .2, .5), lz > 9.4 ? band(Math.sin(ly * 2.4), .45) * .8 : 0); c.multiplyScalar(1 - .5 * k * k * (3 - 2 * k)); }
+        c.multiplyScalar(.74 + .26 * clamp(ly / 6)); }));
       colliders.push({ x: JX + ju.x * 7, z: JZ + ju.z * 7, r: 4, y0: JY - 1, y1: JY + 8 }); }
     const plug = new T.Mesh(paint(rough(new T.BoxGeometry(4.6, 3.6, 2.2, 4, 3, 2), .12, .9, 3), iceCol(-1.8, 3.6), .08), MAT.prop); plug.position.set(JX + ju.x * 1.2, JY + 1.6, JZ + ju.z * 1.2); plug.rotation.y = yawJ; grp.add(plug); const plugCol = { x: plug.position.x, z: plug.position.z, r: 2, y0: JY - 1, y1: JY + 4 }; colliders.push(plugCol);
     const shards = Array.from({ length: 12 }, (_, i) => { const m = new T.Mesh(paint(new T.TetrahedronGeometry(.4 + (i % 3) * .15), ice), MAT.prop); m.visible = false; grp.add(m); return { m, v: V3() }; }); let burst = 9;
@@ -358,6 +363,20 @@ const frostRoad = (() => {
   { let mine = null; const was = new Map(); tick.push(() => { if (!S || !nodes.length) return; mine ||= nodes.filter(n => n.d.road5); for (const n of mine) { const o = frostNodeOpen(n), ch = was.get(n) !== o; was.set(n, o); if (!o ? !n.mesh.visible && !ch : !ch) continue; const show = o && n.alive; n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
   function move_(dt, held, mx, mz) { const z = state.frostMove; if (z && moves[z.kind]) moves[z.kind](z, dt, held, mx, mz); else state.frostMove = null; }
   finish();
-  return { move: move_, L, N, Wh, rings, R5, open, zip, packRows, mapKnown, MAPNAMES, LP, onEmber, grantEmber, linkRewards: () => linkRewards() };
+  // catalog pictures for the nine upgrades (previews.js asks frostRoad.models[id] first) and how far the map must reach
+  const models = (() => { const M = (parts, mat = MAT.prop) => new T.Mesh(merge(parts), mat), F = FROST_FORMS(), sc = (g, k) => { g.scale(k, k, k); return g; };
+    const gey = C('#f3ead2'), nl = C('#7fe8c0'), stripe = (v, c) => c.set(Math.floor((v.x + 9) * 5) % 2 ? '#4fd6a8' : '#8fa4ff');
+    const line = (piece, col, glow) => () => [M([paint(move(CYL(.07, .1, 1.5, 7), 0, .75, 0), wood), paint(move(CYL(.3, .36, .14, 10), 0, .07, 0), stoneC), paint(move(TOR(.2, .045, 6, 14), 0, 1.5, 0), brass), paint(move(CYL(.02, .02, 1.5, 4), .62, 1.62, 0, 0, 0, 1.35), dark), paint(move(sc(piece(), 2.6), -.05, 2.05, 0), col, glow)]), .6, .22];
+    const boiler = () => M([move(CYL(.55, .55, 1.3, 12), 0, .95, 0), move(new T.SphereGeometry(.55, 10, 6, 0, 6.283, 0, 1.57), 0, 1.6, 0), move(CYL(.1, .12, 1.2, 6), .3, 2.4, 0), move(TOR(.57, .05, 5, 14), 0, .7, 0, 1.5708), move(TOR(.57, .05, 5, 14), 0, 1.3, 0, 1.5708), move(CYL(.7, .8, .3, 10), 0, .15, 0)].map(g => paint(g, (v, c) => c.set('#cdb9a0').lerp(C('#fff6e6'), clamp(v.y / 2)))));
+    return {
+      n_kettle: line(F.geyserite, gey, 0), n_loom: line(F.northlight, nl, .9), n_jaw: line(F.ivory, bone, 0),
+      n_trolley: () => [M([paint(move(TOR(.5, .1, 7, 18), 0, 0, 0), bone), paint(move(CYL(.1, .1, .3, 8), 0, 0, 0, 1.5708), brass), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(.9, .06, .06), 0, 0, 0, 0, 0, i * 1.047), bone)), paint(move(new T.BoxGeometry(.08, .9, .08), 0, -.5, .16), dark), paint(move(new T.BoxGeometry(.5, .08, .08), 0, -.95, .16), wood), paint(move(CYL(.02, .02, 2.2, 4), 0, .6, 0, 0, 0, 1.5708), dark)]), .5, .15],
+      n_lightpost: () => [new T.Group().add(M([-1, 1].flatMap(s => [paint(move(CYL(.07, .1, .8, 6), s * .9, .4, 0), dark), paint(move(new T.OctahedronGeometry(.16), s * .9, .95, 0, 0, 0, 0, 1, 1.4, 1), nl, 1), paint(move(CYL(.2, .24, .08, 8), s * .9, .04, 0), stoneC)])), M([paint(new T.BoxGeometry(1.6, .03, .5, 16, 1, 1).translate(0, .55, 0), stripe, .6)])), .5, .4],
+      f_claws: () => [M([paint(move(new T.RoundedBoxGeometry(.5, .6, .26, 2, .1), 0, 0, 0), C('#8a5a3c')), paint(move(new T.BoxGeometry(.52, .12, .28), 0, -.3, 0), strapC), ...[-1, 0, 1].map(i => paint(move(new T.ConeGeometry(.055, .5, 6), i * .16, .5, .06, .35, 0, -i * .12), gey, .25)), paint(move(new T.BoxGeometry(.5, .08, .3), 0, .24, 0), brass)]), .55, .3],
+      g_hoist_boiler: () => [boiler(), .6, .2],
+      g_hoist_lamp: () => [M([paint(move(new T.OctahedronGeometry(.42), 0, .9, 0, 0, 0, 0, 1, 1.4, 1), nl, 1.1), paint(move(CYL(.03, .03, .6, 4), 0, 1.75, 0), dark), paint(move(TOR(.5, .04, 5, 16), 0, .9, 0), brass), paint(move(TOR(.5, .04, 5, 16), 0, .9, 0, 1.5708), brass), paint(move(new T.BoxGeometry(1.3, .1, .1), .3, 2.05, 0), wood)]), .6, .15],
+      g_hoist_drum: () => [M([paint(move(CYL(.5, .5, 1.3, 14), 0, .8, 0, 0, 0, 1.5708), bone), paint(move(TOR(.72, .09, 6, 16), -.65, .8, 0, 0, 1.5708), bone), paint(move(TOR(.72, .09, 6, 16), .65, .8, 0, 0, 1.5708), bone), ...[-1, 1].map(s => paint(move(new T.BoxGeometry(.1, .9, .5), s * .85, .4, 0), wood)), ...[0, 1, 2, 3, 4].map(i => paint(move(TOR(.52, .025, 4, 14), -.4 + i * .2, .8, 0, 0, 1.5708), dark))]), .7, .25] }; })();
+  const mapWide = () => { const sn = S.seen, any = (p, ks) => ks.some(k => sn[p + k]); return { e: any('frostw', [3, 4, 5, 6, 7, 'x']), s: any('frostl', [4, 5, 6, 7, 'x']), n: any('frostn', [4, 5, 6, 7, 'x']) }; };
+  return { move: move_, L, N, Wh, rings, R5, open, zip, packRows, mapKnown, MAPNAMES, LP, onEmber, grantEmber, linkRewards: () => linkRewards(), models, mapWide };
 })();
 window.frostRoad = frostRoad;

@@ -403,7 +403,8 @@ rewards.mod((() => {
     pet.visible = !job; pet.position.y = Math.sin(t * 1.7) * .02; pet.rotation.y = t * .5; glass.rotation.z = Math.sin(t * 2.1 + 1) * .06 * (hero.w || 0);
     if ((scan -= dt) < 0) { // which rocks broke since the last look
       scan = .25; const now = new Set(); let fresh = null; for (const n of nodes) if (!n.alive) { now.add(n.id); if (seen && !seen.has(n.id) && !n.d.dig && S.nodes[n.id] - S.playtime > 40 && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) < 24) fresh = n; } seen = now;
-      if (fresh) next = fresh; if (next && !job && w.n > 0) { const n = next; next = null; if (!n.alive && S.nodes[n.id] !== undefined) start(n); }
+      if (fresh && w.n <= 0 && !job && S.playtime - (M.dryAt || -999) > 240) { M.dryAt = S.playtime; const left = Math.max(1, Math.ceil((REFILL - (S.playtime - w.at)) / 60)); toast(`The stormglass is dry. Its next drop gathers in about ${left} min.`, 4500); rewards.note(330, 0, .25, .03, 'sine', .6); rewards.note(262, .16, .35, .03, 'sine', .8); }
+      if (fresh) next = fresh; if (next && !job && w.n <= 0) next = null; if (next && !job && w.n > 0) { const n = next; next = null; if (!n.alive && S.nodes[n.id] !== undefined) start(n); }
     }
     if (!job) { if (cloud.visible) { cloud.visible = rain.visible = sprout.visible = false; } return; }
     const n = job.n; job.t += dt; const jt = job.t, tx = n.x, ty = n.y + 1.75 + n.size * .9, tz = n.z;
