@@ -1,0 +1,7 @@
+tap(0); run(.5); tap(0); run(2.5); const errs = []; window.addEventListener('error', e => errs.push(e.message)); const ow = console.warn; console.warn = (...a) => { errs.push(a.map(String).join(' ').slice(0, 200)); ow(...a); };
+for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; computeStats(); S.seen.whole = S.seen.summit = 1; run(.5); await shot('zz');
+const ids = ['n_kettle', 'n_loom', 'n_jaw', 'n_trolley', 'n_lightpost', 'f_claws', 'g_hoist_boiler', 'g_hoist_lamp', 'g_hoist_drum'];
+for (const id of ids) Preview.get(id); for (let i = 0; i < 40; i++) run(.05);
+const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:#2a2238;z-index:9999;display:flex;flex-wrap:wrap;align-content:flex-start'; ids.forEach(id => { const im = new Image(); im.src = Preview.get(id); im.style.cssText = 'width:180px;height:180px;margin:4px;background:#3a3050'; d.appendChild(im); }); document.body.appendChild(d); await new Promise(r => setTimeout(r, 400)); await shot('pv'); d.remove();
+for (const k of ['frostw2', 'frostw3', 'frostw4', 'frostw5', 'frostw6', 'frostw7', 'frostwx', 'frostl2', 'frostl3', 'frostl4', 'frostl5', 'frostl6', 'frostl7', 'frostlx', 'frostn2', 'frostn3', 'frostn4', 'frostn5', 'frostn6', 'frostn7', 'frostnx', 'crestw2', 'crests2', 'crestn2']) S.seen[k] = 1;
+UI.open('map'); run(.3); await new Promise(r => setTimeout(r, 300)); await shot('map'); const vb = document.querySelector('svg[viewBox]')?.getAttribute('viewBox'); return { vb, errs, src: ids.map(id => (Preview.get(id) || '').length) };

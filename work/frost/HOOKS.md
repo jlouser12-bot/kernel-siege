@@ -53,3 +53,9 @@ Josh asked for a power-up at the end of this layer that gives him fiery wings in
 - Without rewards.js the cradle works alone as before. Tests f8 (alone) and f8b (with a stand-in rewards object).
 - Also accepted: if the casket's grant sets S.plumes.ember (feats.earnWings('ember')) frost.js notices on the next frame and runs grantEmber itself, so either route leaves one owner flag.
 - If hero.foldedWings exists (looks thread's hero.js), the cradle shows hero.foldedWings('fire') in place of the placeholder fan. Checked against looks/hero.js as of 17:10 ET: no errors.
+
+## Added 18:15 ET: menu pictures for the nine upgrades (built on live build 76)
+- frost.js now exports `frostRoad.models` (same shape as feats.models: id => [object, around, up]) for n_kettle, n_loom, n_jaw, n_trolley, n_lightpost, f_claws and the three hoist parts.
+- One hook, in previews.js draw(): `python3 apply_hooks2.py <game dir>` puts `frostRoad.models[id]` ahead of feats.models. Locked rows still show the parcel.
+- The map needs nothing: qol.js already fits it, and the Whale road's east end shows.
+- Test g1 (draws all nine, no warnings); s70 clean on build 76 + this.
