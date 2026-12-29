@@ -1,0 +1,7 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 120))); const ce = console.error; console.error = (...a) => { errs.push('ce ' + String(a[0]).slice(0, 120)); ce(...a); };
+tap(0); run(.5); tap(0); run(2.5); for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; S.slots = 5; S.equip = ['p_drone', 'p_magnet', 'p_lucky', 'p_seed', 'p_tether']; computeStats(); S.coin = 5000; const o = { nan: 0, falls: 0 };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const spots = Object.values(ISLES);
+for (let round = 0; round < 16; round++) { const isl = spots[round % spots.length]; hero.pos.set(isl.x + (rnd() - .5) * 6, isl.at(isl.x, isl.z) + 1, isl.z + (rnd() - .5) * 6); hero.grounded = false; if (round === 3) S.playtime = 700; if (round === 9) S.playtime = 60;
+  for (let i = 0; i < 40; i++) { pad.axes = [rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1, rnd() * .6 - .3]; for (const b of [0, 2, 4, 7]) B(b, rnd() < .25 ? 1 : 0); if (rnd() < .05) tap(3); o.moved = (o.moved || 0) + hero.vel.length() * .5; run(.5); if (state.panel && rnd() < .7) { tap(rnd() < .5 ? 0 : 1); run(.1); if (state.panel) UI.close(); } if (!isFinite(hero.pos.x + hero.pos.y + hero.pos.z)) o.nan++; } }
+for (const b of [0, 2, 3, 4, 7, 11]) B(b, 0); pad.axes = [0, 0, 0, 0]; o.errs = [...new Set(errs)].slice(0, 8); o.stats = S.stats; o.up = Object.keys(S.up).length; o.coin = S.coin; o.pack = packCount(); o.pos = Pos(); return o;
