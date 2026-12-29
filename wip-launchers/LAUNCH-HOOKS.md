@@ -1,22 +1,25 @@
 # Bounce launchers (launch.js) : hand over to the main build thread
 
-Built against build 57 as in /mnt/project-files/high-claim/. Never released. Everything is in launch.js.
+Rebased on build 59 as in /mnt/project-files/high-claim/. Never released. Everything is in launch.js.
 
 ## Hooks (two lines)
 - index.html: `<script src="launch.js?v=NN"></script>` right after game.js (before previews.js, ui.js, main.js).
 - main.js step(), directly before the line `const cy = Math.cos(state.camYaw), sy = ...wantDive`:
   `if (state.launch) return launchers.fly(dt, held); // thrown by a bounce drum (launch.js)`
+- Optional, previews.js MODELS: `n_drum1: () => [show(launchers.group('drum1')), .6, .2]` and the same for n_drum2 (otherwise they show the parcel).
 
-## What it does
-- LAUNCHERS at the top of launch.js lists which cables become launchers. Now: cable2 (reef1 to reef2) is a bounce drum, cable3 (reef2 to reef3) is a row of kite drums. Change the list to move them; kind 'drum' or 'buoys' (hops: n).
-- A launcher takes over the cable's own group, so ST[stat] visibility, catalog pictures (cableOf) and the map keep working. Ids n_cable2 / n_cable3 and stats cable2 / cable3 are unchanged, so saves are untouched. Name, description and the guide line are rewritten at load from the list.
-- The cable's two 'ride' stations are hidden. Pads trigger by stepping on them (no button). Both ways.
-- Flight is a fixed arc that always arrives (like a cable ride), so no extra reach. Jump pressed mid-arc with wings owned leaves the arc into the normal glide (airJumps set to 0, glideTop rule applies; residual upward speed capped at 2). Holding jump at the moment of the throw adds a somersault (looks only).
-- On arrival: safe and lastCamp are set to grass 3 m past the drum, like a cable arrival.
-- Uses globals: cables, stations, UPGRADES, GUIDE, ST, S, state, hero, tick, safe, lastCamp, airJumps, groundAt, colliders, sfx, actx, toast, Save. New: state.launch, S.seen.drum, hero.flipX. hero.animate is wrapped.
+## The list to edit: LAUNCHERS at the top of launch.js
+- n_drum1 / stat drum1: bounce drum, crest1 to crest5. n_drum2 / stat drum2: kite drums (3 bounces), crest4 to crest1. Both need n_cable5, cost stormsilver, steel or cloudsteel, prism. Inserted after n_cable6 in the Network tab.
+- End points are ['isle', localX, localZ] or [x, y, z] world numbers. My local spots for crest4 and crest5 are guesses; put the real ones in from TARGETS.md. An entry whose island is not in ISLES is skipped, so the file loads safely today (with build 59 as is, no launcher appears).
+- `cable: 'cableN'` instead of A/B turns an existing cable into a launcher (not used now).
+- launchers.add(def) builds one at run time from any two points, for base building later.
 
-## Known loose ends
-- tests/s22 rides cable2 and cable3 as cables and will need updating; tests/l1.js covers the launchers (trips both ways, bail out, guide text), l2.js takes the pictures. s45, s70, s23, s4, s56 pass with launch.js in.
-- The reef1 drum sits beside an iron rock at the old cable post spot; flowers can poke through a drum skin. Nudge the spot if wanted.
-- About 12k triangles for both launchers together.
-- The barge, cart and base building 'lines he lays himself' are untouched. If laid lines arrive, a drum could be one of the things he lays.
+## Behaviour
+- Step on an end drum to be thrown (no button), both ways. Fixed arc that always arrives: reach equals the link, apex is 5 m (drum) or 3.4 m (kites) plus 12% of the gap above the higher end.
+- Jump pressed mid-arc with wings owned leaves the arc into the normal glide (airJumps set to 0, glideTop rule applies, leftover upward speed capped at 2). Holding jump at the throw adds a somersault (looks only).
+- On arrival he is tipped off onto clear grass about 2 m past the drum; safe and lastCamp are set there.
+- Globals used: cables, stations, UPGRADES, GUIDE, ISLES, ST, S, state, hero, tick, scene, safe, lastCamp, airJumps, groundAt, colliders, sfx, actx, toast, Save. New: state.launch, S.seen.drum, hero.flipX. hero.animate is wrapped. No guide line is added for the new upgrades.
+
+## Checks
+- tests/l1.js (adds two test launchers on crest1/crest2 and belt2/crest1 when the list is empty; trips both ways, bail out) and l2.js (pictures). s45, s70, s23, s56 pass on build 59 with launch.js in.
+- About 12k triangles for two launchers.
