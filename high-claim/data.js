@@ -52,13 +52,13 @@ const NODES = [
   ['skyglass', 'spire', -1.5, .4, 1.3], ['skyglass', 'spire', 2.6, -1.8, 1.0], ['skyglass', 'spire', -3.4, 2.4, .9], ['skyglass', 'spire', 1.5, 3.5, .9],
   ['tin', 'spire', 3.8, 1.2, 1.0], ['tin', 'spire', -3.5, -2.5, 1.0],
   ['tin', 'east', 3, -3, 1.0], ['tin', 'main', -19, -6, 1.0], ['tin', 'reef3', -3, -8, 1.0], ['tin', 'reef2', -2, -6, 1.0],
-  ['vault', 'reef2', 6, -2, 1], ['vault', 'reef3', 4, -4, 1], ['vault', 'reef3', -7, -6, 1],
+  ['vault', 'reef2', 6, -2, 1], ['vault', 'reef3', 4, -4, 1], ['vault', 'reef3', -8.5, -5.5, 1],
   // the storm belt, up the engine lift
   ['storm', 'belt1', 2, 3, 1.2], ['storm', 'belt1', -4, -3, 1.1], ['storm', 'belt1', 6, -4, 1.0], ['storm', 'belt1', -3, 7, 1.1], ['storm', 'belt1', -8, 2, 1.0], ['storm', 'belt1', 1, -8, 1.2], ['storm', 'belt1', 9, 2, 1.0], ['storm', 'belt1', -7, -7, 1.0],
   ['sunstone', 'belt1', 4, 8, 1.0], ['iron', 'belt1', -9, -2, 1.1], ['iron', 'belt1', 5, 1, 1.0], ['tin', 'belt1', 0, 0, 1.0], ['dig', 'belt1', -2, -5, 1], ['vault', 'belt1', 7, 6, 1],
   ['heart', 'belt2', 0, 1, 1.3], ['heart', 'belt2', 4, -3, 1.0], ['heart', 'belt2', -4, -2, 1.0], ['heart', 'belt2', -2, 5, .9], ['storm', 'belt2', 3, 4, 1.1], ['storm', 'belt2', -5, 3, 1.0], ['storm', 'belt2', 6, 0, 1.0], ['storm', 'belt2', 0, -6, 1.1], ['sunstone', 'belt2', -6, -3, 1.0], ['dig', 'belt2', 2, -2, 1],
   // buried caches: old relics to sell. They turn up somewhere new each time
-  ['dig', 'main', -14, 9, 1], ['dig', 'main', 12, 15, 1], ['dig', 'east', -3, 4, 1], ['dig', 'spire', 0, 3.4, 1], ['dig', 'reef1', -3, -9, 1], ['dig', 'reef2', 4, 2, 1], ['dig', 'reef3', -6, 5, 1], ['dig', 'reef3', 6, -7, 1],
+  ['dig', 'main', -14, 9, 1], ['dig', 'main', 12, 15, 1], ['dig', 'east', -3, 4, 1], ['dig', 'spire', 0, 3.4, 1], ['dig', 'reef1', -3, -9, 1], ['dig', 'reef2', 2.5, -0.5, 1], ['dig', 'reef3', -6, 5, 1], ['dig', 'reef3', 6, -7, 1],
   // the canyon reefs, up the reef cable: iron, then sunstone
   ['iron', 'reef1', 2, 3, 1.1], ['iron', 'reef1', -4, -2, 1.2], ['iron', 'reef1', 5, -4, 1.0], ['iron', 'reef1', -2, 7, 1.1], ['iron', 'reef1', -7, 3, 1.0], ['iron', 'reef1', 1, -8, 1.2], ['iron', 'reef1', 8, 1, 1.0],
   ['tin', 'reef1', -6, -6, 1.0], ['copper', 'reef1', 4, 8, 1.1], ['copper', 'reef1', -9, -1, 1.0], ['stone', 'reef1', 0, 0, 1.2], ['stone', 'reef1', 6, 5, 1.0], ['tin', 'reef1', 3, -6, 1.0], ['tin', 'reef2', 1, 6, 1.0],
@@ -145,7 +145,8 @@ UPGRADES.push(
   { id: 'p_tether', track: 'gadgets', gadget: true, name: 'Fall tether', desc: 'When you fall, your pack comes back with you. Nothing is dropped.', mats: { iron: 4, skyglass: 2 }, fx: { keepOnFall: 1 } },
   { id: 'p_seed', track: 'gadgets', gadget: true, name: 'Regrowth charm', desc: 'Rocks you break return in about half the time.', mats: { sunstone: 2, iron: 4 }, fx: { regrow: .55 } },
   { id: 'p_lucky', track: 'gadgets', gadget: true, name: 'Prospector\'s charm', desc: 'Every rock gives two more pieces instead of one.', mats: { heart: 2, stormsilver: 4 }, fx: { extraDrop: 2 } },
-  { id: 'p_drone', track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little helper. Needs a spring from the next sky.', locked: true },
+  { id: 'p_drone', track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little flying helper. It chips away at the nearest rock you could break yourself, while you work on another.', mats: { steel: 4, gear: 2, sunstone: 1 }, fx: { drone: 1 } },
+  { id: 'p_crew', track: 'gadgets', gadget: true, name: 'Clockwork crew', desc: 'More helpers, in a later update.', locked: true },
 );
 // Great works: huge builds that eat a fortune. The first is the broken lift engine on the far reef.
 UPGRADES.push(
@@ -158,7 +159,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

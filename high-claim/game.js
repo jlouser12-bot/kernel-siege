@@ -100,8 +100,8 @@ function updateNodes(dt) {
     n.mesh.scale.set(k, k * (1 - n.shake * .08), k);
   }
 }
-function hitNode(n) {
-  n.hp -= ST.pickPower; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
+function hitNode(n, mult = 1) {
+  n.hp -= ST.pickPower * mult; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
   const drops = n.d.drops + (n.d.crystal || n.d.dig ? 0 : ST.extraDrop), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
@@ -241,10 +241,10 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   const a = V3(19.2, 0, -16.8); a.y = main.local(a.x, a.z) + 3.2; const bq = V3(spire.x + 3.4, 0, spire.z + 4.6); bq.y = spire.at(bq.x, bq.z) + 3.2;
   cable(zip, a, bq, 'Zipline');
   const more = (stat, A, B, name) => { const c = { group: new T.Group(), A: V3(), B: V3(), stat }; cables.push(c); cable(c, A, B, name); };
-  more('lift', post(spire, -3.6, -2.6), post(reef1, 8.5, 5.5), 'Reef cable');
+  more('lift', post(spire, -0.5, -5.2), post(reef1, 8.5, 5.5), 'Reef cable');
   more('homeline', post(main, -4, -24.5), post(reef1, 9.5, -1.5), 'Home line');
   more('cable2', post(reef1, -8.5, 4.5), post(reef2, 5, -3.5), 'Amber stack cable');
-  more('cable3', post(reef2, -5, -3), post(reef3, 7.5, 5.5), 'Old works cable');
+  more('cable3', post(reef2, -6.5, -4.5), post(reef3, 7.5, 5.5), 'Old works cable');
   more('skylift', post(reef3, -6.5, -4.5), post(belt1, 9, 6.5), 'Engine lift');
   more('cable4', post(belt1, -9.5, 3.5), post(belt2, 6, -3.5), 'Thunderhead cable');
 })();
@@ -282,6 +282,21 @@ const beaconFx = (() => {
   tick.push(t => { tower.visible = ST.beacon > 0 && !!ST.skylift; bcol.y1 = tower.visible ? y + 12 : y - 6; lamp.visible = ST.beacon > 1; hl.intensity = lamp.visible ? 10 + 4 * Math.sin(t * 2) : 0; });
   stations.push({ id: 'beacon', name: 'Storm beacon', x: x + 1, z: z - 2.6, r: 2.6, hidden: () => !ST.skylift, prompt: () => ST.beacon > 1 ? 'The storm beacon is lit' : 'The beacon site', use: () => toast(['Bare rock at the highest point anyone has stood. A tower here would be seen from every island: see Great works at the workbench.', 'The tower stands. It needs a lamp of storm crystal.', 'The beacon turns. Far off in the dark cloud, a second light blinks back.'][ST.beacon], 7000) });
   return [tower, lamp];
+})();
+// Clockwork fetcher: a small flying helper (a gadget). It hovers by your shoulder, then goes and chips at the nearest rock.
+const drone = (() => {
+  const grp = new T.Group(), body = new T.Mesh(merge([paint(ICO(.17, 1), C('#e0b04e')), paint(move(CYL(.05, .05, .1, 6), 0, .17, 0), C('#6d4440')), paint(move(ICO(.06, 0), 0, -.05, .15), C('#7fe6f0'), 1.6), paint(move(new T.BoxGeometry(.05, .16, .05), 0, -.2, 0), C('#9aa3b5'))]), MAT.prop); body.castShadow = true;
+  const rotor = new T.Mesh(merge([paint(move(new T.BoxGeometry(.62, .015, .07), 0, .23, 0), C('#cfe6ff')), paint(move(new T.BoxGeometry(.07, .015, .62), 0, .23, 0), C('#cfe6ff'))]), MAT.prop); grp.add(body, rotor); grp.visible = false; scene.add(grp);
+  let target = null, wait = 2, hitT = 0; const want = V3();
+  tick.push((t, dt) => {
+    grp.visible = !!ST.drone && !!state.play; if (!grp.visible) return; rotor.rotation.y = t * 30; const p = hero.pos;
+    if (target && (!target.alive || Math.hypot(target.x - p.x, target.z - p.z) > 16 || packRoom() <= 0)) target = null;
+    if (!target && (wait -= dt) < 0) { wait = 1.5; if (packRoom() > 0) { let best = 9; for (const n of nodes) { if (!n.alive || !n.mesh.visible || n.d.tier > ST.pickTier || Math.abs(n.y - p.y) > 6) continue; const dd = Math.hypot(n.x - p.x, n.z - p.z); if (dd < best && dd > 1.6) { best = dd; target = n; } } } }
+    if (target) { want.set(target.x, target.y + 1.5 * target.size + .5 + Math.sin(t * 6) * .08, target.z); if (grp.position.distanceTo(want) < .6 && (hitT -= dt) < 0) { hitT = 1.1; hitNode(target, .5); grp.position.y -= .35; } }
+    else want.set(p.x - Math.sin(hero.yaw + 1) * .9, p.y + 2.3 + Math.sin(t * 2.2) * .12, p.z - Math.cos(hero.yaw + 1) * .9);
+    if (grp.position.distanceTo(want) > 40) grp.position.copy(want); grp.position.lerp(want, 1 - Math.exp(-(target ? 2.2 : 5) * dt)); grp.rotation.y = Math.atan2(want.x - grp.position.x, want.z - grp.position.z) || grp.rotation.y;
+  });
+  return grp;
 })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
