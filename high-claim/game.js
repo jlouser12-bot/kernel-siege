@@ -52,6 +52,8 @@ function rockNodeGeo(type, seed) {
 }
 ['stone', 'copper', 'tin', 'iron'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES;
+nodeGeo.vault = [0, 1].map(s => { const st = C('#5b4a63'), dk = C('#3d3346'); const m = CYL(1.05, 1.2, .5, 14); return merge([paint(rough(m, .06, 2, 60 + s).translate(0, .15, 0), (v, c) => c.copy(dk).lerp(st, clamp(v.y * 2 + .2))),
+  paint(move(TOR(.55, .09, 6, 18), 0, .46, 0, Math.PI / 2, 0, 0), C('#c98a3a'), .25), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(1.05, .07, .1), 0, .46, 0, 0, i * 1.047 + s, 0), C('#c98a3a'), .25)), paint(move(CYL(.14, .14, .16, 8), 0, .5, 0), C('#e8c24a'), .5)]); });
 nodeGeo.dig = [0, 1].map(s => { const dirt = C('#6b4a3a'), dark = C('#4a332c'); const m = ICO(.9, 2); m.scale(1, .38, 1); return merge([paint(rough(m, .12, 2.2, 40 + s), (v, c) => c.copy(dark).lerp(dirt, clamp(v.y * 3 + .3))),
   paint(move(new T.BoxGeometry(.62, .42, .44), .1, .3, 0, .25, .5 + s, .2), C('#8d583f')), paint(move(new T.BoxGeometry(.66, .08, .48), .1, .42, 0, .25, .5 + s, .2), C('#e8c24a'), .5),
   paint(move(CYL(.035, .045, 1.5, 5), -.55, .7, .3, 0, 0, .12), C('#6d4440')), paint(move(new T.BoxGeometry(.36, .22, .02), -.42, 1.3, .3, 0, 0, .12), C('#d8433a'))]); });
@@ -245,6 +247,34 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable3', post(reef2, -5, -3), post(reef3, 7.5, 5.5), 'Old works cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
+// Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
+const cart = (() => {
+  const line = cables.find(c => c.stat === 'homeline'), grp = new T.Group(), wood = C('#8d583f');
+  const body = new T.Mesh(merge([paint(move(new T.BoxGeometry(.9, .5, .6), 0, -.75, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .66), 0, -.5, 0), C('#6f86a8')), paint(move(CYL(.03, .03, .55, 5), 0, -.25, 0), C('#6d4440')), paint(move(CYL(.16, .16, .1, 10), 0, .02, 0, Math.PI / 2), C('#e0b04e'))]), MAT.prop); body.castShadow = true; grp.add(body);
+  const wheel = new T.Mesh(paint(move(new T.BoxGeometry(.5, .05, .05), 0, .02, .07), C('#6d4440')), MAT.prop); grp.add(wheel);
+  const load = new T.Mesh(merge([0, 1, 2, 3].map(i => paint(move(ICO(.17, 0), -.25 + i * .17, -.42, (i % 2 - .5) * .2), C(['#c8624a', '#ffb52e', '#b9d2de', '#c8624a'][i]), .15))), MAT.prop); grp.add(load);
+  const back = new T.Mesh(new T.PlaneGeometry(1.1, .13), new T.MeshBasicMaterial({ color: '#2a2233', transparent: true, opacity: .8, depthTest: false, fog: false })), fill = new T.Mesh(new T.PlaneGeometry(1, .08), new T.MeshBasicMaterial({ color: '#ffc45e', depthTest: false, fog: false })); back.renderOrder = 5; fill.renderOrder = 6; back.position.y = fill.position.y = .55; fill.position.z = .001; const bar = new T.Group(); bar.add(back, fill); bar.scale.setScalar(2.4); bar.position.y = .6; grp.add(bar);
+  scene.add(grp); const TRIP = 22, q = V3();
+  stations.push({ id: 'cart', name: 'Ore cart', x: line.B.x - 1.4, z: line.B.z + .6, r: 2.2, hidden: () => !ST.cart, prompt: () => S.cart ? `The cart is ${S.cart.back ? 'coming back' : 'rolling home'}: ${Math.ceil(S.cart.left)} s` : packCount() ? 'Send your pack home in the ore cart' : 'Ore cart (your pack is empty)',
+    use: () => { if (S.cart) return toast('The cart is still on the line.'); const n = packCount(); if (!n) return toast('Your pack is empty.'); S.cart = { items: S.pack, left: TRIP, n }; S.pack = {}; Save.tick(true); sfx('zip'); toast(`${n} piece${n > 1 ? 's' : ''} loaded. The cart is rolling home to the stockpile.`); UI.bump(); } });
+  tick.push((t, dt) => {
+    grp.visible = !!ST.cart; if (!grp.visible) return; const c = S.cart; let u = 1; // u: 1 at the reef, 0 at home
+    if (c) { c.left -= dt; u = c.back ? 1 - c.left / (TRIP / 2) : c.left / TRIP;
+      if (c.left <= 0 && !c.back) { for (const k in c.items) give(S.stock, k, c.items[k]); toast(`The ore cart reached the stockpile with ${c.n} piece${c.n > 1 ? 's' : ''}.`); sfx('drop'); S.cart = { back: 1, left: TRIP / 2, items: {}, n: 0 }; Save.tick(true); UI.bump(); }
+      else if (c.left <= 0) { S.cart = null; Save.dirty = true; } }
+    zipPoint(clamp(u * .94 + .03), q, line); grp.position.copy(q); grp.rotation.y = Math.atan2(line.B.x - line.A.x, line.B.z - line.A.z) + Math.PI / 2; wheel.rotation.z = c ? t * 9 : 0; body.rotation.z = c ? Math.sin(t * 5) * .06 : 0;
+    load.visible = !!(c && !c.back); bar.visible = !!c; if (c) { const f = c.back ? 1 - c.left / (TRIP / 2) : 1 - c.left / TRIP; fill.scale.x = Math.max(.02, f); fill.position.x = -.5 + f / 2; fill.material.color.set(c.back ? '#9aa3b5' : '#ffc45e'); bar.quaternion.copy(camera.quaternion).premultiply(grp.quaternion.clone().invert()); }
+  });
+  return grp;
+})();
+// Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
+const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
+  const N = 5, rings = [], mat = new T.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .22, depthWrite: false, fog: false, side: T.DoubleSide }), geo = new T.TorusGeometry(1, .035, 4, 28).rotateX(Math.PI / 2);
+  for (let i = 0; i < N; i++) { const m = new T.Mesh(geo, mat); scene.add(m); rings.push(m); }
+  const v = { x, z, y0, y1, r: 4.2 };
+  tick.push(t => { const on = !!ST.glide; for (let i = 0; i < N; i++) { const m = rings[i], f = (t * .22 + i / N) % 1; m.visible = on; m.position.set(x + Math.sin(t * .7 + i) * .4, lerp(y0, y1, f), z + Math.cos(t * .6 + i) * .4); const s = 2.2 + Math.sin(f * 3.14) * 1.6; m.scale.set(s, 1, s); m.rotation.y = t + i; } });
+  return v;
+});
 // The old lift engine on the far reef: a ruin that is rebuilt in three stages (the Great works page of the catalog).
 const engineFx = (() => {
   const x = reef3.x - 1, z = reef3.z + 1, y = reef3.y + reef3.local(-1, 1), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };

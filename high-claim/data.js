@@ -14,6 +14,7 @@ const ITEMS = {
   iron_ore:   { name: 'Iron ore',     price: 8,  color: '#c8624a', natural: true },
   sunstone:   { name: 'Sunstone',     price: 70, color: '#ffb52e', natural: true, glow: 1 },
   iron:       { name: 'Iron ingot',   price: 22, color: '#9aa3b5', bar: true },
+  gear:       { name: 'Old gear',     price: 120, color: '#c98a3a', natural: true },
   relic:      { name: 'Old relic',    price: 45, color: '#e8c24a', natural: true, glow: 1 },
   steel:      { name: 'Steel bar',    price: 60, color: '#6f86a8', bar: true },
 };
@@ -24,6 +25,7 @@ const NODE_TYPES = {
   copper:   { name: 'Copper ore', item: 'copper_ore', hp: 9,  drops: 6, tier: 0, regrow: 1200, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
   tin:      { name: 'Tin ore',    item: 'tin_ore',    hp: 12, drops: 6, tier: 1, regrow: 1300, base: ['#4b5570', '#8f9ab0'], vein: '#d8f0ff' },
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 1800, crystal: true },
+  vault:    { name: 'Buried vault', item: 'gear',     hp: 40, drops: 2, tier: 4, regrow: 1500, dig: true },
   dig:      { name: 'Buried cache', item: 'relic',    hp: 10, drops: 2, tier: 0, regrow: 1100, dig: true },
   iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 7, tier: 3, regrow: 1100, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
   sunstone: { name: 'Sunstone',   item: 'sunstone',   hp: 32, drops: 4, tier: 4, regrow: 2400, crystal: true },
@@ -44,6 +46,7 @@ const NODES = [
   ['skyglass', 'spire', -1.5, .4, 1.3], ['skyglass', 'spire', 2.6, -1.8, 1.0], ['skyglass', 'spire', -3.4, 2.4, .9], ['skyglass', 'spire', 1.5, 3.5, .9],
   ['tin', 'spire', 3.8, 1.2, 1.0], ['tin', 'spire', -3.5, -2.5, 1.0],
   ['tin', 'east', 3, -3, 1.0], ['tin', 'main', -19, -6, 1.0], ['tin', 'reef3', -3, -8, 1.0], ['tin', 'reef2', -2, -6, 1.0],
+  ['vault', 'reef2', 6, -2, 1], ['vault', 'reef3', 4, -4, 1], ['vault', 'reef3', -7, -6, 1],
   // buried caches: old relics to sell. They turn up somewhere new each time
   ['dig', 'main', -14, 9, 1], ['dig', 'main', 12, 15, 1], ['dig', 'east', -3, 4, 1], ['dig', 'spire', 0, 3.4, 1], ['dig', 'reef1', -3, -9, 1], ['dig', 'reef2', 4, 2, 1], ['dig', 'reef3', -6, 5, 1], ['dig', 'reef3', 6, -7, 1],
   // the canyon reefs, up the reef cable: iron, then sunstone
@@ -105,7 +108,8 @@ const UPGRADES = [
   { id: 'n_home', track: 'network', name: 'Home line', desc: 'A fast cable from the first reef straight down to the home island, and back up.', mats: { iron: 6, bronze: 4 }, fx: { homeline: 1 } },
   { id: 'n_cable2', track: 'network', name: 'Amber stack cable', desc: 'On from the first reef to the stack where sunstone grows.', mats: { iron: 8, tin: 4 }, fx: { cable2: 1 } },
   { id: 'n_cable3', track: 'network', name: 'Old works cable', desc: 'On to the far reef. Something large and broken sits there.', mats: { steel: 5, sunstone: 2 }, fx: { cable3: 1 } },
-  { id: 'n_cart', track: 'network', name: 'Ore cart line', desc: 'Carts that haul for you. Needs rails from the next sky.', locked: true },
+  { id: 'n_cart', track: 'network', name: 'Ore cart line', desc: 'A cart on the home line. Load your pack into it on the first reef and it rolls down to the stockpile by itself.', mats: { iron: 10, steel: 4 }, needs: 'n_home', fx: { cart: 1 } },
+  { id: 'n_ferry', track: 'network', name: 'Sky ferry', desc: 'A way up into the storm belt, in a later update.', locked: true },
 
   { id: 'p_pack1', track: 'pack', name: 'Side pouches', desc: 'Carry 10 pieces instead of 6.', mats: { copper: 2 }, fx: { packCap: 10, packLevel: 1 } },
   { id: 'p_pack2', track: 'pack', name: 'Frame pack', desc: 'Carry 16 pieces.', mats: { tin: 4, bronze: 2 }, fx: { packCap: 16, packLevel: 2 } },
@@ -128,13 +132,13 @@ UPGRADES.push(
 // Great works: huge builds that eat a fortune. The first is the broken lift engine on the far reef.
 UPGRADES.push(
   { id: 'g_engine1', track: 'project', name: 'Lift engine: the frame', desc: 'Raise a new frame around the broken engine on the far reef.', mats: { iron: 20, bronze: 10, stone: 30 }, fx: { engine: 1 } },
-  { id: 'g_engine2', track: 'project', name: 'Lift engine: the great wheel', desc: 'Cast and hang the drive wheel.', mats: { steel: 16, skyglass: 10, iron: 12 }, needs: 'g_engine1', fx: { engine: 2 } },
-  { id: 'g_engine3', track: 'project', name: 'Lift engine: the sunstone heart', desc: 'Light the heart. Whatever this engine lifted, it lifted it a long way up.', coin: 1500, mats: { sunstone: 12, steel: 20 }, needs: 'g_engine2', fx: { engine: 3 } },
+  { id: 'g_engine2', track: 'project', name: 'Lift engine: the great wheel', desc: 'Cast and hang the drive wheel.', mats: { steel: 16, skyglass: 10, iron: 12, gear: 4 }, needs: 'g_engine1', fx: { engine: 2 } },
+  { id: 'g_engine3', track: 'project', name: 'Lift engine: the sunstone heart', desc: 'Light the heart. Whatever this engine lifted, it lifted it a long way up.', coin: 1500, mats: { sunstone: 12, steel: 20, gear: 4 }, needs: 'g_engine2', fx: { engine: 3 } },
   { id: 'g_harbor', track: 'project', name: 'Sky harbor', desc: 'A dock for the merchant ships. For a later update.', locked: true },
 );
 const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
 
-const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [
@@ -152,7 +156,7 @@ const GUIDE = [
   { text: 'Build the blast furnace to turn iron and tin into steel', done: s => s.up.w_blast },
   { text: 'A steel pick cuts sunstone. Run a cable on to the amber stack to find it', done: s => s.up.n_cable2 && s.up.t_pick4 },
   { text: 'Something large and broken sits on the far reef. Run the old works cable to it', done: s => s.up.n_cable3 },
-  { text: 'Rebuild the old lift engine: see Great works at the workbench', done: s => s.up.g_engine3 },
+  { text: 'Rebuild the old lift engine: see Great works at the workbench. Its gears lie in buried vaults on the far reefs (steel pick)', done: s => s.up.g_engine3 },
   { text: 'The engine hums and a light climbs into the storm belt. More sky is coming in a later update. Everything here keeps growing back', done: () => false },
 ];
 
