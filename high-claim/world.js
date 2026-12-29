@@ -11,7 +11,7 @@ function pathDist(x, z) { let m = 1e9; for (let i = 0; i < PATH.length - 1; i++)
 const streamDist = (x, z) => x < POND.x ? Math.abs(z - POND.z - Math.sin((x - POND.x) * .3) * 1.4) : 1e9;
 
 const COLD = new T.Color('#5568c4');
-function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed = 1, hill = 1, main = false, shape = .22, warm = 0, cold = 0 }) {
+function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed = 1, hill = 1, main = false, shape = .22, warm = 0, cold = 0, coldCol = COLD }) {
   const outline = a => R * (.92 + shape * noise(Math.cos(a) * 1.5 + seed * 9, Math.sin(a) * 1.5, seed) + shape * .4 * noise(Math.cos(a) * 4 + seed, Math.sin(a) * 4, seed + 4));
   const height = (px, pz) => {
     let h = hill * (1.3 * noise(px * .07 + seed, 0, pz * .07) + .55 * noise(px * .19, seed, pz * .19)) + .12 * noise(px * .9, 3, pz * .9);
@@ -47,7 +47,7 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
   const col = new Float32Array(n * 3), nor = geo.attributes.normal, c = new T.Color(), up = new Float32Array(n);
   const ground = (px, pz, h, c) => {
     const g = fbm(px * .09 + seed * 5, 0, pz * .09, 3) + .5;
-    c.copy(PAL.grassA).lerp(PAL.grassB, smooth(.25, .75, g + (h - 1) * .05)).lerp(PAL.grassC, smooth(.62, 1.05, g + warm + noise(px * .4, 9, pz * .4) * .16)); if (cold) c.lerp(COLD, cold * (.75 + .25 * noise(px * .3, 4, pz * .3)));
+    c.copy(PAL.grassA).lerp(PAL.grassB, smooth(.25, .75, g + (h - 1) * .05)).lerp(PAL.grassC, smooth(.62, 1.05, g + warm + noise(px * .4, 9, pz * .4) * .16)); if (cold) c.lerp(coldCol, cold * (.75 + .25 * noise(px * .3, 4, pz * .3)));
     if (main) {
       c.lerp(tmpC.copy(PAL.dirt).lerp(PAL.dirt2, noise(px, 4, pz) * .5 + .5), smooth(1.5, .7, pathDist(px, pz)) * .9);
       const p = Math.hypot(px - POND.x, pz - POND.z); c.lerp(PAL.dirt2, smooth(POND.r + 1.4, POND.r - .2, p) * .8); if (h < POND.y - .15 && p < POND.r + 1) c.lerp(PAL.wet, .7);
@@ -116,7 +116,7 @@ function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, 
 function scatterOne(geo, mat, list, cast, depth, parent, far) {
   const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
   list.forEach((o, i) => { e.set(o.rx || 0, o.ry || 0, o.rz || 0); M.compose(V3(o.x, o.y, o.z), q.setFromEuler(e), V3(o.s, o.s * (o.sy || 1), o.s)); m.setMatrixAt(i, M); m.setColorAt(i, o.c || C('#fff')); });
-  m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; parent.add(m); if (far) farPatches.push({ m, c: m.boundingSphere.center.clone(), d: far + m.boundingSphere.radius }); if (m.boundingSphere.center.y > 75) beltPatches.push({ m, far }); return m;
+  m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; parent.add(m); if (far) farPatches.push({ m, c: m.boundingSphere.center.clone(), d: far + m.boundingSphere.radius }); if (m.boundingSphere.center.y > 120) crestPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 75) beltPatches.push({ m, far }); return m;
 }
 
 /* ---------- plant and rock shapes ---------- */
@@ -156,6 +156,7 @@ const capGeo = (() => { const parts = []; [[0, 0, 1], [.42, .16, .6], [-.3, .32,
 const flowerGeo = (() => { const parts = [paint(CYL(.015, .025, .45, 4).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(new T.IcosahedronGeometry(.085, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, 0, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(ICO(.055, 0), 0, .5, 0), C('#ffcf5a'), .5)); return merge(parts); })();
 const crystalGeo = (seed, n, a = '#1553c9', b = '#5df2ff') => { const r = rng(seed), parts = []; for (let i = 0; i < n; i++) { const h = i ? .7 + r() * 1.3 : 2.6, w = i ? .16 + r() * .16 : .42, ang = r() * 6.28, tilt = i ? .25 + r() * .6 : .08, g = CYL(w * .82, w, h, 6).translate(0, h / 2, 0), tip = CYL(0, w * .82, w * 1.7, 6).translate(0, h + w * .85, 0), d = i ? .25 + r() * .35 : 0; for (const q of [g, tip]) parts.push(paint(move(q, Math.cos(ang) * d, -.2, Math.sin(ang) * d, Math.sin(ang) * tilt, 0, -Math.cos(ang) * tilt), grad(a, b, 0, i ? 1.6 : 3), v => .25 + .75 * clamp(v.y / 2.4))); } return merge(parts); };
 const STORMHEARTS = [crystalGeo(12, 7, '#4a2fb0', '#e6c8ff'), crystalGeo(15, 6, '#3d3ac0', '#d0b8ff')];
+const PRISMS = [crystalGeo(21, 7, '#d85aa8', '#fff2fb'), crystalGeo(26, 6, '#8a5ad8', '#f2e6ff')];
 const SUNSTONES = [crystalGeo(4, 6, '#c9541a', '#ffe98a'), crystalGeo(9, 5, '#d9641a', '#fff0a0')];
 const CRYSTALS = [crystalGeo(3, 7), crystalGeo(8, 5), crystalGeo(5, 6, '#7a1fa0', '#ff8ad0')];
 
@@ -171,7 +172,11 @@ const reef3 = makeIsland({ x: -92, y: 47, z: -66, R: 12, depth: 24, detail: 20, 
 // third layer: the storm belt. Built at load but kept hidden (and free to draw) until the lift engine runs
 const belt1 = makeIsland({ x: -135, y: 88, z: -110, R: 14, depth: 26, detail: 22, seed: 81, hill: .9, warm: 0, cold: .62 });
 const belt2 = makeIsland({ x: -166, y: 99, z: -84, R: 10, depth: 20, detail: 18, seed: 82, hill: .6, warm: 0, cold: .75 });
-const beltPatches = [];
+// fourth layer: the crystal heights, lilac islands above the storms. Hidden until the beacon is lit
+const LILAC = new T.Color('#b98ad8');
+const crest1 = makeIsland({ x: -168, y: 135, z: -28, R: 13, depth: 24, detail: 22, seed: 91, hill: .8, warm: 0, cold: .6, coldCol: LILAC });
+const crest2 = makeIsland({ x: -140, y: 148, z: 4, R: 9.5, depth: 18, detail: 18, seed: 92, hill: .5, warm: 0, cold: .72, coldCol: LILAC });
+const beltPatches = [], crestPatches = [];
 const far = [[-70, 9, -95, 17, 24], [70, -4, -110, 22, 30], [-120, 24, -190, 34, 46], [35, 32, -170, 20, 34], [140, 14, -60, 20, 28], [-95, -6, 20, 15, 22], [120, 40, -230, 42, 60], [-60, 4, 90, 18, 26], [60, 14, 85, 14, 24], [-210, 6, -90, 36, 44], [220, 0, -150, 40, 48], [-20, 46, -300, 50, 80]].map((a, i) => makeIsland({ x: a[0], y: a[1], z: a[2], R: a[3], depth: a[4], detail: 15, seed: 50 + i, warm: i % 3 * .15 }));
 far.forEach((f, i) => { const y0 = f.y; tick.push(t => { f.group.position.y = y0 + (typeof ST !== 'undefined' && ST.skiff ? 0 : Math.sin(t * .22 + i * 2) * .8); }); });
 steps.forEach((s, i) => { const y0 = s.y; tick.push(t => { s.group.position.y = y0 + Math.sin(t * .8 + i * 1.3) * .14; }); });
@@ -198,7 +203,7 @@ function dress(isl, nT, nP, nG) {
   }
 }
 const lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent); // phones and tablets
-dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800);
+dress(main, 0, 150, lean ? 16000 : 52000); dress(east, 6, 26, lean ? 2500 : 7000); dress(spire, 3, 12, lean ? 1200 : 3400); dress(reef1, 6, 22, lean ? 1800 : 5200); dress(reef2, 3, 12, lean ? 1000 : 2800); dress(reef3, 4, 14, lean ? 1500 : 4200); dress(belt1, 6, 20, lean ? 1800 : 5200); dress(belt2, 3, 10, lean ? 1000 : 2800); dress(crest1, 5, 18, lean ? 1600 : 4600); dress(crest2, 3, 10, lean ? 900 : 2600);
 steps.forEach(s => dress(s, 0, 1, 160)); const farFrom = ['t0', 't1', 't2', 'pine'].map(k => lists[k].length); far.forEach(f => dress(f, 9 + f.R / 3 | 0, 0, 0));
 const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFrom[i]));
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
@@ -207,7 +212,8 @@ far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant, far: 85 }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant, far: 85 }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant, far: 85 });
 MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 80, thin: 38 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 60, thin: 26 });
 tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d;
-  const open = typeof ST !== 'undefined' && !!ST.skylift; belt1.group.visible = belt2.group.visible = open; for (const p of beltPatches) { if (!open) p.m.visible = false; else if (!p.far) p.m.visible = true; } });
+  const open = typeof ST !== 'undefined' && !!ST.skylift; belt1.group.visible = belt2.group.visible = open; for (const p of beltPatches) { if (!open) p.m.visible = false; else if (!p.far) p.m.visible = true; }
+  const hi = typeof ST !== 'undefined' && ST.beacon >= 2; crest1.group.visible = crest2.group.visible = hi; for (const p of crestPatches) { if (!hi) p.m.visible = false; else if (!p.far) p.m.visible = true; } });
 
 /* ---------- bridge to the east island ---------- */
 const bridge = (() => {

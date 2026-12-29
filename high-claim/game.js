@@ -1,9 +1,9 @@
-const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm'];
+const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm', 'prism'];
 const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -51,7 +51,7 @@ function rockNodeGeo(type, seed) {
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
 ['stone', 'copper', 'tin', 'iron', 'storm'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
-nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS;
+nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS;
 nodeGeo.wreck = [0, 1].map(s => { const wd = C('#6d4440'), lt = C('#8d583f'), parts = [paint(move(new T.BoxGeometry(.16, .14, 2.6), 0, .12, 0, 0, 0, .06), wd)];
   for (let i = 0; i < 5; i++) { const r = .62 - Math.abs(i - 2) * .09, t = new T.TorusGeometry(r, .05, 5, 9, Math.PI); t.rotateZ(Math.PI); t.translate(0, r + .1, 0); parts.push(paint(move(t, 0, 0, -1 + i * .5, (i + s) % 2 ? .1 : -.08, 0, .18), i % 2 ? lt : wd)); }
   parts.push(paint(move(CYL(.05, .07, 1.5, 6), .1, .8, .2 - s * .5, .3, 0, -.25), wd), paint(move(new T.BoxGeometry(.02, .32, .5), .35, 1.35, .45 - s * .5, .3, 0, -.25), C('#d8433a')), paint(move(new T.BoxGeometry(.5, .4, .5), -.5, .2, .8, 0, .5, .2), C('#e0b04e')), paint(move(new T.BoxGeometry(1.3, .05, .4), .45, .1, -.5, 0, .3, .5), lt));
@@ -94,7 +94,7 @@ function moveNode(n) {
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
 }
-const nodeOpen = n => n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.skiff : true;
+const nodeOpen = n => n.isle.startsWith('crest') ? ST.beacon >= 2 : n.isle.startsWith('belt') ? !!ST.skylift : n.isle.startsWith('wreck') ? !!ST.skiff : true;
 function setNodeAlive(n, alive) {
   n.alive = alive; const show = alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5;
   if (alive) { n.hp = n.d.hp; n.given = 0; }
@@ -110,11 +110,11 @@ function updateNodes(dt) {
 const lootOf = n => { const L = n.d.loot; if (!L) return n.d.item; let t = 0; for (const [, w] of L) t += w; let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return L[0][0]; };
 function hitNode(n, mult = 1) {
   n.hp -= ST.pickPower * mult; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
-  const drops = n.d.drops + (n.d.crystal || n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
+  const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
-  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+  if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; if (n.isle.startsWith('crest')) S.stats.crest = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
 /* ---------- loose pieces ---------- */
@@ -255,6 +255,8 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable3', post(reef2, -5.6, -3.9), post(reef3, 7.5, 5.5), 'Old works cable');
   more('skylift', post(reef3, -6.5, -4.5), post(belt1, 9, 6.5), 'Engine lift');
   more('cable4', post(belt1, -9.5, 3.5), post(belt2, 6, -3.5), 'Thunderhead cable');
+  more('cable5', post(belt2, -6.5, .5), post(crest1, 3.5, -7.2), 'Beacon line');
+  more('cable6', post(crest1, 8.5, 5.5), post(crest2, -6.5, -3), 'Crown cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
 // Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
@@ -278,6 +280,7 @@ const cart = (() => {
   return grp;
 })();
 // The storm belt stays out of the world until the lift engine runs; its rocks appear with it.
+{ let was = null; tick.push(() => { const open = ST.beacon >= 2; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('crest')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.skiff; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('wreck')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.skylift; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('belt')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 // Storm beacon: the second great work, on the thunderhead.
@@ -345,7 +348,7 @@ const lightning = { t: 30, phase: 0, x: 0, y: 0, z: 0, node: null, charged: null
   const bolt = new T.Mesh(merge([0, 1, 2, 3, 4].map(i => move(new T.BoxGeometry(.11, 8.4, .11), Math.sin(i * 2.4) * .5, 4 + i * 8, Math.cos(i * 1.7) * .5, 0, 0, Math.sin(i * 3.1) * .12))), new T.MeshBasicMaterial({ color: '#eaf2ff' })); bolt.visible = false; scene.add(bolt);
   const halo = new T.Mesh(new T.TorusGeometry(.9, .035, 5, 20).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#b48cff', transparent: true, opacity: .8, depthWrite: false })); halo.visible = false; scene.add(halo);
   tick.push((t, dt) => { const L = lightning, c = L.charged; if (c && (c.charged <= S.playtime || !c.alive)) { c.charged = 0; L.charged = null; } halo.visible = !!L.charged; if (L.charged) { halo.position.set(L.charged.x, L.charged.y + 1.1 * L.charged.size + Math.sin(t * 3) * .12, L.charged.z); halo.rotation.y = t * 2; }
-    if (!S || !state.play || state.panel || !ST.skylift) { ring.visible = bolt.visible = false; return; } const isl = [belt1, belt2].find(i => Math.hypot(hero.pos.x - i.x, hero.pos.z - i.z) < i.R + 6 && Math.abs(hero.pos.y - i.y) < 25);
+    if (!S || !state.play || state.panel || !ST.skylift) { ring.visible = bolt.visible = false; return; } const isl = [belt1, belt2, crest1, crest2].find(i => (i === belt1 || i === belt2 || ST.beacon >= 2) && Math.hypot(hero.pos.x - i.x, hero.pos.z - i.z) < i.R + 6 && Math.abs(hero.pos.y - i.y) < 25);
     if (L.phase === 0) { if (!isl) return; if ((L.t -= dt) > 0) return; const rocks = nodes.filter(n => n.alive && n.isl === isl && !n.d.dig), n = Math.random() < .7 && rocks.length ? rocks[Math.random() * rocks.length | 0] : null;
       if (n) { L.x = n.x; L.z = n.z; L.y = n.y; } else { const a = Math.random() * 6.28, d = 4 + Math.random() * 5; L.x = hero.pos.x + Math.cos(a) * d; L.z = hero.pos.z + Math.sin(a) * d; L.y = groundAt(L.x, L.z, hero.pos.y + 6); if (L.y < -1000) { L.t = 2; return; } } L.node = n; L.phase = 1; L.t = 1.7; ring.position.set(L.x, L.y + .45, L.z); sfx('clink'); }
     else if (L.phase === 1) { L.t -= dt; ring.visible = true; ring.scale.setScalar(1.5 - (1.7 - L.t) * .45); ring.material.opacity = .4 + .4 * Math.sin(t * 30);

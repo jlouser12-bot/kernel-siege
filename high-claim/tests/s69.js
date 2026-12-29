@@ -1,0 +1,1 @@
+tap(0); run(.5); tap(0); run(2); const out = []; for (const n of nodes) { if (!n.isle.startsWith('crest')) continue; let ok = 0; for (let i = 0; i < 8; i++) if (n.isl.local(n.lx + Math.cos(i * .785) * 2, n.lz + Math.sin(i * .785) * 2) > -100) ok++; if (ok < 8) out.push([n.id, ok]); } return out;
