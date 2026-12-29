@@ -38,7 +38,7 @@ addEventListener('keydown', e => {
   if (!state.play) { if (e.code === 'Space' || e.code === 'Enter') start(); return; }
   if (state.panel) { const m = menuKey[e.code]; if (m) UI.input({ [m]: 1 }); return; }
   keys.add(e.code);
-  if (e.code === 'KeyF') useStation(); else if (e.code === 'KeyQ') blast(); else if (e.code === 'Tab' || e.code === 'KeyI') UI.open('pack'); else if (e.code === 'KeyC') UI.open('catalog'); else if (e.code === 'Escape') UI.open('pause');
+  if (e.code === 'KeyF') useStation(); else if (e.code === 'KeyQ') blast(); else if (e.code === 'KeyG') gull.send(); else if (e.code === 'Tab' || e.code === 'KeyI') UI.open('pack'); else if (e.code === 'KeyC') UI.open('catalog'); else if (e.code === 'Escape') UI.open('pause');
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 const ptr = new Map(); addEventListener('contextmenu', e => e.preventDefault());
@@ -73,7 +73,7 @@ function readPad(dt) {
     if (Object.values(i).some(Boolean)) UI.input(i);
     o.x = o.y = o.lx = o.ly = 0; o.jump = o.mine = false;
   } else {
-    if (hit(2)) useStation(); if (hit(5)) blast(); if (hit(3)) UI.open('pack'); if (hit(11)) UI.open('pause'); if (hit(10)) runToggle = !runToggle; // Menu and View are left alone: Edge on Xbox uses them to switch controls and full screen
+    if (hit(2)) useStation(); if (hit(5)) blast(); if (hit(15)) gull.send(); if (hit(3)) UI.open('pack'); if (hit(11)) UI.open('pause'); if (hit(10)) runToggle = !runToggle; // Menu and View are left alone: Edge on Xbox uses them to switch controls and full screen
     if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
     if (hit(1) && nearestStation()?.id === 'bench') UI.open('catalog');
   }
