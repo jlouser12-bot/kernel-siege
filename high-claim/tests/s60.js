@@ -1,0 +1,3 @@
+tap(0); run(.5); tap(0); run(4); for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; computeStats(); run(.2); document.getElementById('title').style.display = 'none';
+const at = async (name, isl, lx, lz, yaw, clock) => { S.clock = clock; const x = isl.x + lx, z = isl.z + lz; hero.pos.set(x, groundAt(x, z, 500), z); hero.vel.set(0, 0, 0); hero.grounded = true; look.copy(hero.pos); state.camYaw = yaw; state.camPitch = .16; hero.yaw = yaw + 3.14; run(2.5); await shot(name); };
+await at('q_east', east, 0, 2, 2.2, .3); await at('q_spire', spire, 1, 2, .6, .3); await at('q_reef1', reef1, 2, 2, 4, .3); await at('q_reef3', reef3, 0, 3, 1, .68); await at('q_belt1', belt1, 2, -2, 5, .3); await at('q_belt2n', belt2, 1, 3, 2.5, .85); return 1;

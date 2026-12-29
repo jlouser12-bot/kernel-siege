@@ -339,6 +339,8 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
+// The last thing built: one quiet page to mark it.
+{ let wait = 0; tick.push((t, dt) => { if (!S || S.seen.whole || !state.play || state.panel || (wait += dt) < 3) return; wait = 0; if (UPGRADES.every(u => u.locked || S.up[u.id]) && hero.grounded && !state.zip && !state.skiff) { UI.open('whole'); sfx('coin'); } }); }
 // Thunder charge: RB breaks into every rock close by, then recharges.
 const charge = { cd: 0, ring: null, t: 9, shown: '' };
 { const ring = new T.Mesh(new T.TorusGeometry(1, .06, 5, 40).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: 0, depthWrite: false })); ring.visible = false; scene.add(ring); charge.ring = ring;
