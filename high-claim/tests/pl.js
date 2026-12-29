@@ -1,0 +1,2 @@
+tap(0); run(.3); tap(0); run(3); for (let i = 0; i < 3; i++) renderFrame(); const o = POOLS[0], r = [POOLS.length, o.layers.mask]; const M = new THREE.Matrix4().makeScale(1, 1, 1); o.setMatrixAt(3, M); renderFrame(); r.push(o.layers.mask); o.setMatrixAt(3, new THREE.Matrix4().makeScale(0, 0, 0)); renderFrame(); r.push(o.layers.mask);
+let cables = 0; scene.traverse(q => { if (q.isMesh && q.castShadow && q.frustumCulled && q.geometry.index && q.geometry.index.count === 1096 * 3) cables++; }); return { r, cables };

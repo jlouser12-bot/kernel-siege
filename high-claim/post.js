@@ -134,7 +134,7 @@ tick.push((t, dt) => lampStep(dt));
    touches it, three to six times over. weld() keeps one copy of each distinct corner (same place, same shading, same
    colour, bit for bit) and lets the triangles point at it. The picture is exactly the same; the shapes take a fraction
    of the memory and the graphics chip has far fewer corners to work through. */
-const WELD = { done: new WeakSet(), bytes0: 0, bytes1: 0, n: 0, ms: 0 };
+const WELD = { ok: new WeakSet(), done: new WeakSet(), bytes0: 0, bytes1: 0, n: 0, ms: 0 };
 function weld(g) {
   if (WELD.done.has(g)) return 0; WELD.done.add(g); if (g.index || !g.attributes.position || Object.keys(g.morphAttributes).length || g.userData.noWeld) return 0;
   const names = Object.keys(g.attributes), at = names.map(k => g.attributes[k]), n = at[0].count; if (n < 96 || n % 3) return 0;
@@ -149,9 +149,15 @@ function weld(g) {
   }
   if (u > n * .8) return 0; let b0 = 0, b1 = 0;
   names.forEach((k, q) => { const a = at[q], sz = a.itemSize, out = new Float32Array(u * sz), src = a.array; for (let t = 0; t < u; t++) { const o = first[t] * sz; for (let c = 0; c < sz; c++) out[t * sz + c] = src[o + c]; } b0 += src.byteLength; b1 += out.byteLength; if (window.WELD_DEBUG) (WELD.old ||= []).push([a, k, n]); const nb = new T.BufferAttribute(out, sz, a.normalized); nb.name = a.name; g.setAttribute(k, nb); });
-  const ix = u < 65536 ? new Uint16Array(idx) : idx; g.setIndex(new T.BufferAttribute(ix, 1)); b1 += ix.byteLength; WELD.bytes0 += b0; WELD.bytes1 += b1; WELD.n++; return b0 - b1;
+  const ix = u < 65536 ? new Uint16Array(idx) : idx; g.setIndex(new T.BufferAttribute(ix, 1)); WELD.ok.add(g); b1 += ix.byteLength; WELD.bytes0 += b0; WELD.bytes1 += b1; WELD.n++; return b0 - b1;
 }
-function weldScene() { if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (o.isMesh && o.geometry && !o.isSkinnedMesh) weld(o.geometry); }); WELD.ms += performance.now() - t0; }
+const POOLS = [];
+function poolStep() { for (const o of POOLS) { const a = o.instanceMatrix.array, n = o.count; let live = false; for (let i = 0; i < n; i++) if (a[i * 16] !== 0 || a[i * 16 + 5] !== 0 || a[i * 16 + 10] !== 0) { live = true; break; } const m = o.layers.mask; if (m === 1 || m === 32) o.layers.mask = live ? 1 : 32; } }
+function weldScene() { if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh) return; weld(o.geometry);
+    /* solid, never-changing shapes that had been told to draw even when off screen (the cables between islands) are skipped off screen like everything else */
+    if (o.frustumCulled === false && !o.isInstancedMesh && !o.userData.keep && WELD.ok.has(o.geometry) && o.material.isMeshLambertMaterial && !o.material.transparent && !window.NO_REFRUSTUM) { o.geometry.computeBoundingSphere(); o.frustumCulled = true; }
+    /* pools of sparks and puffs: drawn in full every frame even with nothing alive in them. They are skipped while every piece is shrunk to nothing */
+    if (o.isInstancedMesh && o.frustumCulled === false && !o.userData.keep && o.instanceMatrix.usage === T.DynamicDrawUsage && o.count >= 32) POOLS.push(o); }); WELD.ms += performance.now() - t0; }
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
 function cullStep() {
   if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; if (!WELD.first) { WELD.first = 1; weldScene(); } scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ if (!o.userData.cs) { o.userData.cs = 1; if (CULL.ran && o.geometry) ADMIT.ok.add(o.geometry); /* something made during play (a dropped chunk, a new prop) has usually been on screen already: it must not blink out to wait its turn */ } CULL.list.push(o); }); CULL.ran = 1; }
@@ -162,7 +168,7 @@ function cullStep() {
     const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
     if (!hide && o.geometry && !ADMIT.ok.has(o.geometry)) { /* a shape the graphics chip has not been given yet waits its turn, nearest first */ if (!o.userData.wait) { o.userData.wait = 1; ADMIT.pend.push(o); } if (mask !== 32) o.layers.mask = 32; continue; }
     if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
-  admitStep(cp, k);
+  admitStep(cp, k); poolStep();
 }
 /* ---------- loading in turns ----------
    Handing the graphics chip every island in one frame is what stalled the console for a second or more right after
