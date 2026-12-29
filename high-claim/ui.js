@@ -7,7 +7,7 @@ function toast(text, ms = 2400) { const e = $('toast'); e.textContent = text; e.
 // one material in a recipe: its picture, its name in its own colour, how many are needed and how many you have, with a tick once you have enough
 const matChip = (k, n) => { const it = ITEMS[k], h = have(k), ok = h >= n; return `<span class="chip ${ok ? 'ok' : 'no'}"><img class="mi" data-pv="item:${k}" alt=""><b style="color:${it.color}">${n} ${esc(it.name.toLowerCase())}</b> <i>${ok ? '✓' : `${h} of ${n}`}</i></span>`; };
 const costLine = u => {
-  const parts = []; if (u.coin) parts.push(`<span class="${S.coin >= u.coin ? 'ok' : 'no'}">${u.coin} coin</span>`);
+  const parts = []; if (u.bp) parts.push(S.bp[u.id] ? '<span class="ok">blueprint ✓</span>' : `<span class="no">blueprint: ${u.bp} coin at the trade post</span>`); if (u.coin) parts.push(`<span class="${S.coin >= u.coin ? 'ok' : 'no'}">${u.coin} coin</span>`);
   for (const k in u.mats || {}) parts.push(matChip(k, u.mats[k]));
   return parts.join(' ');
 };
@@ -26,6 +26,7 @@ const UI = {
       title = 'Trade post'; head = 'The merchant ship collects what you leave here and pays in coin.' + (ST.harbor ? ' <b>The harbor is open: better prices both ways.</b>' : '');
       for (const id in ITEMS) { const n = have(id); if (!n) continue; const it = ITEMS[id]; rows.push({ html: `<span class="dot" style="background:${it.color}"></span>${esc(it.name)} <i>× ${n}</i>`, right: `${sellPrice(id)} coin each · all for ${n * sellPrice(id)}`, act: () => { const c = sell(id, n); toast(`Sold for ${c} coin`); }, alt: () => { sell(id, 1); } }); }
       if (!rows.length) rows.push({ html: 'Nothing to sell yet. Break some rock and bring it back.', disabled: true });
+      for (const b of blueprintsOnOffer()) rows.push({ img: b.id, html: `<b>Blueprint:</b> ${esc(b.name)}`, sub: esc(b.desc), right: `<span class="${S.coin >= b.bp ? 'ok' : 'no'}">${b.bp} coin</span>`, act: () => { buyBlueprint(b); this.render(); } });
       if (ST.sorter) rows.push({ html: `Sorter <i>${S.settings.sorter !== false ? 'on: sells relics and stone beyond 80' + (sorter.busy ? ' (working)' : ' (nothing to send)') : 'off'}</i>`, act: () => { S.settings.sorter = S.settings.sorter === false; Save.tick(true); this.render(); } });
       rows.push({ html: '<b>The merchant also sells</b> (delivered to your stockpile)', disabled: true });
       for (const t of ['stone', 'copper', 'tin', 'skyglass', 'iron', 'sunstone', 'storm']) { const d = NODE_TYPES[t]; if (d.tier > ST.pickTier || (d.tier >= 3 && !S.stats.reef) || (d.tier >= 5 && !S.stats.belt)) continue; const it = ITEMS[d.item], cost = buyPrice(d.item) * 5;

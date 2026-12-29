@@ -1,0 +1,5 @@
+const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 120)));
+tap(0); run(.5); tap(0); run(3); const o = {}; o.bp0 = JSON.stringify(S.bp); const ids = UPGRADES.filter(u => u.track === 'workshop').map(u => u.id); for (const id of ids.slice(0, ids.indexOf('w_blast'))) S.up[id] = 1; computeStats();
+const u = UPGRADES.find(q => q.id === 'w_blast'); for (const k in u.mats) S.stock[k] = u.mats[k]; S.coin = 100; o.miss1 = missingFor(u); o.offer = blueprintsOnOffer().map(b => b.id); o.craft1 = craft(u);
+UI.open('trade'); run(.2); o.rows = [...document.querySelectorAll('.row')].map(r => r.textContent.slice(0, 40)).filter(t => t.startsWith('Blueprint')); await shot('bp'); UI.close();
+o.buyPoor = buyBlueprint(u); S.coin = 400; o.buy = buyBlueprint(u); o.coin = S.coin; o.miss2 = missingFor(u); UI.open('catalog'); run(.2); await shot('bp2'); UI.close(); o.craft2 = craft(u); o.owned = !!S.up.w_blast; o.offer2 = blueprintsOnOffer().map(b => b.id); o.errs = errs; return o;

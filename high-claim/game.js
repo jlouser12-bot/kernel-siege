@@ -452,8 +452,11 @@ function trackView(trackId) { // what the catalog shows for one ladder
   const list = UPGRADES.filter(u => u.track === trackId); let shown = 0;
   return list.map(u => { if (owned(u.id)) return { u, state: 'owned' }; shown++; return shown === 1 ? { u, state: u.locked ? 'locked' : 'next' } : shown === 2 ? { u, state: 'silhouette' } : null; }).filter(Boolean);
 }
+function buyBlueprint(u) { if (!u.bp || S.bp[u.id]) return false; if (S.coin < u.bp) { toast(`You need ${u.bp - S.coin} more coin for that blueprint.`); return false; } S.coin -= u.bp; S.bp[u.id] = 1; Save.tick(true); sfx('fanfare'); toast(`Blueprint bought: ${u.name}. Build it at the workbench.`, 4500); return true; }
+const blueprintsOnOffer = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && v.u.bp && !S.bp[v.u.id]) out.push(v.u); return out; };
 function missingFor(u) {
   const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name);
+  if (u.bp && !S.bp[u.id]) miss.push(`its blueprint (${u.bp} coin at the trade post)`);
   if (S.coin < (u.coin || 0)) miss.push(`${u.coin - S.coin} more coin`);
   for (const k in u.mats || {}) if (have(k) < u.mats[k]) miss.push(`${u.mats[k] - have(k)} more ${ITEMS[k].name.toLowerCase()}`);
   return miss;
