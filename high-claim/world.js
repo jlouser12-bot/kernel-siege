@@ -106,10 +106,10 @@ const depthFor = o => patch(new T.MeshDepthMaterial(), o);
 const DEPTH = { leaf: depthFor({ sway: .16, bendH: 5 }), plant: depthFor({ sway: .22, bendH: 1.2, push: .8 }) };
 
 const farPatches = []; // patches of small things that are hidden once they are too far away to see
-function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0 } = {}) {
+function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, thin = 0 } = {}) {
   if (!list.length) return;
   // big sets are split into patches of ground, so patches off screen are skipped instead of drawn
-  if (list.length > 40) { const cells = {}; for (const o of list) (cells[Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) last = scatterOne(geo, mat, cells[k], cast, depth, parent, far); return last; } }
+  if (list.length > 40) { const cells = {}; for (const o of list) (cells[Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { last = scatterOne(geo, mat, l.filter((o, i) => i % 2), cast, depth, parent, far); scatterOne(geo, mat, l.filter((o, i) => !(i % 2)), cast, depth, parent, thin); } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
   return scatterOne(geo, mat, list, cast, depth, parent, far);
 }
 function scatterOne(geo, mat, list, cast, depth, parent, far) {
@@ -190,7 +190,7 @@ steps.forEach(s => dress(s, 0, 1, 160)); far.forEach(f => dress(f, 9 + f.R / 3 |
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant });
-MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 95 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 70 });
+MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 80, thin: 38 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 60, thin: 26 });
 tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d; });
 
 /* ---------- bridge to the east island ---------- */

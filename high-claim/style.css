@@ -67,3 +67,10 @@ button { display: none; pointer-events: auto; position: absolute; border: 0; bor
 .row img.pv { width: 7em; height: 7em; flex-shrink: 0; border-radius: .7em; background: radial-gradient(circle at 50% 40%, #ffffff30, #ffffff0a 75%); margin: -.15em 0 }
 .row img.pv.sil { filter: brightness(0); opacity: .5 }
 .row .l { flex: 1 }
+.bar { display: inline-block; vertical-align: middle; width: 12em; height: .7em; border-radius: .4em; background: #ffffff22; overflow: hidden; margin: 0 .5em }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff8a3c, #ffd27a); border-radius: .4em }
+.chip { display: inline-flex; align-items: center; gap: .3em; padding: .12em .6em .12em .2em; margin: .25em .3em 0 0; border-radius: 1em; background: #00000038; border: 2px solid #ffb39a70; font-size: 1.08em }
+.chip.ok { border-color: #9df0a8; background: #9df0a82e }
+.chip i { color: #ffd0c0; opacity: 1 } .chip.ok i { color: #b9f5c0; font-weight: 800 }
+img.mi { width: 1.7em; height: 1.7em; vertical-align: middle }
+.row .r .chip { margin-top: 0 }

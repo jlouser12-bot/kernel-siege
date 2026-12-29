@@ -1,3 +1,4 @@
+const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged'];
 const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
@@ -31,11 +32,22 @@ function computeStats() {
 const nodes = [];
 const nodeGeo = {};
 function rockNodeGeo(type, seed) {
-  const d = NODE_TYPES[type], g = rough(rough(ICO(1, 2), .34, 1.05, seed), .12, 3.1, seed + 4);
-  move(g, 0, .42, 0, 0, 0, 0, 1, .82, .95);
-  const lo = C(d.base[0]), hi = C(d.base[1]), vein = d.vein && C(d.vein);
-  const isVein = v => vein && noise(v.x * 2.3 + seed, v.y * 2.3, v.z * 2.3 + seed * 2) > .12;
-  return paint(g, (v, c) => isVein(v) ? c.copy(vein) : c.copy(lo).lerp(hi, clamp(v.y + .25)), v => isVein(v) ? .35 : 0);
+  // a lumpy boulder with seams of ore running right round it and nuggets of the ore standing proud along the seams
+  const d = NODE_TYPES[type], g = rough(rough(new T.IcosahedronGeometry(1, 8), .34, 1.05, seed), .12, 3.1, seed + 4);
+  const lo = C(d.base[0]), hi = C(d.base[1]), dark = C(d.base[0]).multiplyScalar(.62), vein = d.vein && C(d.vein), hot = vein && C(d.vein).lerp(C('#ffffff'), .35), u = V3();
+  const planes = vein ? [0, 1].map(k => V3(hash3(seed, k, 1) - .5, .35 + hash3(seed, k, 2) * .5, hash3(seed, k, 3) - .5).normalize()) : [];
+  const seam = v => { if (!vein) return 0; u.copy(v).normalize(); const w = .1 * noise(v.x * 2.2 + seed, v.y * 2.2, v.z * 2.2); let m = 9; planes.forEach((n, k) => { m = Math.min(m, Math.abs(u.dot(n) + w) / (k ? .7 : 1)); }); return 1 - smooth(.035, .12, m); };
+  const crack = v => 1 - smooth(.0, .05, Math.abs(noise(v.x * 2.7 + 9 + seed, v.y * 2.7, v.z * 2.7)));
+  const parts = [paint(g, (v, c) => { const s = seam(v), band = .5 + .5 * Math.sin(v.y * 7 + noise(v.x * 1.2, v.y, v.z * 1.2 + seed) * 3);
+    c.copy(lo).lerp(hi, clamp(v.y * .5 + .5) * .8 + band * .2).lerp(dark, crack(v) * .5 * (1 - s)); if (s > 0) c.lerp(s > .8 ? hot : vein, s); return c; }, v => seam(v) * .45)];
+  if (vein) { const p = g.attributes.position, q = V3(), dir = V3(), A = V3(), B = V3(); let i = 0;
+    planes.forEach((n, k) => { A.set(1, 0, 0).cross(n).normalize(); B.copy(n).cross(A); const count = k ? 6 : 9;
+      for (let j = 0; j < count; j++, i++) { const a = (j + hash3(i, seed, 6) * .7) / count * 6.283; dir.copy(A).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a)); if (dir.y < -.25) continue;
+        let best = -2; for (let t = 0; t < p.count; t += 3) { u.fromBufferAttribute(p, t); const dt = u.dot(dir) / u.length(); if (dt > best) { best = dt; q.copy(u); } }
+        const s = .085 + hash3(i, seed, 2) * .085, e = [hash3(i, seed, 3) * 6, hash3(i, seed, 4) * 6, hash3(i, seed, 5) * 6], at = q.clone();
+        const ng = type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : rough(new T.IcosahedronGeometry(1, 1), .4, 2.2, seed + i);
+        parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
+  return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
 ['stone', 'copper', 'tin'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
 nodeGeo.skyglass = CRYSTALS;
@@ -148,7 +160,7 @@ function updateMining(dt, wantMine) {
   ring.visible = !!n; if (n) { ring.position.set(n.x, n.y + .08, n.z); ring.scale.setScalar(n.r * 1.25); ringMat.opacity = .35 + .2 * Math.sin(state.t * 4); }
   let active = false;
   if (n && wantMine) {
-    if (ST.pickTier < n.d.tier) { if (state.t - mining.told > 2.5) { mining.told = state.t; toast(`${n.d.name} is too hard for this pick. You need a ${['', 'copper', 'bronze', 'better'][n.d.tier]} pick.`); sfx('clink'); } }
+    if (ST.pickTier < n.d.tier) { if (state.t - mining.told > 2.5) { mining.told = state.t; toast(`${n.d.name} is too hard for your ${PICK_NAMES[ST.pickTier]} pick. It needs the ${PICK_NAMES[n.d.tier]} pick, made at the workbench under Tools.`, 4500); sfx('clink'); } }
     else {
       active = true; let d = Math.atan2(n.x - hero.pos.x, n.z - hero.pos.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.yaw += d * (1 - Math.exp(-14 * dt));
       hero.swing += dt / ST.swing;
@@ -244,6 +256,26 @@ function updateSmelter(dt) {
   for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); sfx('ding'); } Save.dirty = true; UI.refresh(); }
   const k = busy ? 1 : ST.smelter ? .25 : 0, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
   smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
+  smelterWork(dt, busy);
+}
+// The smelter at work: it huffs, smoke climbs from the chimney, and a bar above it fills as the batch melts, with a pip for each batch still waiting.
+let smFx = null, smTick = 0;
+function smelterWork(dt, busy) {
+  const sm = previewSrc.smelter; if (!sm) return; busy = busy && S.smelt.length > 0;
+  if (!smFx) { sm.geometry.computeBoundingBox(); const top = sm.geometry.boundingBox.max.y, grey = C('#d9cfe0');
+    smFx = { top, puffs: Array.from({ length: 7 }, (_, i) => { const m = new T.Mesh(paint(ICO(.2, 1), grey), MAT.prop); m.visible = false; scene.add(m); return { m, t: i / 7 }; }), bar: new T.Group() };
+    const back = new T.Mesh(paint(new T.RoundedBoxGeometry(1.5, .22, .06, 2, .03), C('#2a1f3d')), MAT.prop), fill = new T.Mesh(paint(new T.BoxGeometry(1.4, .13, .08).translate(.7, 0, 0), C('#ffb347'), 1.3), MAT.prop); fill.position.x = -.7;
+    const icon = new T.Mesh(new T.BoxGeometry(.3, .14, .18), new T.MeshBasicMaterial({ fog: false })); icon.position.set(-.98, 0, 0); icon.rotation.z = .2;
+    const pips = Array.from({ length: 8 }, (_, i) => { const m = new T.Mesh(paint(ICO(.055, 1), C('#ffe2a8'), 1), MAT.prop); m.position.set(-.62 + i * .18, -.24, 0); return m; });
+    smFx.bar.add(back, fill, icon, ...pips); Object.assign(smFx, { fill, icon, pips }); smFx.bar.position.set(sm.position.x, sm.position.y + top + .55, sm.position.z); scene.add(smFx.bar); }
+  const t = state.t; sm.scale.set(1 + (busy ? .012 * Math.sin(t * 5) : 0), 1 + (busy ? .018 * Math.sin(t * 5 + 1.6) : 0), 1 + (busy ? .012 * Math.sin(t * 5) : 0));
+  for (const p of smFx.puffs) { if (busy || p.t > 0 && p.t < 1) p.t += dt * .42; if (p.t >= 1) p.t = busy ? p.t - 1 : 1; const u = p.t; p.m.visible = u > 0 && u < 1 && (busy || u > .02);
+    if (p.m.visible) { p.m.position.set(sm.position.x + Math.sin(u * 5 + p.m.id) * .18 * u + u * u * .9, sm.position.y + smFx.top + .1 + u * 2.6, sm.position.z + Math.cos(u * 4 + p.m.id) * .18 * u); p.m.scale.setScalar(Math.sin(Math.min(u * 1.25, 1) * Math.PI) * (1 + u * 1.6) + .001); } }
+  smFx.bar.visible = busy; if (!busy) return;
+  const cur = S.smelt[0], r = RECIPES.find(q => q.id === cur.r), prog = r ? clamp(1 - cur.left / r.time) : 0;
+  smFx.fill.scale.x = Math.max(.02, prog); if (r) smFx.icon.material.color.set(ITEMS[r.out].color); smFx.pips.forEach((m, i) => m.visible = i < S.smelt.length - 1);
+  smFx.bar.rotation.y = Math.atan2(camera.position.x - smFx.bar.position.x, camera.position.z - smFx.bar.position.z);
+  if (state.panel === 'smelter' && (smTick += dt) > .2) { smTick = 0; UI.render(); }
 }
 function trackView(trackId) { // what the catalog shows for one ladder
   const list = UPGRADES.filter(u => u.track === trackId); let shown = 0;
@@ -257,7 +289,7 @@ function missingFor(u) {
 }
 function craft(u) {
   if (u.locked || owned(u.id) || missingFor(u).length) return false;
-  S.coin -= u.coin || 0; for (const k in u.mats || {}) take(k, u.mats[k]); S.up[u.id] = 1; if (u.gadget && S.equip.length < S.slots) S.equip.push(u.id); computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Made: ${u.name}`, 3200); return true;
+  S.coin -= u.coin || 0; for (const k in u.mats || {}) take(k, u.mats[k]); S.up[u.id] = 1; if (u.gadget && S.equip.length < S.slots) S.equip.push(u.id); computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Made: ${u.name}. ` + (u.gadget ? (S.equip.includes(u.id) ? 'It is clipped to your pack and working.' : 'Your gadget slots are full. Swap it in from the pack menu (Y).') : 'It is in use straight away, nothing to equip.'), 5200); return true;
 }
 function toggleGadget(id) {
   const i = S.equip.indexOf(id);

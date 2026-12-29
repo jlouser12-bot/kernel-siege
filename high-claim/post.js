@@ -14,9 +14,9 @@ const sunLight = new T.DirectionalLight('#fff', 1); sunLight.castShadow = true; 
 const hemi = new T.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
 
 const LEVELS = [
-  { name: 'Lightest', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 },
-  { name: 'Light', h: 1080, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 }, // only sharper than Lightest: the levels above this one lost the 3D view on an Xbox
-  { name: 'Sharp', h: 1440, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .5, shaft: 12 }, // as Light, drawn larger so a 4K screen stretches it less
+  { name: 'Lightest', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 },
+  { name: 'Light', h: 1080, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 }, // only sharper than Lightest: the levels above this one lost the 3D view on an Xbox
+  { name: 'Sharp', h: 1440, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 }, // as Light, drawn larger so a 4K screen stretches it less
   { name: 'Medium', h: 900, msaa: 2, shadow: 2048, ao: 6, vol: 22, volScale: .33, bloom: .5, shaft: 20 },
   { name: 'High', h: 1080, msaa: 4, shadow: 4096, ao: 10, vol: 40, volScale: .5, bloom: .5, shaft: 32 },
   { name: 'Ultra', h: 1440, msaa: 4, shadow: 4096, ao: 14, vol: 56, volScale: .5, bloom: .5, shaft: 40 },
@@ -88,7 +88,7 @@ function setLevel(i, scale = resScale) {
 function blit(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
 const sv = V3();
 function renderFrame() {
-  const L = LEVELS[level]; renderer.info.reset(); camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
+  const L = LEVELS[level]; renderer.info.reset(); renderer.shadowMap.autoUpdate = false; if (P.uFrame.value % 2 === 0 || L.shadow > 1024) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
   renderer.setRenderTarget(RT.scene); renderer.render(scene, camera); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
   if (L.ao) { blit(aoMat, RT.ao); P.tAO.value = RT.ao.texture; } if (L.vol) { blit(volMat, RT.cloud); P.tCloud.value = RT.cloud.texture; }
   blit(compMat, RT.hdr); P.tHDR.value = RT.hdr.texture;
