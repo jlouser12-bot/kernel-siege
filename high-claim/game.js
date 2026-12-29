@@ -1,0 +1,322 @@
+// The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
+let S = null;                 // the save (see save.js)
+let ST = { ...BASE_STATS };   // what your upgrades add up to
+const ISLES = { main, east, spire };
+const HOME = V3(4.2, 0, -1.5);
+
+/* ---------- inventory helpers ---------- */
+const packCount = () => Object.values(S.pack).reduce((a, b) => a + b, 0);
+const packRoom = () => ST.packCap - packCount();
+const have = item => (S.stock[item] || 0) + (S.pack[item] || 0);
+function take(item, n) { // from the stockpile first, then the pack
+  const a = Math.min(n, S.stock[item] || 0); if (a) S.stock[item] -= a;
+  const b = n - a; if (b) S.pack[item] = (S.pack[item] || 0) - b;
+  for (const bag of [S.stock, S.pack]) if (!bag[item]) delete bag[item];
+}
+const give = (bag, item, n = 1) => { bag[item] = (bag[item] || 0) + n; };
+const owned = id => !!S.up[id];
+
+function computeStats() {
+  ST = { ...BASE_STATS };
+  for (const u of UPGRADES) if (S.up[u.id] && u.fx) Object.assign(ST, u.fx);
+  bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
+  zip.group.visible = !!ST.zip;
+  hero.setGear(ST.pickTier, ST.packLevel);
+  smelterFix.visible = !ST.smelter;
+}
+
+/* ---------- ore rocks ---------- */
+const nodes = [];
+const nodeGeo = {};
+function rockNodeGeo(type, seed) {
+  const d = NODE_TYPES[type], g = rough(rough(new T.IcosahedronGeometry(1, 2), .34, 1.05, seed), .12, 3.1, seed + 4);
+  move(g, 0, .42, 0, 0, 0, 0, 1, .82, .95);
+  const lo = C(d.base[0]), hi = C(d.base[1]), vein = d.vein && C(d.vein);
+  const isVein = v => vein && noise(v.x * 2.3 + seed, v.y * 2.3, v.z * 2.3 + seed * 2) > .12;
+  return paint(g, (v, c) => isVein(v) ? c.copy(vein) : c.copy(lo).lerp(hi, clamp(v.y + .25)), v => isVein(v) ? .35 : 0);
+}
+['stone', 'copper', 'tin'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+nodeGeo.skyglass = CRYSTALS;
+const ringMat = new T.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: .0, depthWrite: false, side: T.DoubleSide, fog: false });
+const ring = new T.Mesh(new T.RingGeometry(.9, 1.02, 40).rotateX(-Math.PI / 2), ringMat); ring.renderOrder = 3; scene.add(ring);
+
+function buildNodes() {
+  NODES.forEach(([type, isle, x, z, size], i) => {
+    const isl = ISLES[isle], d = NODE_TYPES[type], h = isl.local(x, z); if (h < -100) return;
+    const wx = isl.x + x, wz = isl.z + z, wy = isl.y + h, geos = nodeGeo[type];
+    const mesh = new T.Mesh(geos[i % geos.length], d.crystal ? MAT.crystal : MAT.prop); mesh.castShadow = mesh.receiveShadow = true;
+    mesh.position.set(wx, wy - .12, wz); mesh.rotation.y = hash3(i, 3, 9) * 6.28; scene.add(mesh);
+    const r = d.crystal ? .55 * size : .95 * size, col = { x: wx, z: wz, r, y0: wy - 1, y1: wy + 1.4 * size };
+    colliders.push(col);
+    nodes.push({ id: `${type}@${isle}:${x},${z}`, type, d, isle, x: wx, y: wy, z: wz, size: d.crystal ? size * .62 : size, r, mesh, col, hp: d.hp, alive: true, given: 0, shake: 0, grow: 1 });
+  });
+}
+function setNodeAlive(n, alive) {
+  n.alive = alive; n.mesh.visible = alive; n.col.y1 = alive ? n.y + 1.4 * n.size : n.col.y0 - 5;
+  if (alive) { n.hp = n.d.hp; n.given = 0; }
+}
+function updateNodes(dt) {
+  for (const n of nodes) {
+    if (!n.alive) { if (S.nodes[n.id] !== undefined && S.playtime >= S.nodes[n.id]) { delete S.nodes[n.id]; setNodeAlive(n, true); n.grow = 0; } continue; }
+    n.grow = Math.min(1, n.grow + dt * 1.5); n.shake = Math.max(0, n.shake - dt * 5);
+    const k = n.size * (.5 + .5 * n.hp / n.d.hp) * (1 - Math.pow(1 - n.grow, 3)) * (1 + Math.sin(n.shake * 18) * n.shake * .08);
+    n.mesh.scale.set(k, k * (1 - n.shake * .08), k);
+  }
+}
+function hitNode(n) {
+  n.hp -= ST.pickPower; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
+  const want = n.hp <= 0 ? n.d.drops : Math.floor((1 - n.hp / n.d.hp) * n.d.drops);
+  for (; n.given < want; n.given++) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
+  for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
+  if (n.hp <= 0) { setNodeAlive(n, false); S.nodes[n.id] = S.playtime + n.d.regrow; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
+}
+
+/* ---------- loose pieces ---------- */
+const chunks = [];
+const chunkGeo = {};
+for (const id in ITEMS) {
+  const it = ITEMS[id];
+  const g = it.bar ? new T.BoxGeometry(.34, .13, .17) : rough(new T.IcosahedronGeometry(.17, 0), .35, 2.5, id.length * 3);
+  const c = C(it.color);
+  chunkGeo[id] = paint(g, (v, col) => col.copy(c).multiplyScalar(.75 + .5 * clamp(v.y * 3 + .5)), it.glow ? .8 : (id.includes('ore') ? .12 : 0));
+}
+function spawnChunk(item, x, y, z, awayFrom, debris = false) {
+  const m = new T.Mesh(chunkGeo[item], MAT.prop); m.castShadow = !debris;
+  let a = Math.random() * 6.28; if (awayFrom) a = Math.atan2(awayFrom.x - x, awayFrom.z - z) + (Math.random() - .5) * 2.6;
+  const sp = debris ? 2 + Math.random() * 3 : 1.4 + Math.random() * 1.6;
+  m.position.set(x + Math.sin(a) * .5, y, z + Math.cos(a) * .5); m.scale.setScalar(debris ? .22 + Math.random() * .2 : 1);
+  scene.add(m);
+  chunks.push({ item, m, v: V3(Math.sin(a) * sp, 3.2 + Math.random() * 2.2, Math.cos(a) * sp), age: 0, debris, rest: false, spin: V3(Math.random() * 8, Math.random() * 8, Math.random() * 8), full: 0 });
+}
+function updateChunks(dt) {
+  const hp = hero.pos;
+  for (let i = chunks.length - 1; i >= 0; i--) {
+    const c = chunks[i], p = c.m.position; c.age += dt;
+    let gone = c.debris && c.age > .8 || p.y < -45;
+    if (!gone && !c.debris && c.age > .45) { // hop into the pack when you are close enough and have room
+      const dx = hp.x - p.x, dy = hp.y + .9 - p.y, dz = hp.z - p.z, d = Math.hypot(dx, dy, dz);
+      if (d < ST.magnet && packRoom() > 0 && !state.falling) {
+        c.rest = false; const pull = 9 + c.age * 4; c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
+        if (d < .55) { give(S.pack, c.item); Save.dirty = true; sfx('pick'); hero.squashV += .6; gone = true; UI.bump(); }
+      } else if (d < 1.4 && packRoom() <= 0) { c.full += dt; if (c.full > .1 && performance.now() - (updateChunks.told || 0) > 5000) { updateChunks.told = performance.now(); toast('Pack is full. Unload at the stockpile.'); } }
+    }
+    if (gone) { scene.remove(c.m); chunks.splice(i, 1); continue; }
+    if (c.rest) continue;
+    c.v.y -= 22 * dt; p.addScaledVector(c.v, dt);
+    c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt;
+    const g = groundAt(p.x, p.z, p.y + .6) + .1;
+    if (p.y < g && c.v.y < 0) {
+      p.y = g; if (c.v.y > -2.5) { c.v.set(0, 0, 0); c.rest = !c.debris; } else { c.v.y *= -.35; c.v.x *= .55; c.v.z *= .55; c.spin.multiplyScalar(.5); }
+    }
+  }
+}
+
+/* ---------- mining ---------- */
+const mining = { target: null, told: 0, hitDone: false };
+function findTarget() {
+  let best = null, bs = 1e9; const fx = Math.sin(hero.yaw), fz = Math.cos(hero.yaw), cx = -Math.sin(state.camYaw), cz = -Math.cos(state.camYaw);
+  for (const n of nodes) {
+    if (!n.alive) continue; const dx = n.x - hero.pos.x, dz = n.z - hero.pos.z, d = Math.hypot(dx, dz) - n.r;
+    if (d > 1.5 || Math.abs(n.y - hero.pos.y) > 2.2) continue;
+    const facing = Math.max((dx * fx + dz * fz), (dx * cx + dz * cz)) / (d + n.r + .01); if (facing < -.2) continue;
+    const score = d - facing * .8; if (score < bs) { bs = score; best = n; }
+  }
+  return best;
+}
+function updateMining(dt, wantMine) {
+  const n = mining.target = state.panel || state.zip || !hero.grounded ? null : findTarget();
+  ring.visible = !!n; if (n) { ring.position.set(n.x, n.y + .08, n.z); ring.scale.setScalar(n.r * 1.25); ringMat.opacity = .35 + .2 * Math.sin(state.t * 4); }
+  let active = false;
+  if (n && wantMine) {
+    if (ST.pickTier < n.d.tier) { if (state.t - mining.told > 2.5) { mining.told = state.t; toast(`${n.d.name} is too hard for this pick. You need a ${['', 'copper', 'bronze', 'better'][n.d.tier]} pick.`); sfx('clink'); } }
+    else {
+      active = true; let d = Math.atan2(n.x - hero.pos.x, n.z - hero.pos.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.yaw += d * (1 - Math.exp(-14 * dt));
+      hero.swing += dt / ST.swing;
+      if (hero.swing > .56 && !mining.hitDone) { mining.hitDone = true; hitNode(n); }
+      if (hero.swing >= 1) { hero.swing = 0; mining.hitDone = false; }
+    }
+  }
+  if (!active) { if (hero.swing > 0) { hero.swing += dt / ST.swing; if (hero.swing >= 1 || hero.swing < .3) { hero.swing = 0; mining.hitDone = false; } } }
+  hero.mine = lerp(hero.mine, active || hero.swing > 0 ? 1 : 0, 1 - Math.exp(-(active ? 16 : 7) * dt));
+  return active;
+}
+
+/* ---------- the workshop yard: stations you walk up to and press X ---------- */
+const stations = [];
+const smelterGlow = new T.PointLight('#ff8a3c', 0, 8, 1.8);
+let smelterFix = new T.Group(), smelterFire = null;
+const zip = { group: new T.Group(), A: V3(), B: V3() };
+(() => {
+  const wood = (h = '#a56a48') => C(h).multiplyScalar(.85 + R() * .3);
+  const place = (parts, x, z, ry = 0, mat = MAT.prop) => { const m = new T.Mesh(merge(parts), mat); m.position.set(x, main.local(x, z), z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  const rbox = (w, h, d, x, y, z, c, ry = 0, rz = 0, glow = 0) => paint(move(new T.RoundedBoxGeometry(w, h, d, 1, .03), x, y, z, 0, ry, rz), c, glow);
+  const cylp = (a, b, h, x, y, z, c, n = 8, glow = 0, rx = 0, rz = 0) => paint(move(new T.CylinderGeometry(a, b, h, n), x, y, z, rx, 0, rz), c, glow);
+
+  // stockpile: a big open crate
+  let x = 3.2, z = -5.6; const P = [];
+  P.push(rbox(2.0, .12, 1.4, 0, .1, 0, wood('#8d583f')));
+  for (const s of [-1, 1]) { P.push(rbox(2.0, .8, .1, 0, .5, s * .7, wood())); P.push(rbox(.1, .8, 1.4, s * 1.0, .5, 0, wood())); P.push(rbox(.14, .95, .14, s * 1.0, .5, .7, wood('#6d4440'))); P.push(rbox(.14, .95, .14, s * 1.0, .5, -.7, wood('#6d4440'))); }
+  P.push(rbox(.5, .32, .04, 0, .55, .76, C('#f2dcbc'))); P.push(rbox(.28, .14, .05, 0, .55, .78, C('#3b7f86')));
+  place(P, x, z, .25); colliders.push({ x, z, r: 1.0, y0: 0, y1: 2.6 });
+  const pile = new T.Group(); pile.position.set(x, main.local(x, z) + .2, z); pile.rotation.y = .25; scene.add(pile);
+  stations.push({ id: 'stock', name: 'Stockpile', x, z, r: 2.5, pile, prompt: () => packCount() ? 'Unload your pack' : 'Stockpile (your pack is empty)', use: unloadPack });
+
+  // trade post: a flag pole, a scale and a mail crate for the merchant ship
+  x = .2; z = -4.2; const Tp = [];
+  Tp.push(cylp(.07, .1, 4.2, 0, 2.1, 0, wood('#6d4440'), 6)); Tp.push(paint(move(new T.BoxGeometry(1.2, .7, .03), .62, 3.75, 0), (v, c) => c.copy(C(Math.floor(v.x * 5) % 2 ? '#f2dcbc' : '#e2664f'))));
+  Tp.push(rbox(1.3, .1, .8, .9, .95, 0, wood('#b87f52'))); for (const [a, b] of [[.35, -.3], [1.45, -.3], [.35, .3], [1.45, .3]]) Tp.push(rbox(.1, .95, .1, a, .47, b, wood('#6d4440')));
+  Tp.push(cylp(.03, .03, .5, .9, 1.25, 0, C('#e6a94c'), 5)); Tp.push(rbox(.8, .03, .05, .9, 1.5, 0, C('#e6a94c'))); for (const s of [-1, 1]) Tp.push(cylp(.17, .1, .06, .9 + s * .36, 1.3, 0, C('#e6a94c'), 8));
+  Tp.push(rbox(.7, .6, .6, -.75, .3, .1, wood('#c79060'), .3)); Tp.push(paint(move(new T.IcosahedronGeometry(.12, 1), 0, 4.28, 0), C('#ffc45e'), 1.2));
+  place(Tp, x, z, -.5); colliders.push({ x: x + .7, z: z + .3, r: .8, y0: 0, y1: 2.6 });
+  stations.push({ id: 'trade', name: 'Trade post', x: x + .6, z: z + .3, r: 2.4, prompt: () => 'Sell at the trade post', use: () => UI.open('trade') });
+
+  // workbench: a heavy table with a vice, a plan and a tool rack
+  x = 6.3; z = -3.4; const Wb = [];
+  Wb.push(rbox(2.4, .16, 1.1, 0, .98, 0, wood('#b87f52'))); for (const [a, b] of [[-1, -.4], [1, -.4], [-1, .4], [1, .4]]) Wb.push(rbox(.16, .95, .16, a, .47, b, wood('#6d4440')));
+  Wb.push(rbox(2.1, .08, .9, 0, .3, 0, wood('#8d583f'))); Wb.push(rbox(.9, .02, .6, -.45, 1.07, 0, C('#dfeee8'), .15)); Wb.push(rbox(.5, .02, .03, -.45, 1.085, .1, C('#3b7f86'), .15)); Wb.push(rbox(.3, .02, .03, -.55, 1.085, -.1, C('#e2664f'), .15));
+  Wb.push(rbox(.3, .26, .22, .8, 1.18, .25, C('#5b6b7c'))); Wb.push(cylp(.03, .03, .4, .8, 1.25, .45, C('#b9c6d6'), 5, 0, 0, Math.PI / 2));
+  Wb.push(rbox(2.4, 1.0, .08, 0, 1.75, -.52, wood('#8d583f'))); for (let i = 0; i < 4; i++) Wb.push(cylp(.03, .03, .6, -.8 + i * .5, 1.8, -.45, C(['#b9c6d6', '#e08a4c', '#d9b45a', '#8d583f'][i]), 5, 0, 0, .2 * (i - 1.5)));
+  Wb.push(paint(move(new T.IcosahedronGeometry(.13, 1), 1.05, 1.2, -.3), C('#ffc45e'), 1.6));
+  place(Wb, x, z, -.1); colliders.push({ x, z, r: 1.05, y0: 0, y1: 2.8 });
+  stations.push({ id: 'bench', name: 'Workbench', x, z: z + .5, r: 2.5, prompt: () => 'Open the catalog', use: () => UI.open('catalog') });
+
+  // smelter: a squat stone furnace with a chimney; cold and cracked until relit
+  x = 10.4; z = -3.3; const Sm = [];
+  const stone = () => C('#6f5563').multiplyScalar(.8 + R() * .45);
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + r * .35, rad = 1.05 - r * .1; if (r < 2 && i === 2) continue; Sm.push(paint(move(rough(new T.BoxGeometry(.72, .5, .5), .08, 2, r * 9 + i), Math.sin(a) * rad, .28 + r * .46, Math.cos(a) * rad, 0, a), stone())); }
+  Sm.push(cylp(.55, .98, .6, 0, 2.2, 0, C('#5b4a63'), 9)); Sm.push(cylp(.3, .42, 1.7, 0, 3.2, 0, C('#6f5563'), 8)); Sm.push(cylp(.4, .34, .2, 0, 4.1, 0, C('#8a6f7c'), 8));
+  Sm.push(rbox(.9, .1, .6, 1.5, .5, .3, wood('#8d583f'), .2)); Sm.push(rbox(.1, .5, .1, 1.2, .25, .1, wood('#6d4440'))); Sm.push(rbox(.1, .5, .1, 1.8, .25, .5, wood('#6d4440')));
+  const sm = place(Sm, x, z, -.9); colliders.push({ x, z, r: 1.25, y0: 0, y1: 4 });
+  const a0 = 2 / 9 * 6.28 + .17 - .9; // the mouth of the furnace, in world space
+  smelterFire = new T.Mesh(paint(new T.IcosahedronGeometry(.3, 1), C('#ff8a2c'), .9), MAT.prop); smelterFire.position.set(x + Math.sin(a0) * .55, sm.position.y + .45, z + Math.cos(a0) * .55); scene.add(smelterFire);
+  smelterGlow.position.copy(smelterFire.position).add(V3(Math.sin(a0) * .6, .4, Math.cos(a0) * .6)); scene.add(smelterGlow);
+  smelterFix = place([rbox(.9, .06, .5, 0, 1.2, 1.12, wood('#8d583f'), 0, .5), rbox(.9, .06, .5, 0, 1.1, 1.15, wood('#a56a48'), 0, -.4), cylp(.2, .2, .04, .7, 1.9, .8, C('#3b7f86'), 6)], x, z, -.9 + a0 + .9);
+  stations.push({ id: 'smelter', name: 'Smelter', x: x + Math.sin(a0) * 1.3, z: z + Math.cos(a0) * 1.3, r: 2.4, prompt: () => ST.smelter ? 'Use the smelter' : 'The smelter is cold. Relight it at the workbench', use: () => ST.smelter ? UI.open('smelter') : toast('Relight the smelter at the workbench first: 6 stone and 8 coin.') });
+
+  // zipline between the hilltop and the spire (appears when built)
+  const a = V3(19.2, 0, -16.8); a.y = main.local(a.x, a.z) + 3.2; const bq = V3(spire.x + 3.4, 0, spire.z + 4.6); bq.y = spire.at(bq.x, bq.z) + 3.2;
+  zip.A.copy(a); zip.B.copy(bq); const Z = [];
+  for (const q of [a, bq]) { Z.push(paint(move(new T.CylinderGeometry(.1, .15, 3.4, 6), q.x, q.y - 1.6, q.z), C('#6d4440'))); Z.push(paint(move(new T.BoxGeometry(.9, .12, .12), q.x, q.y, q.z, 0, Math.atan2(bq.x - a.x, bq.z - a.z) + Math.PI / 2), C('#6d4440'))); Z.push(paint(move(new T.IcosahedronGeometry(.14, 1), q.x, q.y + .2, q.z), C('#ffc45e'), 1.4)); }
+  const pts = []; for (let i = 0; i <= 24; i++) pts.push(zipPoint(i / 24, V3())); Z.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, .035, 5), C('#e0b483')));
+  const zm = new T.Mesh(merge(Z), MAT.prop); zm.castShadow = true; zip.group.add(zm); scene.add(zip.group);
+  for (const [q, dir] of [[a, 1], [bq, -1]]) stations.push({ id: 'zip' + dir, name: 'Zipline', x: q.x, z: q.z, y: q.y - 3.2, r: 2.2, hidden: () => !ST.zip, prompt: () => 'Ride the zipline', use: () => { state.zip = { t: dir > 0 ? 0 : 1, dir }; hero.grounded = false; sfx('zip'); } });
+})();
+function zipPoint(t, out) { return out.lerpVectors(zip.A, zip.B, t).setY(lerp(zip.A.y, zip.B.y, t) - Math.sin(t * Math.PI) * 2.2); }
+function nearestStation() {
+  let best = null, bd = 1e9;
+  for (const s of stations) { if (s.hidden?.()) continue; const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (d < s.r && d < bd && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3) { bd = d; best = s; } }
+  return best;
+}
+
+/* ---------- stockpile, selling, smelting, crafting ---------- */
+function unloadPack() {
+  const n = packCount(); if (!n) { toast('Your pack is empty.'); return; }
+  for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; Save.tick(true); sfx('drop'); toast(`Unloaded ${n} piece${n > 1 ? 's' : ''} into the stockpile`); UI.bump();
+}
+function sell(item, n) {
+  n = Math.min(n, have(item)); if (!n) return 0; take(item, n); const c = n * ITEMS[item].price; S.coin += c; S.stats.sold += n; S.stats.earned += c; Save.tick(true); sfx('coin'); return c;
+}
+const canSmelt = r => Object.entries(r.in).every(([k, n]) => have(k) >= n);
+function queueSmelt(r) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; sfx('drop'); return true; }
+function updateSmelter(dt) {
+  const busy = S.smelt.length > 0 && ST.smelter;
+  for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
+  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); sfx('ding'); } Save.dirty = true; UI.refresh(); }
+  const k = busy ? 1 : ST.smelter ? .25 : 0, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
+  smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
+}
+function trackView(trackId) { // what the catalog shows for one ladder
+  const list = UPGRADES.filter(u => u.track === trackId); let shown = 0;
+  return list.map(u => { if (owned(u.id)) return { u, state: 'owned' }; shown++; return shown === 1 ? { u, state: u.locked ? 'locked' : 'next' } : shown === 2 ? { u, state: 'silhouette' } : null; }).filter(Boolean);
+}
+function missingFor(u) {
+  const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name);
+  if (S.coin < (u.coin || 0)) miss.push(`${u.coin - S.coin} more coin`);
+  for (const k in u.mats || {}) if (have(k) < u.mats[k]) miss.push(`${u.mats[k] - have(k)} more ${ITEMS[k].name.toLowerCase()}`);
+  return miss;
+}
+function craft(u) {
+  if (u.locked || owned(u.id) || missingFor(u).length) return false;
+  S.coin -= u.coin || 0; for (const k in u.mats || {}) take(k, u.mats[k]); S.up[u.id] = 1; computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Made: ${u.name}`, 3200); return true;
+}
+function nextGoal() { // the cheapest thing you could work toward right now, for the HUD
+  let best = null; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && (!v.u.needs || owned(v.u.needs)) && (!best || (v.u.coin || 0) < (best.coin || 0))) best = v.u; return best;
+}
+
+/* ---------- falling: your carried ore lands where you last stood ---------- */
+const bundleMesh = new T.Mesh(merge([paint(move(rough(new T.IcosahedronGeometry(.42, 1), .2, 2, 3), 0, .36, 0, 0, 0, 0, 1, .85, 1), grad('#a4552f', '#e79a55', 0, .8)), paint(move(new T.TorusGeometry(.2, .05, 5, 10), 0, .72, 0, Math.PI / 2), C('#5c3a34')), paint(move(new T.CylinderGeometry(.03, .03, 5, 5), 0, 3.4, 0), C('#ffe9a8'), 2.5)]), MAT.prop);
+bundleMesh.visible = false; scene.add(bundleMesh);
+function dropBundle(at) {
+  const items = {}; let n = 0; for (const k in S.pack) if (ITEMS[k].natural) { items[k] = S.pack[k]; n += S.pack[k]; delete S.pack[k]; }
+  S.stats.falls++;
+  if (n) { const old = S.bundle?.items || {}; for (const k in old) items[k] = (items[k] || 0) + old[k]; S.bundle = { x: at.x, y: at.y, z: at.z, items }; }
+  Save.tick(true); return n;
+}
+function updateBundle() {
+  const b = S.bundle; bundleMesh.visible = !!b; if (!b) return; bundleMesh.position.set(b.x, b.y, b.z);
+  if (Math.hypot(b.x - hero.pos.x, b.z - hero.pos.z) < 1.3 && Math.abs(b.y - hero.pos.y) < 2 && packRoom() > 0) {
+    let moved = 0; for (const k in b.items) { const n = Math.min(b.items[k], packRoom()); if (n) { give(S.pack, k, n); b.items[k] -= n; moved += n; } if (!b.items[k]) delete b.items[k]; }
+    if (!Object.keys(b.items).length) { S.bundle = null; toast('You got your dropped ore back'); } else if (moved) toast('Pack is full. The rest is still here.');
+    if (moved) { sfx('pick'); Save.tick(true); UI.bump(); }
+  }
+}
+
+/* ---------- the stockpile shows what is in it ---------- */
+let pileKey = '';
+function updatePile() {
+  const key = JSON.stringify(S.stock); if (key === pileKey) return; pileKey = key;
+  const pile = stations[0].pile; pile.clear(); let i = 0;
+  for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && i < 40; n++, i++) { const m = new T.Mesh(chunkGeo[k], MAT.prop); m.position.set(-.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4); m.rotation.y = hash3(i, 2, 2) * 6; m.scale.setScalar(1.15); pile.add(m); }
+}
+
+/* ---------- day and night ---------- */
+const DAY_LENGTH = 1200; // seconds for a full day
+const DAY = [[0, 2], [.05, 2], [.12, 3], [.56, 3], [.64, 0], [.72, 0], [.78, 1], [.93, 1], [1, 2]]; // [clock, look]
+function updateClock(dt) {
+  S.clock = (S.clock + dt / DAY_LENGTH) % 1;
+  for (let i = 0; i < DAY.length - 1; i++) if (S.clock >= DAY[i][0] && S.clock < DAY[i + 1][0]) { state.from = DAY[i][1]; state.look = DAY[i + 1][1]; state.mix = (S.clock - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]); break; }
+}
+
+/* ---------- small sounds, made in code ---------- */
+let actx = null;
+function sfx(kind, pitch = 1) {
+  if (!S?.settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); if (actx.state !== 'running') return;
+    const t = actx.currentTime, out = actx.createGain(); out.connect(actx.destination);
+    const tone = (f, d, type = 'sine', v = .12, at = 0, slide = 1) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f * pitch, t + at); o.frequency.exponentialRampToValueAtTime(f * pitch * slide, t + at + d); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .02); };
+    const noiseHit = (d, v, f) => { const b = actx.createBuffer(1, actx.sampleRate * d, actx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 2); const s = actx.createBufferSource(), g = actx.createGain(), fl = actx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; s.buffer = b; g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(out); s.start(t); };
+    if (kind === 'hit') { noiseHit(.12, .5, 1400 * pitch); tone(190, .09, 'triangle', .14, 0, .6); }
+    else if (kind === 'break') { noiseHit(.35, .6, 600); tone(110, .25, 'triangle', .16, 0, .5); }
+    else if (kind === 'clink') tone(1400, .08, 'square', .04);
+    else if (kind === 'pick') tone(620, .09, 'sine', .1, 0, 1.6);
+    else if (kind === 'drop') { tone(220, .1, 'triangle', .12, 0, .7); noiseHit(.1, .25, 500); }
+    else if (kind === 'coin') { tone(1250, .08, 'sine', .09); tone(1660, .16, 'sine', .09, .07); }
+    else if (kind === 'ding') tone(990, .4, 'sine', .1);
+    else if (kind === 'ui') tone(520, .04, 'sine', .05);
+    else if (kind === 'zip') tone(300, .9, 'sawtooth', .03, 0, 2.2);
+    else if (kind === 'fanfare') [523, 659, 784, 1047].forEach((f, i) => tone(f, .32, 'triangle', .1, i * .1));
+  } catch { }
+}
+
+/* ---------- start-up and the per-frame update ---------- */
+function startGame(save) {
+  S = save; Save.data = save;
+  for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
+  for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
+  computeStats(); pileKey = '';
+  HOME.y = main.local(HOME.x, HOME.z);
+  if (S.pos) { hero.pos.set(...S.pos); hero.yaw = S.yaw || 0; const g = groundAt(hero.pos.x, hero.pos.z, hero.pos.y + 1.5); if (g < -1e3) hero.pos.copy(HOME); else hero.pos.y = g; }
+  else { hero.pos.set(5, 0, 19); hero.pos.y = groundAt(5, 19, 99); hero.yaw = Math.PI; }
+  hero.vel.set(0, 0, 0); hero.grounded = true; safe.copy(hero.pos); look.copy(hero.pos);
+  updateClock(0); UI.bump();
+}
+function updateGame(dt, wantMine) {
+  S.playtime += dt; updateClock(dt); updateNodes(dt); updateChunks(dt); updateSmelter(dt); updateBundle(); updatePile();
+  const active = updateMining(dt, wantMine);
+  if (hero.grounded && !state.falling) { S.pos = [+hero.pos.x.toFixed(2), +hero.pos.y.toFixed(2), +hero.pos.z.toFixed(2)]; S.yaw = +hero.yaw.toFixed(2); }
+  if (Math.floor(S.playtime / 20) !== Math.floor((S.playtime - dt) / 20)) Save.dirty = true;
+  Save.tick();
+  return active;
+}
+buildNodes();

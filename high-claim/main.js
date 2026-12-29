@@ -1,0 +1,167 @@
+// Input, movement, camera and the frame loop.
+const onXbox = /xbox/i.test(navigator.userAgent);
+try { history.replaceState({ s: 0 }, ''); history.pushState({ s: 1 }, ''); addEventListener('popstate', () => { if (state.play) history.pushState({ s: 1 }, ''); }); } catch { } // B is also Back in the console browser
+const state = { play: false, look: 3, from: 3, mix: 1, auto: true, stats: false, camYaw: 0, camPitch: .2, dist: 6.2, blend: 0, fade: 1, t: 0, pad: null, idle: 0, panel: null, zip: null, falling: false };
+const keys = new Set(), touch = { mx: 0, my: 0, lx: 0, ly: 0, jump: false, mine: false };
+
+/* time of day: the clock in game.js picks the two looks and the blend between them */
+const L3 = (a, b, k, out) => out.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
+function applyLook() {
+  const a = LOOKS[state.from], b = LOOKS[state.look], k = smooth(0, 1, state.mix), u = (n, un) => L3(a[n], b[n], k, U[un].value);
+  u('sun', 'uSunCol'); u('top', 'uTop'); u('mid', 'uMid'); u('hor', 'uHor'); u('glow', 'uGlow'); u('cloudLit', 'uCloudLit'); u('cloudDark', 'uCloudDark'); u('amb', 'uAmb');
+  U.uNight.value = lerp(a.night, b.night, k); P.uExp.value = lerp(a.exp, b.exp, k);
+  const el = lerp(a.el, b.el, k) * Math.PI / 180, az = lerp(a.az, b.az, k) * Math.PI / 180; U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+  L3(a.ground, b.ground, k, sv); hemi.groundColor.setRGB(sv.x, sv.y, sv.z); hemi.color.setRGB(...U.uAmb.value.toArray()); hemi.intensity = 1.95; sunLight.color.setRGB(...U.uSunCol.value.toArray()); sunLight.intensity = 1.5;
+}
+function applyQuality() { const q = S.settings.quality; fps.reset(); if (q < 0) { state.auto = true; setLevel(lean ? 0 : 2, 1); } else { state.auto = false; setLevel(q, 1); } }
+function toggleStats() { state.stats = !state.stats; $('stats').hidden = !state.stats; }
+
+function start() {
+  if (state.play) return; state.play = true; document.body.classList.add('play'); state.camYaw = hero.yaw + Math.PI;
+  if (!S.seen.letter) UI.open('letter');
+}
+
+/* ---------- keyboard, mouse, touch ---------- */
+const menuKey = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'a', Space: 'a', KeyF: 'x', Escape: 'b', Backspace: 'b', KeyQ: 'lb', KeyR: 'rb', Tab: 'b' };
+addEventListener('keydown', e => {
+  if (e.keyCode >= 195 && e.keyCode <= 218) { e.preventDefault(); return; } // controller buttons arriving as keys: the gamepad code handles them
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+  sfx('wake'); if (e.repeat && !state.panel) return;
+  if (!state.play) { if (e.code === 'Space' || e.code === 'Enter') start(); return; }
+  if (state.panel) { const m = menuKey[e.code]; if (m) UI.input({ [m]: 1 }); return; }
+  keys.add(e.code);
+  if (e.code === 'KeyF') useStation(); else if (e.code === 'Tab' || e.code === 'KeyI') UI.open('pack'); else if (e.code === 'KeyC') UI.open('catalog'); else if (e.code === 'Escape') UI.open('pause');
+});
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+const ptr = new Map(); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointerdown', e => {
+  sfx('wake'); if (e.target.closest('button')) return; if (!state.play) { start(); return; } if (state.panel) return;
+  ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, left: e.pointerType === 'touch' && e.clientX < innerWidth * .45 });
+});
+addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) return; if (p.left) { touch.mx = clamp((e.clientX - p.sx) / 55, -1, 1); touch.my = clamp((e.clientY - p.sy) / 55, -1, 1); } else { touch.lx += e.clientX - p.x; touch.ly += e.clientY - p.y; } p.x = e.clientX; p.y = e.clientY; });
+const ptrUp = e => { const p = ptr.get(e.pointerId); if (p?.left) touch.mx = touch.my = 0; ptr.delete(e.pointerId); }; addEventListener('pointerup', ptrUp); addEventListener('pointercancel', ptrUp);
+addEventListener('wheel', e => { if (!state.panel) state.dist = clamp(state.dist + e.deltaY * .006, 3, 14); }, { passive: true });
+const hold = (id, on, off) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); sfx('wake'); on(); }; if (off) b.onpointerup = b.onpointercancel = b.onpointerleave = off; };
+hold('bJump', () => touch.jump = true, () => touch.jump = false); hold('bMine', () => touch.mine = true, () => touch.mine = false);
+hold('bUse', () => state.panel ? UI.input({ b: 1 }) : useStation()); hold('bMenu', () => state.panel ? UI.close() : UI.open('pause')); hold('bPack', () => state.panel ? UI.close() : UI.open('pack'));
+function useStation() { if (state.panel || state.zip || !state.play) return; const s = nearestStation(); if (s) s.use(); }
+
+/* ---------- controller ---------- */
+let prev = [], runToggle = false, navT = 0, navDir = ''; const camV = { x: 0, y: 0 };
+const dz = v => { const a = Math.abs(v); return a < .16 ? 0 : Math.sign(v) * Math.pow((a - .16) / .84, 1.5); };
+function readPad(dt) {
+  let g = null; try { for (const p of navigator.getGamepads()) if (p?.connected && p.buttons.length >= 10 && (!g || p.mapping === 'standard')) { g = p; if (p.mapping === 'standard') break; } } catch { }
+  if (!g) { if (state.pad) { state.pad = null; document.body.classList.remove('pad'); UI.bump(); } return null; }
+  if (!state.pad) { document.body.classList.add('pad'); UI.bump(); } state.pad = g.id;
+  const b = g.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !prev[i];
+  const o = { x: dz(g.axes[0] || 0), y: dz(g.axes[1] || 0), lx: dz(g.axes[2] || 0), ly: dz(g.axes[3] || 0), jump: b[0], mine: b[7], run: b[4] || b[6] };
+  if (b.some((v, i) => v && !prev[i])) sfx('wake');
+  if (!state.play) { if (hit(0) || hit(9)) { start(); o.jump = false; prev = b; return o; } }
+  else if (state.panel) {
+    // stick or D-pad moves the selection, with a gentle repeat when held
+    const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dir = b[12] || ay < -.6 ? 'up' : b[13] || ay > .6 ? 'down' : b[14] || ax < -.6 ? 'left' : b[15] || ax > .6 ? 'right' : '';
+    const i = { a: hit(0), b: hit(1) || hit(9) || (hit(3) && state.panel === 'pack'), x: hit(2), lb: hit(4), rb: hit(5) };
+    if (dir !== navDir) { navDir = dir; navT = .38; if (dir) i[dir] = 1; } else if (dir && (navT -= dt) <= 0) { navT = .13; i[dir] = 1; }
+    if (Object.values(i).some(Boolean)) UI.input(i);
+    o.x = o.y = o.lx = o.ly = 0; o.jump = o.mine = false;
+  } else {
+    if (hit(2)) useStation(); if (hit(3)) UI.open('pack'); if (hit(9)) UI.open('pause'); if (hit(10)) runToggle = !runToggle; if (hit(8)) toggleStats();
+    if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
+    if (hit(1) && nearestStation()?.id === 'bench') UI.open('catalog');
+  }
+  if (Math.hypot(o.x, o.y) < .3) runToggle = false; o.run = o.run || runToggle; prev = b; return o;
+}
+
+/* ---------- movement ---------- */
+let jumpBuf = 0, coyote = 0, jumpHeld = false, airJumps = 0, liftLeft = 0; const safe = V3(5, 3, 18);
+function step(dt, pad, mining) {
+  const free = state.play && !state.panel && !state.falling;
+  let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.mx + (pad?.x || 0), mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.my + (pad?.y || 0);
+  const held = free && (keys.has('Space') || touch.jump || !!pad?.jump), run = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad?.run || Math.hypot(touch.mx, touch.my) > 1.1;
+  if (!free) mx = mz = 0; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; } state.idle = m > .05 ? 0 : state.idle + dt;
+  // camera: free orbit like Astroneer. The stick eases in and out, and the camera never turns on its own.
+  const sens = S.settings.sens, k2 = 1 - Math.exp(-16 * dt), fp = free || state.zip;
+  camV.x += ((fp ? pad?.lx || 0 : 0) * 2.5 * sens - camV.x) * k2; camV.y += ((fp ? pad?.ly || 0 : 0) * 1.55 * sens * (S.settings.invertY ? -1 : 1) - camV.y) * k2;
+  state.camYaw -= camV.x * dt + (fp ? touch.lx * .0042 * sens : 0); state.camPitch = clamp(state.camPitch + camV.y * dt + (fp ? touch.ly * .0034 * sens * (S.settings.invertY ? -1 : 1) : 0), -.6, 1.3); touch.lx = touch.ly = 0;
+  const v = hero.vel, p = hero.pos;
+  if (state.zip) { // riding the cable
+    const z = state.zip, len = zip.A.distanceTo(zip.B); z.t += z.dir * dt * 15 / len; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p); p.y -= 2.25;
+    hero.yaw = Math.atan2((zip.B.x - zip.A.x) * z.dir, (zip.B.z - zip.A.z) * z.dir); v.set(Math.sin(hero.yaw) * 9, 0, Math.cos(hero.yaw) * 9); hero.grounded = false; hero.glide = 0;
+    if (done) { const e = z.dir > 0 ? zip.B : zip.A; p.set(e.x - Math.sin(hero.yaw) * -1.2, 0, e.z - Math.cos(hero.yaw) * -1.2); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); if (z.dir > 0) S.stats.spire = 1; }
+    return;
+  }
+  const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
+  const gliding = hero.glide > .5, sp = (gliding ? ST.glideSpeed : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
+  v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
+  if ((m > .05 || gliding) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
+  const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
+  if (hero.grounded) { airJumps = ST.airJumps; liftLeft = 3; }
+  if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; }
+  else if (jh && !hero.grounded) { if (airJumps > 0) { airJumps--; v.y = 8.6; hero.squashV = 3.4; hero.wantGlide = false; sfx('pick', .6); } else if (ST.glide) hero.wantGlide = true; }
+  if (!held || hero.grounded) hero.wantGlide = false;
+  const gl = hero.wantGlide && v.y < 3; hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
+  if (gl) { v.y = Math.max(v.y, -ST.glideSink); if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
+  const ox = p.x, oz = p.z; p.x += v.x * dt; p.z += v.z * dt;
+  for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .3, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
+  if (hero.grounded) { const g = groundAt(p.x, p.z, p.y + 1.2); const run2 = Math.hypot(p.x - ox, p.z - oz); if (g > p.y + .02 && (g - p.y) / Math.max(run2, .004) > 2.1) { p.x = ox; p.z = oz; v.x *= .5; v.z *= .5; } } else { const g = groundAt(p.x, p.z, p.y + 3); if (g > p.y + .55 && groundAt(ox, oz, p.y + 3) <= p.y + .55) { p.x = ox; p.z = oz; v.x = v.z = 0; } }
+  if (!hero.grounded && groundAt(p.x, p.z, p.y + .6) < -1e3) for (const i of islands) { const dx = p.x - i.x, dzz = p.z - i.z, r = Math.hypot(dx, dzz), o = i.R * 1.35; if (r > o || p.y > i.y + 1 || p.y < i.y - i.R * .9) continue; const lim = i.outline(Math.atan2(dzz, dx)) * (1.16 + .02 * (p.y - i.y) / i.R) + .5; if (r < lim) { const q = Math.min(lim - r, 9 * dt) / Math.max(r, .01); p.x += dx * q; p.z += dzz * q; } } // slide out from under an overhang
+  p.y += v.y * dt; const g = groundAt(p.x, p.z, p.y + (hero.grounded ? .75 : .6));
+  if (v.y <= 0 && (p.y <= g || hero.grounded && p.y - g < .45)) {
+    if (!hero.grounded && v.y < -4) { hero.squashV = clamp(v.y * .33, -7, -1.5); sfx('drop', .7); } p.y = g; v.y = 0; hero.grounded = true;
+    if (Math.hypot(v.x, v.z) > 1 && [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) safe.copy(p);
+  } else hero.grounded = false;
+  // a fall: wake at the workshop; carried ore is left where you last stood
+  if (p.y < -30 && !state.falling) { state.falling = true; state.lost = dropBundle(safe); }
+  if (state.falling) { state.fade -= dt * 2.4; if (state.fade <= 0) { state.falling = false; state.fade = 0; p.copy(HOME); p.y += .3; v.set(0, 0, 0); hero.glide = 0; hero.yaw = 2.2; state.camYaw = hero.yaw + Math.PI; look.copy(p); toast(state.lost ? 'You fell. Your carried ore is waiting where you last stood, under the tall light.' : 'You fell, and woke up back at the workshop.', 5000); UI.bump(); } }
+  else state.fade = Math.min(1, state.fade + dt * 1.6);
+}
+
+/* ---------- camera ---------- */
+const look = V3(5, 3, 18), want = V3(), aim = V3(), cA = V3(), sv2 = V3();
+let camD = 6.2;
+function clearDist(D, cp, dt) { // pull the camera in when a tree, wall or hill is in the way
+  const dx = Math.sin(state.camYaw) * cp, dzz = Math.cos(state.camYaw) * cp, dy = Math.sin(state.camPitch); let ok = D;
+  scan: for (let d = 1; d <= D; d += .35) { const x = look.x + dx * d, y = look.y + 1.55 + dy * d, z = look.z + dzz * d; for (const c of colliders) if (c.r > .9 && y > c.y0 && y < c.y1 && Math.hypot(x - c.x, z - c.z) < c.r + .3) { ok = d - .4; break scan; } for (const c of canopies) if (Math.hypot(x - c.x, y - c.y, z - c.z) < c.r) { ok = d - .4; break scan; } }
+  ok = Math.max(ok, 1.6); camD = lerp(camD, ok, 1 - Math.exp(-(ok < camD ? 14 : 3) * dt)); return camD;
+}
+function moveCamera(dt, t) {
+  const p = hero.pos; look.x = lerp(look.x, p.x, 1 - Math.exp(-14 * dt)); look.z = lerp(look.z, p.z, 1 - Math.exp(-14 * dt)); look.y = lerp(look.y, p.y, 1 - Math.exp(-(hero.grounded ? 9 : 6) * dt)); if (look.distanceTo(p) > 12) look.copy(p);
+  const cp = Math.cos(state.camPitch), D = clearDist(state.dist * (1 + hero.glide * .35), cp, dt); want.set(look.x + Math.sin(state.camYaw) * cp * D, look.y + 1.55 + Math.sin(state.camPitch) * D, look.z + Math.cos(state.camYaw) * cp * D);
+  const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) want.y = g + 1.05; aim.set(look.x, look.y + 1.35, look.z);
+  state.blend = clamp(state.blend + (state.play ? dt / 2.2 : -dt / 2.2)); const k = smooth(0, 1, state.blend);
+  if (k < 1) { // slow opening flight around the island
+    const a = t * .05 + .62, r = 42 + Math.sin(t * .11) * 7; cA.set(Math.sin(a) * r + 2, 11 + Math.sin(t * .13 + 1) * 5.5, Math.cos(a) * r - 4); if (state.shot) cA.copy(state.shot.p); sv2.set(2, 2.2, -4); if (state.shot) sv2.copy(state.shot.a); camera.position.lerpVectors(cA, want, k); sv2.lerp(aim, k); camera.lookAt(sv2);
+  } else { camera.position.copy(want); camera.lookAt(aim); }
+}
+
+/* ---------- frame rate watch: lowers the resolution if the console cannot hold a smooth rate ---------- */
+const fps = { a: [], bad: 0, avg: 16.7, warm: 0, reset() { this.a.length = 0; this.bad = 0; this.warm = 0; }, push(ms) {
+  this.warm += ms; if (this.warm < 1500 || ms > 400) return; this.a.push(ms); if (this.a.length < 60) return; const s = [...this.a].sort((x, y) => x - y); this.avg = this.a.reduce((x, y) => x + y) / 60; this.worst = s[57]; this.a.length = 0;
+  $('stats').textContent = `${Math.round(1000 / this.avg)} fps · slowest ${Math.round(1000 / this.worst)} · ${LEVELS[level].name} ${canvas.width} × ${canvas.height} · ${(renderer.info.render.triangles / 1e6).toFixed(1)}M triangles · ${state.pad ? 'controller on' : 'no controller seen'}`;
+  if (!state.auto) return; this.bad = this.avg > 20.5 ? this.bad + 1 : 0; if (this.bad >= 2) { this.bad = 0; if (resScale > .8) setLevel(level, resScale * .85); else if (level > 0) setLevel(level - 1, 1); else if (resScale > .55) setLevel(0, resScale * .85); this.warm = 0; } } };
+
+let last = 0, frames = 0;
+function frame(now) { requestAnimationFrame(frame); if (state.freeze) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
+function advance(dt) {
+  state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
+  const paused = state.panel === 'pause' || state.panel === 'letter' || state.panel === 'cloud';
+  const wantMine = state.play && !state.panel && (pad?.mine || keys.has('KeyE') || touch.mine);
+  const mining = paused ? false : updateGame(dt, wantMine);
+  applyLook();
+  for (const f of tick) f(t, dt);
+  if (!paused) { let left = dt; if (dt > .025) { step(dt / 2, pad, mining); left = dt / 2; } step(left, pad, mining); }
+  hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); UI.hud();
+  const c = state.play ? hero.pos : V3(3, 0, -4), s = 92 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
+}
+
+/* ---------- start ---------- */
+if (onXbox) document.body.classList.add('xbox');
+startGame(Save.loadLocal());
+$('titleSub').textContent = Save.fresh ? 'Press A, Space or tap to begin' : 'Press A, Space or tap to carry on';
+addEventListener('resize', () => setLevel(level)); applyQuality(); applyLook(); state.camYaw = 0;
+Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.play) { startGame(remote); Save.writeLocal(); $('titleSub').textContent = 'Press A, Space or tap to carry on'; } else UI.open('cloud'); };
+Save.initCloud();
+addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.writeLocal(); Save.writeCloud(true); } });
+addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('fail').hidden = false; });
+requestAnimationFrame(t => { last = t; frame(t); });
