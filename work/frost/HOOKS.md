@@ -46,3 +46,8 @@ Josh asked for a power-up at the end of this layer that gives him fiery wings in
 - The mesh on the cradle is a placeholder fan of flame feathers; the looks work may replace it (it is the `wings` mesh in the ember cradle block of frost.js).
 - The toast when he takes them says only that he will have to find out in the air what they do.
 - Test f8: look, thaw, take, flag and callback.
+
+## Added 17:10 ET: rewards.js takes over the opening when it is loaded
+- On the first frame frost.js looks for `rewards` (rewards thread's file). If found it calls `rewards.place('l5', x, y, z, yaw)` with the top of the cradle (stone base 1.5 m radius, frost2 local (-7, 1.5), yaw facing the island centre) and `rewards.when('l5', () => frost sky open and all three hoist parts built)`. My own "Take the ember wings" prompt and the placeholder wings then step aside once the hoist is whole, and the casket does the opening.
+- The reward's grant must call `frostRoad.grantEmber()` (sets S.road5.ember, ST.emberWings, saves, runs onEmber). Safe to call twice.
+- Without rewards.js the cradle works alone as before. Tests f8 (alone) and f8b (with a stand-in rewards object).
