@@ -18,7 +18,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     paint(move(box(.4, .24, .14, .05), 0, -.06, -.42), C('#b9632f')), paint(move(cyl(.12, .12, .68, 10), 0, .55, -.2, 0, 0, Math.PI / 2), C('#5a9fb0')), ...[-.2, .2].map(x => paint(move(cyl(.128, .128, .05, 10), x, .55, -.2, 0, 0, Math.PI / 2), C(c.strap))),
     ...[-.17, .17].map(x => paint(move(box(.06, .5, .02, .008), x, .12, -.385), C(c.strap))),
     // pickaxe strapped to the side, lantern on the other
-    paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')), paint(move(TOR(.34, .042, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C('#b9c6d6')),
+    paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')),
     paint(move(ico(.085, 1), -.36, -.05, -.22), C('#ffc45e'), 2.6), paint(move(cyl(.05, .1, .06, 8), -.36, .06, -.22), C(c.brass)), paint(move(cyl(.1, .1, .04, 8), -.36, -.15, -.22), C(c.brass)),
     paint(move(cyl(.075, .075, .4, 8), .19, .08, -.42), C('#d8e2e6')), paint(move(ico(.075, 1), .19, .28, -.42), C('#7fd6d0')),
   ]);
@@ -35,7 +35,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     l.foot = bone(l.low, 0, -.2, 0, [paint(move(box(.22, .14, .36, .06), 0, -.06, .06), C('#653728')), paint(move(box(.23, .05, .38, .02), 0, -.125, .06), C('#3f2420')), paint(move(box(.2, .1, .14, .04), 0, -.03, .2), C('#7d4a38'))]); return l; };
   hero.aL = arm(1); hero.aR = arm(-1); hero.lL = leg(1); hero.lR = leg(-1);
   // the pick, held in the right hand while mining
-  hero.pick = bone(hero.aR.low, 0, -.25, 0); hero.pickLevels = ['#b9c6d6', '#e08a4c', '#d9b45a', '#7fe6f0'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.026, .032, .95, 6), 0, 0, .36, Math.PI / 2), C('#8d583f')), paint(move(TOR(.36, .045 + i * .004, 5, 9, 1.5), 0, -.33, .8, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .9 : 0), paint(move(cyl(.045, .045, .1, 6), 0, 0, .8, Math.PI / 2), C(c.brass))]), M); m.castShadow = true; m.visible = false; hero.pick.add(m); return m; });
+  hero.pick = bone(hero.aR.low, 0, -.25, 0); hero.pickLevels = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.026, .032, .95, 6), 0, 0, .36, Math.PI / 2), C('#8d583f')), paint(move(TOR(.36, .045 + i * .004, 5, 9, 1.5), 0, -.33, .8, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .9 : 0), paint(move(cyl(.045, .045, .1, 6), 0, 0, .8, Math.PI / 2), C(c.brass))]), M); m.castShadow = true; m.visible = false; hero.pick.add(m); return m; });
   // eyelids for blinking
   hero.lids = [-1, 1].map(s => { const m = new T.Mesh(paint(move(ico(.04, 1), s * .1, .168, .266, 0, 0, 0, .9, 1.3, .55), C(c.skin)), M); m.visible = false; hero.head.add(m); return m; });
   // glider wing, unfolds from the pack
@@ -44,7 +44,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('color', new T.Float32BufferAttribute(cc, 3)); wg.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(48), 1)); wg.computeVertexNormals();
   hero.wing = new T.Mesh(wg, patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .3, leaf: .5 })); hero.wing.castShadow = true; hero.wing.position.set(0, 2.05, 0); b.add(hero.wing);
   // scarf tails: a little cloth chain
-  const n = 11, mk = off => ({ p: Array.from({ length: n }, () => V3(0, 5, 0)), o: Array.from({ length: n }, () => V3(0, 5, 0)), off, g: new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array((n - 1) * 18), 3)) });
+  const n = 11, mk = off => ({ p: Array.from({ length: n }, () => V3(0, 5, 0)), o: Array.from({ length: n }, () => V3(0, 5, 0)), off, g: new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)).setIndex(Array.from({ length: n - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat()) });
   hero.scarves = [mk(V3(-.1, .0, -.2)), mk(V3(.06, -.02, -.2))]; const sm = patch(new T.MeshLambertMaterial({ color: c.scarf, side: T.DoubleSide, }), { rim: .5, leaf: .45 });
   hero.scarves.forEach(s => { s.m = new T.Mesh(s.g, sm); s.m.frustumCulled = false; s.m.castShadow = true; scene.add(s.m); });
   const anchor = V3(), tmp = V3(), side = V3();
@@ -55,8 +55,12 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
       for (let r = 0; r < 4; r++) for (let i = 1; i < n; i++) { const a = s.p[i - 1], q = s.p[i]; tmp.copy(q).sub(a); const L = tmp.length() || 1e-4; tmp.multiplyScalar((L - seg) / L); if (i === 1) q.sub(tmp); else { q.addScaledVector(tmp, -.5); a.addScaledVector(tmp, .5); } if (i === 1) s.p[0].copy(anchor); }
       // keep the cloth out of the backpack
       hero.torso.getWorldPosition(tmp); tmp.y += .4; const bx = tmp.x - Math.sin(hero.yaw) * .38, bz = tmp.z - Math.cos(hero.yaw) * .38; for (let i = 1; i < n; i++) { const q = s.p[i], dx = q.x - bx, dz = q.z - bz, dy = q.y - tmp.y, d = Math.hypot(dx, dy, dz); if (d < .44) { const f = .44 / Math.max(d, .01); q.set(bx + dx * f, tmp.y + dy * f + .002, bz + dz * f); } } }
-    const a = s.g.attributes.position; let v = 0; const w0 = si ? .055 : .075, put = (q, k) => a.setXYZ(v++, q.x + side.x * k, q.y + side.y * k, q.z + side.z * k);
-    for (let i = 0; i < n - 1; i++) { const A = s.p[i], B = s.p[i + 1]; tmp.copy(B).sub(A); side.set(tmp.z, .0, -tmp.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); side.y = .55; side.normalize(); const w = w0 * (1 + i * .05); put(A, -w); put(A, w); put(B, -w); put(B, -w); put(A, w); put(B, w); }
+    // one continuous ribbon: each point along the cloth gets a single pair of edge points, shared by the pieces on both sides of it, so it bends as one strip
+    const a = s.g.attributes.position, w0 = si ? .06 : .08, prevSide = hero._ps || (hero._ps = V3());
+    for (let i = 0; i < n; i++) { const A = s.p[Math.max(0, i - 1)], B = s.p[Math.min(n - 1, i + 1)], q = s.p[i]; tmp.copy(B).sub(A); side.set(tmp.z, 0, -tmp.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); side.y = .55; side.normalize();
+      if (i && side.dot(prevSide) < 0) side.negate(); if (i) side.lerp(prevSide, .35).normalize(); prevSide.copy(side);
+      const u = i / (n - 1), w = w0 * (.8 + .45 * Math.sin(Math.min(u * 1.35, 1) * Math.PI * .5)) * (i === n - 1 ? .7 : 1);
+      a.setXYZ(i * 2, q.x - side.x * w, q.y - side.y * w, q.z - side.z * w); a.setXYZ(i * 2 + 1, q.x + side.x * w, q.y + side.y * w, q.z + side.z * w); }
     a.needsUpdate = true; s.g.computeVertexNormals();
   });
   scene.add(hero.root);
@@ -67,6 +71,8 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     [paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(TOR(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58')), paint(move(cyl(.14, .14, .5, 10), 0, -.3, -.2, 0, 0, Math.PI / 2), C('#8fbf55'))],
     [paint(move(box(.46, .3, .34, .04), 0, .86, -.2), C('#b87f52')), paint(move(box(.5, .05, .38, .01), 0, .86, -.2), C(c.strap)), paint(move(cyl(.02, .02, .5, 5), -.2, 1.2, -.2), C('#8d583f')), paint(move(box(.02, .16, .24, .005), -.2, 1.36, -.08), C(c.scarf))],
   ].map(parts => { const m = new T.Mesh(merge(parts), M); m.castShadow = true; m.visible = false; hero.pack.add(m); return m; });
+  // the head of the pick strapped to the pack matches the pick you own
+  hero.packPicks = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0'].map((col, i) => { const m = new T.Mesh(merge([paint(move(TOR(.34, .042 + i * .006, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C(col), i === 3 ? .6 : 0)]), M); m.castShadow = true; m.visible = !i; hero.pack.add(m); return m; });
   hero.setGear = (pickLevel, packLevel) => {
     hero.pickLevel = pickLevel; hero.packLevel = packLevel;
     hero.packExtras.forEach((m, i) => m.visible = packLevel > i);
@@ -126,7 +132,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     };
     armPose(hero.aL, 1, 1); armPose(hero.aR, -1, -1);
     // mining swing: wind up over the shoulder, strike, recover
-    hero.pickLevels.forEach((m, i) => m.visible = Mn > .05 && i === hero.pickLevel);
+    hero.pickLevels.forEach((m, i) => m.visible = Mn > .05 && i === hero.pickLevel); hero.packPicks.forEach((m, i) => m.visible = Mn <= .05 && i === hero.pickLevel);
     if (Mn > .01) {
       const k = hero.swing, wind = smooth(0, .45, k) * (1 - smooth(.45, .6, k)), hit = smooth(.45, .6, k) * (1 - smooth(.75, 1, k));
       const ax = lerp(-1.3, -2.75, wind) * (1 - hit) + -.75 * hit;
