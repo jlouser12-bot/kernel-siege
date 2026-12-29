@@ -58,28 +58,28 @@ const griffin = (() => {
     const tint = (part, base, low) => (v, c) => { c.copy(base); if (low) c.lerp(low, smooth(.02, -.09, v.y) * .8); const k = marked(mark, part, v); if (k) c.lerp(dk, k * .9); return c; };
     const r = new T.Group(), g = { root: r }; g.all = bone(r, 0, 0, 0);
     // body: feathered chest running back into a furred rump. Pivot at the hips.
-    const bodyCol = (v, c) => { c.copy(down).lerp(fur, smooth(.04, -.07, v.z)); c.lerp(belly, smooth(.0, -.1, v.y) * .75); const k = marked(mark, 'body', v); if (k) c.lerp(dk, k * .9); return c; };
-    const ruff = []; for (let row = 0; row < 2; row++) for (let i = 0; i < 7; i++) { const a = (i / 6 - .5) * 3.3 + row * .25, len = .075 - row * .015; ruff.push(move(leaf(len, .075, (u, c) => c.copy(belly).lerp(down, u)), Math.sin(a) * (.105 - row * .012), .075 + row * .035 + Math.cos(a) * .012, .155 + Math.cos(a) * .055 - row * .02, -1.15 + Math.cos(a) * .5, -a * .9, 0)); }
-    g.body = bone(g.all, 0, .2, 0, [paint(blob(6, 0, .022, .068, .134, .14, .15), bodyCol), paint(blob(6, 0, .002, -.088, .124, .122, .16), bodyCol), paint(blob(2, 0, -.045, .0, .105, .08, .19), (v, c) => c.copy(belly).lerp(fur, smooth(.0, -.12, v.z) * .5))]);
+    const bodyCol = (v, c) => { c.copy(down).lerp(fur, smooth(.07, -.1, v.z)); c.lerp(belly, smooth(.0, -.1, v.y) * .75); const k = marked(mark, 'body', v); if (k) c.lerp(dk, k * .9); return c; };
+    const ruff = []; for (let row = 0; row < 2; row++) for (let i = 0; i < 7; i++) { const a = (i / 6 - .5) * 3.3 + row * .25, len = .075 - row * .015; ruff.push(move(leaf(len, .075, (u, c) => c.copy(belly).lerp(down, u)), Math.sin(a) * (.105 - row * .012), .075 + row * .035 + Math.cos(a) * .012, .19 + Math.cos(a) * .055 - row * .02, -1.15 + Math.cos(a) * .5, -a * .9, 0)); }
+    g.body = bone(g.all, 0, .2, 0, [paint(blob(6, 0, .022, .105, .126, .134, .15), bodyCol), paint(blob(5, 0, .012, -.01, .108, .108, .17), bodyCol), paint(blob(6, 0, .006, -.135, .12, .12, .155), bodyCol), paint(blob(2, 0, -.04, -.01, .095, .075, .25), (v, c) => c.copy(belly).lerp(fur, smooth(.0, -.12, v.z) * .5))]);
     g.ruff = bone(g.body, 0, 0, 0, ruff, FM);
     // head, on a neck pivot so it can look about, tilt, and tuck in to sleep
-    g.neck = bone(g.body, 0, .1, .15);
-    const headCol = tint('head', down), hookUp = (() => { const q = new T.ConeGeometry(.07, .092, 12, 6); q.rotateX(Math.PI / 2); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const u = clamp((p.getZ(i) + .046) / .092); p.setY(i, p.getY(i) * (1 - u * .1) - u * u * u * .05 + (p.getY(i) < 0 ? p.getY(i) * -.3 : 0)); } return move(q, 0, .03, .166); })();
+    g.neck = bone(g.body, 0, .105, .19);
+    const headCol = tint('head', down), hookUp = (() => { const q = new T.ConeGeometry(.08, .112, 12, 6); q.rotateX(Math.PI / 2); const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const u = clamp((p.getZ(i) + .056) / .112); p.setY(i, p.getY(i) * (1 - u * .1) - u * u * u * .062 + (p.getY(i) < 0 ? p.getY(i) * -.3 : 0)); } return move(q, 0, .032, .172); })();
     g.head = bone(g.neck, 0, .03, .02, [
       paint(blob(6, 0, .075, .03, .142, .132, .142), headCol),
       ...[-1, 1].map(s => paint(blob(1, s * .07, .134, .1, .05, .012, .04, .35, s * -.5, s * -.22), tint('head', down))),
       ...[-1, 1].map(s => paint(blob(2, s * .092, .03, .05, .06, .055, .07), down)),                                   // cheek fluff
-      paint(hookUp, (v, c) => c.copy(beak).lerp(horn, smooth(.185, .212, v.z))), paint(blob(1, 0, .055, .132, .052, .034, .04), C(P.beak).lerp(C('#fff2c0'), .35)), // beak and cere
-      ...[-1, 1].map(s => paint(blob(0, s * .022, .062, .165, .007, .005, .012), horn)),
+      paint(hookUp, (v, c) => c.copy(beak).lerp(horn, smooth(.2, .228, v.z))), paint(blob(1, 0, .06, .132, .058, .038, .044), C(P.beak).lerp(C('#fff2c0'), .35)), // beak and cere
+      ...[-1, 1].map(s => paint(blob(0, s * .024, .07, .168, .007, .005, .012), horn)),
     ]);
     g.crest = bone(g.head, 0, .19, .0, [0, 1, 2].map(i => move(leaf(.11 - i * .015, .055, (u, c) => c.copy(down).lerp(fur, u * .9)), 0, i * -.008, -i * .04, .32 - i * .14, 0, 0)), FM);
-    g.jaw = bone(g.head, 0, .03, .125, [paint(move(new T.ConeGeometry(.038, .07, 8), 0, -.008, .032, 1.52, 0, 0, 1, 1, .5), C(P.beak).multiplyScalar(.82))]);
+    g.jaw = bone(g.head, 0, .03, .125, [paint(move(new T.ConeGeometry(.044, .082, 8), 0, -.008, .036, 1.52, 0, 0, 1, 1, .5), C(P.beak).multiplyScalar(.82))]);
     g.eyes = [-1, 1].map(s => bone(g.head, s * .083, .08, .118, [paint(blob(3, 0, 0, 0, .046, .047, .03), C('#1b1624')), paint(blob(1, s * .034, .014, -.004, .03, .013, .02, 0, 0, s * .5), C('#1b1624')), paint(blob(2, 0, 0, .008, .037, .039, .026), C(P.beak).lerp(C('#ffd76a'), .5)), paint(blob(2, 0, 0, .017, .023, .027, .02), C('#15101c')), paint(blob(1, s * -.012, .015, .032, .011, .011, .006), C('#ffffff'), .8)]));
     g.eyes.forEach((e, i) => e.rotation.y = (i ? 1 : -1) * .5);
     g.ears = [-1, 1].map(s => { const e = bone(g.head, s * .095, .165, -.02, [move(leaf(.12, .075, (u, c) => c.copy(down).lerp(fur, smooth(.3, .8, u)).lerp(dk, smooth(.8, 1, u) * .7)), 0, 0, 0, 0, 0, 0), move(leaf(.07, .06, (u, c) => c.copy(belly).lerp(down, u)), s * .012, -.008, .012, .0, s * .25, 0)], FM); e.rotation.set(.8, s * .5, 0); return e; });
     // wings: stubby, more hope than lift. An arm and a hand, so they fold along the body and open into a small fan.
     const tipc = (i, n) => (u, c) => { const m = mark === 3 ? smooth(.62, .7, u) : mark === 1 ? smooth(.1, .3, Math.sin(u * 13 - 1)) * smooth(.3, .4, u) : mark === 2 ? smooth(.06, .03, Math.abs(u - .72)) : 0; c.copy(down).lerp(fur, smooth(.25, .9, u) * .85); if (m) c.lerp(dk, m * .7); };
-    g.wings = [1, -1].map(s => { const w = bone(g.body, s * .12, .085, .075), parts = [paint(blob(2, s * .004, -.005, -.045, .026, .052, .085), tint('body', down))];
+    g.wings = [1, -1].map(s => { const w = bone(g.body, s * .112, .085, .1), parts = [paint(blob(2, s * .004, -.005, -.045, .026, .052, .085), tint('body', down))];
       for (let i = 0; i < 4; i++) { const u = i / 3; parts.push(move(leaf(lerp(.095, .12, u), .1, tipc(i, 4)), s * .016, .03 - u * .06, -.035, lerp(.3, -.3, u), s * .1, s * 1.57)); }
       for (let i = 0; i < 3; i++) { const u = i / 2; parts.push(move(leaf(.075, .075, (uu, c) => c.copy(belly).lerp(down, uu)), s * .028, .028 - u * .05, -.01, lerp(.25, -.25, u), s * .16, s * 1.57)); }
       w.add(new T.Mesh(merge(parts), FM)); w.children[0].castShadow = true;
@@ -87,13 +87,13 @@ const griffin = (() => {
       w.hand = bone(w, s * .016, -.004, -.1, hp, FM); return w; });
     // front legs are a bird's: fluffy thigh, bare shank, four toes with dark talons
     const toe = (a, len) => [paint(move(new T.CapsuleGeometry(.0125, len, 3, 6), Math.sin(a) * len * .6, .012, Math.cos(a) * len * .6, Math.PI / 2 - .12, a, 0), legc), paint(move(new T.ConeGeometry(.0085, .02, 6), Math.sin(a) * (len * 1.2 + .016), .008, Math.cos(a) * (len * 1.2 + .016), Math.PI / 2 + .35, a, 0), C(P.beak).lerp(horn, .35))];
-    g.front = [1, -1].map(s => { const l = bone(g.body, s * .068, -.05, .115, [paint(blob(1, 0, -.012, 0, .05, .062, .052), tint('body', down, belly)), paint(move(CYL(.017, .02, .06, 8), 0, -.08, .004), legc)]); l.foot = bone(l, 0, -.115, .004, [...toe(0, .034), ...toe(.62, .03), ...toe(-.62, .03), ...toe(Math.PI, .018), paint(blob(0, 0, .012, 0, .018, .014, .02), legc)]); return l; });
+    g.front = [1, -1].map(s => { const l = bone(g.body, s * .066, -.05, .15, [paint(blob(1, 0, -.012, 0, .05, .062, .052), tint('body', down, belly)), paint(move(CYL(.017, .02, .06, 8), 0, -.08, .004), legc)]); l.foot = bone(l, 0, -.115, .004, [...toe(0, .034), ...toe(.62, .03), ...toe(-.62, .03), ...toe(Math.PI, .018), paint(blob(0, 0, .012, 0, .018, .014, .02), legc)]); return l; });
     // back legs are a cub's: a round haunch, a short shin and a big soft paw
     const paw = marked(mark, 'feet', V3()) ? dk.clone().lerp(fur, .25) : belly;
-    g.back = [1, -1].map(s => { const l = bone(g.body, s * .082, -.03, -.125, [paint(blob(2, 0, -.02, .005, .062, .085, .08), tint('body', fur))]); l.low = bone(l, 0, -.085, -.005, [paint(move(CYL(.027, .03, .07, 8), 0, -.03, 0), fur)]);
+    g.back = [1, -1].map(s => { const l = bone(g.body, s * .08, -.03, -.17, [paint(blob(2, 0, -.02, .005, .062, .085, .08), tint('body', fur))]); l.low = bone(l, 0, -.085, -.005, [paint(move(CYL(.027, .03, .07, 8), 0, -.03, 0), fur)]);
       l.foot = bone(l.low, 0, -.068, .0, [paint(blob(1, 0, .004, .02, .037, .024, .054), paw), ...[-1, 0, 1].map(k => paint(blob(0, k * .022, .002, .066, .013, .013, .015), paw))]); return l; });
     // tail: four joints and a tuft, for swishing
-    g.tail = []; let at = bone(g.body, 0, .03, -.225);
+    g.tail = []; let at = bone(g.body, 0, .035, -.275);
     for (let i = 0; i < 4; i++) { const j = bone(at, 0, 0, i ? -.06 : 0, [paint(move(CYL(.026 - i * .004, .022 - i * .004, .07, 8), 0, 0, -.03, Math.PI / 2), (v, c) => c.copy(fur).lerp(dk, marked(mark, 'tail', V3(0, 0, v.z - .06 * i)) * (mark === 1 ? .82 : 0))), paint(blob(0, 0, 0, -.062, .022 - i * .004, .022 - i * .004, .022 - i * .004), fur)]); g.tail.push(j); at = j; }
     g.tuft = bone(at, 0, 0, -.06, [paint(blob(1, 0, 0, -.035, .036, .036, .055), dk), ...[0, 1, 2].map(i => move(leaf(.07, .05, (u, c) => c.copy(dk).lerp(fur, u * .25)), 0, 0, -.05, Math.sin(i * 2.1) * .35, Math.cos(i * 2.1) * .35, i))], FM);
     // a scarf like the prospector's
