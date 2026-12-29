@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, frost1, frost2, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, frost1, frost2, frost3, frost4, frost5, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -21,7 +21,7 @@ const owned = id => !!S.up[id];
 function computeStats() {
   ST = { ...BASE_STATS };
   for (const u of UPGRADES) if (S.up[u.id] && u.fx && (!u.gadget || S.equip.includes(u.id))) Object.assign(ST, u.fx);
-  ST.regrow *= ST.regrowMul; ST.warm *= ST.warmMul; ST.glideSink *= ST.sinkMul; ST.packCap += ST.packBonus;
+  ST.regrow *= ST.regrowMul; ST.warm *= ST.warmMul; ST.glideSink *= ST.sinkMul; ST.packCap += ST.packBonus; ST.regrow *= ST.brine; ST.packCap += ST.packBonus2; ST.glideSink *= ST.sinkMul2; ST.pickPower *= ST.powerMul; ST.jump *= ST.jumpMul; ST.magnet *= ST.magnetMul;
   if (ST.anchor >= 3) ST.regrow *= .5; // the wound engine: everything grows back twice as fast
   hero.lantern = ST.lantern;
   bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
@@ -48,13 +48,15 @@ function rockNodeGeo(type, seed) {
       for (let j = 0; j < count; j++, i++) { const a = (j + hash3(i, seed, 6) * .7) / count * 6.283; dir.copy(A).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a)); if (dir.y < -.25) continue;
         let best = -2; for (let t = 0; t < p.count; t += 3) { u.fromBufferAttribute(p, t); const dt = u.dot(dir) / u.length(); if (dt > best) { best = dt; q.copy(u); } }
         const s = (.085 + hash3(i, seed, 2) * .085) * (type === 'copper' ? 1.1 : 1.3), e = [hash3(i, seed, 3) * 6, hash3(i, seed, 4) * 6, hash3(i, seed, 5) * 6], at = q.clone();
-        const ng = type === 'star' ? new T.TetrahedronGeometry(1.35, 0) : type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : type === 'iron' ? new T.BoxGeometry(2.6, .55, 1.6) : type === 'storm' ? new T.ConeGeometry(.9, 3.2, 3) : type === 'brass' ? new T.TorusGeometry(1.05, .38, 5, 12) : type === 'ember' ? move(new T.OctahedronGeometry(1.25, 0), 0, 0, 0, 0, 0, 0, .8, 1.3, .8) : rough(new T.IcosahedronGeometry(1.1, 1), .2, 2.2, seed + i);
+        const ng = type === 'star' ? new T.TetrahedronGeometry(1.35, 0) : type === 'pearl' ? new T.SphereGeometry(1.15, 8, 6) : type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : type === 'iron' ? new T.BoxGeometry(2.6, .55, 1.6) : type === 'storm' ? new T.ConeGeometry(.9, 3.2, 3) : type === 'brass' ? new T.TorusGeometry(1.05, .38, 5, 12) : type === 'ember' ? move(new T.OctahedronGeometry(1.25, 0), 0, 0, 0, 0, 0, 0, .8, 1.3, .8) : rough(new T.IcosahedronGeometry(1.1, 1), .2, 2.2, seed + i);
         if (type === 'iron' || type === 'storm' || type === 'brass') { ng.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), at.clone().normalize())); e[0] = e[1] = e[2] = 0; } // plates lie on the rock, spikes point out of it, rings sit on it
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
-['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember', 'star'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
-nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS; nodeGeo.chime = CHIMES;
+['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember', 'star', 'pearl'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS; nodeGeo.chime = CHIMES; nodeGeo.aurora = AURORAS;
+// spring salt: a crust of pale cubes round the hot spring, broken off by hand
+nodeGeo.salt = [0, 1].map(s => merge([0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.1 + s * .7, r = i ? .22 + (i % 3) * .13 : 0, k = .2 + (i % 3) * .08; return paint(move(new T.BoxGeometry(k, k, k), Math.cos(a) * r, k * .45, Math.sin(a) * r, .1 * i, a, .12 * (i % 2)), (v, c) => c.set('#d9d3c4').lerp(C('#ffffff'), clamp(v.y * 3)), 0); })));
 // lantern caps: a cluster of little glowing mushrooms, picked by hand
 nodeGeo.lamp = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => { const a = i * 1.3 + s, r = i ? .3 + (i % 2) * .12 : 0, h = .32 + (i % 3) * .16, x = Math.cos(a) * r, z = Math.sin(a) * r, cap = new T.SphereGeometry(.2 + (i % 2) * .05, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1);
   return [paint(move(CYL(.035, .05, h, 5), x, h / 2, z), C('#f3e6cf')), paint(move(cap, x, h, z), (v, c) => c.set('#ffd27a').lerp(C('#ff9a4a'), clamp((v.y - h) * 4)), 1.35)]; }).flat()));
@@ -149,6 +151,9 @@ const FORM = (() => {
     sunstone: () => new T.DodecahedronGeometry(.17, 0),                                    // a cut gem
     heart: () => up(ext([[-.02, .2], [.1, .2], [.02, .04], [.11, .04], [-.07, -.2], [-.01, -.03], [-.1, -.03]], .08), -.2), // a lightning bolt
     chime: () => merge([move(new T.BoxGeometry(.05, .3, .06), -.07, .07, 0), move(new T.BoxGeometry(.05, .3, .06), .07, .07, 0), move(new T.BoxGeometry(.19, .05, .06), 0, -.08, 0), move(new T.BoxGeometry(.05, .16, .06), 0, -.17, 0)]), // a tuning fork
+    salt: () => merge([move(new T.BoxGeometry(.17, .17, .17), -.06, -.06, 0), move(new T.BoxGeometry(.13, .13, .13), .09, -.08, .02, 0, .5, 0), move(new T.BoxGeometry(.12, .12, .12), .01, .08, 0, 0, .3, 0)]), // three stacked cubes
+    aurora: () => move(new T.TorusGeometry(.15, .045, 5, 10, 3.6), 0, 0, 0, 0, 0, .9), // an open crescent
+    pearl: () => merge([new T.SphereGeometry(.13, 10, 7), move(new T.TorusGeometry(.15, .025, 4, 12), 0, -.02, 0, Math.PI / 2, 0, 0)]), // a ball in a ring
     star_iron: () => move(new T.TetrahedronGeometry(.21, 0), 0, 0, 0, .6, .3, 0),          // a four-cornered pyramid
     lampcap: () => { const cap = new T.SphereGeometry(.15, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1); return merge([move(cap, 0, .02, 0), move(new T.CylinderGeometry(.035, .045, .2, 5), 0, -.08, 0)]); }, // a little mushroom
     prism: () => merge([move(new T.CylinderGeometry(.08, .08, .22, 6), 0, 0, 0, 0, 0, 1.57), move(new T.ConeGeometry(.08, .1, 6), .16, 0, 0, 0, 0, -1.57), move(new T.ConeGeometry(.08, .1, 6), -.16, 0, 0, 0, 0, 1.57)]), // a rod pointed at both ends
@@ -306,6 +311,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable6', post(crest1, 8.5, 5.5), post(crest2, -6.5, -3), 'Crown cable');
   more('chime', post(crest1, -10, -5.5), post(crest3, 6.2, 1.8), 'Chime line');
   more('cable7', post(crest2, 6.5, -2.5), post(frost1, -6, 6), 'Frost line');
+  more('aurora', post(frost1, -3, 10.4), post(frost4, 3.4, -5.6), 'Aurora line');
   more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Upper frost cable');
   more('cable9', post(frost2, 5.5, -2.8), post(ruin1, -5.5, 3.8), 'Ruin line');
   more('cable10', post(ruin1, 3.5, -4.5), post(ruin2, -5, 3.2), 'Colonnade cable');
@@ -486,9 +492,9 @@ const cold = { w: 1, on: false, last: null, braziers: [], shown: '' };
 { const mk = (isl, lx, lz) => { const x = isl.x + lx, z = isl.z + lz, y = isl.y + isl.local(lx, lz), st = C('#5b4a63');
     const m = new T.Mesh(merge([paint(move(CYL(.5, .62, .5, 8), 0, .25, 0), st), paint(move(CYL(.62, .42, .3, 8), 0, .62, 0), C('#3d3346')), ...[0, 1, 2].map(i => paint(move(CYL(.04, .04, .9, 4), Math.cos(i * 2.1) * .45, .3, Math.sin(i * 2.1) * .45, 0, 0, .2), st)), paint(move(ICO(.3, 1), 0, .9, 0), C('#ffb52e'), 1.55), paint(move(ICO(.18, 1), .12, 1.12, .05), C('#ffe98a'), 1.55)]), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m);
     const col = { x, z, r: .7, y0: y - 1, y1: y - 6 }; colliders.push(col); const b = { x, y, z, m, col, isl, lit: false }; cold.braziers.push(b); fires.push(b); };
-  mk(frost1, -3.5, 4); mk(frost1, 2.5, -2); mk(frost1, 5.5, -6); mk(frost2, .5, -4.5); mk(frost2, -1.5, 2.8);
+  mk(frost1, -3.5, 4); mk(frost1, 2.5, -2); mk(frost1, 5.5, -6); mk(frost2, .5, -4.5); mk(frost2, -1.5, 2.8); mk(frost4, 1.8, 3.2); mk(frost5, -2.5, 4.5); mk(frost3, 4.2, 4.8);
   tick.push((t, dt) => { const open = !!ST.cable6; for (const b of cold.braziers) { if (b.m.visible !== open) { b.m.visible = open; b.col.y1 = open ? b.y + 1.2 : b.y - 6; } b.lit = open; }
-    const el = document.getElementById('warm'); if (!S || !state.play) return; const p = hero.pos, isl = open && [frost1, frost2].find(i => Math.hypot(p.x - i.x, p.z - i.z) < i.R + 10 && Math.abs(p.y - i.y) < 30); cold.on = !!isl && ST.warm < 100;
+    const el = document.getElementById('warm'); if (!S || !state.play) return; const p = hero.pos, isl = open && [frost1, frost2, frost4, frost5].find(i => Math.hypot(p.x - i.x, p.z - i.z) < i.R + 10 && Math.abs(p.y - i.y) < 30); cold.on = !!isl && ST.warm < 100;
     if (!state.panel && !state.falling) { if (cold.on) { const b = fires.find(q => q.lit && q.warm !== false && Math.hypot(p.x - q.x, p.z - q.z) < 4.5 && Math.abs(p.y - q.y) < 4); if (b) { cold.w = Math.min(1, cold.w + dt / 4); cold.last = b; if (!S.seen.brazier) { S.seen.brazier = 1; toast('A brazier. Stand by it and the warmth comes back.', 5000); } } else if (!state.zip) cold.w -= dt / (80 * ST.warm); }
       else cold.w = Math.min(1, cold.w + dt / 6);
       if (cold.on && cold.w < .3 && !cold.warned) { cold.warned = 1; toast('You are getting cold. Get back to a brazier.', 4500); sfx('clink'); } if (cold.w > .5) cold.warned = 0;
@@ -573,6 +579,29 @@ const drone = (() => {
     stations.push({ id: 'find5', name: 'The fallen star', x, z, y, r: 2.6, hidden: () => !open(), prompt: () => S.seen.find5 ? 'Lay a hand on the fallen star' : 'Chip a piece off the fallen star', use: () => { if (S.seen.find5) { toast('Still warm, after however long. It hums the same note as the chimes to the west.', 4500); sfx('clink'); return; } S.seen.find5 = 1; give(S.stock, 'star_iron', 6); give(S.stock, 'heart', 2); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('A slab splits off clean: 6 star iron and 2 storm crystals from its core, sent home to your stockpile.', 8000); } }); }
   const m = new T.Mesh(merge(P), MAT.prop); m.castShadow = true; grp.add(m);
   tick.push(() => { grp.visible = open(); if (!S || !state.play || !hero.grounded) return; for (const [k, isl] of [['c3', crest3], ['c4', crest4], ['c5', crest5]]) if (!S.seen[k] && Math.hypot(hero.pos.x - isl.x, hero.pos.z - isl.z) < isl.R && Math.abs(hero.pos.y - isl.y) < 8) { S.seen[k] = 1; Save.dirty = true; toast(k === 'c3' ? 'The Chime reach. The stones are singing.' : k === 'c4' ? 'The Lantern shelf. Somebody grew these.' : 'Starfall. Something hit this island hard, once.', 6000); } }); }
+// The three reaches of the frost crown: a hot spring below, the aurora ledge above, the whale fall across the gap.
+{ const open = () => !!ST.cable6, grp = new T.Group(); scene.add(grp); const P = [], at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
+  const ice = C('#9ad0f2'), snow = C('#ffffff'), stone = C('#5b6478'), bone = C('#efe7d6'), brass = C('#d9a441'), dark = C('#3d3346');
+  /* frost3, the hot spring: a steaming pool in a ring of round stones. The only warm ground on the crown. */
+  { const [x, y, z] = at(frost3, 0, 0); P.push(paint(move(CYL(2.5, 2.7, .3, 20), x, y + .02, z), (v, c) => c.set('#2f9aa0').lerp(C('#bff4ee'), clamp(1 - Math.hypot(v.x - x, v.z - z) / 2.4) * .8), .35));
+    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, s = .42 + (i % 3) * .13, sx = x + Math.cos(a) * 2.75, sz = z + Math.sin(a) * 2.75; P.push(paint(move(rough(ICO(s, 2), .12, 2, 60 + i), sx, y + s * .3, sz, 0, a, 0, 1, .7, 1), (v, c) => c.copy(stone).lerp(snow, clamp((v.y - y - s * .25) * 3)))); colliders.push({ x: sx, z: sz, r: s * .8, y0: y - 1, y1: y + s * .6 }); }
+    const steam = new T.Mesh(merge([0, 1, 2, 3, 4, 5].map(i => move(new T.SphereGeometry(.34 + (i % 3) * .14, 7, 5), Math.cos(i * 2.2) * 1.2, i * .55, Math.sin(i * 2.2) * 1.2))), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .16, depthWrite: false })); steam.position.set(x, y + .3, z); grp.add(steam); tick.push(t => { const k = (t * .22) % 1; steam.position.y = y + .3 + k * 1.6; steam.material.opacity = .2 * Math.sin(k * Math.PI); steam.rotation.y = t * .3; });
+    stations.push({ id: 'find6', name: 'The hot spring', x, z, y, r: 3.4, hidden: () => !open(), prompt: () => S.seen.find6 ? 'Warm up in the spring' : 'Step into the spring', use: () => { cold.w = 1; sfx('clink', .6); if (S.seen.find6) { toast('Warm right through. The cold will take a while to find you again.', 4000); return; } S.seen.find6 = 1; give(S.stock, 'salt', 6); give(S.stock, 'sunstone', 3); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Warm right through. Your boot finds something on the bottom: a salt-crusted satchel. 6 spring salt and 3 sunstone, sent home to your stockpile.', 8000); } }); }
+  /* frost4, the aurora ledge: an arch of old ice with the sky lights hanging over it, and a brass telescope somebody left pointing east */
+  { const [x, y, z] = at(frost4, 0, 0); for (const s of [-1, 1]) { P.push(paint(move(CYL(.3, .62, 5.2, 7), x + s * 2.3, y + 2.4, z, 0, 0, s * .2), (v, c) => c.copy(ice).multiplyScalar(.7).lerp(snow, clamp((v.y - y) / 5)), .25)); colliders.push({ x: x + s * 2.5, z, r: .6, y0: y - 1, y1: y + 5 }); }
+    P.push(paint(move(new T.TorusGeometry(1.95, .3, 6, 14, Math.PI), x, y + 4.7, z), (v, c) => c.copy(ice).lerp(snow, clamp((v.y - y - 4.7) / 2)), .25));
+    for (let i = 0; i < 5; i++) P.push(paint(move(new T.ConeGeometry(.09, .5 + (i % 2) * .3, 5), x - 1.4 + i * .7, y + 6.2 - Math.abs(i - 2) * .32 - (.25 + (i % 2) * .15), z, Math.PI, 0, 0), snow, .2)); }
+  { const [x, y, z] = at(frost4, -3.2, -3.4); for (let i = 0; i < 3; i++) P.push(paint(move(CYL(.035, .035, 1.5, 4), x + Math.cos(i * 2.1) * .3, y + .7, z + Math.sin(i * 2.1) * .3, Math.sin(i * 2.1) * .4, 0, -Math.cos(i * 2.1) * .4), dark)); P.push(paint(move(CYL(.1, .15, 1.3, 8), x, y + 1.55, z, 0, 0, -1.1), brass), paint(move(CYL(.16, .16, .08, 8), x + .58, y + 1.85, z, 0, 0, -1.1), dark)); colliders.push({ x, z, r: .45, y0: y - 1, y1: y + 2 });
+    stations.push({ id: 'find7', name: 'The old telescope', x, z, y, r: 2, hidden: () => !open(), prompt: () => S.seen.find7 ? 'Look through the telescope again' : 'Look through the telescope', use: () => { sfx('clink'); if (S.seen.find7) { toast('Far out to the east, past everything on your map, one island sits alone with a light on it.', 5000); return; } S.seen.find7 = 1; give(S.stock, 'prism', 5); give(S.stock, 'cloudsteel', 3); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Far to the east one island sits alone, with a light on it. In the case under the tripod: spare lenses and fittings. 5 prisms and 3 cloudsteel bars, sent home to your stockpile.', 9000); } }); }
+  { const g = new T.PlaneGeometry(46, 7, 40, 1), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 46 + .5, top = p.getY(i) > 0; p.setZ(i, Math.sin(u * 9) * 3 + Math.sin(u * 23) * .8); const c = C('#3fcf9a').lerp(C('#8f7cf0'), top ? .75 : .1).multiplyScalar(top ? .15 : 1); col.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    const rib = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); rib.position.set(frost4.x - 4, frost4.y + 22, frost4.z + 6); rib.rotation.y = .5; grp.add(rib); tick.push(t => { rib.position.y = frost4.y + 22 + Math.sin(t * .2) * 1.2; rib.rotation.y = .5 + Math.sin(t * .07) * .12; rib.material.opacity = .08 + .2 * U.uNight.value + .03 * Math.sin(t * .6); }); }
+  /* frost5, the whale fall: the ribs of something very large that came down here a long time ago */
+  for (let i = 0; i < 6; i++) { const lx = -3.6 + i * 1.45, r = 2.3 - Math.abs(i - 2) * .22, [x, y, z] = at(frost5, lx, 0); P.push(paint(move(new T.TorusGeometry(r, .13 - i * .008, 5, 12, Math.PI), x, y - .15, z, 0, Math.PI / 2, 0, 1, 1.25, 1), (v, c) => c.copy(bone).multiplyScalar(.75).lerp(snow, clamp((v.y - y) / 3)))); for (const s of [-1, 1]) colliders.push({ x, z: z + s * r, r: .3, y0: y - 1, y1: y + 1.6 }); }
+  { const [x, y, z] = at(frost5, -3.6, 0), [x2, y2, z2] = at(frost5, 5.4, 0); P.push(paint(move(CYL(.16, .16, 8.2, 6), (x + x2) / 2 - .4, Math.max(y, y2) + 2.55, z, 0, 0, Math.PI / 2), bone));
+    P.push(paint(move(rough(ICO(1.25, 2), .1, 1.6, 31), x2 + .3, y2 + .75, z2, 0, 0, 0, 1.5, .8, 1), (v, c) => c.copy(bone).multiplyScalar(.8).lerp(snow, clamp((v.y - y2 - .6) * 1.5))), paint(move(ICO(.3, 1), x2 + .9, y2 + .95, z2 + .9), dark), paint(move(ICO(.3, 1), x2 + .9, y2 + .95, z2 - .9), dark)); colliders.push({ x: x2 + .3, z: z2, r: 1.35, y0: y2 - 1, y1: y2 + 1.7 });
+    stations.push({ id: 'find8', name: 'The sky whale', x: x2 + .3, z: z2, y: y2, r: 2.9, hidden: () => !open(), prompt: () => S.seen.find8 ? 'Rest a hand on the old skull' : 'Look inside the skull', use: () => { sfx('clink', .7); if (S.seen.find8) { toast('It must have sung, once. The ribs still hum a little when the wind is right.', 4500); return; } S.seen.find8 = 1; give(S.stock, 'pearl', 6); give(S.stock, 'relic', 5); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Behind the jaw, where the ice never reached: 6 ice pearls and 5 relics some earlier climber tucked away. Sent home to your stockpile.', 8000); } }); }
+  const m = new T.Mesh(merge(P), MAT.prop); m.castShadow = true; grp.add(m);
+  tick.push(() => { grp.visible = open(); if (!S || !state.play || !hero.grounded) return; for (const [k, isl] of [['c6', frost3], ['c7', frost4], ['c8', frost5]]) if (!S.seen[k] && Math.hypot(hero.pos.x - isl.x, hero.pos.z - isl.z) < isl.R && Math.abs(hero.pos.y - isl.y) < 8) { S.seen[k] = 1; Save.dirty = true; toast(k === 'c6' ? 'A hot spring. The only warm ground on the frost crown.' : k === 'c7' ? 'The aurora ledge. The sky lights hang right overhead.' : 'The whale fall. Something very large came down here, long ago.', 6000); } }); }
 // Builder's kit: crates, braziers and lamps the player sets down anywhere (S.placed) and can pick up again for the materials back.
 const kit = (() => {
   const wood = C('#8d583f'), dark = C('#6d4440'), st = C('#5b4a63'), brass = C('#e0b04e');
@@ -617,7 +646,7 @@ const trails = (() => { const N = 26, mat = new T.MeshBasicMaterial({ vertexColo
         r.pos.set([p.x + sd.x * wd, p.y + sd.y * wd, p.z + sd.z * wd, p.x - sd.x * wd, p.y - sd.y * wd, p.z - sd.z * wd], i * 6); r.col.set([1, 1, 1, al, 1, 1, 1, al], i * 8); }
       r.g.attributes.position.needsUpdate = true; r.g.attributes.color.needsUpdate = true; }); } }; })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
-const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2], [crest1.x - 3, crest1.z - 15, 133, 163, () => ST.beacon >= 2], [crest4.x + 8.5, crest4.z - 8, 122, 150, () => ST.beacon >= 2]].map(([x, z, y0, y1, gate]) => {
+const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2], [crest1.x - 3, crest1.z - 15, 133, 163, () => ST.beacon >= 2], [crest4.x + 8.5, crest4.z - 8, 122, 150, () => ST.beacon >= 2], [frost3.x + 3, frost3.z + 10.5, 174, 199, () => !!ST.cable6], [frost5.x - 10.5, frost5.z + 4, 184, 204, () => !!ST.cable6]].map(([x, z, y0, y1, gate]) => {
   // drawn as wind you can read by shape, not colour: curled streaks that spiral up the column, plus a slow ring at the foot marking where to stand
   const N = 9, sw = [], mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
   for (let i = 0; i < N; i++) { const m = new T.Mesh(ventGeo, mat); m.frustumCulled = false; scene.add(m); sw.push(m); }

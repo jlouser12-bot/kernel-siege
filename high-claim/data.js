@@ -29,6 +29,9 @@ const ITEMS = {
   chime:      { name: 'Singing crystal', price: 260, color: '#5fd6c4', natural: true, glow: 1 },
   star_iron:  { name: 'Star iron', price: 210, color: '#7d86a8', natural: true },
   lampcap:    { name: 'Lantern cap', price: 90, color: '#ffe08a', natural: true, glow: 1 },
+  salt:       { name: 'Spring salt', price: 110, color: '#f4f1e6', natural: true },
+  aurora:     { name: 'Aurora glass', price: 380, color: '#3fcf9a', natural: true, glow: 1 },
+  pearl:      { name: 'Ice pearl', price: 340, color: '#f0e4f4', natural: true },
   cloudsteel: { name: 'Cloudsteel bar', price: 420, color: '#f2e6ff', bar: true },
   heart:      { name: 'Storm crystal', price: 150, color: '#b48cff', natural: true, glow: 1 },
   gear:       { name: 'Old gear',     price: 120, color: '#c98a3a', natural: true },
@@ -51,6 +54,9 @@ const NODE_TYPES = {
   chime:    { name: 'Singing crystal', item: 'chime', hp: 110, drops: 4, tier: 6, regrow: 1500, crystal: true },
   star:     { name: 'Star iron', item: 'star_iron', hp: 90, drops: 5, tier: 6, regrow: 1300, base: ['#2a2c3a', '#4b5068'], vein: '#ffd27a' },
   lamp:     { name: 'Lantern caps', item: 'lampcap', hp: 6, drops: 4, tier: 0, regrow: 700, dig: true },
+  salt:     { name: 'Spring salt', item: 'salt', hp: 8, drops: 4, tier: 0, regrow: 700, dig: true },
+  aurora:   { name: 'Aurora glass', item: 'aurora', hp: 170, drops: 4, tier: 7, regrow: 1500, crystal: true },
+  pearl:    { name: 'Ice pearl', item: 'pearl', hp: 160, drops: 5, tier: 7, regrow: 1400, base: ['#aeb9d0', '#f4f8ff'], vein: '#ffc9e6' },
   heart:    { name: 'Storm crystal', item: 'heart',   hp: 60, drops: 4, tier: 6, regrow: 1500, crystal: true },
   soft:     { name: 'Soft ground', item: 'stone', hp: 8, drops: 4, tier: 0, regrow: 900, dig: true, loot: [['stone', 4], ['copper_ore', 4], ['tin_ore', 2], ['relic', 1]] },
   pit:      { name: 'Old diggings', item: 'iron_ore', hp: 18, drops: 5, tier: 3, regrow: 900, dig: true, loot: [['iron_ore', 5], ['copper_ore', 2], ['tin_ore', 2], ['relic', 2], ['sunstone', .7], ['gear', .5]] },
@@ -111,6 +117,9 @@ const NODES = [
   ['chime', 'crest3', 0, 4.5, 1.2], ['chime', 'crest3', 4.5, -1, 1.0], ['chime', 'crest3', -4, -3.5, 1.1], ['chime', 'crest3', -5.5, 2.5, 1.0], ['chime', 'crest3', 2, -5.5, 1.0], ['prism', 'crest3', -1.5, 6.5, .9], ['vault', 'crest3', -6.5, -1, 1],
   ['lamp', 'crest4', 2, 3, 1], ['lamp', 'crest4', -3, 4.5, 1], ['lamp', 'crest4', 5, -2, 1], ['lamp', 'crest4', -5.5, -2, 1], ['lamp', 'crest4', 0, -5.5, 1], ['lamp', 'crest4', -1.5, .5, 1], ['dig', 'crest4', 4.5, 4.5, 1], ['dig', 'crest4', -4.5, -5, 1], ['storm', 'crest4', 6.5, 1, 1.0],
   ['star', 'crest5', 3.5, 2.5, 1.1], ['star', 'crest5', -3.5, 3.5, 1.0], ['star', 'crest5', 5, -3, 1.0], ['star', 'crest5', -5.5, -1.5, 1.1], ['star', 'crest5', -1, -5.5, 1.0], ['heart', 'crest5', 1.5, 6, .9], ['vault', 'crest5', -3, -4.5, 1],
+  ['salt', 'frost3', 2, 3.2, 1], ['salt', 'frost3', -3, 4, 1], ['salt', 'frost3', 4.5, -2.5, 1], ['salt', 'frost3', -5, -2, 1], ['salt', 'frost3', .5, -5.5, 1], ['salt', 'frost3', 5.8, 2, 1], ['moss', 'frost3', -5.5, 2.5, 1], ['dig', 'frost3', -2.8, -5, 1],
+  ['aurora', 'frost4', 3, 2.5, 1.1], ['aurora', 'frost4', -3, 3.5, 1.0], ['aurora', 'frost4', 4.8, -1.5, 1.0], ['aurora', 'frost4', -5, -1.5, 1.1], ['aurora', 'frost4', -1.5, -5.5, 1.0], ['glacier', 'frost4', 1.5, 5.8, 1.0], ['vault', 'frost4', -5.5, 2.5, 1],
+  ['pearl', 'frost5', 3.5, 3.5, 1.1], ['pearl', 'frost5', -4, 3.8, 1.0], ['pearl', 'frost5', 5.8, -2.8, 1.0], ['pearl', 'frost5', -5.5, -3, 1.1], ['pearl', 'frost5', -1, -6.3, 1.0], ['heart', 'frost5', 1.5, 6.8, .9], ['vault', 'frost5', -7, 1.5, 1],
 ];
 
 const RECIPES = [
@@ -155,6 +164,7 @@ const UPGRADES = [
   { id: 'w_sorter', bp: 200, track: 'workshop', name: 'Sorter', desc: 'A machine by the stockpile that sends old relics, and stone beyond 80, to the merchant by itself. Coin while you work. Switch it off at the trade post if you would rather keep them.', mats: { steel: 10, gear: 3, bronze: 10 }, needs: 'w_hopper', fx: { sorter: 1 } },
   { id: 'w_works', track: 'workshop', name: 'Prism crucible', desc: 'Six batches at once, at twice the heat of the storm crucible.', mats: { cloudsteel: 8, prism: 4 }, needs: 'w_quad', fx: { smeltSlots: 6, smeltSpeed: 10 } },
   { id: 'w_bell', track: 'workshop', name: 'Singing bell', desc: 'Cast from singing crystal and hung over the yard. Its note keeps the rock growing: everything you mine grows back a fifth sooner.', mats: { chime: 10, cloudsteel: 3 }, needs: 'w_blast', fx: { regrowMul: .8 } },
+  { id: 'w_brine', track: 'workshop', name: 'Brine quench', desc: 'A trough of hot spring brine beside the furnace. Whatever it is in that water, rock you have mined grows back a seventh sooner again.', mats: { salt: 10, cloudsteel: 3 }, needs: 'w_works', fx: { brine: .85 } },
   { id: 'w_forge', track: 'workshop', name: 'Star forge', desc: 'Eight batches at once, and nothing takes long.', mats: { starmetal: 8, glacier: 4 }, needs: 'w_works', fx: { smeltSlots: 8, smeltSpeed: 16 } },
   { id: 'w_last', track: 'workshop', name: 'Builders\' crucible', desc: 'Cast to the old pattern. Ten batches at once.', mats: { sunbrass: 10, gear: 4 }, needs: 'w_forge', fx: { smeltSlots: 10, smeltSpeed: 24 } },
   { id: 'w_end', track: 'workshop', name: 'Ember hearth', desc: 'A hearth that never cools. Twelve batches at once.', mats: { embersteel: 10 }, needs: 'w_last', fx: { smeltSlots: 12, smeltSpeed: 36 } },
@@ -168,6 +178,7 @@ const UPGRADES = [
   { id: 't_pick6', track: 'tools', name: 'Storm pick', desc: 'Stormsilver holds a charge. It cuts storm crystal, and everything else in a blink.', mats: { stormsilver: 8, sunstone: 4 }, fx: { pickTier: 6, pickPower: 26, swing: .28 } },
   { id: 't_charge', bp: 300, track: 'tools', name: 'Thunder charge', desc: 'Press RB to let the pick go with a crack that breaks into every rock within six paces at once. It takes 25 seconds to charge again.', mats: { stormsilver: 10, heart: 2, steel: 6 }, needs: 't_pick5', fx: { charge: 1 } },
   { id: 't_wedge', track: 'tools', name: 'Star-iron wedge', desc: 'A wedge of iron that fell from the sky, set into the thunder charge. It is ready again in 15 seconds instead of 25.', mats: { star_iron: 6, heart: 2 }, needs: 't_charge', fx: { chargeFast: 1 } },
+  { id: 't_pearl', track: 'tools', name: 'Pearl-set pick', desc: 'An ice pearl set behind the point takes the shock out of every blow. Whichever pick you carry, now or later, bites a quarter deeper.', mats: { pearl: 6, cloudsteel: 3 }, needs: 't_pick7', fx: { powerMul: 1.25 } },
   { id: 't_pick7', track: 'tools', name: 'Prism pick', desc: 'A cloudsteel head with a prism edge. Nothing in these skies stands up to it for more than a moment.', mats: { cloudsteel: 6, prism: 4 }, needs: 't_pick6', fx: { pickTier: 7, pickPower: 44, swing: .25 } },
   { id: 't_pick8', track: 'tools', name: 'Starmetal pick', desc: 'Cold-forged and very nearly weightless. Rock simply comes apart.', mats: { starmetal: 6, glacier: 4 }, needs: 't_pick7', fx: { pickTier: 8, pickPower: 70, swing: .22 } },
   { id: 't_pick9', track: 'tools', name: 'Sunbrass pick', desc: 'The builders\' own metal. It rings like a bell and goes through anything.', mats: { sunbrass: 8, starmetal: 4 }, needs: 't_pick8', fx: { pickTier: 9, pickPower: 110, swing: .2 } },
@@ -184,6 +195,7 @@ const UPGRADES = [
   { id: 'f_wind', track: 'foot', name: 'Windrunner boots', desc: 'The fastest boots there are, with a stronger air jump still.', mats: { cloudsteel: 5, heart: 3 }, needs: 'f_gale', fx: { speed: 1.75, airJumps: 4, jump: 1.5 } },
   { id: 'f_sky', track: 'foot', name: 'Frostwool coat', desc: 'Lined with frostwool from the first white island. The cold takes three times as long to get into you.', mats: { frostwool: 8, cloudsteel: 2 }, fx: { warm: 3 } },
   { id: 'f_tea', track: 'foot', name: 'Lantern cap tea', desc: 'A flask of something hot brewed from lantern caps. The cold takes half as long again to get into you, whatever you wear.', mats: { lampcap: 8, tin: 2 }, needs: 'f_gale', fx: { warmMul: 1.5 } },
+  { id: 'f_pearl', track: 'foot', name: 'Pearl cleats', desc: 'Ice pearl studs that bite on any ground. A little more spring in every jump, whatever boots they are fixed to.', mats: { pearl: 5, frostwool: 4 }, needs: 'f_sky', fx: { jumpMul: 1.07 } },
   { id: 'f_sun', track: 'foot', name: 'Sunstone lining', desc: 'Warm stones sewn into the coat. You are never cold again, anywhere.', mats: { sunstone: 12, frostwool: 12, starmetal: 3 }, needs: 'f_sky', fx: { warm: 999 } },
   { id: 'f_last', track: 'foot', name: 'Skywalker boots', desc: 'Ember-soled. Faster again, the strongest air jump of all, and a higher leap.', mats: { embersteel: 6, frostwool: 8 }, needs: 'f_wind', fx: { speed: 1.95, airJumps: 6, jump: 1.62 } },
   { id: 'f_end', track: 'foot', name: 'Something lighter', desc: 'For a later update.', locked: true },
@@ -195,6 +207,7 @@ const UPGRADES = [
   { id: 'a_balloon', track: 'air', name: 'Sunstone wings', desc: 'Gold-tipped feathers warmed by a sunstone burner: pull back to fly level for much longer.', mats: { steel: 5, sunstone: 3 }, fx: { glide: 3, glideSink: .7, glideSpeed: 17, glideLift: 3 } },
   { id: 'a_storm', track: 'air', name: 'Storm wings', desc: 'The widest pair, on a stormsilver frame that barely sinks at all, and flies level for as long as a crossing needs.', mats: { stormsilver: 8, heart: 3 }, fx: { glide: 3, glideSink: .5, glideSpeed: 20, glideLift: 5 } },
   { id: 'a_spars', track: 'air', name: 'Star-iron spars', desc: 'Wing spars forged from star iron: light, and they do not flex. You lose height a sixth more slowly in a glide.', mats: { star_iron: 8, stormsilver: 4 }, needs: 'a_glider4', fx: { sinkMul: .85 } },
+  { id: 'a_veil', track: 'air', name: 'Aurora veils', desc: 'Thin panes of aurora glass laid between the feathers. They catch air you cannot feel: you lose height an eighth more slowly in a glide.', mats: { aurora: 8, cloudsteel: 3 }, needs: 'a_glider4', fx: { sinkMul2: .88 } },
   { id: 'a_ship', bp: 400, track: 'air', name: 'Cargo barge', desc: 'A slow freight boat that waits at your base. Call it with D-pad right from anywhere, load your pack into it with X as often as you like, then send it home with D-pad right. It holds 120 pieces. It is not quick, and it will not carry you.', mats: { stormsilver: 6, heart: 2, steel: 8 }, fx: { skiff: 1 } },
   { id: 'a_ship2', track: 'air', name: 'Prism sail', desc: 'A sail that drinks the light. The barge holds 200 pieces and flies a third faster.', mats: { cloudsteel: 8, prism: 6 }, needs: 'a_ship', fx: { skiff: 2 } },
   { id: 'a_ship3', track: 'air', name: 'Ember sail', desc: 'A sail that makes its own wind. The barge holds 300 pieces and flies nearly twice as fast as it first did.', mats: { embersteel: 8, cloudsteel: 6 }, needs: 'a_ship2', fx: { skiff: 3 } },
@@ -211,6 +224,7 @@ const UPGRADES = [
   { id: 'n_cable5', track: 'network', name: 'Beacon line', desc: 'The lit beacon shows two islands above the storms. Run a line from the thunderhead up to the first of them.', mats: { stormsilver: 14, steel: 12 }, needs: 'g_beacon2', fx: { cable5: 1 } },
   { id: 'n_cable6', track: 'network', name: 'Crown cable', desc: 'On from the first crystal island to the crown, the highest ground anyone has stood on.', mats: { cloudsteel: 4, stormsilver: 8 }, needs: 'n_cable5', fx: { cable6: 1 } },
   { id: 'n_chime', track: 'network', name: 'Chime line', desc: 'West of the crystal isle a ring of tall stones hums in the wind. A short line out to it. Singing crystal grows nowhere else.', mats: { stormsilver: 6, steel: 6 }, needs: 'n_cable5', fx: { chime: 1 } },
+  { id: 'n_aurora', track: 'network', name: 'Aurora line', desc: 'Above the white isle the sky lights hang over a high ledge of ice. A line up to it. Aurora glass grows nowhere else.', mats: { glacier: 6, cloudsteel: 4 }, needs: 'n_cable7', fx: { aurora: 1 } },
   { id: 'n_cable7', track: 'network', name: 'Frost line', desc: 'From the crown, white islands show higher still. Run a line up to the first. It is cold up there: stay near the braziers until you have a coat.', mats: { cloudsteel: 6, prism: 4 }, needs: 'n_cable6', fx: { cable7: 1 } },
   { id: 'n_cable8', track: 'network', name: 'Upper frost cable', desc: 'On to the upper white island.', mats: { starmetal: 4, cloudsteel: 4 }, needs: 'n_cable7', fx: { cable8: 1 } },
   { id: 'n_cable9', track: 'network', name: 'Ruin line', desc: 'From the upper white isle you can see worked stone, higher again. Run a line to it.', mats: { starmetal: 6, glacier: 4 }, needs: 'n_cable8', fx: { cable9: 1 } },
@@ -229,6 +243,7 @@ const UPGRADES = [
   { id: 'p_smelter', bp: 200, track: 'pack', name: 'Pack smelter', desc: 'A little furnace on your pack. It melts the ore you carry into ingots while you walk, which also frees up room.', mats: { steel: 6, sunstone: 2 }, fx: { packSmelt: 1 } },
   { id: 'p_pack7', track: 'pack', name: 'Cloud hauler', desc: 'Carry 90 pieces.', mats: { cloudsteel: 6, stormsilver: 10 }, needs: 'p_pack6', fx: { packCap: 90, packLevel: 3 } },
   { id: 'p_pockets', track: 'pack', name: 'Cap-silk pockets', desc: 'Lantern caps spin a silk that stretches. Sewn in as side pockets, they carry 15 more pieces on top of whatever pack you wear.', mats: { lampcap: 10, stormsilver: 4 }, needs: 'p_pack6', fx: { packBonus: 15 } },
+  { id: 'p_cure', track: 'pack', name: 'Salt-cured straps', desc: 'Leather cured in spring salt never stretches or cracks. Strap on 20 more pieces, on top of whatever pack you wear.', mats: { salt: 8, frostwool: 4 }, needs: 'p_pack7', fx: { packBonus2: 20 } },
   { id: 'p_pack8', track: 'pack', name: 'Sky sledge pack', desc: 'Carry 130 pieces.', mats: { starmetal: 5, frostwool: 8 }, needs: 'p_pack7', fx: { packCap: 130, packLevel: 3 } },
   { id: 'p_pack9', track: 'pack', name: 'Builders\' frame', desc: 'Carry 170 pieces.', mats: { sunbrass: 6, frostwool: 10 }, needs: 'p_pack8', fx: { packCap: 170, packLevel: 3 } },
   { id: 'p_pack10', track: 'pack', name: 'Ember-forged frame', desc: 'Carry 220 pieces.', mats: { embersteel: 6, sunbrass: 4 }, needs: 'p_pack9', fx: { packCap: 220, packLevel: 3 } },
@@ -248,6 +263,7 @@ UPGRADES.push(
   { id: 'p_drone', bp: 250, track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little flying helper. It chips away at the nearest rock you could break yourself, while you work on another.', mats: { steel: 4, gear: 2, sunstone: 1 }, fx: { drone: 1 } },
   { id: 'p_prism', track: 'gadgets', gadget: true, name: 'Prism lens', desc: 'Crystals of every kind give two more pieces.', mats: { prism: 4, cloudsteel: 2 }, fx: { crystalDrop: 2 } },
   { id: 't_fork', track: 'gadgets', gadget: true, name: 'Tuning fork', desc: 'Struck first, it finds the note that cracks a crystal. Crystals of every kind break in half the time.', mats: { chime: 6, stormsilver: 4 }, fx: { crystalPower: 2 } },
+  { id: 'p_loop', track: 'gadgets', gadget: true, name: 'Aurora loop', desc: 'A ring of aurora glass that hums at loose ore. Pieces hop into your pack from nearly twice as far.', mats: { aurora: 5, tin: 4 }, fx: { magnetMul: 1.8 } },
   { id: 'p_crew', track: 'gadgets', gadget: true, name: 'Clockwork crew', desc: 'More helpers, in a later update.', locked: true },
 );
 // Great works: huge builds that eat a fortune. The first is the broken lift engine on the far reef.
@@ -269,7 +285,7 @@ UPGRADES.push(
 );
 const SLOT_COSTS = [120, 400, 900, 1600, 2400, 3200, 4000]; // coin for the 2nd to 8th gadget slot. With ten gadgets, eight slots leave only small choices
 
-const BASE_STATS = { chime: 0, regrowMul: 1, chargeFast: 0, warmMul: 1, sinkMul: 1, packBonus: 0, crystalPower: 1, ride: 0, lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
+const BASE_STATS = { drumPower: 0, aurora: 0, brine: 1, packBonus2: 0, sinkMul2: 1, powerMul: 1, jumpMul: 1, magnetMul: 1, chime: 0, regrowMul: 1, chargeFast: 0, warmMul: 1, sinkMul: 1, packBonus: 0, crystalPower: 1, ride: 0, lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, harbor: 0, sorter: 0, climb: 0, charge: 0, needle: 0, cable5: 0, cable6: 0, crystalDrop: 0, cable7: 0, cable8: 0, warm: 1, kit: 0, cable9: 0, cable10: 0, gate: 0, lens: 0, lensFrame: 0, cable11: 0, cable12: 0, cable13: 0, anchor: 0, skiff: 0, packSmelt: 0, drill: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
 // the little guide line at the top of the screen: the first one whose `done` is false is shown
 const GUIDE = [

@@ -100,6 +100,7 @@ function step(dt, pad, mining) {
     if (done) { const e = z.dir > 0 ? zc.B : zc.A; p.set(e.x - Math.sin(hero.yaw) * -1.2, 0, e.z - Math.cos(hero.yaw) * -1.2); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); lastCamp = p.clone(); if (z.dir > 0) S.stats.spire = 1; }
     return;
   }
+  if (state.launch) return launchers.fly(dt, held); /* thrown by a bounce drum (launch.js) */
   const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wantDive = free && (pad?.dive || keys.has('KeyE')); let wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
   if (state.skiff) { // sailing the skiff: no falling, A rises, LB sinks
     const k = 1 - Math.exp(-(m > .05 ? 2.2 : 3.6) * dt), up = (held ? 1 : 0) - (free && run ? 1 : 0); const sk = ST.skiff >= 3 ? 2 : ST.skiff >= 2 ? 1.5 : 1; v.x += (wx * 17 * sk - v.x) * k; v.z += (wz * 17 * sk - v.z) * k; v.y += (up * (sk > 1 ? 13 : 7) - v.y) * (1 - Math.exp(-3 * dt));
@@ -112,8 +113,10 @@ function step(dt, pad, mining) {
   // trigger tucks the wings and stoops like a falcon, and the speed from a stoop carries on into a longer, flatter glide afterwards.
   const gliding = hero.glide > .5, eg = 1 - Math.exp(-6 * dt), stoop = gliding && !!wantDive;
   if (stoop && !wasStoop) { diveY = p.y; diveT = 0; } if (stoop) diveT += dt; if (!stoop && wasStoop && gliding) pullUp = diveT > .45 ? clamp((diveY - p.y) * .25, 0, 6) : 0; wasStoop = stoop; if (!gliding) pullUp = 0; /* leaving a dive wins back a quarter of the height it cost, 6 m at most: always a net loss, so it cannot be chained into flight */
+  /* the dive goes where he looks while LT is held: level camera is a long shallow dive, looking down steepens it to nearly straight down. Same overall speed either way. */
+  const dA = clamp(.52 + (state.camPitch - .2) * 1.15, .16, 1.36), dR = clamp(diveT / (2.6 - dA * .8), 0, 1), dK = .28 + .72 * dR * dR * (3 - 2 * dR), dH = Math.cos(dA) / .868, dV = Math.sin(dA) / .497; /* dK: a dive starts gently and builds to full speed over about two seconds, sooner when it is steep */
   hero.dive += ((stoop ? 1 : 0) - hero.dive) * eg; hero.flare += ((gliding && !stoop && glideS > ST.glideSpeed * 1.15 ? 1 : 0) - hero.flare) * eg;
-  if (gliding) { if (!wasGliding) glideS = ST.glideSpeed; const tS = ST.glideSpeed * (stoop ? 2.1 : 1); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : .3) * dt)); } wasGliding = gliding;
+  if (gliding) { if (!wasGliding) glideS = ST.glideSpeed; const tS = ST.glideSpeed * (stoop ? 1 + (2.1 * dH - 1) * (dH < .48 ? 1 : dK) : 1); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : stoop ? 2 : .3) * dt)); } wasGliding = gliding;
   const gh = gliding ? p.y - groundAt(p.x, p.z, p.y + .5) : 99; hero.landing = lerp(hero.landing || 0, gliding && !stoop && gh < 3.4 && v.y < 0 ? 1 : 0, 1 - Math.exp(-7 * dt)); hero.pulling = lerp(hero.pulling || 0, pullUp > 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
   if (!hero.grounded) airGlide = hero.glide; else if (airGlide > .4) { const hs = Math.hypot(v.x, v.z); airGlide = 0; if (hs > 7) { landRun = clamp(hs / 40, .2, .45); const c = Math.min(1, 11 / hs); v.x *= c; v.z *= c; } } else airGlide = 0; landRun = Math.max(0, landRun - dt); if (m > .3 && wx * v.x + wz * v.z < 0) landRun = 0;
   const sp = (gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
@@ -127,7 +130,7 @@ function step(dt, pad, mining) {
   if (!held || hero.grounded) hero.wantGlide = false;
   const vent = hero.wantGlide && ST.glide ? vents.find(vn => (!vn.gate || vn.gate()) && p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
   hero.vent = lerp(hero.vent || 0, vent ? 1 : 0, 1 - Math.exp(-4 * dt)); const gl = hero.wantGlide && (v.y < 3 || vent || pullUp > 0); hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
-  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), vyT = stoop ? -(ST.glideSink + 17) : -ST.glideSink * Math.max(.15, 1 - over / ST.glideSpeed); // spare speed flattens the glide; it never climbs
+  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), vyT = stoop ? -Math.min(31, (ST.glideSink + 17) * dV) * dK : -ST.glideSink * Math.max(.15, 1 - over / ST.glideSpeed); // spare speed flattens the glide; it never climbs
     if (v.y <= vyT + .05) { v.y += 27 * dt; v.y += (vyT - v.y) * (1 - Math.exp(-(stoop ? 3.4 : 7) * dt)); } // a short moment while the wings catch the air
     if (!S.seen.wings && hero.glide > .9) { S.seen.wings = 1; Save.dirty = true; toast(state.pad ? 'Wings out. Steer with the stick, let go to hang in place. Hold LT to tuck in and dive; the speed carries you further afterwards.' : 'Wings out. Steer as before, let go to hang in place. Hold E to tuck in and dive; the speed carries you further afterwards.', 9000); } if (pullUp > 0 && !stoop && !vent) { if (v.y > vyT + .05) v.y += 27 * dt; v.y += (5.5 - v.y) * (1 - Math.exp(-4 * dt)); pullUp -= Math.max(v.y, 1.2) * dt; } if (vent) { v.y = lerp(v.y, clamp((vent.y1 + .8 - p.y) * 4, 3, 15), 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep your wings open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0 && !stoop && !vent) { liftLeft -= dt; v.y = Math.max(v.y, -.05); } // pulling back holds you level for a while; it does not climb
     if (vent) glideTop = Math.max(glideTop, p.y + v.y * dt + .5); else if (p.y >= glideTop && v.y > 0) { v.y = 0; pullUp = 0; } } else glideTop = p.y; // the hard rule: only an updraft ever carries a glide above the height it began at v.y = Math.max(v.y, -32);
