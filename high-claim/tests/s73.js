@@ -1,0 +1,2 @@
+tap(0); run(.5); tap(0); run(2.5); document.getElementById('title').style.display = 'none'; const s0 = stations.find(s => s.id === 'note1'); const names = [];
+for (const [i, a] of [[0, 0], [1, 2.1], [2, 4.2]]) { hero.pos.set(s0.x + Math.sin(a) * 1.6, groundAt(s0.x + Math.sin(a) * 1.6, s0.z + Math.cos(a) * 1.6, 500), s0.z + Math.cos(a) * 1.6); hero.grounded = true; hero.vel.set(0, 0, 0); look.copy(hero.pos); state.camYaw = a + .6; state.camPitch = .3; state.dist = 5; run(1.5); await shot('c' + i); } return 1;

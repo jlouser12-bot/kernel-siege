@@ -221,6 +221,14 @@ const GUIDE = [
   { text: 'The beacon is lit and far off something answers. More sky is coming in a later update. Everything here keeps growing back', done: () => false },
 ];
 
+// Pages Maren left along her way up. One on each of five islands.
+const NOTES = [
+  { isle: 'east', x: -1.5, z: -1, text: ['If you are reading this, the bridge is mended. Good. I never had the patience.', 'The stone on this side is poor, but the tin is honest. Stand here at dusk and look at the spire: the crystals on it catch the last light. That was the first thing that made me look up.'] },
+  { isle: 'spire', x: -4.5, z: .5, text: ['Skyglass only grows where the wind is clean. I think the islands drink the same wind.', 'From the top you can see the red reefs. I strung a line most of the way there before the rope ran out. The posts are still good.'] },
+  { isle: 'reef3', x: 1, z: -4, text: ['Somebody was here long before me. This engine is older than the claim and older than any map I own.', 'Whoever built it wanted to go up, and wanted to take a great deal with them. I found three of its gears. The rest are buried, and my back is not what it was.'] },
+  { isle: 'belt2', x: -1, z: -3, text: ['The storm never moves. I watched it for a month. It sits on these islands like a hen on her eggs.', 'The crystals hum when the lightning comes down. I do not think this storm is weather at all. I think it is what the islands are tied to.'] },
+  { isle: 'crest2', x: -3, z: 1, text: ['Above the storm it is quiet. The crystal here sings one note, and it is the same note as the stone under the workshop at home. I have put my ear to both.', 'So that is half the answer. The islands hold each other up, every one of them, like hands.', 'The other half is higher still, where it is cold, and I am too old for cold. You got further than I thought anyone would. Go and look.', 'Maren'] },
+];
 const LETTER = [
   'To whoever opens this,',
   'The claim is yours now. I know it does not look like much: a leaking roof, a cold smelter and a bridge I never got round to fixing.',

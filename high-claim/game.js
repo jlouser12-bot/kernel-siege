@@ -342,6 +342,13 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
+// Maren's notes: a small cairn with a page under the top stone, one on each of five islands.
+{ const geo = merge([paint(move(rough(ICO(.34, 1), .05, 2, 5), 0, .2, 0), C('#8c8494')), paint(move(rough(ICO(.26, 1), .04, 2, 6), .05, .58, 0), C('#9a92a0')), paint(move(rough(ICO(.18, 1), .03, 2, 7), -.02, .88, .02), C('#a89fae')), paint(move(new T.BoxGeometry(.3, .012, .22), .04, .76, .03, 0, .4, .08), C('#f2ead8')), paint(move(CYL(.02, .025, 1.5, 5), .42, .75, -.1), C('#6d4440')), paint(move(new T.BoxGeometry(.02, .2, .34), .42, 1.4, .08), C('#d8433a'))]);
+  NOTES.forEach((nt, i) => { const isl = ISLES[nt.isle], x = isl.x + nt.x, z = isl.z + nt.z, y = isl.y + isl.local(nt.x, nt.z), m = new T.Mesh(geo, MAT.prop); m.position.set(x, y - .05, z); m.rotation.y = i * 1.3; m.castShadow = true; scene.add(m);
+    const open = () => nt.isle.startsWith('crest') ? ST.beacon >= 2 : nt.isle.startsWith('belt') ? !!ST.skylift : true, col = { x, z, r: .45, y0: y - 1, y1: y + 1 }; colliders.push(col);
+    tick.push(() => { const o = open(); if (m.visible !== o) { m.visible = o; col.y1 = o ? y + 1 : y - 6; } });
+    stations.push({ id: 'note' + i, name: 'A cairn', x, z, y, r: 1.9, hidden: () => !open(), prompt: () => S.seen['note' + i] ? 'Read Maren\'s note again' : 'Read the page under the stones', use: () => { UI.note = i; UI.open('note'); } }); }); }
+const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
 // Storm belt weather: now and then lightning comes down on the island you stand on. A struck rock holds the charge for a while and gives more.
 const lightning = { t: 30, phase: 0, x: 0, y: 0, z: 0, node: null, charged: null, seen: 0 };
 { const ring = new T.Mesh(new T.TorusGeometry(2.3, .07, 5, 32).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: .7, depthWrite: false })); ring.visible = false; scene.add(ring);

@@ -1,0 +1,4 @@
+tap(0); run(.5); tap(0); run(2); const out = {};
+for (const [k, isl] of Object.entries({ east, spire, reef3, belt2, crest2 })) { let best = null; for (let x = -isl.R; x <= isl.R; x += .5) for (let z = -isl.R; z <= isl.R; z += .5) { const h = isl.local(x, z); if (h < -100) continue; const X = isl.x + x, Z = isl.z + z, r = Math.hypot(x, z); if (r > isl.R * .62) continue; if ([0, 1, 2, 3, 4, 5, 6, 7].some(i => { const hh = isl.local(x + Math.cos(i * .785) * 1.8, z + Math.sin(i * .785) * 1.8); return hh < -100 || Math.abs(hh - h) > .5; })) continue;
+  const d = Math.min(...stations.map(s => Math.hypot(s.x - X, s.z - Z)), ...nodes.map(n => Math.hypot(n.x - X, n.z - Z) - n.r), ...colliders.filter(c => c.r).map(c => Math.hypot(c.x - X, c.z - Z) - c.r), ...cables.flatMap(c => [Math.hypot(c.A.x - X, c.A.z - Z), Math.hypot(c.B.x - X, c.B.z - Z)])); if (!best || d > best[2]) best = [x, z, +d.toFixed(1)]; } out[k] = best; }
+return out;
