@@ -1,0 +1,4 @@
+tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1; for (const id of ['guide', 'goal', 'toast', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 400; B(0, 1); run(1.5); pad.axes[1] = -1; run(1); B(6, 1); run(1.2); const o = [];
+const sets = [[-.35, .3, .45, .95], [.4, .5, .7, 1.25], [.9, .6, .8, 1.3], [1.4, .7, .8, 1.3], [.4, .9, 1.0, 1.4], [0, .6, .9, 1.5]];
+for (let i = 0; i < sets.length; i++) { [window.DX, window.DZ, window.DI, window.DO] = sets[i]; run(.5); state.dist = 5; renderFrame(); await shot('p' + i + 'a'); state.camYaw += 1.5; run(.25); renderFrame(); await shot('p' + i + 'b'); state.camYaw -= 1.5; run(.1); } return o;

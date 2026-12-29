@@ -1,0 +1,3 @@
+tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1; for (const id of ['guide', 'goal', 'toast']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 400; B(0, 1); run(1.5); pad.axes[1] = -1; run(1.2); renderFrame(); await shot('q0'); B(6, 1);
+for (let i = 1; i <= 3; i++) { run(.22); renderFrame(); await shot('q' + i); } run(1); renderFrame(); await shot('q4'); B(6, 0); for (let i = 5; i <= 7; i++) { run(.25); renderFrame(); await shot('q' + i); } return 1;

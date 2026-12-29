@@ -3,7 +3,7 @@ const previewSrc = {}; // models the catalog pictures are drawn from
 // The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
 let S = null;                 // the save (see save.js)
 let ST = { ...BASE_STATS };   // what your upgrades add up to
-const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, frost1, frost2, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
+const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2, crest1, crest2, crest3, crest4, crest5, frost1, frost2, ruin1, ruin2, ember1, ember2, quiet1, wreck1: far[0], wreck2: far[5], wreck3: far[4], wreck4: far[3] };
 const HOME = V3(4.2, 0, -1.5);
 
 /* ---------- inventory helpers ---------- */
@@ -21,6 +21,7 @@ const owned = id => !!S.up[id];
 function computeStats() {
   ST = { ...BASE_STATS };
   for (const u of UPGRADES) if (S.up[u.id] && u.fx && (!u.gadget || S.equip.includes(u.id))) Object.assign(ST, u.fx);
+  ST.regrow *= ST.regrowMul; ST.warm *= ST.warmMul; ST.glideSink *= ST.sinkMul; ST.packCap += ST.packBonus;
   if (ST.anchor >= 3) ST.regrow *= .5; // the wound engine: everything grows back twice as fast
   hero.lantern = ST.lantern;
   bridge.built = !!ST.bridge; bridge.mesh.visible = bridge.built;
@@ -47,13 +48,16 @@ function rockNodeGeo(type, seed) {
       for (let j = 0; j < count; j++, i++) { const a = (j + hash3(i, seed, 6) * .7) / count * 6.283; dir.copy(A).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a)); if (dir.y < -.25) continue;
         let best = -2; for (let t = 0; t < p.count; t += 3) { u.fromBufferAttribute(p, t); const dt = u.dot(dir) / u.length(); if (dt > best) { best = dt; q.copy(u); } }
         const s = (.085 + hash3(i, seed, 2) * .085) * (type === 'copper' ? 1.1 : 1.3), e = [hash3(i, seed, 3) * 6, hash3(i, seed, 4) * 6, hash3(i, seed, 5) * 6], at = q.clone();
-        const ng = type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : type === 'iron' ? new T.BoxGeometry(2.6, .55, 1.6) : type === 'storm' ? new T.ConeGeometry(.9, 3.2, 3) : type === 'brass' ? new T.TorusGeometry(1.05, .38, 5, 12) : type === 'ember' ? move(new T.OctahedronGeometry(1.25, 0), 0, 0, 0, 0, 0, 0, .8, 1.3, .8) : rough(new T.IcosahedronGeometry(1.1, 1), .2, 2.2, seed + i);
+        const ng = type === 'star' ? new T.TetrahedronGeometry(1.35, 0) : type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : type === 'iron' ? new T.BoxGeometry(2.6, .55, 1.6) : type === 'storm' ? new T.ConeGeometry(.9, 3.2, 3) : type === 'brass' ? new T.TorusGeometry(1.05, .38, 5, 12) : type === 'ember' ? move(new T.OctahedronGeometry(1.25, 0), 0, 0, 0, 0, 0, 0, .8, 1.3, .8) : rough(new T.IcosahedronGeometry(1.1, 1), .2, 2.2, seed + i);
         if (type === 'iron' || type === 'storm' || type === 'brass') { ng.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), at.clone().normalize())); e[0] = e[1] = e[2] = 0; } // plates lie on the rock, spikes point out of it, rings sit on it
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
-['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
-nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS;
+['stone', 'copper', 'tin', 'iron', 'storm', 'brass', 'ember', 'star'].forEach(t => nodeGeo[t] = [1, 2, 3].map(s => rockNodeGeo(t, s * 7 + t.length)));
+nodeGeo.skyglass = CRYSTALS; nodeGeo.sunstone = SUNSTONES; nodeGeo.heart = STORMHEARTS; nodeGeo.prism = PRISMS; nodeGeo.glacier = GLACIERS; nodeGeo.chime = CHIMES;
+// lantern caps: a cluster of little glowing mushrooms, picked by hand
+nodeGeo.lamp = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => { const a = i * 1.3 + s, r = i ? .3 + (i % 2) * .12 : 0, h = .32 + (i % 3) * .16, x = Math.cos(a) * r, z = Math.sin(a) * r, cap = new T.SphereGeometry(.2 + (i % 2) * .05, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1);
+  return [paint(move(CYL(.035, .05, h, 5), x, h / 2, z), C('#f3e6cf')), paint(move(cap, x, h, z), (v, c) => c.set('#ffd27a').lerp(C('#ff9a4a'), clamp((v.y - h) * 4)), 1.35)]; }).flat()));
 nodeGeo.moss = [0, 1].map(s => merge([0, 1, 2, 3, 4].map(i => paint(move(rough(ICO(.2 + (i % 3) * .06, 1), .12, 3, 40 + i + s), Math.cos(i * 1.3 + s) * .28, .16 + (i % 2) * .08, Math.sin(i * 1.3 + s) * .28), (v, c) => c.set('#f4f7fb').lerp(C('#bcd3ea'), clamp(.6 - v.y * 2))))));
 nodeGeo.wreck = [0, 1].map(s => { const wd = C('#6d4440'), lt = C('#8d583f'), parts = [paint(move(new T.BoxGeometry(.16, .14, 2.6), 0, .12, 0, 0, 0, .06), wd)];
   for (let i = 0; i < 5; i++) { const r = .62 - Math.abs(i - 2) * .09, t = new T.TorusGeometry(r, .05, 5, 9, Math.PI); t.rotateZ(Math.PI); t.translate(0, r + .1, 0); parts.push(paint(move(t, 0, 0, -1 + i * .5, (i + s) % 2 ? .1 : -.08, 0, .18), i % 2 ? lt : wd)); }
@@ -112,7 +116,7 @@ function updateNodes(dt) {
 }
 const lootOf = n => { const L = n.d.loot; if (!L) return n.d.item; let t = 0; for (const [, w] of L) t += w; let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return L[0][0]; };
 function hitNode(n, mult = 1) {
-  n.hp -= ST.pickPower * mult; n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
+  n.hp -= ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1); n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
   const drops = n.d.drops + (n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
@@ -144,6 +148,9 @@ const FORM = (() => {
     skyglass: () => move(new T.ConeGeometry(.1, .42, 6), 0, .04, 0, 0, 0, .2),              // a tall shard
     sunstone: () => new T.DodecahedronGeometry(.17, 0),                                    // a cut gem
     heart: () => up(ext([[-.02, .2], [.1, .2], [.02, .04], [.11, .04], [-.07, -.2], [-.01, -.03], [-.1, -.03]], .08), -.2), // a lightning bolt
+    chime: () => merge([move(new T.BoxGeometry(.05, .3, .06), -.07, .07, 0), move(new T.BoxGeometry(.05, .3, .06), .07, .07, 0), move(new T.BoxGeometry(.19, .05, .06), 0, -.08, 0), move(new T.BoxGeometry(.05, .16, .06), 0, -.17, 0)]), // a tuning fork
+    star_iron: () => move(new T.TetrahedronGeometry(.21, 0), 0, 0, 0, .6, .3, 0),          // a four-cornered pyramid
+    lampcap: () => { const cap = new T.SphereGeometry(.15, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1); return merge([move(cap, 0, .02, 0), move(new T.CylinderGeometry(.035, .045, .2, 5), 0, -.08, 0)]); }, // a little mushroom
     prism: () => merge([move(new T.CylinderGeometry(.08, .08, .22, 6), 0, 0, 0, 0, 0, 1.57), move(new T.ConeGeometry(.08, .1, 6), .16, 0, 0, 0, 0, -1.57), move(new T.ConeGeometry(.08, .1, 6), -.16, 0, 0, 0, 0, 1.57)]), // a rod pointed at both ends
     glacier: () => merge([move(new T.ConeGeometry(.07, .34, 5), 0, .05, 0), move(new T.ConeGeometry(.055, .24, 5), .1, 0, .03, 0, 0, -.5), move(new T.ConeGeometry(.055, .24, 5), -.1, 0, -.02, 0, 0, .5)]), // three icicles
     frostwool: () => merge([[0, 0, 0, .12], [.11, .02, .03, .09], [-.1, .01, -.03, .09], [.02, .09, -.02, .085], [-.02, -.01, .1, .08]].map(p => move(ICO(p[3], 1), p[0], p[1], p[2]))), // a puff
@@ -297,6 +304,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable4', post(belt1, -9.5, 3.5), post(belt2, 6, -3.5), 'Thunderhead cable');
   more('cable5', post(belt2, -6.5, .5), post(crest1, 3.5, -7.2), 'Beacon line');
   more('cable6', post(crest1, 8.5, 5.5), post(crest2, -6.5, -3), 'Crown cable');
+  more('chime', post(crest1, -10, -5.5), post(crest3, 6.2, 1.8), 'Chime line');
   more('cable7', post(crest2, 6.5, -2.5), post(frost1, -6, 6), 'Frost line');
   more('cable8', post(frost1, 5.5, 2.5), post(frost2, -2, -3), 'Upper frost cable');
   more('cable9', post(frost2, 5.5, -2.8), post(ruin1, -5.5, 3.8), 'Ruin line');
@@ -510,7 +518,7 @@ const charge = { cd: 0, ring: null, t: 9, shown: '' };
 function blast() {
   if (!ST.charge || !state.play || state.panel || state.zip || state.skiff || state.falling) return false; if (charge.cd > 0) { sfx('clink'); return false; }
   let hitAny = 0; for (const n of nodes) { if (!n.alive || !nodeOpen(n) || n.d.tier > ST.pickTier || Math.abs(n.y - hero.pos.y) > 4 || Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) - n.r > 6 || packRoom() <= 0) continue; hitNode(n, 4); hitAny++; }
-  charge.cd = 25; charge.t = 0; charge.ring.position.set(hero.pos.x, hero.pos.y + .3, hero.pos.z); sfx('blast'); hero.squashV = -4; if (!hitAny) toast('The charge cracks, but there is no rock close enough.', 3500); return true;
+  charge.cd = ST.chargeFast ? 15 : 25; charge.t = 0; charge.ring.position.set(hero.pos.x, hero.pos.y + .3, hero.pos.z); sfx('blast'); hero.squashV = -4; if (!hitAny) toast('The charge cracks, but there is no rock close enough.', 3500); return true;
 }
 // Sorter: sells relics and surplus stone from the stockpile, one piece every few seconds.
 const sorter = { t: 0, busy: 0, m: null };
@@ -547,6 +555,24 @@ const drone = (() => {
 // then follows you everywhere and will carry a full pack home to the stockpile (D-pad right), so you can keep working.
 // The storm gull is gone (Josh: carrying the pack home by itself was too strong). A save that befriended it gets its skyglass back, once.
 { let done = 0; tick.push(() => { if (done || !S || !state.play) return; done = 1; if (S.friends && S.friends.gull) { delete S.friends.gull; give(S.stock, 'skyglass', 4); Save.tick(true); toast('The storm gull has flown on with the season. The 4 skyglass you gave it are back in your stockpile.', 8000); } }); }
+// The three reaches of the crystal heights. Each has a landmark you can see from the hub, and one thing to find.
+{ const open = () => ST.beacon >= 2, grp = new T.Group(); scene.add(grp); const P = [], at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
+  const teal = C('#5fd6c4'), pale = C('#e9fffb'), stone = C('#5b4a63'), dark = C('#2a2c3a'), wood = C('#8d583f');
+  // crest3, the Chime reach: a ring of tall singing stones round a hanging chime
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .3, [x, y, z] = at(crest3, Math.cos(a) * 3.1, Math.sin(a) * 3.1), h = 3.4 + (i % 3) * .9; P.push(paint(move(CYL(.16, .34, h, 6), x, y + h / 2 - .2, z, Math.cos(a) * .07, a, Math.sin(a) * .07), (v, c) => c.copy(teal).multiplyScalar(.55).lerp(pale, clamp((v.y - y) / h)), .5)); colliders.push({ x, z, r: .4, y0: y - 1, y1: y + h }); }
+  { const [x, y, z] = at(crest3, 0, 0); P.push(paint(move(TOR(1.5, .09, 6, 18), x, y + 3.5, z, 0, 0, 0), stone), paint(move(CYL(.08, .08, 3.6, 6), x - 1.5, y + 1.75, z), stone), paint(move(CYL(.08, .08, 3.6, 6), x + 1.5, y + 1.75, z), stone), paint(move(CYL(.22, .3, 1.1, 8), x, y + 2.5, z), (v, c) => c.copy(teal).lerp(pale, .4), 1.1), paint(move(CYL(.02, .02, .8, 4), x, y + 3.4, z), stone));
+    stations.push({ id: 'find3', name: 'The great chime', x, z, y, r: 2.2, hidden: () => !open(), prompt: () => S.seen.find3 ? 'Strike the great chime again' : 'Strike the great chime', use: () => { sfx('ding', .5); sfx('ding', .75, .6); if (S.seen.find3) { toast('It rings a long while. The stones round you answer, each a little late.', 4500); return; } S.seen.find3 = 1; give(S.stock, 'gear', 3); give(S.stock, 'relic', 4); Save.tick('big'); UI.bump(); toast('The note shakes something loose under the ring: an old cache. 3 old gears and 4 relics, sent home to your stockpile.', 8000); } }); }
+  // crest4, the Lantern shelf: giant lantern caps and a keeper's hut
+  for (let i = 0; i < 6; i++) { const a = i * 1.9 + .4, r = 4.2 + (i % 3) * 1.3, [x, y, z] = at(crest4, Math.cos(a) * r, Math.sin(a) * r), h = 2.6 + (i % 4) * .8, cap = new T.SphereGeometry(1.1 + (i % 2) * .35, 12, 6, 0, 6.283, 0, 1.7); cap.scale(1, .55, 1); if (y < crest4.y - 50) continue;
+    P.push(paint(move(CYL(.13, .22, h, 7), x, y + h / 2 - .1, z, 0, 0, (i % 2 ? .06 : -.05)), C('#f3e6cf')), paint(move(cap, x, y + h - .15, z), (v, c) => c.set('#ffcf7a').lerp(C('#ff8f5a'), clamp((v.y - (y + h)) * 1.4 + .2)), .7)); colliders.push({ x, z, r: .3, y0: y - 1, y1: y + h }); }
+  { const [x, y, z] = at(crest4, -1.5, -2.5); P.push(paint(move(new T.BoxGeometry(1.9, 1.3, 1.6), x, y + .65, z, 0, .5, 0), wood), paint(move(new T.ConeGeometry(1.55, 1, 4), x, y + 1.8, z, 0, .5 + Math.PI / 4, 0), C('#6d4440')), paint(move(new T.BoxGeometry(.5, .8, .06), x + .72, y + .4, z + .42, 0, .5, 0), C('#3d3346')), paint(move(ICO(.12, 1), x + 1.0, y + 1.25, z + .62), C('#ffd27a'), 1.4)); colliders.push({ x, z, r: 1.2, y0: y - 1, y1: y + 2.4 });
+    stations.push({ id: 'find4', name: 'The keeper\'s hut', x: x + 1.3, z: z + .9, y, r: 2, hidden: () => !open(), prompt: () => S.seen.find4 ? 'Look in the hut again' : 'Look inside the hut', use: () => { if (S.seen.find4) { toast('A cot, a kettle, a shelf of dried caps. Somebody tended these lights for years.', 4500); sfx('clink'); return; } S.seen.find4 = 1; give(S.stock, 'sunstone', 3); give(S.stock, 'steel', 6); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Under the cot: a keeper\'s strongbox. 3 sunstone and 6 steel bars, sent home to your stockpile.', 8000); } }); }
+  // crest5, Starfall: a crater ringed with thrown rock, the fallen star still warm in the middle
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = 3.3 + (i % 2) * .5, [x, y, z] = at(crest5, Math.cos(a) * r, Math.sin(a) * r), s = .5 + (i % 3) * .22; P.push(paint(move(rough(ICO(s, 1), .25, 2.2, 90 + i), x, y + s * .35, z), (v, c) => c.copy(dark).lerp(C('#4b5068'), clamp((v.y - y) / s)))); colliders.push({ x, z, r: s * .8, y0: y - 1, y1: y + s }); }
+  { const [x, y, z] = at(crest5, 0, 0); P.push(paint(move(rough(ICO(1.15, 2), .2, 2, 77), x, y + .55, z), (v, c) => { const k = clamp(Math.sin(v.x * 5 + v.z * 3) * Math.sin(v.y * 6 + v.x * 2) * 2.2); c.copy(dark).lerp(C('#ffb347'), k * k); }, .9)); colliders.push({ x, z, r: 1.15, y0: y - 1, y1: y + 1.7 });
+    stations.push({ id: 'find5', name: 'The fallen star', x, z, y, r: 2.6, hidden: () => !open(), prompt: () => S.seen.find5 ? 'Lay a hand on the fallen star' : 'Chip a piece off the fallen star', use: () => { if (S.seen.find5) { toast('Still warm, after however long. It hums the same note as the chimes to the west.', 4500); sfx('clink'); return; } S.seen.find5 = 1; give(S.stock, 'star_iron', 6); give(S.stock, 'heart', 2); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('A slab splits off clean: 6 star iron and 2 storm crystals from its core, sent home to your stockpile.', 8000); } }); }
+  const m = new T.Mesh(merge(P), MAT.prop); m.castShadow = true; grp.add(m);
+  tick.push(() => { grp.visible = open(); if (!S || !state.play || !hero.grounded) return; for (const [k, isl] of [['c3', crest3], ['c4', crest4], ['c5', crest5]]) if (!S.seen[k] && Math.hypot(hero.pos.x - isl.x, hero.pos.z - isl.z) < isl.R && Math.abs(hero.pos.y - isl.y) < 8) { S.seen[k] = 1; Save.dirty = true; toast(k === 'c3' ? 'The Chime reach. The stones are singing.' : k === 'c4' ? 'The Lantern shelf. Somebody grew these.' : 'Starfall. Something hit this island hard, once.', 6000); } }); }
 // Builder's kit: crates, braziers and lamps the player sets down anywhere (S.placed) and can pick up again for the materials back.
 const kit = (() => {
   const wood = C('#8d583f'), dark = C('#6d4440'), st = C('#5b4a63'), brass = C('#e0b04e');
@@ -591,7 +617,7 @@ const trails = (() => { const N = 26, mat = new T.MeshBasicMaterial({ vertexColo
         r.pos.set([p.x + sd.x * wd, p.y + sd.y * wd, p.z + sd.z * wd, p.x - sd.x * wd, p.y - sd.y * wd, p.z - sd.z * wd], i * 6); r.col.set([1, 1, 1, al, 1, 1, 1, al], i * 8); }
       r.g.attributes.position.needsUpdate = true; r.g.attributes.color.needsUpdate = true; }); } }; })();
 // Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
-const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2]].map(([x, z, y0, y1, gate]) => {
+const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14], [ember1.x + 9, ember1.z + 12, 254, 284, () => ST.gate >= 2], [ember2.x - 2, ember2.z - 13, 262, 300, () => ST.gate >= 2], [crest1.x - 3, crest1.z - 15, 133, 163, () => ST.beacon >= 2], [crest4.x + 8.5, crest4.z - 8, 122, 150, () => ST.beacon >= 2]].map(([x, z, y0, y1, gate]) => {
   // drawn as wind you can read by shape, not colour: curled streaks that spiral up the column, plus a slow ring at the foot marking where to stand
   const N = 9, sw = [], mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
   for (let i = 0; i < N; i++) { const m = new T.Mesh(ventGeo, mat); m.frustumCulled = false; scene.add(m); sw.push(m); }

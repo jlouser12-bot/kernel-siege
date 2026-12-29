@@ -198,13 +198,13 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     // wings: out of the pack and open as the glide takes hold, swept back in a dive, lifted in a flare
     { const D = hero.dive, F = hero.flare, o = hero.open = clamp(hero.open + (G > .5 ? 1.9 : -4) * dt, 0, 1), show = G > .02 || o > .02, pitch = b.rotation.x, e = smooth(0, .75, o), eo = smooth(.3, 1, o);
       for (const w of hero.wings) { w.looks.forEach(pair => pair.forEach(m => m.visible = show && !!m.userData.on)); if (!show) continue;
-        const k = lerp(.5, 1.3, smooth(0, .6, o)); w.side.scale.set(w.side.userData.s * k, k, k);
+        const k = lerp(.5, 1.3, smooth(0, .6, o)) * (1 - .22 * D); w.side.scale.set(w.side.userData.s * k, k, k);
         // the wings hold the air rather than sit stiff: each one is on a soft spring, loaded by speed, tilted by turns, with the tips trailing a beat behind
         const s = w.side.userData.s, sp = clamp(Math.hypot(hero.vel.x, hero.vel.z) / 12, 0, 2), sink = clamp(-hero.vel.y / 6, -.5, 2), turn = clamp(hero.lean * 2.6, -1, 1) * s, ph = t * 2.1 + s * .6;
-        const zT = lerp(1.15, .2, e) + F * .28 - D * .3 + (.07 * sink + .05 * sp - turn * .2 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp - turn * .28 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D * .6);
+        const zT = lerp(1.15, .2, e) + F * .28 - D * (.6) + (.07 * sink + .05 * sp - turn * .2 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp - turn * .28 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D * .6);
         if (w.z === undefined || dt > .1) { w.z = zT; w.tz = tipT; w.vz = w.vt = 0; } w.vz += ((zT - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tipT - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
-        w.root.rotation.set(lerp(-pitch * .92 - .2, -.35, D) + Math.sin(ph * .7) * .02 * e, lerp(.5, 0, e) + turn * .08 * e, w.z);
-        w.inner.rotation.set(-.04 * sp * e, lerp(1.35, lerp(-.06, .45, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(-2.4, lerp(-.04, .95, D), eo) + w.tz * .3, w.tz); } }
+        w.root.rotation.set(lerp(-pitch * .92 - .2, .05, D) + Math.sin(ph * .7) * .02 * e, lerp(.5, 0, e) + turn * .08 * e, w.z);
+        w.inner.rotation.set(-.04 * sp * e, lerp(1.35, lerp(-.06, .9, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(-2.4, lerp(-.04, 1.5, D), eo) + w.tz * .3, w.tz); } }
     hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
