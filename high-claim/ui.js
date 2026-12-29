@@ -61,7 +61,7 @@ const UI = {
       if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
       const g = nextGoal(); if (g) rows.push({ img: g.id, html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
       if (S.bundle) rows.push({ html: 'Dropped ore', sub: 'What you were carrying when you fell is waiting under the tall light, where you last stood.', act: () => { } });
-      rows.push({ html: 'Map of the claim', act: () => this.open('map') }); foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
+      if (ST.skiff) rows.push({ html: 'Whistle for the skiff', sub: 'It drifts over to where you stand.', act: () => { this.close(); skiff.whistle(); } }); rows.push({ html: 'Map of the claim', act: () => this.open('map') }); foot = `${key('A', 'Enter')} put a gadget on or take it off · ${key('B', 'Esc')} close`;
     } else if (k === 'pause') {
       title = 'Paused'; const st = S.settings, q = st.quality;
       rows.push({ html: 'Back to the claim', act: () => this.close() });

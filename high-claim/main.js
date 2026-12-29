@@ -52,7 +52,7 @@ addEventListener('wheel', e => { if (!state.panel) state.dist = clamp(state.dist
 const hold = (id, on, off) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); sfx('wake'); on(); }; if (off) b.onpointerup = b.onpointercancel = b.onpointerleave = off; };
 hold('bJump', () => touch.jump = true, () => touch.jump = false); hold('bMine', () => touch.mine = true, () => touch.mine = false);
 hold('bUse', () => state.panel ? UI.input({ b: 1 }) : useStation()); hold('bMenu', () => state.panel ? UI.close() : UI.open('pause')); hold('bPack', () => state.panel ? UI.close() : UI.open('pack'));
-function useStation() { if (state.panel || state.zip || !state.play) return; const s = nearestStation(); if (s) s.use(); }
+function useStation() { if (state.panel || state.zip || !state.play) return; if (state.skiff) return skiff.leave(); const s = nearestStation(); if (s) s.use(); }
 
 /* ---------- controller ---------- */
 let prev = [], runToggle = false, navT = 0, navDir = ''; const camV = { x: 0, y: 0 };
@@ -99,6 +99,13 @@ function step(dt, pad, mining) {
     return;
   }
   const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw), wx = mx * cy + mz * sy, wz = -mx * sy + mz * cy;
+  if (state.skiff) { // sailing the skiff: no falling, A rises, LB sinks
+    const k = 1 - Math.exp(-(m > .05 ? 2.2 : 3.6) * dt), up = (held ? 1 : 0) - (free && run ? 1 : 0); v.x += (wx * 17 - v.x) * k; v.z += (wz * 17 - v.z) * k; v.y += (up * 7 - v.y) * (1 - Math.exp(-3 * dt));
+    if (m > .05) { let d = Math.atan2(v.x, v.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-4 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .06, -.4, .4), .1); } else hero.lean *= .92;
+    p.x += v.x * dt; p.z += v.z * dt; p.y = clamp(p.y + v.y * dt, -8, 135); const g = groundAt(p.x, p.z, p.y + 1.5); if (g > -1000 && p.y < g + .6) { p.y = g + .6; v.y = Math.max(v.y, 0); }
+    for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .7, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 + .3 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
+    hero.grounded = false; hero.glide = 0; hero.wantGlide = false; return;
+  }
   const gliding = hero.glide > .5, sp = (gliding ? ST.glideSpeed : (run ? 8.6 : 5) * ST.speed) * (mining ? .12 : 1), acc = hero.grounded ? 12 : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
   if ((m > .05 || gliding) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;

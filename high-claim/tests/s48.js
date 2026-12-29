@@ -1,0 +1,1 @@
+return [Math.round(performance.now()), performance.getEntriesByType('navigation')[0] ? Math.round(performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd) : 0, renderer.info.memory.geometries, scene.children.length];
