@@ -14,6 +14,7 @@ const ITEMS = {
   iron_ore:   { name: 'Iron ore',     price: 8,  color: '#c8624a', natural: true },
   sunstone:   { name: 'Sunstone',     price: 70, color: '#ffb52e', natural: true, glow: 1 },
   iron:       { name: 'Iron ingot',   price: 22, color: '#9aa3b5', bar: true },
+  relic:      { name: 'Old relic',    price: 45, color: '#e8c24a', natural: true, glow: 1 },
   steel:      { name: 'Steel bar',    price: 60, color: '#6f86a8', bar: true },
 };
 
@@ -23,6 +24,7 @@ const NODE_TYPES = {
   copper:   { name: 'Copper ore', item: 'copper_ore', hp: 9,  drops: 5, tier: 0, regrow: 1500, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
   tin:      { name: 'Tin ore',    item: 'tin_ore',    hp: 12, drops: 4, tier: 1, regrow: 1800, base: ['#4b5570', '#8f9ab0'], vein: '#d8f0ff' },
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 2400, crystal: true },
+  dig:      { name: 'Buried cache', item: 'relic',    hp: 10, drops: 2, tier: 0, regrow: 1100, dig: true },
   iron:     { name: 'Iron ore',   item: 'iron_ore',   hp: 22, drops: 6, tier: 3, regrow: 1300, base: ['#4f3836', '#9a6a58'], vein: '#f0603a' },
   sunstone: { name: 'Sunstone',   item: 'sunstone',   hp: 32, drops: 4, tier: 4, regrow: 2400, crystal: true },
 };
@@ -41,6 +43,8 @@ const NODES = [
   // the spire, up the stepping stones: skyglass
   ['skyglass', 'spire', -1.5, .4, 1.3], ['skyglass', 'spire', 2.6, -1.8, 1.0], ['skyglass', 'spire', -3.4, 2.4, .9], ['skyglass', 'spire', 1.5, 3.5, .9],
   ['tin', 'spire', 3.8, 1.2, 1.0], ['tin', 'spire', -3.5, -2.5, 1.0],
+  // buried caches: old relics to sell. They turn up somewhere new each time
+  ['dig', 'main', -14, 9, 1], ['dig', 'main', 12, 15, 1], ['dig', 'east', -3, 4, 1], ['dig', 'spire', 0, 3.4, 1], ['dig', 'reef1', -3, -9, 1], ['dig', 'reef2', 4, 2, 1], ['dig', 'reef3', -6, 5, 1], ['dig', 'reef3', 6, -7, 1],
   // the canyon reefs, up the reef cable: iron, then sunstone
   ['iron', 'reef1', 2, 3, 1.1], ['iron', 'reef1', -4, -2, 1.2], ['iron', 'reef1', 5, -4, 1.0], ['iron', 'reef1', -2, 7, 1.1], ['iron', 'reef1', -7, 3, 1.0], ['iron', 'reef1', 1, -8, 1.2], ['iron', 'reef1', 8, 1, 1.0],
   ['tin', 'reef1', -6, -6, 1.0], ['copper', 'reef1', 4, 8, 1.1], ['copper', 'reef1', -9, -1, 1.0], ['stone', 'reef1', 0, 0, 1.2], ['stone', 'reef1', 6, 5, 1.0], ['tin', 'reef1', 3, -6, 1.0], ['tin', 'reef2', 1, 6, 1.0],
