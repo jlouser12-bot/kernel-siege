@@ -1,0 +1,4 @@
+tap(0); run(.3); tap(0); run(3); document.getElementById('title').style.display = 'none'; S.seen.wings = 1; for (const id of ['guide', 'goal', 'toast']) document.getElementById(id).style.display = 'none'; const errs = []; addEventListener('error', e => errs.push(String(e.message).slice(0, 200)));
+B(0, 1); run(.1); B(0, 0); run(.35); B(0, 1); run(.1); B(0, 0); run(.3); hero.pos.y += 200; B(0, 1); const o = [];
+for (const n of ['u1', 'u2', 'u3']) { run(.17); renderFrame(); await shot(n); o.push(+hero.open.toFixed(2)); }
+run(1.5); pad.axes[1] = -1; run(1.5); pad.axes[0] = 1; pad.axes[1] = -.4; run(.6); renderFrame(); await shot('u4'); o.push(+hero.lean.toFixed(2)); pad.axes[0] = 0; pad.axes[1] = -1; run(1); B(6, 1); run(1); state.camYaw += 1.2; run(.3); renderFrame(); await shot('u5'); state.camYaw -= 1.2; run(.3); renderFrame(); await shot('u6'); return { o, errs };
