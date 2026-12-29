@@ -1,0 +1,2 @@
+tap(0); run(.5); tap(0); run(2.5); const o = {}; for (const u of UPGRADES) if (!u.locked) S.up[u.id] = 1; S.equip = ['p_drone']; computeStats(); o.st = ST.drone; S.pack = {};
+const n = nodes.find(q => q.type === 'copper' && q.isle === 'main'); put(n.x + 4, n.z + 3); run(8); o.hp = [n.alive, n.hp, packCount()]; await shot('drone'); run(10); o.later = [n.alive, packCount()]; o.pv = Preview.get('p_drone').length; return o;

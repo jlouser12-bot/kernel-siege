@@ -110,7 +110,7 @@ const UI = {
     $('coin').textContent = S.coin; const pc = packCount(); $('pack').innerHTML = `Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b>` + Object.entries(S.pack).map(([i, c]) => `<span><span class="dot" style="background:${ITEMS[i].color}"></span>${c}</span>`).join('');
     $('prompt').innerHTML = prompt; $('prompt').classList.toggle('on', !!prompt);
     $('guide').textContent = g ? (!state.pad && g.keys || g.text) : ''; $('guide').hidden = !g;
-    $('goal').innerHTML = goal ? `Next: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : '';
+    $('goal').innerHTML = goal ? `Next: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : ''; $('goal').querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },
 };
