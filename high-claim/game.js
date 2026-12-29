@@ -732,7 +732,7 @@ function updateSmelter(dt) {
   if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
   for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
-  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; if (!S.smelt.length) toast('The smelter has finished. Ingots are in the stockpile.'); const sm = stations.find(q => q.id === 'smelter'); sfx('ding', 1, sm ? .4 * clamp(1 - (Math.hypot(hero.pos.x - sm.x, hero.pos.z - sm.z, hero.pos.y - (sm.y || 0)) - 10) / 30, 0, 1) : .4); } Save.dirty = true; UI.refresh(); }
+  for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; const sm = stations.find(q => q.id === 'smelter'); sfx('ding', 1, sm ? .4 * clamp(1 - (Math.hypot(hero.pos.x - sm.x, hero.pos.z - sm.z, hero.pos.y - (sm.y || 0)) - 10) / 30, 0, 1) : .4); } Save.dirty = true; UI.refresh(); }
   const k = busy ? 1 : ST.smelter ? .25 : 0, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
   smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
   smelterWork(dt, busy);
