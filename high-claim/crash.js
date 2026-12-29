@@ -13,7 +13,9 @@
 //   hidAt when the page went into the background (absent while on screen), nav how this visit was opened,
 //   why: filled in at the NEXT start, about how this visit ended: update, picture, killed, away, reload,
 //   lost count of picture losses, errs first few script errors, lvl/res/fps/calls/tris/geo/tex/heap/slow: last readings,
-//   pos where he stood.
+//   pos where he stood, trail the last few things done (menus opened, pictures drawn) with seconds since start,
+//   losses up to three records of a lost picture (seconds in, position, slowest frame just before, open menu, trail),
+//   kept how many times the picture came back without a reload.
 const RunLog = (() => {
   const KEY = 'highclaim.runlog', MAX = 12, now = Date.now(), B = window.BUILD || 0;
   let list = []; try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch { } if (!Array.isArray(list)) list = [];
@@ -71,9 +73,13 @@ const RunLog = (() => {
   const err = (m, where) => { cur.errs = cur.errs || []; if (cur.errs.length < 4) { cur.errs.push({ m: String(m || 'unknown').slice(0, 140), w: where || '', s: Math.round((Date.now() - cur.t0) / 1000) }); write(); share(true); } };
   addEventListener('error', e => err(e.message, String(e.filename || '').split('/').pop() + ':' + (e.lineno || '?')));
   addEventListener('unhandledrejection', e => err(e.reason && (e.reason.message || e.reason), 'promise'));
+  /* breadcrumbs: the last few things the game did (menus opened, pictures drawn), with seconds since the visit began */
+  const trail = [];
+  const mark = tag => { trail.push([Math.round((Date.now() - cur.t0) / 100) / 10, String(tag).slice(0, 40)]); if (trail.length > 14) trail.shift(); cur.trail = trail; };
+  addEventListener('load', () => { try { const o = UI.open; UI.open = function (n) { mark('open:' + n); return o.apply(this, arguments); }; } catch { } try { const o = UI.close; UI.close = function () { mark('close'); return o.apply(this, arguments); }; } catch { } });
   const cv = document.getElementById('view');
   if (cv) {
-    cv.addEventListener('webglcontextlost', () => { cur.lost = (cur.lost || 0) + 1; cur.end = 'lost'; cur.t1 = Date.now(); read(); write(); share(true); try { if (typeof Save !== 'undefined' && typeof S !== 'undefined' && S) Save.writeLocal(); } catch { } });
+    cv.addEventListener('webglcontextlost', () => { cur.lost = (cur.lost || 0) + 1; cur.end = 'lost'; cur.t1 = Date.now(); const sl = Math.round(slow); read(); cur.slow = Math.max(cur.slow, sl); mark('LOST'); (cur.losses = cur.losses || []).push({ s: Math.round((cur.t1 - cur.t0) / 1000), pos: cur.pos, slow: cur.slow, panel: (() => { try { return state.panel || ''; } catch { return ''; } })(), trail: trail.slice(-8) }); if (cur.losses.length > 3) cur.losses.shift(); write(); share(true); try { if (typeof Save !== 'undefined' && typeof S !== 'undefined' && S) Save.writeLocal(); } catch { } });
     cv.addEventListener('webglcontextrestored', () => { cur.back = (cur.back || 0) + 1; write(); });
   }
 
@@ -91,7 +97,9 @@ const RunLog = (() => {
   } catch { } }
   note();
 
-  return { list, cur, prev, why: () => prev && prev.why || '',
+  /* main.js calls this when the picture came back without a reload: the visit goes on */
+  const recovered = () => { if (cur.end === 'lost') delete cur.end; cur.kept = (cur.kept || 0) + 1; mark('BACK'); write(); share(true); };
+  return { list, cur, prev, mark, recovered, why: () => prev && prev.why || '',
     /* for a pause menu line, if wanted: "Restarts in the last 3 hours: 4 updates, 1 by the browser" */
     text() { const c = {}; for (const e of list) if (e !== cur && e.why && now - e.t1 < 3 * 3600e3) c[e.why] = (c[e.why] || 0) + 1; const n = (k, one, many) => c[k] ? [`${c[k]} ${c[k] === 1 ? one : many}`] : [];
       const parts = [...n('update', 'update', 'updates'), ...n('picture', 'picture loss', 'picture losses'), ...n('killed', 'by the browser', 'by the browser'), ...n('reload', 'reload', 'reloads')]; return parts.length ? 'Restarts in the last 3 hours: ' + parts.join(', ') : 'No restarts in the last 3 hours'; } };
