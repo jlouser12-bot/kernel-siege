@@ -58,7 +58,13 @@ const compMat = pass(`void main(){ vec4 s = texture2D(tScene, vUv); float d = te
   if (uUseAO > .5 && skyM < .5) { float a = 0., w = 0.; for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) { vec2 q = vUv + (vec2(x, y) - .5) * 2. / uRes; float k = 1. / (.02 + abs(lin(texture2D(tDepth, q).r) - z) / z * 12.); a += texture2D(tAO, q).r * k; w += k; } a /= w; float lum = dot(c, vec3(.3, .5, .2)); c *= mix(mix(vec3(a), vec3(1.), vec3(.08, .02, .12) * (1. - a)), vec3(1.), smoothstep(1.2, 3., lum)); }
   if (uUseVol > .5) { vec4 v = vec4(0.); float w = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 q = vUv + vec2(x, y) * .85 / uLow; float zq = lin(texture2D(tDepth, q).r), k = (x == 0 && y == 0 ? 1.4 : 1.) * (.0008 + smoothstep(.12, .0, abs(zq - z) / z)); v += texture2D(tCloud, q) * k; w += k; } v /= w; c = c * v.a + v.rgb; skyM *= v.a; }
   gl_FragColor = vec4(c, skyM); }`);
-const shaftMat = pass(`uniform vec3 uSunCol; void main(){ vec2 dir = (uSunS.xy - vUv); float a = 0., k = 1., w = 0.; vec2 s = dir * .92 / float(SH), p = vUv + s * ign(gl_FragCoord.xy); for (int i = 0; i < SH; i++) { vec4 h = textureLod(tHDR, p, 0.); vec2 g = (p - uSunS.xy) * vec2(uRes.x / uRes.y, 1.); a += h.a * k * exp(-dot(g, g) * 7.); w += k; k *= .965; p += s; } gl_FragColor = vec4(uSunCol * a / w * uSunS.z, 1.); }`, { SH: 32 });
+const shaftMat = pass(`uniform vec3 uSunCol; void main(){ vec2 dir = (uSunS.xy - vUv); float a = 0., k = 1., w = 0.; vec2 s = dir * .92 / float(SH), p = vUv + s * ign(gl_FragCoord.xy); for (int i = 0; i < SH; i++) { 
+#ifdef DIRECT
+    vec4 h = vec4(step(.99999, textureLod(tDepth, p, 0.).r));
+#else
+    vec4 h = textureLod(tHDR, p, 0.);
+#endif
+    vec2 g = (p - uSunS.xy) * vec2(uRes.x / uRes.y, 1.); a += h.a * k * exp(-dot(g, g) * 7.); w += k; k *= .965; p += s; } gl_FragColor = vec4(uSunCol * a / w * uSunS.z, 1.); }`, { SH: 32 });
 const finMat = pass(`uniform float uNight; uniform vec3 uSunCol;
   vec3 aces(vec3 v){ v = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777) * v; vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602) * (a / b), 0., 1.); }
   float lum(vec3 c){ float l = dot(c, vec3(.299, .587, .114)); return l / (1. + l); }
@@ -81,19 +87,80 @@ const deviceMax = renderer.capabilities.maxTextureSize;
 function setLevel(i, scale = resScale) {
   level = clamp(i, 0, LEVELS.length - 1) | 0; resScale = scale; const L = LEVELS[level], asp = innerWidth / Math.max(1, innerHeight); let h = Math.round(L.h * scale), w = Math.round(h * asp); if (asp < 1) { w = Math.round(L.h * .62 * scale); h = Math.round(w / asp); }
   Object.values(RT).forEach(r => r.dispose()); renderer.setSize(w, h, false); camera.aspect = asp; camera.fov = asp < 1 ? 64 : 50; camera.updateProjectionMatrix();
-  const depth = new T.DepthTexture(w, h, T.UnsignedIntType); RT = { scene: rt(w, h, { depthBuffer: true, depthTexture: depth, samples: L.msaa }), hdr: rt(w, h), shaft: rt(w / 4, h / 4) };
+  const depth = new T.DepthTexture(w, h, T.UnsignedIntType); RT = { scene: rt(w, h, { depthBuffer: true, depthTexture: depth, samples: L.msaa }), shaft: rt(w / 4, h / 4) }; if (L.ao || L.vol || L.msaa) RT.hdr = rt(w, h); // the light levels work straight on the scene picture
   P.uRes.value.set(w, h); P.uUseAO.value = L.ao ? 1 : 0; P.uUseVol.value = L.vol ? 1 : 0;
   if (L.ao) { RT.ao = rt(w / 2, h / 2, { type: T.UnsignedByteType }); aoMat.defines.AO = L.ao; aoMat.needsUpdate = true; } if (L.vol) { RT.cloud = rt(w * L.volScale, h * L.volScale); P.uLow.value.set(RT.cloud.width, RT.cloud.height); volMat.defines.VOL = L.vol; volMat.defines.STEPK = (48 / L.vol).toFixed(2); volMat.needsUpdate = true; }
-  shaftMat.defines.SH = L.shaft; shaftMat.needsUpdate = true; bloom.setSize(w * L.bloom, h * L.bloom); const sz = Math.min(L.shadow, deviceMax); if (sc.mapSize.x !== sz) { sc.mapSize.set(sz, sz); sc.map?.dispose(); sc.map = null; }
+  shaftMat.defines.SH = L.shaft; if (L.ao || L.vol) delete shaftMat.defines.DIRECT; else shaftMat.defines.DIRECT = 1; shaftMat.needsUpdate = true; bloom.setSize(w * L.bloom, h * L.bloom); const sz = Math.min(L.shadow, deviceMax); if (sc.mapSize.x !== sz) { sc.mapSize.set(sz, sz); sc.map?.dispose(); sc.map = null; }
   window.motes.material.uniforms.uPx.value = h * .5;
 }
 function blit(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
 const sv = V3();
 function renderFrame() {
-  const L = LEVELS[level]; renderer.info.reset(); renderer.shadowMap.autoUpdate = false; if (P.uFrame.value % 2 === 0 || L.shadow > 1024) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
+  const L = LEVELS[level]; renderer.info.reset(); lampSync(); renderer.shadowMap.autoUpdate = false; if (P.uFrame.value % 2 === 0 || L.shadow > 1024) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels
+  camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
   renderer.setRenderTarget(RT.scene); renderer.render(scene, camera); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
   if (L.ao) { blit(aoMat, RT.ao); P.tAO.value = RT.ao.texture; } if (L.vol) { blit(volMat, RT.cloud); P.tCloud.value = RT.cloud.texture; }
-  blit(compMat, RT.hdr); P.tHDR.value = RT.hdr.texture;
+  const hdr = RT.hdr || RT.scene; if (RT.hdr) blit(compMat, RT.hdr); P.tHDR.value = hdr.texture;
   sv.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const f = camera.getWorldDirection(V3()).dot(U.uSun.value); P.uSunS.value.set(sv.x * .5 + .5, sv.y * .5 + .5, smooth(.1, .5, f) * .62); if (f < .05) P.uSunS.value.set(.5, .5, 0); blit(shaftMat, RT.shaft); P.tShaft.value = RT.shaft.texture;
-  bloom.render(renderer, null, RT.hdr, 0, false); blit(finMat, null);
+  bloom.render(renderer, null, hdr, 0, false); blit(finMat, null);
+  if (probe.q && !probe.busy) probe.step();
 }
+
+/* ---------- small lights ----------
+   Every lamp in the world used to be worked out for every pixel of every surface, lit or not, near or far. Now the
+   lamps are only places and colours; three real lights are moved to whichever lamps matter most where you are. */
+const LAMPS = { src: [], pool: [], scan: 0 };
+for (let i = 0; i < 3; i++) { const l = new T.PointLight('#fff', 0, 10, 1.7); l.userData.lampPool = 1; l.k = 0; l.src = null; scene.add(l); LAMPS.pool.push(l); }
+function lampStep(dt) {
+  if (LAMPS.scan-- <= 0) { LAMPS.scan = 45; scene.traverse(o => { if (o.isPointLight && !o.userData.lampPool && !o.userData.lampSrc && !o.children.length && !o.castShadow) { o.userData.lampSrc = 1; let vis = o.visible; Object.defineProperty(o, 'visible', { get: () => false, set: v => { vis = v; }, configurable: true }); o.lampOn = () => vis; o.wp = V3(); LAMPS.src.push(o); } }); }
+  const ref = typeof state !== 'undefined' && state.play ? hero.pos : camera.position, top = [];
+  for (const s of LAMPS.src) { s.sc = 0; if (!s.lampOn() || !(s.intensity > 0)) continue; let p = s.parent, ok = true; for (; p && p !== scene; p = p.parent) if (!p.visible) { ok = false; break; } if (!ok || p !== scene) continue;
+    s.getWorldPosition(s.wp); const reach = s.distance || 30; s.sc = s.intensity * clamp(1 - (s.wp.distanceTo(ref) - reach) / 45); if (s.sc > 0) top.push(s); }
+  top.sort((a, b) => b.sc - a.sc); top.length = Math.min(top.length, LAMPS.pool.length);
+  for (const l of LAMPS.pool) { const keep = l.src && top.includes(l.src); l.k = clamp(l.k + (keep ? dt : -dt) * 5); if (!keep && l.k <= 0) l.src = null; }
+  for (const s of top) if (!LAMPS.pool.some(l => l.src === s)) { const free = LAMPS.pool.find(l => !l.src); if (free) { free.src = s; free.k = 0; } }
+  lampSync();
+}
+function lampSync() { for (const l of LAMPS.pool) { const s = l.src; if (s) { if (s.parent) s.getWorldPosition(s.wp); l.position.copy(s.wp); l.color.copy(s.color); l.distance = s.distance; l.decay = s.decay; l.intensity = s.intensity * l.k; } else l.intensity = 0; } }
+tick.push((t, dt) => lampStep(dt));
+
+/* ---------- power probe ----------
+   Once per picture level, while you stand still, the game spends about two seconds timing each part of the picture on
+   this very device and keeps the numbers in the save. That shows where the power really goes instead of guessing. */
+const PROBE_V = 1;
+const probe = { wait: 0, q: null, res: null, busy: false,
+  time(fn, K = 5) { const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    fn(); sync(); const t0 = performance.now(); for (let i = 0; i < K; i++) fn(); const t1 = performance.now(); sync(); const t2 = performance.now(); return [+((t2 - t0) / K).toFixed(2), +((t1 - t0) / K).toFixed(2)]; },
+  start() {
+    const L = LEVELS[level], gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), hdr = RT.hdr || RT.scene, r = this.res = { v: PROBE_V, at: Date.now(), build: window.BUILD, level: L.name, w: canvas.width, h: canvas.height, css: [innerWidth, innerHeight], dpr: devicePixelRatio, scr: [screen.width, screen.height], tris: renderer.info.render.triangles, calls: renderer.info.render.calls, fps: typeof fps !== 'undefined' ? [Math.round(1000 / fps.avg), Math.round(1000 / (fps.worst || fps.avg))] : 0, gpu: dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).slice(0, 90) : '', ua: navigator.userAgent.slice(0, 160), pos: hero.pos.toArray().map(Math.round), t: {} };
+    const sceneTo = (target, sh) => () => { renderer.shadowMap.needsUpdate = !!sh; renderer.setRenderTarget(target); renderer.render(scene, camera); };
+    const hide = (pick, fn) => () => { const l = []; scene.traverse(o => { if (o.visible && pick(o)) { l.push(o); o.visible = false; } }); try { return this.time(fn); } finally { for (const o of l) o.visible = true; } };
+    const inst = (...m) => o => o.isInstancedMesh && m.includes(o.material), plain = sceneTo(RT.scene, 0);
+    this.q = [
+      ['full', () => this.time(() => renderFrame(), 6)],
+      ['scene', () => this.time(sceneTo(RT.scene, 1))],
+      ['sceneNoShadowDraw', () => this.time(plain)],
+      ['noGrass', hide(inst(MAT.grass), plain)],
+      ['noPlants', hide(inst(MAT.grass, MAT.plant, MAT.leaf), plain)],
+      ['noSea', hide(o => o === window.seaMesh, plain)],
+      ['noSky', hide(o => o === sky, plain)],
+      ['flat', () => { const m = this.flatMat ||= new T.MeshBasicMaterial({ vertexColors: true, fog: false }); scene.overrideMaterial = m; try { return this.time(plain); } finally { scene.overrideMaterial = null; } }],
+      ['half', () => { const w = RT.scene.width >> 1, h = RT.scene.height >> 1, t = rt(w, h, { depthBuffer: true, depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }); try { return this.time(sceneTo(t, 0)); } finally { t.dispose(); } }],
+      ['shaft', () => this.time(() => blit(shaftMat, RT.shaft))],
+      ['bloom', () => this.time(() => bloom.render(renderer, null, hdr, 0, false))],
+      ['fin', () => this.time(() => blit(finMat, null))],
+      ['finBig', () => { const t = rt(RT.scene.width * 1.5, RT.scene.height * 1.5, { type: T.UnsignedByteType }); try { return this.time(() => blit(finMat, t)); } finally { t.dispose(); } }],
+    ];
+    if (typeof toast === 'function') toast('Measuring the picture for a moment…', 3500);
+  },
+  step() { // one part per frame, so the page never hangs for long
+    if (this.busy || !this.q) return; this.busy = true; const [name, fn] = this.q.shift();
+    try { this.res.t[name] = fn(); } catch (e) { this.res.t[name] = 'err ' + String(e.message || e).slice(0, 60); }
+    renderer.shadowMap.needsUpdate = true; this.busy = false;
+    if (!this.q.length) { this.q = null; try { (S.probe ||= {})[this.res.level] = this.res; Save.dirty = true; } catch { } if (typeof fps !== 'undefined') fps.reset(); }
+  },
+  watch(dt) { // start only in calm play, once per picture level
+    if (this.q || typeof S === 'undefined' || !S || state.freeze || !state.play || state.panel || !hero.grounded || state.falling || state.t < 25 || (S.probe && S.probe[LEVELS[level].name] && S.probe[LEVELS[level].name].v === PROBE_V)) { this.wait = 0; return; }
+    this.wait = hero.vel.lengthSq() < .04 ? this.wait + dt : 0; if (this.wait > 4) { this.wait = 0; this.start(); }
+  } };
+tick.push((t, dt) => probe.watch(dt));
