@@ -7,7 +7,7 @@
 <canvas id="view"></canvas>
 <div id="ui">
   <div id="stats" hidden></div>
-  <div id="hud"><div id="coinBox"><span class="coin"></span><b id="coin">0</b></div><div id="pack"></div><div id="melt" hidden></div><div id="charge" hidden></div><div id="warm" hidden></div><div id="gull" hidden></div></div>
+  <div id="hud"><div id="coinBox"><span class="coin"></span><b id="coin">0</b></div><div id="pack"></div><div id="base" hidden></div><div id="melt" hidden></div><div id="charge" hidden></div><div id="warm" hidden></div><div id="gull" hidden></div></div>
   <div id="guide" hidden></div>
   <div id="goal"></div>
   <div id="toast"></div>
@@ -18,7 +18,7 @@
 </div>
 <div id="panel" hidden></div>
 <div id="load">Raising the islands…</div><div id="fail" hidden>The 3D view stopped. Reload the page to start it again.</div>
-<script>let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 53]'})</script>
+<script>let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 54]'})</script>
 <script src="three.js"></script><script src="core.js"></script><script src="world.js"></script><script src="hero.js"></script><script src="post.js"></script>
 <script src="data.js"></script><script src="save.js"></script><script src="game.js"></script><script src="previews.js"></script><script src="ui.js"></script><script src="main.js"></script>
 </body></html>

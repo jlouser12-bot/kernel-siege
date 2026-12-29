@@ -73,7 +73,7 @@ const finMat = pass(`uniform float uNight; uniform vec3 uSunCol;
     else { vec3 bl = (texture2D(tHDR, vUv + vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv - vec2(e.x, 0.)).rgb + texture2D(tHDR, vUv + vec2(0., e.y)).rgb + texture2D(tHDR, vUv - vec2(0., e.y)).rgb) * .25; c = max(c + clamp(c - bl, -.12, .12) * .35, 0.); }
     vec3 sh = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) sh += texture2D(tShaft, vUv + (vec2(x, y) - .5) * 5. / uRes).rgb * .25; c += sh * .055;
     c = aces(c * uExp * 1.32); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.13); c = mix(c, c * c * (3. - 2. * c), .16); c += vec3(.010, .0, .022) * (1. - l);
-    vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3; c = pow(max(c, 0.), vec3(1. / 2.2)); c += (ign(gl_FragCoord.xy + uFrame * 5.588) - .5) / 160.; gl_FragColor = vec4(c * uFade, 1.); }`);
+    c = pow(max(c, 0.), vec3(1. / 2.2)); c += (ign(gl_FragCoord.xy + uFrame * 5.588) - .5) / 160.; gl_FragColor = vec4(c * uFade, 1.); }`);
 
 const rt = (w, h, o = {}) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
 let RT = {}, level = -1, resScale = 1; const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .16, .5, 1.45);

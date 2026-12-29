@@ -46,8 +46,9 @@ function rockNodeGeo(type, seed) {
     planes.forEach((n, k) => { A.set(1, 0, 0).cross(n).normalize(); B.copy(n).cross(A); const count = k ? 6 : 9;
       for (let j = 0; j < count; j++, i++) { const a = (j + hash3(i, seed, 6) * .7) / count * 6.283; dir.copy(A).multiplyScalar(Math.cos(a)).addScaledVector(B, Math.sin(a)); if (dir.y < -.25) continue;
         let best = -2; for (let t = 0; t < p.count; t += 3) { u.fromBufferAttribute(p, t); const dt = u.dot(dir) / u.length(); if (dt > best) { best = dt; q.copy(u); } }
-        const s = .085 + hash3(i, seed, 2) * .085, e = [hash3(i, seed, 3) * 6, hash3(i, seed, 4) * 6, hash3(i, seed, 5) * 6], at = q.clone();
-        const ng = type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : rough(new T.IcosahedronGeometry(1, 1), .4, 2.2, seed + i);
+        const s = (.085 + hash3(i, seed, 2) * .085) * (type === 'copper' ? 1.1 : 1.3), e = [hash3(i, seed, 3) * 6, hash3(i, seed, 4) * 6, hash3(i, seed, 5) * 6], at = q.clone();
+        const ng = type === 'tin' ? new T.BoxGeometry(1.5, 1.5, 1.5) : type === 'iron' ? new T.BoxGeometry(2.6, .55, 1.6) : type === 'storm' ? new T.ConeGeometry(.9, 3.2, 3) : type === 'brass' ? new T.TorusGeometry(1.05, .38, 5, 12) : type === 'ember' ? move(new T.OctahedronGeometry(1.25, 0), 0, 0, 0, 0, 0, 0, .8, 1.3, .8) : rough(new T.IcosahedronGeometry(1.1, 1), .2, 2.2, seed + i);
+        if (type === 'iron' || type === 'storm' || type === 'brass') { ng.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), at.clone().normalize())); e[0] = e[1] = e[2] = 0; } // plates lie on the rock, spikes point out of it, rings sit on it
         parts.push(paint(move(ng, at.x * .97, at.y * .97, at.z * .97, e[0], e[1], e[2], s, s * (type === 'tin' ? 1 : .8), s), (vv, c) => c.copy(vein).lerp(hot, clamp((vv.distanceTo(at) / s - .6) * 1.2)), .55)); } }); }
   return move(merge(parts), 0, .42, 0, 0, 0, 0, 1, .82, .95);
 }
@@ -122,9 +123,46 @@ function hitNode(n, mult = 1) {
 /* ---------- loose pieces ---------- */
 const chunks = [];
 const chunkGeo = {};
+// Every material has its own SHAPE as well as its own colour, so nothing has to be told apart by colour alone.
+// The same idea runs through the loose piece, the nuggets in the rock, the bar and every menu picture (they are drawn from these).
+const FORM = (() => {
+  const ext = (pts, len) => { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))); const e = new T.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }); e.translate(0, 0, -len / 2); e.rotateY(Math.PI / 2); return e; }; // profile in x,y, run along x after the turn
+  const ngon = (n, r, rot = 0, r2 = 0) => Array.from({ length: r2 ? n * 2 : n }, (_, i) => { const a = rot + i / (r2 ? n * 2 : n) * 6.283, rr = r2 && i % 2 ? r2 : r; return [Math.cos(a) * rr, Math.sin(a) * rr]; });
+  const up = (e, y) => (e.computeBoundingBox(), e.translate(0, y - e.boundingBox.min.y, 0));
+  const flat = pts => { const e = ext(pts, .11); e.rotateY(-Math.PI / 2); e.rotateX(-Math.PI / 2); return up(e, -.06); }; // a shape lying flat, like a coin
+  return {
+    lump: id => rough(ICO(.17, 0), .35, 2.5, id.length * 3),
+    bar: () => new T.BoxGeometry(.34, .13, .17),
+    stone: () => move(new T.CylinderGeometry(.11, .19, .17, 5), 0, 0, 0, 0, .3, 0),                 // a squat five-sided block
+    // loose pieces
+    copper_ore: () => rough(ICO(.16, 1), .16, 2.2, 5),                                   // a round nugget
+    tin_ore: () => move(new T.BoxGeometry(.24, .24, .24), 0, 0, 0, .3, .5, .2),             // a cube
+    iron_ore: () => move(new T.BoxGeometry(.36, .08, .24), 0, 0, 0, 0, .3, .12),            // a flat plate
+    storm_ore: () => move(new T.ConeGeometry(.15, .36, 3), 0, .03, 0, 0, .4, .25),          // a three-sided spike
+    brass_ore: () => move(new T.TorusGeometry(.13, .05, 6, 14), 0, 0, 0, -.25, .5, 0),       // a ring
+    ember: () => move(new T.OctahedronGeometry(.19, 0), 0, 0, 0, 0, .4, 0, .8, 1.25, .8),   // a diamond
+    skyglass: () => move(new T.ConeGeometry(.1, .42, 6), 0, .04, 0, 0, 0, .2),              // a tall shard
+    sunstone: () => new T.DodecahedronGeometry(.17, 0),                                    // a cut gem
+    heart: () => up(ext([[-.02, .2], [.1, .2], [.02, .04], [.11, .04], [-.07, -.2], [-.01, -.03], [-.1, -.03]], .08), -.2), // a lightning bolt
+    prism: () => merge([move(new T.CylinderGeometry(.08, .08, .22, 6), 0, 0, 0, 0, 0, 1.57), move(new T.ConeGeometry(.08, .1, 6), .16, 0, 0, 0, 0, -1.57), move(new T.ConeGeometry(.08, .1, 6), -.16, 0, 0, 0, 0, 1.57)]), // a rod pointed at both ends
+    glacier: () => merge([move(new T.ConeGeometry(.07, .34, 5), 0, .05, 0), move(new T.ConeGeometry(.055, .24, 5), .1, 0, .03, 0, 0, -.5), move(new T.ConeGeometry(.055, .24, 5), -.1, 0, -.02, 0, 0, .5)]), // three icicles
+    frostwool: () => merge([[0, 0, 0, .12], [.11, .02, .03, .09], [-.1, .01, -.03, .09], [.02, .09, -.02, .085], [-.02, -.01, .1, .08]].map(p => move(ICO(p[3], 1), p[0], p[1], p[2]))), // a puff
+    // bars: each metal is cast in its own mould
+    copper: () => up(ext([[-.085, 0], [.085, 0], [.055, .12], [-.055, .12]], .34), -.065),                        // the classic sloped ingot
+    tin: () => new T.BoxGeometry(.27, .07, .27),                                                              // a flat square plate
+    bronze: () => up(ext(ngon(6, .095, 0), .34), -.065),                                                       // a six-sided bar
+    iron: () => merge([new T.BoxGeometry(.34, .11, .19), move(new T.BoxGeometry(.05, .03, .19), -.09, .07, 0), move(new T.BoxGeometry(.05, .03, .19), .09, .07, 0)]), // a brick with two bands
+    steel: () => up(ext([[-.09, 0], [.09, 0], [.09, .035], [.025, .035], [.025, .105], [.09, .105], [.09, .14], [-.09, .14], [-.09, .105], [-.025, .105], [-.025, .035], [-.09, .035]], .34), -.07), // a girder
+    stormsilver: () => up(ext([[-.1, 0], [.1, 0], [0, .16]], .34), -.065),                                     // a three-sided bar
+    cloudsteel: () => move(new T.CylinderGeometry(.075, .075, .34, 14), 0, .01, 0, 0, 0, 1.57),                  // a round rod
+    starmetal: () => flat(ngon(5, .19, .31, .085)),                                                            // a star
+    sunbrass: () => { const s = new T.Shape(ngon(20, .18).map(p => new T.Vector2(p[0], p[1]))); s.holes.push(new T.Path(ngon(14, .075).reverse().map(p => new T.Vector2(p[0], p[1])))); const e = new T.ExtrudeGeometry(s, { depth: .09, bevelEnabled: false }); e.translate(0, 0, -.045); e.rotateX(-.25); e.rotateY(.5); return e; }, // a ring coin
+    embersteel: () => flat([[0, .2], [.13, 0], [0, -.2], [-.13, 0]]),                                           // a diamond plate
+  };
+})();
 for (const id in ITEMS) {
   const it = ITEMS[id];
-  const g = it.bar ? new T.BoxGeometry(.34, .13, .17) : rough(ICO(.17, 0), .35, 2.5, id.length * 3);
+  const g = (FORM[id] || (it.bar ? FORM.bar : FORM.lump))(id);
   const c = C(it.color);
   chunkGeo[id] = paint(g, (v, col) => col.copy(c).multiplyScalar(.75 + .5 * clamp(v.y * 3 + .5)), it.glow ? .8 : (id.includes('ore') ? .12 : 0));
 }
@@ -579,6 +617,8 @@ function sell(item, n) {
   n = Math.min(n, have(item)); if (!n) return 0; take(item, n); const c = n * sellPrice(item); S.coin += c; S.stats.sold += n; S.stats.earned += c; Save.tick(true); sfx('coin'); return c;
 }
 const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([k, n]) => have(k) >= n);
+// the to-do follows what you have actually done: a step you walked past (never sold anything, say) does not hold the line up
+function guideStep() { let last = -1; for (let i = 0; i < GUIDE.length; i++) if (GUIDE[i].done(S)) last = i; for (let i = last + 1; i < GUIDE.length; i++) if (!GUIDE[i].done(S)) return GUIDE[i]; return null; }
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
 function updateSmelter(dt) {
   // feed chute: an idle crucible takes ore from the stockpile by itself
@@ -668,8 +708,8 @@ function updatePile() {
 }
 
 /* ---------- day and night ---------- */
-const DAY_LENGTH = 1200; // seconds for a full day
-const DAY = [[0, 2], [.05, 2], [.12, 3], [.56, 3], [.64, 0], [.72, 0], [.78, 1], [.93, 1], [1, 2]]; // [clock, look]
+const DAY_LENGTH = 1800; // seconds for a full day: 20 minutes of daylight, 10 of sunset, night and dawn together (Josh)
+const DAY = [[0, 2], [.02, 2], [.06, 3], [.727, 3], [.78, 0], [.815, 0], [.86, 1], [.955, 1], [1, 2]]; // [clock, look]
 function updateClock(dt) {
   S.clock = (S.clock + dt / DAY_LENGTH) % 1;
   for (let i = 0; i < DAY.length - 1; i++) if (S.clock >= DAY[i][0] && S.clock < DAY[i + 1][0]) { state.from = DAY[i][1]; state.look = DAY[i + 1][1]; state.mix = (S.clock - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]); break; }

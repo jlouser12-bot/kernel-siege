@@ -16,12 +16,12 @@ const key = (pad, kb) => `<b class="key">${state.pad ? pad : kb}</b>`;
 const UI = {
   sel: 0, tab: 0, rows: [], last: '',
   bump() { this.hudKey = ''; },
-  open(kind) { state.panel = kind; this.sel = 0; if (kind === 'catalog') this.tab = this.tab || 0; document.body.classList.add('menu'); sfx('ui'); this.render(); },
+  open(kind) { state.panel = kind; this.sel = 0; this.jump = true; if (kind === 'catalog') this.tab = this.tab || 0; document.body.classList.add('menu'); sfx('ui'); this.render(); },
   close() { if (state.panel === 'letter') { S.seen.letter = 1; Save.dirty = true; } if (state.panel === 'note' && !S.seen['note' + (this.note | 0)]) { S.seen['note' + (this.note | 0)] = 1; Save.tick(true); const n = notesFound(); setTimeout(() => toast(n < NOTES.length ? `Notes found: ${n} of ${NOTES.length}. Maren left one wherever she stopped to think.` : `Notes found: all ${n}.`, 5000), 300); } if (state.panel === 'whole') { S.seen.whole = 1; Save.tick(true); } state.panel = null; document.body.classList.remove('menu'); $('panel').hidden = true; sfx('ui'); this.bump(); },
   refresh() { if (state.panel) this.render(); },
 
   build() {
-    const k = state.panel, rows = []; let title = '', head = '', foot = '', tabs = null;
+    const k = state.panel, rows = []; let title = '', head = '', foot = '', tabs = null, cols = 0;
     if (k === 'trade') {
       title = 'Trade post'; head = 'The merchant ship collects what you leave here and pays in coin.' + (ST.harbor ? ' <b>The harbor is open: better prices both ways.</b>' : '');
       for (const id in ITEMS) { const n = have(id); if (!n) continue; const it = ITEMS[id]; rows.push({ html: `<span class="dot" style="background:${it.color}"></span>${esc(it.name)} <i>× ${n}</i>`, right: `${sellPrice(id)} coin each · all for ${n * sellPrice(id)}`, act: () => { const c = sell(id, n); toast(`Sold for ${c} coin`); }, alt: () => { sell(id, 1); } }); }
@@ -36,25 +36,28 @@ const UI = {
       title = 'Smelter'; const q = S.smelt.length;
       { const slots = ST.smeltSlots, act = S.smelt.slice(0, slots), wait = {}, shown = Math.min(slots, 6); S.smelt.slice(slots).forEach(x => { wait[x.r] = (wait[x.r] || 0) + 1; });
         const rec = id => RECIPES.find(x => x.id === id), fmt = s => s >= 90 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.ceil(s)} s`;
-        let tiles = ''; for (let n = 0; n < shown; n++) { const b = act[n], r = b && rec(b.r);
-          tiles += r ? `<div class="cru on"><img class="mi big" data-pv="item:${r.out}" alt=""><b style="color:${ITEMS[r.out].color}">${esc(r.name)}</b><span class="bar"><i style="width:${Math.round(clamp(1 - b.left / r.time) * 100)}%"></i></span><i>${fmt(b.left / ST.smeltSpeed)}</i></div>` : `<div class="cru"><span class="mi big empty"></span><b>Empty</b><i>${slots > 1 ? 'crucible ' + (n + 1) : 'ready for ore'}</i></div>`; }
+        let tiles = ''; for (let n = 0; n < Math.min(shown, act.length); n++) { const b = act[n], r = rec(b.r); if (!r) continue;
+          tiles += `<div class="cru on"><img class="mi big" data-pv="item:${r.out}" alt=""><b style="color:${ITEMS[r.out].color}">${esc(r.name)}</b><i>${fmt(b.left / ST.smeltSpeed)}</i><span class="bar"><i style="width:${Math.round(clamp(1 - b.left / r.time) * 100)}%"></i></span></div>`; }
+        { const free = slots - act.length; if (free > 0) tiles += `<div class="cru"><span class="mi big empty"></span><b>${act.length ? free + ' free' : 'Idle'}</b><i>${slots > 1 ? `${slots} crucibles` : 'pick something to melt'}</i></div>`; }
         const more = act.length - shown, waitHtml = Object.entries(wait).map(([id, n]) => { const r = rec(id); return r ? `<span class="chip"><img class="mi" data-pv="item:${r.out}" alt=""><b style="color:${ITEMS[r.out].color}">${n} × ${esc(r.name.toLowerCase())}</b></span>` : ''; }).join('');
         const secs = q ? S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / Math.min(slots, q) : 0, bars = Object.keys(ITEMS).filter(id => ITEMS[id].bar && (S.stock[id] || 0) > 0).map(id => `<span class="chip ok"><img class="mi" data-pv="item:${id}" alt=""><b style="color:${ITEMS[id].color}">${S.stock[id]} ${esc(ITEMS[id].name.toLowerCase())}</b></span>`).join('');
-        head = `<div class="crus">${tiles}</div>${more > 0 ? `<div class="sline">and ${more} more melting</div>` : ''}` +
-          `<div class="sline"><b>${q ? 'Waiting:' : 'Idle.'}</b> ${q ? (waitHtml || 'nothing else') : 'Pick something below to melt.'}${q ? ` <span class="when">All done in about ${fmt(secs)}</span>` : ''}</div>` +
-          `<div class="sline"><b>In the stockpile:</b> ${bars || 'no ingots yet'}</div>`; }
-      for (const r of RECIPES) { if (r.needs && !ST[r.needs] && !S.stats.reef) continue; const ins = Object.entries(r.in).map(([i, n]) => matChip(i, n)).join(' ') + (r.needs && !ST[r.needs] ? ` <span class="no">needs ${r.needsName}</span>` : ''); const ok = canSmelt(r);
-        const can = (!r.needs || ST[r.needs]) ? Math.min(...Object.entries(r.in).map(([i, n]) => Math.floor(have(i) / n))) : 0;
-        rows.push({ html: `<img class="mi" data-pv="item:${r.out}" alt=""> ${esc(r.name)}`, right: ins, dim: !ok, sub: can ? `<span class="ok">You can make ${can} now.</span> ${key('A', 'Enter')} melt 1${can > 1 ? ` · ${key('X', 'F')} melt all ${can}` : ''}` : (r.needs && !ST[r.needs] ? '' : '<span class="no">Not enough for one yet.</span>'), act: () => { if (!queueSmelt(r)) toast('Not enough ore for that yet.'); }, alt: () => { let n = 0; while (n < 200 && queueSmelt(r, n > 0)) n++; toast(n ? `${n} × ${r.name.toLowerCase()} set melting.` : 'Not enough ore for that yet.'); } }); }
-      foot = `${key('A', 'Enter')} melt 1 · ${key('X', 'F')} melt all you can · ${key('B', 'Esc')} close`;
+        head = `<div class="crus">${tiles}</div>${more > 0 ? `<div class="sline">and ${more} more melting</div>` : ''}` + (q > act.length ? `<div class="sline"><b>Waiting:</b> ${waitHtml}</div>` : '') + (q ? `<div class="sline when">All done in about ${fmt(secs)}. Bars go to the stockpile.</div>` : ''); }
+      cols = 4;
+      for (const r of RECIPES) { if (r.needs && !ST[r.needs] && !S.stats.reef) continue; const locked = r.needs && !ST[r.needs], ok = canSmelt(r), out = ITEMS[r.out];
+        const can = locked ? 0 : Math.min(...Object.entries(r.in).map(([i, n]) => Math.floor(have(i) / n))), ins = Object.entries(r.in).map(([i, n]) => matChip(i, n)).join('');
+        const line = locked ? `<span class="no">Needs the ${esc(r.needsName)}</span>` : can ? `<span class="ok">Can make <b>${can}</b></span>` : '<span class="no">Not enough yet</span>';
+        rows.push({ dim: !ok, html: `<div class="rc"><img class="mi big" data-pv="item:${r.out}" alt=""><div class="rn"><b style="color:${out.color}">${esc(r.name)}</b><small>${line}</small></div><span class="hv" title="">${have(r.out)}<small>have</small></span></div><div class="ri">${ins}</div>`,
+          act: () => { if (!queueSmelt(r)) toast(locked ? `That needs the ${r.needsName}.` : 'Not enough ore for that yet.'); }, alt: () => { let n = 0; while (n < 200 && queueSmelt(r, n > 0)) n++; toast(n ? `${n} × ${r.name.toLowerCase()} set melting.` : locked ? `That needs the ${r.needsName}.` : 'Not enough ore for that yet.'); } }); }
+      { const r = RECIPES.filter(x => !(x.needs && !ST[x.needs] && !S.stats.reef))[this.sel], can = r && !(r.needs && !ST[r.needs]) ? Math.min(...Object.entries(r.in).map(([i, n]) => Math.floor(have(i) / n))) : 0;
+        foot = `${key('A', 'Enter')} melt 1${can > 1 ? ` · ${key('X', 'F')} melt all ${can}` : ` · ${key('X', 'F')} melt all you can`} · ${key('B', 'Esc')} close`; }
     } else if (k === 'catalog') {
       title = 'Workbench catalog'; tabs = TRACKS.map(t => t.name); const tr = TRACKS[this.tab];
       head = 'Everything here is built from materials alone, counted from your pack and the stockpile together.';
       for (const v of trackView(tr.id)) { const u = v.u;
-        if (v.state === 'owned') rows.push({ img: u.id, html: `<span class="tick">✓</span>${esc(u.name)}`, right: u.gadget ? (S.equip.includes(u.id) ? 'on your pack, working' : 'made, not on your pack') : 'made, in use', sub: esc(u.desc), dim: true, act: () => { } });
+        if (v.state === 'owned') rows.push({ done: 1, img: u.id, html: `<span class="tick">✓</span>${esc(u.name)}`, right: u.gadget ? (S.equip.includes(u.id) ? 'on your pack, working' : 'made, not on your pack') : 'made, in use', sub: esc(u.desc), dim: true, act: () => { } });
         else if (v.state === 'silhouette') rows.push({ img: u.id, sil: 1, html: '<span class="tick">?</span>Something more', sub: 'You will see what this is once you have the step before it.', dim: true, shadow: true, act: () => toast('Make the step before it first.') });
         else if (v.state === 'locked') rows.push({ img: u.id, lock: 1, html: `<span class="tick">↑</span>${esc(u.name)}`, sub: esc(u.desc), right: 'needs a higher sky', dim: true, act: () => toast('This needs something you have not found yet. It is higher up.') });
-        else { const miss = missingFor(u); rows.push({ img: u.id, html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
+        else { const miss = missingFor(u); rows.push({ next: !rows.some(r => r.next), img: u.id, html: `<span class="tick">${miss.length ? '•' : '★'}</span>${esc(u.name)}`, sub: esc(u.desc) + '<br>' + costLine(u) + (u.needs && !owned(u.needs) ? ` · <span class="no">needs ${esc(UPGRADES.find(q => q.id === u.needs).name)}</span>` : ''), right: miss.length ? '' : 'ready to make', ready: !miss.length, act: () => { if (!craft(u)) toast('Still missing: ' + missingFor(u).join(', ')); } }); }
       }
       if (tr.id === 'gadgets') { const cost = SLOT_COSTS[S.slots - 1]; head += ` Gadgets only work while they sit in a slot on your pack: <b>${S.equip.length} of ${S.slots}</b> slots in use. Swap them from the pack menu.`;
         if (cost !== undefined) rows.push({ html: `<span class="tick">${S.coin >= cost ? '★' : '+'}</span>Another gadget slot`, sub: `<span class="${S.coin >= cost ? 'ok' : 'no'}">${cost} coin</span> · you have ${S.coin} · coin comes from selling what you do not need`, ready: S.coin >= cost, act: () => buySlot() }); }
@@ -79,12 +82,16 @@ const UI = {
       rows.push({ html: 'Picture', right: `◀ ${q < 0 ? 'Automatic' : LEVELS[q].name} ▶`, left: () => { st.quality = Math.max(-1, q - 1); applyQuality(); }, rightAct: () => { st.quality = Math.min(LEVELS.length - 1, q + 1); applyQuality(); }, act: () => { } });
       rows.push({ html: 'Full screen', right: document.fullscreenElement ? 'on' : 'off', act: () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('The browser did not allow that from the controller. Use the browser\'s own full screen instead.')); } catch { } } });
       { const blocked = st.sound && !(actx && actx.state === 'running'); rows.push({ html: 'Sound', right: st.sound ? (blocked ? 'on, but waiting for the browser' : 'on') : 'off', sub: blocked ? 'The browser keeps sound off until the page is pressed once with its pointer. Hold Menu (three lines), choose browser controls, press A on the game, then hold Menu again and choose game controls.' : '', act: () => { st.sound = !st.sound; if (st.sound) sfx('ui'); } }); }
+      rows.push({ html: 'Controls', sub: state.pad ? 'Left stick walk · right stick look · A jump (again in the air to glide) · RT break rock · X use · Y pack · LB or LT run · RB thunder charge · D-pad up and down camera distance · D-pad right send the gull · press the right stick to pause' : 'WASD walk · drag to look · Space jump · E break rock · F use · Tab pack · Shift run · Q thunder charge · G send the gull · Esc pause', act: () => { } });
       rows.push({ html: 'Music', right: st.music === false ? 'off' : 'on', act: () => { st.music = st.music === false; } });
+      rows.push({ html: 'To-do line', right: st.todo === false ? 'off' : 'on', sub: 'A small hint at the top right. It fades after a few seconds and comes back when the next step changes.', act: () => { st.todo = st.todo === false; UI.guideAt = performance.now(); } });
+      rows.push({ html: 'Base readout', right: st.hub === false ? 'off' : 'on', sub: 'Shows what is in the stockpile under your pack, at the top left.', act: () => { st.hub = st.hub === false; } });
       rows.push({ html: 'Frame rate counter', right: state.stats ? 'on' : 'off', act: () => toggleStats() });
       rows.push({ html: 'Map of the claim', act: () => this.open('map') });
       rows.push({ html: 'Claim ledger', act: () => this.open('ledger') });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
       head = `Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m` + (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean) ? '<br><i>On Xbox: hold Menu (three lines) to switch between game controls and browser controls. Hold View (two squares) for the browser\'s full screen.</i>' : '');
+      { const g = guideStep(); if (g) head = `<b style="color:#ffcf7a">To do</b> ${esc(!state.pad && g.keys || g.text)}<br><br>` + head; }
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
     } else if (k === 'kit') {
       title = 'Builder\'s kit'; head = `It goes down a step in front of you. Walk up to a piece and press X to pick it up again: the materials come back. <b>${S.placed.length} of ${KIT_MAX}</b> pieces out.`;
@@ -130,33 +137,38 @@ const UI = {
       rows.push({ html: 'Keep the save on this device', sub: 'It will replace the one in your account.', act: () => { Save.dirty = true; Save.cloudDirty = true; this.close(); } });
       foot = `${key('A', 'Enter')} choose`;
     }
-    return { title, head, rows, foot, tabs };
+    return { title, head, rows, foot, tabs, cols };
   },
   render() {
-    const p = this.build(); this.rows = p.rows; this.sel = clamp(this.sel, 0, Math.max(0, p.rows.length - 1));
-    const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows">${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}">${r.img ? `<img class="pv${r.sil ? ' sil' : ''}" data-pv="${r.img}"${r.lock ? ' data-lock="1"' : ''} alt="">` : ''}<div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
-    const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { el.innerHTML = html; this.last = html; el.querySelectorAll('img.pv, img.mi').forEach(im => { const s = Preview.get(im.dataset.pv, !!im.dataset.lock); if (s) im.src = s; else im.remove(); }); el.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }
+    const p = this.build(); this.rows = p.rows; this.cols = p.cols || 1; const jumped = this.jump; if (this.jump) { this.jump = false; const nx = p.rows.findIndex(r => r.next); if (nx >= 0) this.sel = nx; } this.sel = clamp(this.sel, 0, Math.max(0, p.rows.length - 1));
+    const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows${p.cols ? ' grid' : ''}"${p.cols ? ` style="grid-template-columns:repeat(${p.cols},1fr)"` : ''}>${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}${r.done ? ' done' : ''}">${r.img ? `<img class="pv${r.sil ? ' sil' : ''}" data-pv="${r.img}"${r.lock ? ' data-lock="1"' : ''} alt="">` : ''}<div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
+    const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { el.innerHTML = html; this.last = html; el.querySelectorAll('img.pv, img.mi').forEach(im => { const s = Preview.get(im.dataset.pv, !!im.dataset.lock); if (s) im.src = s; else im.remove(); }); el.querySelector('.sel')?.scrollIntoView({ block: jumped ? 'center' : 'nearest' }); }
   },
   // one menu input per press: {up, down, left, right, a, x, b, lb, rb}
   input(i) {
     if (!state.panel) return; const r = this.rows[this.sel], n = this.rows.length;
-    if (i.up) { this.sel = (this.sel + n - 1) % n; sfx('ui'); } if (i.down) { this.sel = (this.sel + 1) % n; sfx('ui'); }
+    const c = this.cols || 1;
+    if (c > 1) { let s = this.sel; if (i.up && s - c >= 0) s -= c; if (i.down) s = s + c < n ? s + c : (Math.floor(s / c) < Math.floor((n - 1) / c) ? n - 1 : s); if (i.left && s % c > 0) s--; if (i.right && s % c < c - 1 && s + 1 < n) s++; if (s !== this.sel) { this.sel = s; sfx('ui'); } i = { ...i, left: 0, right: 0 }; }
+    else { if (i.up) { this.sel = (this.sel + n - 1) % n; sfx('ui'); } if (i.down) { this.sel = (this.sel + 1) % n; sfx('ui'); } }
     const tabbed = state.panel === 'catalog', dt = (i.rb ? 1 : 0) - (i.lb ? 1 : 0) + (tabbed && !r?.left ? (i.right ? 1 : 0) - (i.left ? 1 : 0) : 0);
-    if (tabbed && dt) { this.tab = (this.tab + dt + TRACKS.length) % TRACKS.length; this.sel = 0; sfx('ui'); }
+    if (tabbed && dt) { this.tab = (this.tab + dt + TRACKS.length) % TRACKS.length; this.sel = 0; this.jump = true; sfx('ui'); }
     if (i.left && r?.left) { r.left(); Save.dirty = true; } if (i.right && r?.rightAct) { r.rightAct(); Save.dirty = true; }
     if (i.a && r && !r.disabled) r.act(); if (i.x && r?.alt) r.alt();
     if (i.b && state.panel !== 'letter' && state.panel !== 'cloud') { this.close(); return; }
     if (state.panel) this.render();
   },
-  hudKey: '',
+  hudKey: '', guideText: null, guideAt: 0,
   hud() {
-    if (!S) return; const st = nearestStation(), n = mining.target, g = GUIDE.find(q => !q.done(S));
+    if (!S) return; $('guide').classList.toggle('rest', performance.now() - this.guideAt > 25000); const st = nearestStation(), n = mining.target, g = guideStep();
     const prompt = state.panel || state.zip || !state.play ? '' : st ? `${key('X', 'F')} ${esc(st.prompt())}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
-    const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
+    const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), JSON.stringify(S.stock), S.settings.todo, S.settings.hub, ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
     if (k === this.hudKey) return; this.hudKey = k;
-    $('coin').textContent = S.coin; const pc = packCount(); $('pack').innerHTML = `Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b>` + Object.entries(S.pack).map(([i, c]) => `<span><span class="dot" style="background:${ITEMS[i].color}"></span>${c}</span>`).join('');
+    $('coin').textContent = S.coin; const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');
+    $('pack').innerHTML = `<div class="hh">Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b></div>` + (pc ? `<div class="hg">${ord(S.pack)}</div>` : '');
+    const base = ord(S.stock); $('base').hidden = !hub || !base; $('base').innerHTML = `<div class="hh">At base</div><div class="hg">${base}</div>`;
+    document.querySelectorAll('#pack img.mi, #base img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('prompt').innerHTML = prompt; $('prompt').classList.toggle('on', !!prompt);
-    $('guide').textContent = g ? (!state.pad && g.keys || g.text) : ''; $('guide').hidden = !g;
+    { const gt = g && S.settings.todo !== false ? (!state.pad && g.keys || g.text) : ''; if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
     $('goal').innerHTML = goal ? `Next: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : ''; $('goal').querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },
@@ -164,6 +176,6 @@ const UI = {
 // touch and mouse on the menus
 $('panel').addEventListener('pointerdown', e => {
   e.stopPropagation(); const t = e.target.closest('[data-tab]'), r = e.target.closest('[data-row]');
-  if (t) { UI.tab = +t.dataset.tab; UI.sel = 0; UI.render(); } else if (r) { const i = +r.dataset.row; if (UI.sel === i) UI.input({ a: 1 }); else { UI.sel = i; UI.render(); } }
+  if (t) { UI.tab = +t.dataset.tab; UI.sel = 0; UI.jump = true; UI.render(); } else if (r) { const i = +r.dataset.row; if (UI.sel === i) UI.input({ a: 1 }); else { UI.sel = i; UI.render(); } }
   else if (e.target.closest('.foot')) UI.input({ b: 1 });
 });
