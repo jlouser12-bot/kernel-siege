@@ -103,12 +103,13 @@ function step(dt, pad, mining) {
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
   if ((m > .05 || gliding) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; hero.lean = lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
   const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
-  if (hero.grounded) { airJumps = ST.airJumps; liftLeft = 3; }
+  if (hero.grounded) { airJumps = ST.airJumps; liftLeft = 3 * (ST.glideLift || 1); }
   if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; }
   else if (jh && !hero.grounded) { if (airJumps > 0) { airJumps--; v.y = 8.6; hero.squashV = 3.4; hero.wantGlide = false; sfx('pick', .6); } else if (ST.glide) hero.wantGlide = true; }
   if (!held || hero.grounded) hero.wantGlide = false;
-  const gl = hero.wantGlide && v.y < 3; hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
-  if (gl) { v.y = Math.max(v.y, -ST.glideSink); if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
+  const vent = hero.wantGlide && ST.glide ? vents.find(vn => p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
+  const gl = hero.wantGlide && (v.y < 3 || vent); hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt;
+  if (gl) { v.y = Math.max(v.y, -ST.glideSink); if (vent) { v.y = lerp(v.y, 7.5, 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep the glider open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0) { liftLeft -= dt; v.y = Math.max(v.y, 2.4); } } v.y = Math.max(v.y, -32);
   const ox = p.x, oz = p.z; p.x += v.x * dt; p.z += v.z * dt;
   for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .3, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
   if (hero.grounded) { const g = groundAt(p.x, p.z, p.y + 1.2); const run2 = Math.hypot(p.x - ox, p.z - oz); if (g > p.y + .02 && (g - p.y) / Math.max(run2, .004) > 2.1) { p.x = ox; p.z = oz; v.x *= .5; v.z *= .5; } } else { const g = groundAt(p.x, p.z, p.y + 3); if (g > p.y + .55 && groundAt(ox, oz, p.y + 3) <= p.y + .55) { p.x = ox; p.z = oz; v.x = v.z = 0; } }
