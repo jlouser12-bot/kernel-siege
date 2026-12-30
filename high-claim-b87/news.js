@@ -1,0 +1,61 @@
+// news.js: the "new since you last played" card on the title screen.
+//
+// AT EVERY RELEASE add one row at the top of NEWS: [build, 'one plain line'] and nothing else.
+//   - The player reads these. One short sentence, no jargon, at most 90 characters.
+//   - No spoilers: say that there is something new and where to look, never what a surprise does or holds.
+//   - Nothing he would notice (fixes only)? Use an empty line, [84, '']: the build is skipped.
+//   - A third value of 1 marks a big one: it is kept when more than three builds are waiting.
+// Rows above the running build are ignored, so a line may be written before its build goes out.
+//
+// The build he last PLAYED (20 seconds or more) is S.news in the save, so the card stays through reloads and updates that arrive
+// while he is away, and goes once he has played. A save from before this file has no S.news; then the visit records
+// that crash.js keeps (S.runlog and the browser's own copy) say which build it was.
+// That answer is put in S.news at once, because crash.js replaces S.runlog with this browser's own copy after a few seconds. It is
+// not marked for saving here: a fresh save time on the title screen could make an older copy on this device beat the account's.
+// The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
+const News = (() => {
+  const NEWS = [
+    [87, 'A wind organ to build after the observatory, and less work for your Xbox to draw.', 1],
+    [86, 'You lean into turns when gliding. Yard signs show what each machine is up to.', 1],
+    [85, 'New to build: pot furnaces, outpost drills and an observatory. Skye is practising too.', 1],
+    [84, 'The pause menu now tells you what the way up is waiting for, and the sounds are clearer.'],
+    [83, 'New sound and music (volume is in the pause menu). Workbench pictures come in more gently.', 1],
+    [82, 'Belts and bar racks for your yard, and a light far off to the south-east.', 1],
+    [81, 'Two new things to build: a map case, and wind hoops to fly through.'],
+    [80, 'Three new things to build, for clear nights, your gems and your flights.'],
+    [79, 'Short of materials away from home? Press X and the barge brings them.'],
+    [78, 'Your pack opens on a Place and use page, and the wind looks softer.'],
+  ];
+  const MOST = 3, PLAYED = 20, B = window.BUILD || 0;
+  /* the build this save was last played on, or 0 when nothing says */
+  const lastPlayed = s => {
+    if (s.news) return s.news;
+    const log = typeof RunLog === 'undefined' ? null : RunLog, now = log ? log.cur.t0 : Infinity;
+    const all = [...(Array.isArray(s.runlog) ? s.runlog : []), ...(log ? log.list : [])].filter(e => e && e.play >= PLAYED && e.t0 < now);
+    return all.reduce((a, e) => e.t1 > a.t1 ? e : a, { t1: 0, b: 0 }).b;
+  };
+  const lines = (s, build = B) => {
+    if (!s || !(s.playtime > 60)) return []; /* a new game has no "last time" */
+    const from = lastPlayed(s); if (!from) return [];
+    return NEWS.filter(n => n[0] > from && n[0] <= build && n[1]).sort((a, b) => (b[2] || 0) - (a[2] || 0) || b[0] - a[0]).slice(0, MOST).sort((a, b) => b[0] - a[0]).map(n => n[1]);
+  };
+  const css = document.createElement('style'); css.textContent = `
+#news { margin-top: 1em; padding: .7em 1.1em .8em; width: fit-content; max-width: 100%; background: #2a1f3dcc; border-radius: 1em; border-left: .28em solid #ffcf7a }
+#news b { display: block; color: #ffcf7a; font-size: 1.05em; margin-bottom: .2em }
+#news div { position: relative; padding-left: 1.35em; margin-top: .3em; font-weight: 500; line-height: 1.35 }
+#news div::before { content: ''; position: absolute; left: .15em; top: .42em; width: .5em; height: .5em; background: #ffcf7a; transform: rotate(45deg); border-radius: .08em }`;
+  document.head.appendChild(css);
+  const draw = () => {
+    document.getElementById('news')?.remove(); const l = lines(S), sub = document.getElementById('titleSub'); if (!l.length || !sub) return;
+    const box = document.createElement('div'); box.id = 'news'; const h = document.createElement('b'); h.textContent = 'New since you last played'; box.append(h);
+    for (const t of l) { const d = document.createElement('div'); d.textContent = t; box.append(d); }
+    sub.after(box); /* right under the welcome line, so crash.js's restart line follows it whenever that arrives */
+  };
+  let shown = null, played = 0;
+  tick.push((t, dt) => { try {
+    if (!S) return;
+    if (!state.play) { if (shown !== S) { shown = S; if (!S.news) { const b = lastPlayed(S); if (b) S.news = b; } draw(); } return; } /* drawn again when the account save replaces this device's copy */
+    if (S.news !== B && B && (played += dt) >= PLAYED) { S.news = B; Save.dirty = true; }
+  } catch { } });
+  return { NEWS, lastPlayed, lines };
+})();
