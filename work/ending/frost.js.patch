@@ -1,5 +1,5 @@
---- orig84/frost.js	2026-12-30 07:03:57.212592361 +0000
-+++ game/frost.js	2026-12-30 07:30:35.842557128 +0000
+--- live87/frost.js	2026-12-30 07:36:34.434368279 +0000
++++ game87/frost.js	2026-12-30 07:36:41.494714404 +0000
 @@ -249,7 +249,7 @@
        colliders.push({ x: JX + ju.x * 7, z: JZ + ju.z * 7, r: 4, y0: JY - 1, y1: JY + 8 }); }
      const plug = new T.Mesh(paint(rough(new T.BoxGeometry(4.6, 3.6, 2.2, 4, 3, 2), .12, .9, 3), iceCol(-1.8, 3.6), .08), MAT.prop); plug.position.set(JX + ju.x * 1.2, JY + 1.6, JZ + ju.z * 1.2); plug.rotation.y = yawJ; grp.add(plug); const plugCol = { x: plug.position.x, z: plug.position.z, r: 2, y0: JY - 1, y1: JY + 4 }; colliders.push(plugCol);

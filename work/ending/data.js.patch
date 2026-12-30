@@ -1,5 +1,5 @@
---- orig84/data.js	2026-12-30 07:03:57.207334975 +0000
-+++ game/data.js	2026-12-30 07:30:35.844708512 +0000
+--- live87/data.js	2026-12-30 07:36:34.429543307 +0000
++++ game87/data.js	2026-12-30 07:36:41.492412166 +0000
 @@ -348,8 +348,8 @@
    { text: 'Rebuild the sky lens on the second ember isle (Great works), then look up', done: s => s.up.g_lens2 },
    { text: 'The lens shows an island at the very top of the sky. String the long cable (Network) to reach it', done: s => s.stats && s.stats.quietSeen },
