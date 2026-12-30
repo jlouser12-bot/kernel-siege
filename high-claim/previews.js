@@ -82,13 +82,13 @@ const Preview = (() => {
      points at a single model; a model caught that way twice is never drawn again (it shows as a parcel). */
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', queue = [], recent = [];
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; };
-  const bad = new Set(LS('highclaim.pvbad') || []); let slow = LS('highclaim.pvslow') === (window.BUILD || 0), lastAt = 0, geos = null, geosAt = 0;
+  const bad = new Set(LS('highclaim.pvbad') || []); let slow = LS('highclaim.pvslow') === (window.BUILD || 0), lastAt = 0, openAt = -1e9, panelWas = null, geos = null, geosAt = 0;
   function inWorld(g) { const now = performance.now(); if (!geos || now - geosAt > 4000) { geos = new Set(); geosAt = now; scene.traverse(o => { if (o.geometry) geos.add(o.geometry); }); if (typeof chunkGeo !== 'undefined') for (const k in chunkGeo) geos.add(chunkGeo[k]); } return geos.has(g); }
   const fill = (id, locked, url) => document.querySelectorAll('img.pv, img.mi').forEach(im => { if (im.dataset.pv === id && !!im.dataset.lock === !!locked) { if (url) im.src = url; else im.remove(); } });
   function pump() {
-    if (!queue.length || !store.ready) return; const now = performance.now(); if (now - lastAt < (slow ? 300 : 0)) return; try { if (renderer.getContext().isContextLost()) return; } catch (e) { return; }
-    const q = queue.pop(); lastAt = now; let url = '';
-    try { recent.push([Date.now(), q.k]); if (recent.length > 8) recent.shift(); if (typeof RunLog !== 'undefined' && RunLog.mark) RunLog.mark('pv:' + q.k); url = draw(q.id, q.locked || bad.has(q.k)); } catch (e) { console.warn('preview failed', q.id, e); }
+    const now = performance.now(), pn = typeof state !== 'undefined' && state.panel || null; if (pn !== panelWas) { panelWas = pn; if (pn) openAt = now; } if (!queue.length || !store.ready) return; /* nothing is drawn for the first 0.7 s after a menu opens (the browser is busy laying it out, and the console has dropped the picture in exactly that moment), and never more than about six pictures a second */ if (now - openAt < (window.PV_HOLD === undefined ? 700 : window.PV_HOLD)) return; if (now - lastAt < (slow ? 300 : window.PV_GAP === undefined ? 150 : window.PV_GAP)) return; try { if (renderer.getContext().isContextLost()) return; } catch (e) { return; }
+    const q = queue.pop(), h0 = store.hits; let url = '';
+    try { url = draw(q.id, q.locked || bad.has(q.k)); if (store.hits === h0) { lastAt = now; recent.push([Date.now(), q.k]); if (recent.length > 8) recent.shift(); if (typeof RunLog !== 'undefined' && RunLog.mark) RunLog.mark('pv:' + q.k); } /* a picture kept from an earlier visit costs the graphics chip nothing, so it neither waits nor counts as a suspect */ } catch (e) { console.warn('preview failed', q.id, e); }
     cache[q.k] = url; delete waiting[q.k]; fill(q.id, q.locked, url);
   }
   const waiting = {}; tick.push(pump);
