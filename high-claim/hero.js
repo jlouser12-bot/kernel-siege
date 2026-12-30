@@ -139,7 +139,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   };
 
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-  const BK = window.HELD && HELD.bank ? 1 : 0, BKMAX = .9, bkAx = new THREE.Vector3(0, 0, 1), bkQ = new THREE.Quaternion(); /* HELD.bank: the deeper banking (roll about the line of flight, wings join in, he slides off screen centre) */
+  const BK = window.HELD && HELD.bank ? 1 : 0, BKMAX = .9 * (BK ? Math.min(1, +HELD.bank || 1) : 1), bkAx = new THREE.Vector3(0, 0, 1), bkQ = new THREE.Quaternion(); /* HELD.bank: the deeper banking (roll about the line of flight, wings join in, he slides off screen centre) */
   hero.animate = (t, dt) => {
     const sp = Math.hypot(hero.vel.x, hero.vel.z), g = hero.grounded;
     // smoothed gait amounts, so starting and stopping ease in and out
