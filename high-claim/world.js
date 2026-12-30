@@ -49,7 +49,7 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
     const g = fbm(px * .09 + seed * 5, 0, pz * .09, 3) + .5;
     c.copy(PAL.grassA).lerp(PAL.grassB, smooth(.25, .75, g + (h - 1) * .05)).lerp(PAL.grassC, smooth(.62, 1.05, g + warm + noise(px * .4, 9, pz * .4) * .16)); if (cold) c.lerp(coldCol, cold * (.75 + .25 * noise(px * .3, 4, pz * .3)));
     if (main) {
-      c.lerp(tmpC.copy(PAL.dirt).lerp(PAL.dirt2, noise(px, 4, pz) * .5 + .5), smooth(1.5, .7, pathDist(px, pz)) * .9);
+      if (typeof homeGround === 'undefined' || !homeGround) c.lerp(tmpC.copy(PAL.dirt).lerp(PAL.dirt2, noise(px, 4, pz) * .5 + .5), smooth(1.5, .7, pathDist(px, pz)) * .9);
       const p = Math.hypot(px - POND.x, pz - POND.z); c.lerp(PAL.dirt2, smooth(POND.r + 1.4, POND.r - .2, p) * .8); if (h < POND.y - .15 && p < POND.r + 1) c.lerp(PAL.wet, .7);
       if (streamDist(px, pz) < 1.7) c.lerp(PAL.wet, .6);
     }
@@ -291,6 +291,7 @@ far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2
   const pos = [], col = [], P0 = tuftGeo.attributes.position; for (let i = 0; i < P0.count; i += 9) { const q = k => V3().fromBufferAttribute(P0, i + k), a = q(0), b = q(1), tip = q(8), mid = a.clone().add(b).multiplyScalar(.5), s = b.clone().sub(a).multiplyScalar(.5 * 1.5); pos.push(...mid.clone().sub(s).toArray(), ...mid.add(s).toArray(), ...tip.toArray()); for (const k of [.74, .74, 1.55]) col.push(k, k, k * .92); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); tuftGeo.userData.lite = g; tuftGeo.userData.liteAt = 16;
   const parts = [paint(CYL(.015, .025, .45, 3, 1, true).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(new T.OctahedronGeometry(.092, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, -i * 1.257, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(new T.OctahedronGeometry(.06, 0), 0, .5, 0), C('#ffcf5a'), .5)); flowerGeo.userData.lite = merge(parts); flowerGeo.userData.liteAt = 14; }
+if (typeof homeGround !== 'undefined' && homeGround) homeGround.prep(lists);
 groundShade(lists, [{ x: 8, y: main.local(8, -9), z: -9, r: 6.2, a: .42 }, ...FROST_SHADE]); // soft shade on the grass around rocks, trunks and the cabin
 [0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
