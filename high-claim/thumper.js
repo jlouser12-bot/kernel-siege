@@ -126,7 +126,7 @@ const thumper = (() => {
     { const g = K(); if (g) { const n = big ? 9 : 5; for (let i = 0; i < n; i++) { const a = i / n * 6.283, v = big ? 4.2 : 2.4; g.puff(r.x + Math.sin(a) * .9, r.y + .25, r.z + Math.cos(a) * .9, big ? 1 : .6, big ? 1.3 : .8, Math.sin(a) * v, .5, Math.cos(a) * v); } if (big) g.burst(r.x, r.y + .4, r.z, brassC, 14, 3.4, .1, 4.2); } }
     if (!big) return;
     if (r.ready) { // decide now what the island gives, so the ring only has to deliver it
-      r.wake = nodes.filter(n => n.isle === r.k && !n.geode && !n.alive && !n.d.dig && !THUMP.skip.includes(n.type) && S.nodes[n.id] !== undefined && Math.hypot(n.x - r.x, n.z - r.z) <= r.reach).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z)).slice(0, THUMP.wake[tier()]);
+      r.wake = nodes.filter(n => n.isle === r.k && !n.geode && !n.alive && !n.d.dig && !THUMP.skip.includes(n.type) && !(K() && K().scarce(n.d.item)) && S.nodes[n.id] !== undefined && Math.hypot(n.x - r.x, n.z - r.z) <= r.reach).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z)).slice(0, THUMP.wake[tier()]);
       const t = prize(r.k); r.geo = spots(r.k, r.x, r.z, THUMP.geodes[tier()]).map(o => ({ k: r.k, x: o.x, z: o.z, t, u: Math.round(S.playtime + THUMP.life), d: o.d }));
       const any = r.wake.length || r.geo.length || (tier() > 1 && nodes.some(n => n.isle === r.k && n.alive && !n.d.dig && nodeOpen(n)));
       if (any) { store().rest[r.k] = Math.round(S.playtime + THUMP.rest); store().next = Math.round(S.playtime + THUMP.wind); Save.dirty = true; } else r.ready = false, r.empty = true;

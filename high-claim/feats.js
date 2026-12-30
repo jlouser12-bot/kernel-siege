@@ -16,6 +16,10 @@ const FEAT = {
   arcTier: 6, arcRange: 9, arcCount: 2, arcHit: .3, arcFloor: .5,   // an arc hits at under a third of the pick's blow and never takes a rock below half: it softens, it does not break
   fanRange: 12, fanCount: 3, fanHit: .4, fanFloor: .4,   // prism pick, on a breaking blow of the pick itself: three rays, each under half a blow, never taking a rock below 40%
   twinHop: 10, twinHopTime: 2, twinFloor: .35,   // starmetal pick: after his own breaking blow the twin works the nearest rock within 10 m for two blows and never takes it below 35%
+  snapHit: 1.6,                 // pearl-set pick (t_pearl): the first own blow on an untouched rock counts 1.6 blows
+  stompVy: 7, stompRange: 6,    // pearl cleats (f_pearl): landing faster than 7 m/s gathers loose pieces within 6 m
+  loopRange: 60, loopShow: 12,  // aurora loop (worn): a rock regrown within 60 m rings and shows a spark column for 12 s
+  strapKeep: .5,                // salt-cured straps: share of each carried ore that stays in the pack on a fall
   lanceTier: 7, lanceRange: 14, lanceEvery: .34, lanceHit: .6,
   meteorVy: 12, meteorMin: 4, meteorMax: 8, meteorHit: 1.5, meteorRim: .4,   // ring radius grows with the speed of the dive
   dashSpeed: 30, dashTime: .2, dashCool: 2.5,                // about 6 m, level
@@ -63,6 +67,10 @@ const FEAT = {
     t_pick8: ' Star twin: leave a rock half broken and a starlight twin of the pick stays behind to finish it, sending the pieces after you.',
     t_pick9: ' Bell note: every fourth blow rings out, and rocks of the same kind nearby answer by shaking a piece loose.',
     t_pick10: ' Ember heat: each rock you break by hand stokes the head. Four breaks and it glows white; the next rock erupts, gives its pieces twice over and sends them all to your pack.',
+    t_pearl: ' Cold snap: the first blow on an untouched rock cracks it and counts for more.',
+    f_pearl: ' Stud stomp: land hard and loose pieces within six paces jump into your pack.',
+    p_loop: ' It also rings when a rock nearby has grown back, and rising sparks show you which.',
+    p_cure: ' And they hold: if you fall, half of what you carry stays on your back.',
     t_pick7: ' Light fan: the blow that breaks a rock splits into three rays that cut into the nearest rocks. The lance: hold the trigger with no rock in reach and the prism throws a beam that cuts a rock up to fourteen paces away.',
   },
 };
@@ -142,6 +150,9 @@ const feats = (() => {
   const hit0 = hitNode;
   hitNode = function (n, mult = 1) {
     if (own && gear.charged > 0 && n.alive) { gear.charged = 0; mult *= FEAT.chargeHit; gear.boom(n); }
+    if (own && ST.powerMul > 1 && n.alive && n.hp >= n.d.hp - .01 && !n.d.dig) { // pearl-set pick: the first blow on an untouched rock cracks it with cold
+      mult *= FEAT.snapHit; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; sparks.add(q.set(n.x + Math.sin(a) * n.r * .8, n.y + (.3 + Math.random() * .9) * n.size, n.z + Math.cos(a) * n.r * .8), q2.set(Math.sin(a) * 2.2, 3 + Math.random() * 3, Math.cos(a) * 2.2), .55, 1.2, i % 3 ? COL.white : COL.star, 9); }
+      sfx('ding', 2.6, .35); if (!seen('featSnap')) toast('Cold snap. The pearl in your pick cracks an untouched rock on the first blow.', 6000); }
     const was = n.alive, c0 = chunks.length, erupt = own && ST.pickTier === FEAT.heatTier && heat.n >= FEAT.heatMax && was && n.hp - ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1) <= 0;
     hit0(n, mult); if (!was || n.alive || !S) return; n.rung = false;
     if (own && ST.pickTier === FEAT.heatTier) { if (erupt) { eruption(n); for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris) { chunks[i].fly = 1; chunks[i].v.set((Math.random() - .5) * 4, 9 + Math.random() * 4, (Math.random() - .5) * 4); } } else { heat.n = Math.min(FEAT.heatMax, heat.n + 1); heat.idle = 0; if (heat.n === FEAT.heatMax) { sfx('ding', 1.5, .8); if (!seen('featHeat')) toast('Ember heat. The head is glowing white: the next rock you break erupts.', 6500); } } }
@@ -281,6 +292,10 @@ const feats = (() => {
       if (hero.grounded && !onCloud) { dash.air = false; cloud.used = false; }
       // meteor landing: he was in the air in a dive and has just touched down
       if (ST.meteor && !wasG && hero.grounded && met.mem > 0 && vy0 < -FEAT.meteorVy) { met.mem = 0; impact(met.sp); }
+      if (ST.jumpMul > 1 && !wasG && hero.grounded && met.mem <= 0 && vy0 < -FEAT.stompVy) { let k = 0; // pearl cleats: a hard landing knocks loose pieces up and into the pack
+        if (packRoom() > 0) for (const c of chunks) { if (c.debris || c.fly || c.out || c.age < .3) continue; const cp = c.m.position; if (Math.abs(cp.y - p.y) < 3 && Math.hypot(cp.x - p.x, cp.z - p.z) < FEAT.stompRange) { c.fly = 1; c.rest = false; c.v.set(0, 6, 0); k++; } }
+        for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; puffs.add(q.set(p.x + Math.sin(a) * .5, p.y + .15, p.z + Math.cos(a) * .5), q2.set(Math.sin(a) * 3.2, .8, Math.cos(a) * 3.2), .6, .8, COL.white); sparks.add(q.set(p.x + Math.sin(a) * FEAT.stompRange * .5, p.y + .1, p.z + Math.cos(a) * FEAT.stompRange * .5), q2.set(0, 2.5, 0), .4, .8, COL.star, 6); }
+        if (k) { sfx('ding', 2.2, .3); if (!seen('featStomp')) toast('Stud stomp. Land hard in the pearl cleats and loose pieces nearby jump into your pack.', 6000); } }
       // cloud treads
       const hs = Math.hypot(v.x, v.z);
       if (onCloud) {
@@ -382,6 +397,23 @@ const feats = (() => {
     return g;
   })();
   /* ----- number-only upgrades with a job: windrunner boots, barge sails, the late crucibles ----- */
+  /* ----- aurora loop (p_loop, worn): it rings when a rock nearby has grown back, and a column of sparks shows where ----- */
+  const loop = { t: 0, dead: new Set(), calls: [], first: true };
+  function loopStep(dt) {
+    for (const c of loop.calls) { c.t -= dt; const n = c.n; if (Math.random() < .6) { const a = Math.random() * 6.283; sparks.add(q.set(n.x + Math.sin(a) * n.r, n.y + .2, n.z + Math.cos(a) * n.r), q2.set(0, 5 + Math.random() * 3, 0), .9, 1, Math.random() < .5 ? COL.aurA : COL.white, 0); } }
+    loop.calls = loop.calls.filter(c => c.t > 0 && c.n.alive);
+    if ((loop.t -= dt) > 0) return; loop.t = .5; const on = ST.magnetMul > 1, p = hero.pos; let rang = false;
+    for (const n of nodes) { if (!n.alive) { loop.dead.add(n); continue; } if (!loop.dead.delete(n) || loop.first || !on || n.d.dig || !canBreak(n)) continue;
+      if (Math.hypot(n.x - p.x, n.z - p.z) < FEAT.loopRange && Math.abs(n.y - p.y) < 40 && loop.calls.length < 4) { loop.calls.push({ n, t: FEAT.loopShow }); rang = true; } }
+    loop.first = false; if (rang) { sfx('ding', 1.3, .45); if (!seen('featLoop')) toast('The aurora loop is ringing: a rock nearby has grown back. Look for the rising sparks.', 6500); }
+  }
+  /* ----- salt-cured straps (p_cure): on a fall, half of what he carries stays on his back ----- */
+  if (typeof dropBundle === 'function') { const drop0 = dropBundle; dropBundle = function (at) {
+    if (!(ST.packBonus2 > 0)) return drop0(at); const keep = {}; let k = 0; for (const i in S.pack) if (ITEMS[i].natural) { const h = Math.floor(S.pack[i] * FEAT.strapKeep); if (h) { keep[i] = h; k += h; } }
+    const had = {}; if (S.bundle && S.bundle.items) Object.assign(had, S.bundle.items); const n = drop0(at);
+    for (const i in keep) { S.pack[i] = (S.pack[i] || 0) + keep[i]; if (S.bundle && S.bundle.items && S.bundle.items[i]) { S.bundle.items[i] -= keep[i]; if (S.bundle.items[i] <= 0) delete S.bundle.items[i]; } }
+    if (S.bundle && S.bundle.items && !Object.keys(S.bundle.items).length) S.bundle = null;
+    if (k) { Save.dirty = true; toast('The salt-cured straps held. Half your load is still on your back.', 5000); } return n - k; }; }
   const more = (() => {
     const m = { run: 0, on: false, full: 0, auto: false, smelted: null, prev: null, n: 0, away: 0, scooped: 0, gifts: 0 };
     const top = ids => { let r = ''; for (const id of ids) if (S.up[id]) r = id; return r; };
@@ -423,7 +455,7 @@ const feats = (() => {
     let b = false; try { let g = null; for (const pd of navigator.getGamepads()) if (pd?.connected && pd.buttons.length >= 10 && (!g || pd.mapping === 'standard')) { g = pd; if (pd.mapping === 'standard') break; } b = !!g && (g.buttons[1].pressed || g.buttons[1].value > .5); } catch { }
     b = b || (typeof keys !== 'undefined' && keys.has('KeyC')); if (b && !dash.prev) tryDash(); dash.prev = b;
     if (state.play && !state.panel) dash.cd = Math.max(0, dash.cd - dt); dashHud();
-    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); fanStep(dt); gear.step(dt); more.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
+    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); fanStep(dt); loopStep(dt); gear.step(dt); more.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
     for (const r of rings) { if (r.t > .6) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) continue; const k = r.t / .6; r.m.visible = true; const sc = .6 + (r.R * 1.1) * (1 - Math.pow(1 - k, 2.4)); r.m.scale.set(sc, sc * 1.5, sc); r.m.material.opacity = .9 * (1 - k * k); }
   });
 

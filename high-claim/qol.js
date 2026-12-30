@@ -13,6 +13,8 @@
     { sky: 'Crystal heights', name: 'West, the Chime road', end: 'The Great Bell', started: () => S.seen.crestw2, done: () => S.road && S.road.w && S.road.w.bell },
     { sky: 'Crystal heights', name: 'South, the Lantern deeps', end: 'The Mother cap', started: () => S.seen.crests2, done: () => S.road && S.road.s && S.road.s.cap },
     { sky: 'Crystal heights', name: 'North, the Cold fall', end: 'The Anvil', started: () => S.seen.crestn2, done: () => S.road && S.road.n && S.road.n.anvil },
+    // the frost crown keeps its roads in S.road5 (frost.js R5): l the Lightway, n the Frozen falls, w the Whale road
+    ...[['l', 'South-east, the Lightway', 'loom'], ['n', 'North, the Frozen falls', 'boil'], ['w', 'East, the Whale road', 'jaw']].map(([k, name, f]) => ({ sky: 'Frost crown', name, started: () => { const b = S.road5 && S.road5[k]; return !!b && Object.keys(b).some(q => b[q]); }, done: () => !!(S.road5 && S.road5[k] && S.road5[k][f]) })),
   ];
   // after making something you have to go and use, say where it is (the stock line said "in use straight away, nothing to equip")
   const WHERE = { n_stream1: 'Raise a beacon from the pack menu when you are far from home, then fly the stream from the wind vane in your yard.', t_line1: 'Stand at the rim of any island and press X to cast.', w_garden1: 'It stands in the yard: walk up to a plot and press X to plant raw ore.', w_orders1: 'It stands in the yard: walk up to a slate to see what the buyers want.', t_thumper1: 'Set it down from the pack menu.', a_vent1: 'Set one down from the pack menu.', n_drum1: 'Build one from the pack menu, at the edge you want to cross.', w_kit: 'Set pieces down from the pack menu.' };
@@ -125,10 +127,17 @@
   // "Pack is full" used to come back every 5 seconds beside loose ore; now every 20, and it names the barge once he owns it
   const toast0 = toast; let fullAt = -1e9;
   toast = function (text, ms) {
-    if (text === 'Pack is full. Unload at the stockpile.') { const now = performance.now(); if (now - fullAt < 20000) return; fullAt = now; if (ST.skiff) return toast0(`Pack is full. Call the cargo barge with ${state.pad ? 'D-pad right' : 'G'}, or unload at the stockpile.`, 3600); }
+    if (text === 'Pack is full. Unload at the stockpile.') { const now = performance.now(); if (now - fullAt < 20000) return; fullAt = now; if (ST.skiff) return sideToast(`Pack is full. Call the cargo barge with ${state.pad ? 'D-pad right' : 'G'}, or unload at the stockpile.`, 3600); }
     if (text === 'An updraft. Keep your wings open and it carries you up.') { let n = 0; try { n = +localStorage.getItem('highclaim.qol.updraft') || 0; localStorage.setItem('highclaim.qol.updraft', n + 1); } catch (e) { } if (n >= 3) return; } // it came back for every vent after every update
-    return toast0(text, ms);
+    return sideToast(text, ms);
   };
+  // Josh, 18:41 ET: messages sat in the middle of the screen and blocked his view. They now stack in a narrow column on the right edge.
+  const tBox = document.createElement('div'); tBox.id = 'qtoasts'; document.getElementById('ui').appendChild(tBox);
+  { const st = document.createElement('style'); st.textContent = '#toast { display: none !important } #qtoasts { position: absolute; right: 5vw; top: 15vh; width: min(27vw, 21em); display: flex; flex-direction: column; gap: .5em; align-items: flex-end } #qtoasts div { font-size: 1.02em; line-height: 1.3; font-weight: 500; text-align: left; background: #2a1f3dd8; border-left: .25em solid #fff3e2; border-radius: .6em; padding: .4em .8em; opacity: 0; transition: opacity .4s; max-width: 100% } #qtoasts div.on { opacity: 1 } .menu #qtoasts { right: 1.5vw; width: min(15vw, 21em); top: 9vh }'; document.head.appendChild(st); }
+  const sideToast = (text, ms = 2400) => { text = String(text);
+    let e = [...tBox.children].find(c => c.textContent === text && !c.gone);
+    if (!e) { while (tBox.children.length >= 4) tBox.firstChild.remove(); e = document.createElement('div'); e.textContent = text; tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
+    clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
   // the "Suggested" line named the cheapest open upgrade even while another one was ready to build: a ready one now comes first
   const goal0 = nextGoal;
   nextGoal = function () { try { const r = openUps().filter(o => !missingFor(o.u).length).map(o => o.u).sort((a, b) => matCount(a) - matCount(b))[0]; if (r) return r; } catch (e) { } return goal0(); };

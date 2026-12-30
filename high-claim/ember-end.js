@@ -30,3 +30,4 @@ window.emberEnd = emberEnd;
 // the map's Long roads list (qol.js loads later, so wait for it)
 { let put = false; tick.push(() => { if (put || !window.QOL_ROADS || !S) return; put = true; const any = k => { const b = S.ember && S.ember[k]; return !!b && Object.keys(b).some(q => b[q]); }, fin = k => !!(S.ember && S.ember[k] && S.ember[k].done);
   QOL_ROADS.push({ sky: 'Ember drift', name: 'West, the Cinder railway', started: () => any('w'), done: () => fin('w') }, { sky: 'Ember drift', name: 'East, the Glassworks', started: () => any('e'), done: () => fin('e') }, { sky: 'Ember drift', name: 'South-west, the Slag river', started: () => any('s'), done: () => fin('s') }); }); }
+L7.plant();   // grass last, shaded round everything the roads stood on it

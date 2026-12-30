@@ -124,7 +124,7 @@ const cloudline = (() => {
     const p = hero.pos, w = CLOUD.wait[tier()]; fish = { k: spot.k, x: p.x, y: p.y, z: p.z, dx: spot.dx, dz: spot.dz, t: 0, phase: 'out', next: rnd(w[0], w[1]), depth: tier() > 1 ? 17 : 11, jerk: 0, missed: 0 }; hero.yaw = Math.atan2(spot.dx, spot.dz); sfx('zip', 1.3, .5);
     if (!S.seen.cloudCast) { S.seen.cloudCast = 1; Save.dirty = true; toast('The lure is out. When it jerks down and the line snaps tight, press X to reel in.', 7000); } return true; }
   function stop() { fish = null; rod.visible = lure.visible = prize.visible = false; line.hide(); tails[0].hide(); tails[1].hide(); }
-  function localItem(k) { const pool = []; for (const n of nodes) { if (n.isle !== k || n.geode || n.d.dig || CLOUD.skip.includes(n.type) || n.d.tier > ST.pickTier || !nodeOpen(n) || !ITEMS[n.d.item]) continue; pool.push(n.d.item); } return pool.length ? pool[Math.random() * pool.length | 0] : 'stone'; }
+  function localItem(k) { const pool = []; for (const n of nodes) { if (n.isle !== k || n.geode || n.d.dig || CLOUD.skip.includes(n.type) || gkit.scarce(n.d.item) || gkit.scarce(n.type) || n.d.tier > ST.pickTier || !nodeOpen(n) || !ITEMS[n.d.item]) continue; pool.push(n.d.item); } return pool.length ? pool[Math.random() * pool.length | 0] : 'stone'; }
   function hook() { const s = store(), b = band(fish.k), T = tier(), miss = [0, 1, 2].filter(i => !s.got[curioAt(b, i)]), r = Math.random(); let c;
     if (miss.length && (!found() || r < CLOUD.curio[T])) c = { kind: 'curio', n: curioAt(b, miss[Math.random() * miss.length | 0]) };
     else if (r > 1 - CLOUD.crate) c = { kind: 'crate', coin: Math.round((8 + b * 9) * rnd(1, 2) * (T > 1 ? 1.4 : 1)) };
