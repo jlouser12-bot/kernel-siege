@@ -17,6 +17,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [98, ''],
     [97, 'Rocks break apart their own way, a dig patch on the storm belt, a calmer At base box', 9],
     [96, 'More glacier ice along the Lightway', 3],
     [95, ''],
