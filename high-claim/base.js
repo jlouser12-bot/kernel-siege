@@ -146,7 +146,8 @@ const yard = (() => {
      leaves it where it was. S.base.at { smelter: { x, z, ry } }: ry is the turn away from how it first stood. A spot that is missing or no good any more
      falls back to the first one, so there is always a smelter, a bench and a stockpile. ---- */
   const MOVE = !!(window.HELD && window.HELD.yardmove), WHOLE = { ...fixed, bench: { name: 'the workbench', x: 6.3, z: -3.4, r: 1.3, on: () => true } }, movable = {};
-  if (MOVE) for (const [id, front, R] of [['stock', .25, 1.3], ['bench', -.1, 1.35], ['smelter', .67, 1.6]]) { const f = WHOLE[id], x0 = f.x, z0 = f.z, st = stations.find(s => s.id === id), col = colliders.find(c => Math.abs(c.x - x0) < .01 && Math.abs(c.z - z0) < .01);
+  /* the switch only decides whether he may pick them up. A machine he has moved stays where he put it even with the switch off, so nothing ever lands on top of what he built since */
+  for (const [id, front, R] of [['stock', .25, 1.3], ['bench', -.1, 1.35], ['smelter', .67, 1.6]]) { const f = WHOLE[id], x0 = f.x, z0 = f.z, st = stations.find(s => s.id === id), col = colliders.find(c => Math.abs(c.x - x0) < .01 && Math.abs(c.z - z0) < .01);
     const obj = scene.children.filter(o => (o.isMesh || o.isGroup) && Math.abs(o.position.x - x0) < .01 && Math.abs(o.position.z - z0) < .01); if (id === 'smelter') obj.push(smelterFire, smelterGlow); if (!st || !col || !obj.length) continue; const g0 = main.local(x0, z0);
     movable[id] = { id, f, x0, z0, g0, front, R, st, col, s0: [st.x, st.z], c0: [col.y0, col.y1], obj: obj.map(o => ({ o, p: o.position.clone(), q: o.quaternion.clone() })), now: null }; }
   const qa = new T.Quaternion(), qb = new T.Quaternion(), va = V3();
@@ -179,7 +180,7 @@ const yard = (() => {
 
   let near = false, flick = 0;
   tick.push((t, dt) => { if (!S || !state.play) return; potTick(dt);
-    const nowNear = Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 150 && Math.abs(hero.pos.y - main.y) < 90; if (nowNear !== near) { near = nowNear; grp.visible = near; } if (!near) { if (lay) { putBack(); lay = null; say(''); } return; } if (MOVE) { if (!lay?.m && !fall) settle(); moveTick(Math.min(dt, .05)); } sync();
+    const nowNear = Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 150 && Math.abs(hero.pos.y - main.y) < 90; if (nowNear !== near) { near = nowNear; grp.visible = near; } if (!near) { if (lay) { putBack(); lay = null; say(''); } return; } if (MOVE || B().at) { if (!lay?.m && !fall) settle(); if (MOVE) moveTick(Math.min(dt, .05)); } sync();
     let dirty = false; for (const b of list) { const item = carrying(b.key), on = !!item; b.run = lerp(b.run, on ? 1 : 0, 1 - Math.exp(-3 * dt)); b.ph = (b.ph + dt * .9 * b.run / b.len) % 1; if (item) b.item = item;
       if (b.run > .01 || !b.drawn) { b.drawn = 1; dirty = true; for (let i = 0; i < b.ns; i++) put(slats, b.off + i, b.curve, (i / b.ns + b.ph) % 1, 0, 1); col.set((ITEMS[b.item] && ITEMS[b.item].color) || '#b9a58f'); const li = list.indexOf(b) * 6; for (let i = 0; i < 6; i++) { const u = (i / 6 + b.ph * Math.max(1, Math.round(b.len / 3))) % 1; put(lumps, li + i, b.curve, u, .13, b.run > .2 && i < Math.max(2, Math.min(6, Math.round(b.len / 1.2))) ? .8 + .3 * Math.sin(i * 2.4) : .001); lumps.setColorAt(li + i, col); } } }
     /* pots: the melt and the coals glow and flicker while it works, and three puffs climb from the flue. Cold and still otherwise. */
