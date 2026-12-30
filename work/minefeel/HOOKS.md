@@ -1,5 +1,5 @@
 # minefeel.js: breaking rock feels heavier (brief P1). HELD, for Josh's own yes
-Name: HELD.minefeel. Base: build 88 (feats.js 98b69acf, folds on). md5 051bf0ecd2c0509c74ab71e732971ac3.
+Name: HELD.minefeel. Base: build 88 (feats.js 98b69acf, folds on). md5 fb990f3b9ccd6b1ca87ecfbbdb5742de (round 2).
 
 ## Merge (index.html only, no other shared file)
 1. Add `minefeel: 0` to the HELD line.
@@ -33,3 +33,12 @@ Idle: nothing. While mining, extra triangles average 1.0k to 4.2k by rock. OVER 
 
 ## Tests
 Run from a folder with the game in ../game: HELD='{"minefeel":1}' SAVE=joshsave11.json node tm.js eq0.js
+
+## Round 2: nothing new prepared in play (md5 fb990f3b, checked on builds 90 and 92)
+- First frame, before the title screen shows: all 8 slots made, prop, crystal and depth materials drawn once shrunk to nothing, chips and dust uploaded. Then, on the title screen, every rock shape within 30 m of where he starts is cut at 5 ms a frame (10 shapes, about 120 frames). Later shapes are still cut on approach at 1.6 ms a frame.
+- Count (tests/prog.js), one rock per sky, all 8: this file has 3 programs from the title screen on, never more. The TOTAL still rises in play, but with the line off too: build 90 off 57 at title, 60 in play, 64 to 66 later; on, exactly 3 higher at every step compared (home, second to fifth sky). Skies 6 to 8 were counted with the line on only. So the first-hit programs that remain are the game's own.
+- Geometries: pools no longer arrive on the first break. A new rock shape still adds one on approach.
+- Load, off and on in turn, 4 each, software drawing: 16.4 s off, 16.8 s on. Runs vary by about 1 s, so read it as roughly half a second or less. Not measured on the console.
+- Frame time while mining: no measurable difference; this file's part is 0.3 ms median, 6 ms worst.
+- Checks on 90: eq0, eq1 identical; s70, s38, s33, s37 same; s45, s4 no errors, small differences. On 92: eq0 identical, s70 clean, count repeated for skies 1 and 2, pictures looked at.
+- If he presses A before the shapes are done, the rest are cut on approach as before. A change of picture level was not tested for new programs.
