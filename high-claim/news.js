@@ -15,6 +15,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [89, 'Home looks better: paving round the machines, worn paths, and lanterns for the night.', 1],
     [88, 'Small upgrades from the frost crown on are joined into fewer, bigger ones.', 1],
     [87, 'A wind organ to build after the observatory, and less work for your Xbox to draw.', 1],
     [86, 'You lean into turns when gliding. Yard signs show what each machine is up to.', 1],
