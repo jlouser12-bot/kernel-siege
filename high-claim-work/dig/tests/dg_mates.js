@@ -1,0 +1,6 @@
+tap(0); run(2); const A=digs.at,o={}; S.dig={b1:{v:1,d:'z'.repeat(digs.live.length),f:['m','j1','j2'],o:1}}; digs.reset(); o.isl=belt1.y;
+const at=(x,z)=>{hero.pos.set(A.x+x,0,A.z+z); hero.pos.y=groundAt(hero.pos.x,hero.pos.z,A.y+6); hero.vel.set(0,0,0); hero.grounded=true; look.copy(hero.pos);};
+at(3,4.5); run(4); const g=griffin.pos; o.g=[]; at(.6,.9); for(let i=0;i<60;i++){ if(i===25)at(.6,.9); if(i>30&&i<45){pad.axes=[Math.sin(i),Math.cos(i),0,0];} else pad.axes=[0,0,0,0]; run(.4); const gy=groundAt(g.x,g.z,g.y+3); o.g.push([griffin.mode,+(g.y-gy).toFixed(2),+Math.hypot(g.x-A.x,g.z-A.z).toFixed(1)]); }
+o.gmin=Math.min(...o.g.map(q=>q[1])); o.inside=o.g.filter(q=>q[2]<3.5).length; o.modes=[...new Set(o.g.map(q=>q[0]))]; delete o.g;
+at(.3,.4); run(.5); tap(15); run(1); o.t=S.barge.t; S.barge.k=.98; for(let i=0;i<200&&S.barge.mode!=='wait';i++)run(1); run(1.5); o.mode=S.barge.mode; const st=stations.find(s=>s.id==='skiff'); o.st=[st.x-hero.pos.x,st.y-hero.pos.y,st.z-hero.pos.z].map(v=>+v.toFixed(2)); hero.pos.x=st.x;hero.pos.z=st.z+.8; hero.pos.y=groundAt(hero.pos.x,hero.pos.z,A.y+6); run(.3); o.near=nearestStation()?.id; document.getElementById('ui').style.display='none'; setLevel(0,1); state.camPitch=.5; run(1); await shot('mates');
+return JSON.stringify(o);

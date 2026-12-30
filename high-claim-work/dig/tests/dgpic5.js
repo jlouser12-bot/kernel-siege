@@ -1,0 +1,5 @@
+tap(0); run(3); document.getElementById('ui').style.display='none'; const A=digs.at; setLevel(0,1); S.clock=.3; for(const f of digs.FINDS) f.g.position.y=-99;
+const at=(x,z)=>{hero.pos.set(A.x+x,0,A.z+z); hero.pos.y=groundAt(hero.pos.x,hero.pos.z,A.y+6); hero.vel.set(0,0,0); hero.grounded=true; look.copy(hero.pos);};
+const dig=(R,want)=>{ for(let g=0;g<900;g++){ let best=0,bx=0,bz=0; for(const a of digs.live){const x=((a%25)-12)*.44-1,z=((a/25|0)-12)*.44+.6; if(Math.hypot(x,z)>R)continue; const d=Math.min(digs.M[a],want)-digs.D[a]; if(d>best){best=d;bx=x+1;bz=z-.6;}} if(best<.12)break; digs.bite(bx,bz); } for(let i=0;i<40;i++) advance(1/60); };
+at(3.5,3.9); state.camYaw=.72; state.camPitch=.4; run(1); await shot('dig-before');
+dig(.9,1.15); at(1.3,1.1); state.camYaw=.3; state.camPitch=.5; B(7,1); run(1.27); await shot('dig-mid-swing'); B(7,0); run(.6); at(3.5,3.9); state.camYaw=.72; state.camPitch=.45; run(1); await shot('dig-from-the-edge'); S.clock=.9; at(1.4,1.2); state.camYaw=.3; state.camPitch=.5; run(1.5); await shot('dig-night'); return S.dig.b1.f;

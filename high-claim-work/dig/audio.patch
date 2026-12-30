@@ -1,0 +1,11 @@
+--- audio.js	2026-12-30 07:13:28.663049865 +0000
++++ audio.js	2026-12-30 07:11:21.777018567 +0000
+@@ -190,6 +190,8 @@
+       const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); f *= P; n.buffer = noiseBuf; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t + at); if (slide !== 1) fl.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(lv, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t + at, Math.random() * 1.5, d + .05); };
+     switch (kind) {
+       case 'step': noise(.06, .2, 'bandpass', rnd(230, 380), 0, .7, 1.1); break;
++      case 'dig': noise(.05, .3, 'bandpass', rnd(620, 820), 0, .6, .8); noise(.2, .42, 'lowpass', rnd(300, 380), .02, .45); tone(96, .13, 'triangle', .13, .01, .6); for (let i = 0; i < 3; i++) noise(.045, .07, 'bandpass', rnd(900, 1900), .1 + i * rnd(.04, .08), .8, 1.6); break; // blade into earth: the bite, the weight, crumbs falling back
++      case 'slump': noise(.7, .22, 'lowpass', 420, 0, .5); for (let i = 0; i < 7; i++) noise(.05, .06, 'bandpass', rnd(600, 1600), .06 + i * rnd(.05, .09), .7, 1.5); break; // a bank of earth sliding in
+       case 'hit': { // pick on rock: the chip, the ring of the steel, the weight behind it. Better picks ring a little lower and fuller; crystal (pitch 1.8) sings.
+         const tier = Math.min(1, (typeof ST !== 'undefined' && ST.pickPower ? Math.log2(Math.max(1, ST.pickPower)) : 0) / 6), glass = pitch > 1.4, r = (glass ? 2500 : (1750 - tier * 420) * Math.sqrt(pitch)) * j;
+         noise(.045, .42, 'highpass', glass ? 3200 : 1900); noise(.11, .3, 'bandpass', 700 * j, 0, .5);

@@ -1,0 +1,3 @@
+tap(0); run(3); const o={dig:typeof digs!=='undefined'&&!!digs}; setLevel(0,1); if(o.dig){S.dig={b1:{v:1,d:'z'.repeat(digs.live.length),f:['m','j1','j2'],o:1}}; digs.reset();} 
+const m=(n)=>{let t=1e9,c=1e9; for(let i=0;i<6;i++){run(.1);renderFrame();t=Math.min(t,renderer.info.render.triangles);c=Math.min(c,renderer.info.render.calls);} o[n]=[t,c];};
+const X=belt1.x+3.4,Z=belt1.z-.6; hero.pos.set(X,0,Z); hero.pos.y=groundAt(X,Z,94); hero.vel.set(0,0,0); hero.grounded=true; look.copy(hero.pos); state.camYaw=.7; state.camPitch=.5; run(2); m('belt'); put(5,12); state.camYaw=0; state.camPitch=.2; run(2); m('home'); o.pos=Pos(); o.up=Object.keys(S.up).length; o.dk=S.dig?1:0; return JSON.stringify(o);
