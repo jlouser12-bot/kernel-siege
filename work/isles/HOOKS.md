@@ -1,5 +1,7 @@
 # isles.js: the view while flying (brief 4, switch HELD.isles)
 
+UPDATE 15:35 ET Dec 30 (coordinator's ask): islands below y 75 that are not `solo` (the home island, its neighbours, the reefs and the low far islands) now get the new body and NO hanging pieces, so they carry exactly the triangles they carry today. Home with tests/m.js, off then on, run twice with the same result: n 928k/294 and 928k/294, s 752k/239 and 752k/239, e 807k/238 and 807k/238, w 889k/277 and 884k/276. New md5 c6342807b8df1b8b649fef7b629af895. Island bodies in the whole world are now 628,600 to 649,036 triangles (+3.3 percent, all of it from y 75 up and the Far Light). Rechecked on this file with the switch on: ig.js checksum 3813872337 (same as off), s70 704 menus no errors, s45 clean, s38 identical to off. The two wide views of home taken from far outside it (iv5.js: from below 858k off and 862k on, from the side 696k and 706k) still differ by a few thousand, because higher islands with their pieces are in those frames; the m.js tour, which is the plan's budget, is level. The home rows in the table below are from before this change.
+
 Built on the build 97 mirror, 2026-12-30 afternoon. One new file, no patch to any shared file except the script tag and the HELD line.
 
 ## What it does
@@ -48,7 +50,7 @@ Island bodies in the whole world: 628,600 to 658,846 triangles (+4.8 percent; th
 | far views 1 to 6 | 735k/259, 166k/63, 434k/226, 412k/186, 460k/191, 756k/265 | 738k/258, 171k/63, 440k/226, 419k/186, 469k/191, 767k/263 |
 | sky 6, 7, 8, Far Light (morn-j2) | 556k/264, 532k/282, 326k/160, 68k/60 | 554k/262, 536k/281, 329k/160, 69k/60 |
 
-OVER THE PLAN'S HOME BUDGET BY A HAIR: the plan says home gets no more triangles. Home views gain 2k to 10k (about 0.5 to 1 percent), zero draw calls. The steady frames thread has the table and can send it back; the cheap fix would be to drop the hanging pieces on the home island and its neighbours.
+FIXED IN THE UPDATE AT THE TOP. As first handed over: the plan says home gets no more triangles. Home views gain 2k to 10k (about 0.5 to 1 percent), zero draw calls. The steady frames thread has the table and can send it back; the cheap fix would be to drop the hanging pieces on the home island and its neighbours.
 
 Load time: the rework took 0.9 to 1.1 s for all 144 islands in the test machine's software browser, against roughly 60 ms per island that makeIsland itself takes there (so about a sixth on top of island building). One-off at load, nothing per frame. NOT measured on the Xbox.
 
@@ -77,7 +79,7 @@ Load time: the rework took 0.9 to 1.1 s for all 144 islands in the test machine'
 - On morn-j2 an island at about (150, 226, -327) shows grass with no body, with the switch off as well.
 
 ## Files
-- isles.js, md5 f91d59024b76ef5acf099db307d3a8dd, 20 KB
+- isles.js, md5 c6342807b8df1b8b649fef7b629af895, 20 KB
 - tests/: ig.js, iv.js (shot body), iv3.js, iv4.js (view lists), att.js, pair.py, t2.js, cost-a.txt, cost-b.txt
 - pictures/ (coordinator): home, home-side, reef, belt, steps, night, glide-down, far1 to far6, far-dusk, and SECRET-skies-6-to-8-before-after.jpg (not for Josh)
 - pending/ (skies 4 and 5, fit for Josh's card): isles-glide-before-after.jpg, isles-glide-dusk-before-after.jpg, isles-frost-under-before-after.jpg, isles-frost-under-dusk-before-after.jpg, isles-frost-side-before-after.jpg, isles-frost-close-before-after.jpg, isles-crest-close-before-after.jpg, isles-far-before-after.jpg

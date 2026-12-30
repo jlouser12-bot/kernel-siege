@@ -137,7 +137,8 @@ const isleLook = (() => {
       g.dispose();
     };
     const at = (a, k) => body(a, k, Math.sin((1 + k) * Math.PI / 2) * Math.cos(a), Math.sin((1 + k) * Math.PI / 2) * Math.sin(a), o);
-    const budget = Math.floor(n / 3 * .13); let used = 0;
+    /* home is where the frame rate is tightest: the home island and the low islands seen from it get the new body and no extra triangles at all */
+    const bare = isl.y < 75 && !isl.solo, budget = bare ? 0 : Math.floor(n / 3 * .13); let used = 0;
     if (!small) {
       /* crumbs: small pieces that have not quite let go, each with its own cap of turf */
       const nr = clamp(Math.round(R / 7), 1, 4);
