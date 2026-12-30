@@ -1,0 +1,6 @@
+setLevel(0,1);tap(0);run(.5);tap(0);run(1);S.clock=.35;for(const i of [1,2,3]){S.up['g_scope'+i]=1;S.up['g_organ'+i]=1}S.up.g_mill1=S.up.g_mill2=S.up.g_mill3=1;S.mill={shown:3,year:3,man:3,seen:{}};computeStats();run(.5);yearmill.setYear(3,true);yearmill.ground.plan();run(1);const M=yearmill;let sh=null;const mc=moveCamera;moveCamera=(dt,t)=>{mc(dt,t);if(sh){camera.position.set(...sh[0]);camera.lookAt(...sh[1]);camera.updateMatrixWorld(true)}};
+const at=(x,y,z)=>M.world(x,y,z).toArray();const sty=document.createElement('style');sty.textContent='body>*:not(canvas):not(#millhud){opacity:0!important}';document.head.appendChild(sty);
+const o={},errs=[];addEventListener('error',e=>errs.push(e.message));hero.pos.set(8,groundAt(8,9,30),9);run(4);
+const V={yard:[[3,6,16],[6,1,-1]],bird:[[4,42,1],[4,0,0]],mill:[[8,4,14],[22,4,9]],night:[[3,6,16],[6,1,-1]]};
+for(const y of [3,2,0,1]){M.setYear(y,true);M.ground.plan();run(1);for(const v in V){if(y!==3&&v!=='yard')continue;S.clock=v==='night'?.9:.35;sh=V[v];run(1);renderFrame();o[y+v]=[renderer.info.render.calls,renderer.info.render.triangles];await shot('sn_'+y+v);}}
+o.ways=homeGround.L.map((l,i)=>l.id+(homeGround.ways[i]?homeGround.ways[i].length:'-')).join(' ');o.errs=errs;return o;
