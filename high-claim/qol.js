@@ -161,6 +161,7 @@
     const inMenu = () => typeof state !== 'undefined' && !!state.panel;
     const pressed = () => { if (now() - keyAt < 350) return true; try { for (const g of navigator.getGamepads()) if (g && g.connected) for (const i of [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15]) if (g.buttons[i] && g.buttons[i].pressed) return true; } catch (e) { } return false; };
     const URG = /picture (dropped|was too slow|is now)|richer picture|Measuring the picture|3D graphics|could not (?:save|start|load)|not saved|save failed|retrying/i;
+    const FIRST = /^You fell/; // he needs this one right away (it says where his ore is): it goes to the front of the waiting line, and is never held back as a repeat
     const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
     // kinds that are joined into one line. add() folds a new message into the data, text() writes the line. event: each one is news, so it is never held back as a repeat
     const KINDS = [
@@ -203,8 +204,8 @@
       if (cur && cur.el.isConnected && (m.key ? cur.key === m.key : cur.text === m.text)) { if (m.K) { fold(cur); cur.pages = paginate(cur.text); cur.i = 0; seen.set(cur.text, now()); paint(cur); } cur.ms = Math.max(cur.ms, m.ms); cur.t0 = now(); return arm(cur); } // already up: it stays a little longer
       const w = queue.find(x => m.key ? x.key === m.key : x.text === m.text); if (w) return fold(w); // already waiting
       const reply = !m.small && (inMenu() || pressed());
-      if (!reply && !(m.K && m.K.event)) { const s = seen.get(m.text); if (s && now() - s < REPEAT) return; }
-      if (!reply) { queue.push(m); return pump(); }
+      if (!reply && !(m.K && m.K.event) && !FIRST.test(m.text)) { const s = seen.get(m.text); if (s && now() - s < REPEAT) return; }
+      if (!reply) { if (FIRST.test(m.text)) { let i = 0; while (i < queue.length && FIRST.test(queue[i].text)) i++; queue.splice(i, 0, m); } else queue.push(m); return pump(); }
       const c = cur && cur.el.isConnected ? cur : null; // an answer to his press takes the box now; what it cuts short goes back to the front of the line
       if (c && !c.reply && !c.small) { const half = now() - c.t0 > dur(c) * .6, from = half ? c.i + 1 : c.i; if (from < c.pages.length) queue.unshift(from === 0 ? { text: c.text, ms: c.ms, K: c.K, key: c.key, data: c.data } : { text: c.pages.slice(from).join(' '), ms: c.ms }); }
       m.reply = 1; show(m); };
