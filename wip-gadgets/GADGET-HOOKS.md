@@ -167,7 +167,7 @@ What it does: every island of gkit band 3 and up (crystal heights upward) with R
 Cost: two InstancedMesh (stakes, cairns), two draw calls in all; only islands within 260 m and visible are drawn.
 Checks (ca1): short of ore refuses and tells him what to carry; with ore it takes 4, pays 50, hides the stake, counts 20 left; finishing the sky pays the bonus once; nothing shown without the upgrade; no errors; s70 clean. Picture pending/cairns.png.
 
-## Falling stars (stars.js): a night game for the high skies — ready to merge (needs gkit.js); saved 19:22 ET, built and tested on build 78 with all my files
+## Falling stars (stars.js): a night game for the high skies — ready to merge (needs gkit.js); saved 19:15 ET, built and tested on build 78 with all my files
 1. index.html: `<script src="stars.js?v=NN"></script>` anywhere after gkit.js (I load it after cairns.js). It places its yard jar on the first frame of play, so later yard pieces may load after it.
 2. previews.js MODELS: `t_starnet: () => stars.preview(),`
 3. data.js BASE_STATS: `starnet: 0`
