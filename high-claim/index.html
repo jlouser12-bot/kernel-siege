@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>High Claim</title>
 <meta name="claude:search" content="A 3D sky island mining game played in the browser with an Xbox controller, keyboard or touch. You are a goggled prospector who breaks rock on floating islands, hauls ore to an old workshop, smelts it into ingots, sells it and crafts upgrades such as better picks, boots, gliders and a rope bridge. Stylised low-poly graphics over a sea of clouds with a day and night cycle.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="style.css?v=84">
+<link rel="stylesheet" href="style.css?v=85">
 </head><body>
 <canvas id="view"></canvas>
 <div id="ui">
@@ -18,19 +18,19 @@
 </div>
 <div id="panel" hidden></div>
 <div id="load">Raising the islands…</div><div id="fail" hidden>The 3D view stopped. Reload the page to start it again.</div>
-<script>window.HELD = Object.assign({ yard2: 0, outpost: 0, observatory: 0 }, window.HELD_TEST);window.BUILD = 84;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 84]'})</script>
-<script src="crash.js?v=84"></script>
-<script src="three.js?v=84"></script><script src="core.js?v=84"></script><script src="world.js?v=84"></script><script src="hero.js?v=84"></script><script src="post.js?v=84"></script>
-<script src="data.js?v=84"></script><script src="frost-data.js?v=84"></script><script src="save.js?v=84"></script><script src="game.js?v=84"></script><script src="griffin.js?v=84"></script>
-<script src="launch.js?v=84"></script><script src="base.js?v=84"></script><script src="outpost.js?v=84"></script>
-<script src="grapple.js?v=84"></script>
-<script src="thumper.js?v=84"></script>
-<script src="streams.js?v=84"></script>
-<script src="gkit.js?v=84"></script><script src="cloudline.js?v=84"></script>
-<script src="garden.js?v=84"></script>
-<script src="orders.js?v=84"></script><script src="trinkets.js?v=84"></script><script src="loupe.js?v=84"></script><script src="cairns.js?v=84"></script><script src="stars.js?v=84"></script><script src="gems.js?v=84"></script><script src="flightlog.js?v=84"></script><script src="maps.js?v=84"></script><script src="hoops.js?v=84"></script><script src="projects.js?v=84"></script>
-<script src="roads.js?v=84"></script><script src="frost.js?v=84"></script><script src="ruins.js?v=84"></script><script src="ruins-east.js?v=84"></script><script src="ruins-north.js?v=84"></script><script src="ruins-south.js?v=84"></script><script src="ruins-down.js?v=84"></script><script src="ruins-end.js?v=84"></script><script src="far.js?v=84"></script><script src="ember.js?v=84"></script><script src="ember-west.js?v=84"></script><script src="ember-east.js?v=84"></script><script src="ember-south.js?v=84"></script><script src="ember-end.js?v=84"></script>
-<script src="feats.js?v=84"></script><script src="rewards.js?v=84"></script><script src="previews.js?v=84"></script><script src="ui.js?v=84"></script>
-<script src="qol.js?v=84"></script>
-<script src="audio.js?v=84"></script><script src="news.js?v=84"></script><script src="main.js?v=84"></script>
+<script>window.HELD = Object.assign({ yard2: 1, outpost: 1, observatory: 1, soonride: 1 }, window.HELD_TEST);window.BUILD = 85;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 85]'})</script>
+<script src="crash.js?v=85"></script>
+<script src="three.js?v=85"></script><script src="core.js?v=85"></script><script src="world.js?v=85"></script><script src="hero.js?v=85"></script><script src="post.js?v=85"></script>
+<script src="data.js?v=85"></script><script src="frost-data.js?v=85"></script><script src="save.js?v=85"></script><script src="game.js?v=85"></script><script src="griffin.js?v=85"></script>
+<script src="launch.js?v=85"></script><script src="base.js?v=85"></script><script src="outpost.js?v=85"></script>
+<script src="grapple.js?v=85"></script>
+<script src="thumper.js?v=85"></script>
+<script src="streams.js?v=85"></script>
+<script src="gkit.js?v=85"></script><script src="cloudline.js?v=85"></script>
+<script src="garden.js?v=85"></script>
+<script src="orders.js?v=85"></script><script src="trinkets.js?v=85"></script><script src="loupe.js?v=85"></script><script src="cairns.js?v=85"></script><script src="stars.js?v=85"></script><script src="gems.js?v=85"></script><script src="flightlog.js?v=85"></script><script src="maps.js?v=85"></script><script src="hoops.js?v=85"></script><script src="projects.js?v=85"></script>
+<script src="roads.js?v=85"></script><script src="frost.js?v=85"></script><script src="ruins.js?v=85"></script><script src="ruins-east.js?v=85"></script><script src="ruins-north.js?v=85"></script><script src="ruins-south.js?v=85"></script><script src="ruins-down.js?v=85"></script><script src="ruins-end.js?v=85"></script><script src="far.js?v=85"></script><script src="ember.js?v=85"></script><script src="ember-west.js?v=85"></script><script src="ember-east.js?v=85"></script><script src="ember-south.js?v=85"></script><script src="ember-end.js?v=85"></script>
+<script src="feats.js?v=85"></script><script src="rewards.js?v=85"></script><script src="previews.js?v=85"></script><script src="ui.js?v=85"></script>
+<script src="qol.js?v=85"></script>
+<script src="audio.js?v=85"></script><script src="news.js?v=85"></script><script src="main.js?v=85"></script>
 </body></html>
