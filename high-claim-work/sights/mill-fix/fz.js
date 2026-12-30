@@ -1,0 +1,1 @@
+let n=0,k=0,e='';const go=(m)=>{for(let i=0;i<m;i++){k++;try{advance(1/60)}catch(x){n++;e=x.message}}};B(0,1);go(4);B(0,0);go(40);B(0,1);go(4);B(0,0);go(120);const t0=S.playtime,p0=Pos();pad.axes[1]=-1;go(120);const r={frames:k,failed:n,e,moved:[p0,Pos()],mode:state.play};pad.axes[1]=0;go(60);r.failedAfter=n;return r;
