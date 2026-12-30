@@ -42,7 +42,7 @@ const yardLife = (() => {
   const POST = (h, y) => { const p = [paint(rod(.062, .09, h - .62, 8, 0, (h - .62) / 2, 0), (v, c) => c.copy(woodD).lerp(wood, clamp(v.y / h))), paint(move(lathe([[.23, -.35], [.22, .02], [.18, .11], [.07, .16]], 10), 0, 0, 0), stoneC), paint(ring(.1, .024, 4, 10, 0, .22, 0, Math.PI / 2), brass), paint(ring(.088, .03, 4, 10, 0, h - 1.93, 0, Math.PI / 2), brass), paint(move(lathe([[.06, 0], [.095, .03], [.08, .08], [.05, .12]], 8), 0, h - .72, 0), brass)]; const g = merge(p); g.translate(0, y, 0); return g; };
 
   /* ---- which machines there are, and how each is doing ---- */
-  const RUNWAY = [1, 6, 15, 40, 100], runs = r => { let n = 1e9; for (const k in r.in) n = Math.min(n, Math.floor(((S.stock[k] || 0) - yard.POT.keep) / r.in[k])); return n; };
+  const RUNWAY = [1, 6, 15, 40, 100], runs = r => { let n = 1e9; for (const k in r.in) n = Math.min(n, Math.floor(((S.stock[k] || 0) - yard.keep(k)) / r.in[k])); return n; };
   let wanted = ''; // the ore the smelter would like: one he is short of, kept until it no longer is
   function oreWanted() { const L = lowHint.low, ok = k => L[k] && RECIPES.some(r => Object.keys(r.in).length === 1 && r.in[k] && (!r.needs || ST[r.needs])); if (wanted && ok(wanted)) return wanted; wanted = Object.keys(L).filter(ok).sort((a, b) => L[b].n - L[a].n)[0] || ''; return wanted; }
   const REST = { s: 'rest', item: '', n: 0, p: 0 };
