@@ -1,0 +1,2 @@
+hud(0); buy(1);buy(2);buy(3); S.quiet={fit:2,spring:1,wind:18.85,gov:1,pins:3,falls:0}; computeStats(); const A=st('anchor'); place(A.x-q.x,A.z-q.z); run(1); tap(2); run(3);
+{const s=QS.stones[6]; hero.pos.set(s.d.x,s.d.y+.3,s.d.z); hero.vel.set(0,0,0); run(2.6);} tap(2); run(13.4); for(const [n,w,fr,fy,ay,dk,sa] of SV){window.QWA=w;window.QFR=fr;window.QFY=fy;window.QAY=ay;window.QDK=dk;window.QSA=sa;run(1/60);for(let i=0;i<30;i++)renderFrame();await shot('v_'+n);} return [errs,QS.end&&QS.end.t];
