@@ -60,7 +60,7 @@ const stars = (() => {
   const bandHere = () => (K() ? K().bandOf(hero.pos.y) : 0), topBand = () => (K() ? Math.max(K().top(), bandHere()) : 9);
   function spawn() { /* a landing spot on an island near him that belongs to a sky he has stood in, preferring what the camera looks at */
     const fx = -Math.sin(state.camYaw || 0), fz = -Math.cos(state.camYaw || 0), top = topBand(); let best = null, bs = -1e9;
-    for (const k in ISLES) { const I = ISLES[k]; if (!I || !I.group || !I.group.visible || I.R < 5) continue; const dx = I.x - hero.pos.x, dz = I.z - hero.pos.z, d = Math.hypot(dx, dz); if (d > STARS.reach || K().bandOf(I.y) > top || I.y > hero.pos.y + 9 || I.y < hero.pos.y - 32) continue; /* never up in a sky he has not stood in, never a long climb, never a long way down */
+    for (const k in ISLES) { const I = ISLES[k]; if (!I || I.solo || !I.group || !I.group.visible || I.R < 5) continue; const dx = I.x - hero.pos.x, dz = I.z - hero.pos.z, d = Math.hypot(dx, dz); if (d > STARS.reach || K().bandOf(I.y) > top || I.y > hero.pos.y + 9 || I.y < hero.pos.y - 32) continue; /* never up in a sky he has not stood in, never a long climb, never a long way down */
       const facing = d > 1 ? (dx * fx + dz * fz) / d : .3, sc = facing * 30 - Math.abs(d - 45) * .35 + Math.random() * 22; if (sc > bs) { bs = sc; best = I; } }
     if (!best) return false; let x = 0, z = 0, y = -1e4; for (let i = 0; i < 8 && y < -100; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * best.R * .6; x = best.x + Math.sin(a) * r; z = best.z + Math.cos(a) * r; y = best.at(x, z); }
     if (y < -100) return false; const a = Math.random() * 6.283;

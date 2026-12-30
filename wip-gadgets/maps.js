@@ -41,7 +41,7 @@ const maps = (() => {
 
   function choose() { /* a level spot on another island of a sky he has stood in */
     const k = K(), top = k ? Math.max(k.top(), k.bandOf(hero.pos.y)) : 9, band = y => (k ? k.bandOf(y) : MAPS.from), cand = [];
-    for (const key in ISLES) { const I = ISLES[key]; if (!I || !I.group || I.R < MAPS.minR) continue; const b = band(I.y); if (b < MAPS.from || b > top) continue; const d = Math.hypot(I.x - hero.pos.x, I.z - hero.pos.z); if (d < MAPS.near || d > MAPS.far) continue; cand.push([key, I, b]); }
+    for (const key in ISLES) { const I = ISLES[key]; if (!I || I.solo || !I.group || I.R < MAPS.minR) continue; const b = band(I.y); if (b < MAPS.from || b > top) continue; const d = Math.hypot(I.x - hero.pos.x, I.z - hero.pos.z); if (d < MAPS.near || d > MAPS.far) continue; cand.push([key, I, b]); }
     for (let tries = 0; tries < 30 && cand.length; tries++) { const [key, I, b] = cand[Math.random() * cand.length | 0];
       for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, r = (.15 + Math.random() * .5) * I.R, x = I.x + Math.sin(a) * r, z = I.z + Math.cos(a) * r, y = I.at(x, z); if (y < -100 || Math.abs(y - I.y) > 9) continue;
         if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => Math.abs(I.at(x + p, z + q) - y) > .5)) continue;
