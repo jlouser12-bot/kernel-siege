@@ -55,7 +55,7 @@ addEventListener('wheel', e => { if (!state.panel) state.dist = clamp(state.dist
 const hold = (id, on, off) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); sfx('wake'); on(); }; if (off) b.onpointerup = b.onpointercancel = b.onpointerleave = off; };
 hold('bJump', () => touch.jump = true, () => touch.jump = false); hold('bMine', () => touch.mine = true, () => touch.mine = false);
 hold('bUse', () => state.panel ? UI.input({ b: 1 }) : useStation()); hold('bMenu', () => state.panel ? UI.close() : UI.open('pause')); hold('bPack', () => state.panel ? UI.close() : UI.open('pack'));
-function useStation() { if (state.panel || state.zip || !state.play) return; if (state.skiff) return skiff.leave(); if (launchers.aim) return launchers.send(); const s = nearestStation(); if (s) s.use(); }
+function useStation() { if (state.panel || state.zip || !state.play) return; if (state.skiff) return skiff.leave(); if (launchers.aim) return launchers.send(); if (typeof yard !== 'undefined' && yard.lay) return yard.pick(); const s = nearestStation(); if (s) s.use(); }
 
 /* ---------- controller ---------- */
 let prev = [], runToggle = false, navT = 0, navDir = ''; const camV = { x: 0, y: 0 };
