@@ -1,4 +1,4 @@
-# First hour lines (brief N3), on build 85. 2026-12-30
+# First hour lines (brief N3), built on 85, checked again on 86. 2026-12-30
 New file firsthour/firsthour.js, md5 23bccd4234531d0c85b87321f6f37c13. No meshes, no new feature: 0 triangles, 0 draw calls. No picture-level cost.
 
 ## Wiring
@@ -24,6 +24,7 @@ Additive: S.firsthour { said: { id: playtime }, last }. Build 85 without this fi
 - fh_obey: did what each line said, straight after it. Pot stood and ran on two belts, coin raised and the round house built, drill set on the reef, mirror five cast and lit. All possible.
 - fh_early: everything already done, no lines. fh_off: switch off, no lines, nothing written, old drill line back. fh_skye: practice line comes 301 s after ours; 39 s into the visit with the switch off.
 - Gate s70 (748 menus), s45, s38, s4, s33, s37: no errors; all but s45 print the same as build 85, s45 (random input) differs only in how much was mined and sold.
+- On build 86 (patch applies clean): likely, away, fh_obey, s70 and s45 run again, clean with the same spacing. The other gate tests, the menus and home plans and the pictures are from build 85.
 - The bot was moved between islands, not flown there. Not checked: on the Xbox.
 
 ## Quality bar
