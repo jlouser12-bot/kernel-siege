@@ -852,9 +852,10 @@ function updateBundle() {
 /* ---------- the stockpile shows what is in it ---------- */
 let pileKey = '';
 function updatePile() {
-  const key = JSON.stringify(S.stock); if (key === pileKey) return; pileKey = key;
-  const pile = stations[0].pile; pile.clear(); let i = 0;
-  for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && i < 40; n++, i++) { const m = new T.Mesh(chunkGeo[k], MAT.prop); m.position.set(-.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4); m.rotation.y = hash3(i, 2, 2) * 6; m.scale.setScalar(1.15); pile.add(m); }
+  // one mesh, not one for each piece: up to 40 draw calls become one, and it is made anew only when the pieces on show change
+  const show = []; for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && show.length < 40; n++) show.push(k);
+  const key = show.join(); if (key === pileKey) return; pileKey = key; const pile = stations[0].pile; for (const m of pile.children) m.geometry.dispose(); pile.clear(); if (!show.length) return;
+  const m = new T.Mesh(merge(show.map((k, i) => { const g = chunkGeo[k].index ? chunkGeo[k].toNonIndexed() : chunkGeo[k].clone(); return move(g, -.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4, 0, hash3(i, 2, 2) * 6, 0, 1.15); })), MAT.prop); pile.add(m);
 }
 
 /* ---------- day and night ---------- */

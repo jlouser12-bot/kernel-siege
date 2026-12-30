@@ -18,11 +18,11 @@
 </div>
 <div id="panel" hidden></div>
 <div id="load">Raising the islands…</div><div id="fail" hidden>The 3D view stopped. Reload the page to start it again.</div>
-<script>window.HELD = Object.assign({ yard2: 1, outpost: 1, observatory: 1, soonride: 1 }, window.HELD_TEST);window.BUILD = 85;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 85]'})</script>
+<script>window.HELD = Object.assign({ yard2: 1, outpost: 1, yardmove: 0, observatory: 1, soonride: 1 }, window.HELD_TEST);window.BUILD = 85;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 85]'})</script>
 <script src="crash.js?v=85"></script>
 <script src="three.js?v=85"></script><script src="core.js?v=85"></script><script src="world.js?v=85"></script><script src="hero.js?v=85"></script><script src="post.js?v=85"></script>
 <script src="data.js?v=85"></script><script src="frost-data.js?v=85"></script><script src="save.js?v=85"></script><script src="game.js?v=85"></script><script src="griffin.js?v=85"></script>
-<script src="launch.js?v=85"></script><script src="base.js?v=85"></script><script src="outpost.js?v=85"></script>
+<script src="launch.js?v=85"></script><script src="base.js?v=85"></script><script src="outpost.js?v=85"></script><script src="yardlife.js?v=85"></script>
 <script src="grapple.js?v=85"></script>
 <script src="thumper.js?v=85"></script>
 <script src="streams.js?v=85"></script>

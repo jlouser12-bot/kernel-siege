@@ -1,0 +1,6 @@
+const errs=[]; addEventListener('error',e=>errs.push(String(e.message)));
+tap(0); run(.3); tap(0); run(1.5); document.getElementById('title').style.display='none'; const TT=[]; window.toast=m=>TT.push(String(m).slice(0,170)); setLevel(0,1); S.time=.3; const o={}; const ui=document.getElementById('ui'); ui.style.visibility='hidden';
+const step=(n)=>{ for(let i=0;i<n;i++){ state.t+=1/60; for(const f of tick)f(state.t,1/60);} };
+const cam=async(n,p,t,sec=0)=>{ const set=()=>{camera.position.set(...p);camera.lookAt(...t);camera.updateMatrixWorld();}; set(); if(sec!==null&&typeof yardLife!=='undefined'&&yardLife) for(const q of yardLife.order) q.yaw=Math.atan2(p[0]-q.x,p[2]-q.z); for(let i=0;i<2+(sec||0)*60;i++){set();step(1);} set(); renderFrame(); o[n]=[renderer.info.render.calls,renderer.info.render.triangles]; await shot(n); };
+const stand=(x,z,yaw)=>{ hero.pos.set(x,groundAt(x,z,99)+.05,z); hero.vel.set(0,0,0); if(yaw!==undefined)hero.yaw=yaw; hero.grounded=true; run(.3); };
+hero.pos.set(8,groundAt(8,9,30),9); hero.yaw=Math.PI; hero.grounded=true; S.stock.iron_ore=40; run(12); await cam('lv_home',[8,5,17],[7,1.8,-3],1); o.marks=S.base.marks; o.toy=yardLife.toy.at; o.t=TT; o.order=yardLife.order.map(p=>p.id+p.st.s); o.held=[yard.packRows(()=>{}).length, Object.keys(yard.movable).length]; o.errs=errs; return o;
