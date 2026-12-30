@@ -110,8 +110,18 @@ const farPatches = []; // patches of small things that are hidden once they are 
 function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, thin = 0 } = {}) {
   if (!list.length) return;
   // big sets are split into patches of ground, so patches off screen are skipped instead of drawn
-  if (list.length > 5) { const cells = {}; for (const o of list) (cells[!far && o.gi ? 'i' + o.gi : Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); /* trees and rocks of a small island go out as one batch per kind; grass keeps small patches so far patches can be dropped */ const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { last = scatterOne(geo, mat, l.filter((o, i) => i % 2), cast, depth, parent, far); scatterOne(geo, mat, l.filter((o, i) => !(i % 2)), cast, depth, parent, thin); } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
+  if (list.length > 5) { const cells = {}; for (const o of list) (cells[far ? patchKey(o) : o.gi ? 'i' + o.gi : Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); /* trees and rocks of a small island go out as one batch per kind; grass keeps small patches so far patches can be dropped */ const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { const keep = l.filter((o, i) => i % 2); last = scatterOne(geo, mat, keep.concat(l.filter((o, i) => !(i % 2))), cast, depth, parent, far); patchStep(last, keep.length, thin + (islands[l[0].ii] === spire ? 40 : 0)); /* the spire is looked at from the yard all day, so it keeps its full cover from there */ } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
   return scatterOne(geo, mat, list, cast, depth, parent, far);
+}
+/* Which patch a small plant belongs to. It used to be an 18 m square of the map whatever the height, so grass on one island was tied to grass on another a hundred metres above it: the pair counted as one huge patch that was always near and always drawn. Now a patch never reaches past its own island, and a small island is one patch. */
+function patchKey(o) {
+  let n = o.ii; if (n === undefined) { let bd = 1e9; n = -1; islands.forEach((s, i) => { const d = Math.hypot(o.x - s.x, o.z - s.z) / s.R + Math.abs(o.y - s.y) / 12; if (d < bd) { bd = d; n = i; } }); o.ii = n; }
+  const s = islands[n]; return n + (s.R <= 10 ? '' : s.R <= 16 ? (o.x > s.x ? 'e' : 'w') + (o.z > s.z ? 's' : 'n') : '_' + Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18));
+}
+/* One draw per patch instead of two: the half that disappears sooner sits at the end of the list and is simply not counted from further off. Far enough away for a blade to be a pixel or two wide, the patch also wears a simpler shape of the same plant. */
+function patchStep(m, keep, thin) {
+  const all = m.count, bs = m.boundingSphere, near = m.geometry, lite = near.userData.lite, at = near.userData.liteAt, run = m.onBeforeRender;
+  m.onBeforeRender = (r, sc, cam) => { const d = bs.center.distanceTo(cam.position) - bs.radius; m.count = d < thin ? all : keep; if (!lite) return; const on = m.geometry === lite; if (on ? d < at - 1.5 : d > at) { m.geometry = on ? near : lite; if (typeof ADMIT !== 'undefined') ADMIT.ok.add(m.geometry); } };
 }
 function scatterOne(geo, mat, list, cast, depth, parent, far) {
   const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
@@ -251,7 +261,7 @@ const R = rng(77);
 const keepOut = (x, z) => Math.hypot(x - 8, z + 9) < 5.4 || Math.hypot(x - POND.x, z - POND.z) < POND.r + .6 || streamDist(x, z) < 2.1 || pathDist(x, z) < 1.7;
 /* trees and rocks of small islands are batched by neighbourhood (140 m squares, one sky layer each) instead of per island: a road of ten islets with a tree or two apiece was ten separate things to draw per kind, now it is two or three */
 put.cell = (x, y, z) => (y > 290 ? 6 : y > 250 ? 5 : y > 212 ? 4 : y > 170 ? 3 : y > 120 ? 2 : y > 75 ? 1 : 0) + '_' + Math.floor(x / 140) + '_' + Math.floor(z / 140);
-function put(isl, key, px, pz, s, extra = {}, col) { const h = isl.local(px, pz); if (h < -100) return; const wx = isl.x + px, wz = isl.z + pz; lists[key].push({ x: wx, y: isl.y + h - (extra.sink || 0), z: wz, s, ry: R() * 6.28, gi: isl.R < 24 || isl.batch ? put.cell(wx, isl.y + h, wz) : 0, ...extra }); if (col) colliders.push({ x: wx, z: wz, r: col * s, y0: isl.y + h - 1, y1: isl.y + h + (extra.top || 3) * s }); }
+function put(isl, key, px, pz, s, extra = {}, col) { const h = isl.local(px, pz); if (h < -100) return; const wx = isl.x + px, wz = isl.z + pz; lists[key].push({ x: wx, y: isl.y + h - (extra.sink || 0), z: wz, s, ry: R() * 6.28, gi: isl.R < 24 || isl.batch ? put.cell(wx, isl.y + h, wz) : 0, ii: islands.indexOf(isl), ...extra }); if (col) colliders.push({ x: wx, z: wz, r: col * s, y0: isl.y + h - 1, y1: isl.y + h + (extra.top || 3) * s }); }
 put.n = 0;
 const tint = (a = .12) => { const k = 1 + (R() - .5) * a * 2; return new T.Color(k, 1 + (R() - .5) * a, 1 + (R() - .5) * a); };
 // hand-placed trees frame the opening view
@@ -277,6 +287,10 @@ const farTrees = ['t0', 't1', 't2', 'pine'].map((k, i) => lists[k].splice(farFro
 far.forEach((f, i) => { if (i % 2 === 0) put(f, 'c' + i % 3, 2, 3, 2.6 + R() * 2, {}); });
 // the four islands the skiff can land on get some grass of their own (own random stream, so nothing else moves). It is only drawn from close by.
 { const Rf = rng(123); for (const f of [far[0], far[5], far[4], far[3]]) for (let i = 0; i < (lean ? 600 : 1700); i++) { const a = Rf() * 6.28, d = Math.sqrt(Rf()) * f.R * .92, x = Math.cos(a) * d, z = Math.sin(a) * d, h = f.local(x, z); if (h < -100 || f.slope(x, z) > .9) continue; const c = f.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rf() * .3); lists.grass.push({ x: f.x + x, y: f.y + h, z: f.z + z, s: (.6 + Rf() * .6) * .62, ry: Rf() * 6.28, c }); if (Rf() < .02) lists.fl.push({ x: f.x + x, y: f.y + h, z: f.z + z, s: .8 + Rf() * .6, ry: Rf() * 6.28, c: C(['#ff9fb0', '#ffe3a0', '#c9b0ff', '#ffffff'][Rf() * 4 | 0]) }); } }
+{ /* plain copies of a grass tuft and a flower for patches well away from him: one leaf-shaped triangle a blade instead of three, eight-sided petals instead of twenty-sided. Same outline, size and colours */
+  const pos = [], col = [], P0 = tuftGeo.attributes.position; for (let i = 0; i < P0.count; i += 9) { const q = k => V3().fromBufferAttribute(P0, i + k), a = q(0), b = q(1), tip = q(8), mid = a.clone().add(b).multiplyScalar(.5), s = b.clone().sub(a).multiplyScalar(.5 * 1.5); pos.push(...mid.clone().sub(s).toArray(), ...mid.add(s).toArray(), ...tip.toArray()); for (const k of [.74, .74, 1.55]) col.push(k, k, k * .92); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); tuftGeo.userData.lite = g; tuftGeo.userData.liteAt = 16;
+  const parts = [paint(CYL(.015, .025, .45, 3, 1, true).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(new T.OctahedronGeometry(.092, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, -i * 1.257, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(new T.OctahedronGeometry(.06, 0), 0, .5, 0), C('#ffcf5a'), .5)); flowerGeo.userData.lite = merge(parts); flowerGeo.userData.liteAt = 14; }
 groundShade(lists, [{ x: 8, y: main.local(8, -9), z: -9, r: 6.2, a: .42 }, ...FROST_SHADE]); // soft shade on the grass around rocks, trunks and the cabin
 [0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
@@ -422,7 +436,9 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
   float seaH(vec2 p){ vec2 w = vec2(uTime * .9, uTime * .35); return textureLod(uBil, (p + w) / 430., 0.).r * 20. + textureLod(uBil, (p * 1.0 + w * 1.6) / 150. + .37, 0.).r * 8.; }`;
 (() => {
   const rings = 150, seg = 220, pos = [], ix = []; for (let i = 0; i <= rings; i++) { const r = 4 + 2200 * Math.pow(i / rings, 3); for (let j = 0; j <= seg; j++) pos.push(Math.cos(j / seg * 6.28318) * r, 0, Math.sin(j / seg * 6.28318) * r); } for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j; ix.push(a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
+  /* only the slice of the sea in front of the camera is handed over. The triangles are stored slice by slice round the compass, twice over, so any stretch of slices is one unbroken run */
+  const W = 44, per = seg / W, bySlice = []; for (let w = 0; w < W; w++) for (let i = 0; i < rings; i++) { const o = (i * seg + w * per) * 6; for (let k = 0; k < per * 6; k++) bySlice.push(ix[o + k]); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(bySlice.concat(bySlice));
   const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uBil: { value: billow }, fogDensity: { value: 0 }, fogColor: { value: C('#fff') } }, vertexShader: `varying vec3 vW; ${SEA} void main(){ vec3 p = position; float fade = smoothstep(1500., 500., length(p.xz)); p.y = -62. + seaH(p.xz) * fade; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: `varying vec3 vW; uniform sampler2D uBil; uniform vec3 uCloudLit, uCloudDark; ${SKY}
     float H(vec2 p){ vec2 w = vec2(uTime * .9, uTime * .35); return texture2D(uBil, (p + w) / 430.).r * 20. + texture2D(uBil, (p + w * 1.6) / 150. + .37).r * 8.; }
@@ -433,7 +449,10 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
       float cr = smoothstep(3., 25., h), l = clamp(dot(n, normalize(uSun + vec3(0., .2, 0.))) * .8 + .26, 0., 1.) * (1. - .7 * shade);
       vec3 v = normalize(vW - cameraPosition); float back = pow(max(dot(v, uSun), 0.), 4.);
       vec3 c = mix(uCloudDark * (.36 + .6 * cr), uCloudLit * (.78 + .22 * cr), l * l * (.06 + .94 * cr)); c += uSunCol * back * cr * .16 * (1. - shade);
-      float haze = 1. - exp(-pow(dist * .0019, 1.5)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.renderOrder = 900; scene.add(m); window.seaMesh = m; // the cloud sea is drawn after the islands for the same reason
+      float haze = 1. - exp(-pow(dist * .0019, 1.5)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.renderOrder = 900; scene.add(m); window.seaMesh = m;
+  const fr = new T.Frustum(), pm = new T.Matrix4(), cor = []; for (let w = 0; w < W; w++) { const c = [[0, -63, 0], [0, -33, 0]]; for (const a of [w, w + 1]) for (const y of [-63, -33]) c.push([Math.cos(a / W * 6.28318) * 2215, y, Math.sin(a / W * 6.28318) * 2215]); cor.push(c); }
+  m.onBeforeRender = (r, sc, cam) => { fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const see = cor.map(c => !fr.planes.some(p => c.every(q => p.normal.x * q[0] + p.normal.y * q[1] + p.normal.z * q[2] + p.constant < 0)));
+    /* the longest run of slices out of sight is left out */ let best = 0, end = 0, n = 0; for (let k = 0; k < W * 2; k++) { if (see[k % W]) n = 0; else if (++n > best) { best = n; end = k + 1; } } const all = seg / W * rings * 6; best = Math.min(best, W); g.setDrawRange((end % W) * all, (W - best) * all); }; // the cloud sea is drawn after the islands for the same reason
 })();
 
 /* ---------- life: birds, sky whale, airship, motes ---------- */

@@ -696,7 +696,7 @@ const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 1
 function mkVent(x, z, y0, y1, gate) {
   // drawn as wind you can read by shape, not colour: curled streaks that spiral up the column, plus a slow ring at the foot marking where to stand
   const N = 9, mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
-  /* all nine streaks of a column are one instanced mesh: one draw per vent instead of nine */ const sw = new T.InstancedMesh(ventGeo, mat, N), dm = new T.Object3D(); sw.frustumCulled = false; sw.userData.keep = true; scene.add(sw);
+  /* all nine streaks of a column are one instanced mesh: one draw per vent instead of nine */ const sw = new T.InstancedMesh(ventGeo, mat, N), dm = new T.Object3D(); sw.boundingSphere = new T.Sphere(V3(x, (y0 + y1) / 2 + 1, z), (y1 - y0) / 2 + 7); /* covers the whole column, so a column behind him is not drawn */ sw.userData.keep = true; scene.add(sw);
   const foot = new T.Mesh(ventFoot, mat); foot.position.set(x, y0 + .3, z); scene.add(foot);
   const v = { x, z, y0, y1, r: 4.2, gate };
   tick.push(t => { const on = !!ST.glide && (!gate || !!gate()); foot.visible = on; foot.rotation.y = -t * .5; const fs = 3.6 + Math.sin(t * 1.3) * .25; foot.scale.set(fs, 1, fs);
