@@ -622,7 +622,7 @@ const griffin = (() => {
           else if (A === 'pounce') { const u = 1.1 - k; if (u < .5) { crouch = .8; tailUp = .3 + Math.sin(t * 16) * .4; headPit = .2; } else { hopY = Math.sin((u - .5) / .6 * Math.PI) * .2; pitch = .4; wing = .6; paw = 1; } }
           else if (A === 'sniff') { headPit = .75; headYaw = Math.sin(t * 3) * .5; crouch = .25; tailUp = .6; }
           else if (A === 'smelter') { if (d < .4) { sit = 1; lookAt = stations.find(q => q.id === 'smelter'); puff = .2; } }
-        } else if (still && !mn && !o.roam && o.greetT <= 0) { lookAt = p; headTilt = Math.sin(o.t * .7) * .18; sit = o.idle > 4 ? 1 : 0;
+        } else if (still && !mn && !o.roam && o.greetT <= 0) { lookAt = typeof sights !== 'undefined' && sights && sights.eye || p; /* something is passing in the sky (sights.js) */ headTilt = Math.sin(o.t * .7) * .18; sit = o.idle > 4 ? 1 : 0;
           if (o.idle > 2.5 && (o.nextAct = (o.nextAct || 3) - dt) <= 0) { const home_ = Math.hypot(p.x - HOME.x, p.z - HOME.z) < 16, r = hash(o.t, S.playtime), list = tm === 'bold' ? ['pounce', 'flap', 'flap', 'tail', 'preen', 'pounce'] : tm === 'curious' ? ['sniff', 'sniff', 'tail', 'pounce', 'scratch', 'preen'] : tm === 'gentle' ? ['preen', 'scratch', 'preen', 'sniff', 'flap', 'scratch'] : ['preen', 'scratch', 'flap', 'tail', 'pounce', 'sniff'];
             o.act = list[Math.floor(r * list.length)]; o.actT = { preen: 2.6, scratch: 1.8, tail: 1.5, flap: 1.6, pounce: 1.1, sniff: 2.2 }[o.act]; o.nextAct = 3 + hash(o.t, 7) * 5; if (o.act === 'flap') voice('peep', 1.2);
             if (home_ && S.smelt.length && o.idle > 8 && r > .5) { o.act = 'smelter'; o.actT = 14; once('smelter', '$N has found the warmest spot on the island: right beside the smelter.', 6000); } }
