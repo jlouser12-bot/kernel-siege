@@ -87,3 +87,12 @@ if (window.SH) SH.end = (() => {
   SH.plant(); SH.bake();
   return { GIFTS, NEED, opened, count, get skim() { return skimOn; } };
 })();
+
+/* ---------- Skye down here ----------
+   The game's own riding rule has a floor at y -22 and the Shoals lie under it, so a grown griffin that took off here would throw him at once
+   with a line about being too heavy. Down here it carries him on foot only: a wingbeat on the ground is held back and he is told why. */
+if (window.SH) { let was = false, told = 0; tick.push(dt => { told -= dt; if (!S || !state.ride || typeof griffin === 'undefined') { was = false; return; } const r = griffin.ride, p = hero.pos; if (!r || r.air || p.y > -24 || !SH.inZone(p.x, p.z)) { was = false; return; }
+  r.fc = Math.max(r.fc || 0, .3); let flap = typeof keys !== 'undefined' && keys.has('Space'); try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.buttons.length >= 8) { const b = i => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5); flap = flap || b(7) || b(0); break; } } catch (e) { }
+  if (flap && !was && told <= 0) { told = 8; toast(`${(S.griffin && S.griffin.name) || 'Your griffin'} will not fly down here: the cloud lies too close under its wings. It will carry you on foot.`, 6000); } was = flap; }); }
+/* anything he works by hand down here, he works on foot: the griffin sets him down first (the same rule as the carts and hoists higher up) */
+if (window.SH) { let put = false; tick.push(() => { if (put || !S) return; put = true; for (const s of stations) if (/^sh/.test(s.id || '') && SH.inZone(s.x, s.z) && !s._afoot) { s._afoot = 1; const u = s.use; s.use = function () { try { if (state.ride && typeof griffin !== 'undefined' && griffin.endRide) griffin.endRide(); } catch (e) { } return u.apply(this, arguments); }; } }); }

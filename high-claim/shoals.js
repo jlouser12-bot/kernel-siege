@@ -75,9 +75,9 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
     for (const p of patches) p.m.visible = on && p.c.distanceTo(camera.position) < p.d;
     if (!on) return; now += dt;
     if ((cullT -= dt) <= 0) { cullT = .3; const cp = camera.position, yard = cp.y > -12 && Math.hypot(cp.x, cp.z) < 44, up = cp.y > -12 ? 1 : 0;   // in the home yard nothing of the Shoals is drawn at all; from up in the sky only the near islands, without their small things
-      grp.visible = !yard; for (const i of mine) { const d = Math.hypot(cp.x - i.x, cp.z - i.z), far = yard || d > (up ? 420 : 330) + i.R || cp.y > i.y + 160; setLayer(i.group, far); const near = !(far || d > (up ? 120 : 100)); if (i.mesh) { setLayer(i.mesh, !near); i.mesh.castShadow = d < 30 + i.R; } if (i.farMesh) setLayer(i.farMesh, far || near); } for (const q of moving) setLayer(q.o, up || q.c.distanceTo(cp) > q.d); }
+      grp.visible = !yard; for (const i of mine) { const d = Math.hypot(cp.x - i.x, cp.z - i.z), far = yard || d > (up ? 420 : 330) + i.R || cp.y > i.y + 160; setLayer(i.group, far); const near = !(far || d > (up ? 120 : 78)); if (i.mesh) { setLayer(i.mesh, !near); i.mesh.castShadow = d < 10 + i.R; } if (i.farMesh) setLayer(i.farMesh, far || near); } for (const q of moving) setLayer(q.o, up || q.c.distanceTo(cp) > q.d); }
     if (!S || !state.play || !hero.grounded) return; const p = hero.pos; if (!inZone(p.x, p.z)) { here = null; return; }
-    const isl = islandUnder(p); here = isl; if (!isl) return;
+    const isl = islandUnder(p); here = isl; if (!isl) { if (lastCamp && lastCamp.sh) safe.copy(lastCamp); return; }   // on a raft, a ray or a crossing: a fall drops his ore at the island camp he wakes at, never out in the cloud
     if (isl.camp && (!lastCamp || lastCamp.sh !== isl.id)) { lastCamp = V3(isl.camp.x, isl.camp.y, isl.camp.z); lastCamp.ring = 1; lastCamp.sh = isl.id; safe.copy(lastCamp); }   // safe too: a fall from a ray or the raft, where he never walked, still wakes him on the island he last stood on
     if (NAMES[isl.id] && !S.seen[isl.id]) { S.seen[isl.id] = 1; Save.dirty = true; toast(NAMES[isl.id], 6500); }
   });
