@@ -42,14 +42,19 @@ window.wayOn = (() => {
     sunglass: [() => b('ember', 'e').done, 'the Glassworks, east of the second ember isle'], emery: [() => b('ember', 'w').done, 'the Cinder railway, west of the first ember isle'], pumice: [() => b('ember', 's').done, 'the Slag river, south-west of the first ember isle'] };
   const nm = (k, n = 1) => { const t = ITEMS[k] ? ITEMS[k].name.toLowerCase() : k; return n > 1 && t.endsWith(' bar') ? t + 's' : t; };
   let at = -9, last = null;
-  return () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S) return last.v; at = S.playtime; let v = null;
+  const way = () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S) return last.v; at = S.playtime; let v = null;
     const id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; });
     if (id) { const u = UPGRADES.find(x => x.id === id), miss = Object.keys(u.mats || {}).filter(k => have(k) < u.mats[k]), road = miss.find(k => ROAD[k] && !ROAD[k][0]());
       let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}`;
       else if (miss.length) { const k = miss[0], r = RECIPES.find(q => q.out === k); text = `The way on: ${u.name}. Still short of ${miss.map(m => u.mats[m] - have(m) + ' ' + nm(m, u.mats[m] - have(m))).join(', ')}` + (r ? ` (${nm(k)} is smelted from ${Object.keys(r.in).map(q => nm(q)).join(' and ')})` : ''); }
       else text = `The way on: ${u.name}. You have everything for it (${(TRACKS.find(t => t.id === u.track) || {}).name || 'workbench'})`;
-      v = { id, u, text, ready: !miss.length, road: road || null }; }
+      v = { id, u, text, ready: !miss.length, road: road || null };
+      /* the gate after this one, so one trip can fetch for both */ const n = SPINE.slice(SPINE.indexOf(id) + 1).map(q => UPGRADES.find(x => x.id === q)).find(x => x && !S.up[x.id] && !x.locked); v.next = n || null; }
     last = { S, v }; return v; };
+  /* is there a road he can walk right now and has not finished? */
+  const IN = { geyserite: () => ST.cable7, northlight: () => ST.cable7, ivory: () => ST.cable7, skycoral: () => L6.open(), cogstone: () => ST.cable10, runeslate: () => L6.open(), anchorlead: () => L6.open(), sunglass: () => ST.cable12, emery: () => L7.open(), pumice: () => L7.open() };
+  way.roadOpen = k => !!S && (k ? [k] : Object.keys(IN)).some(q => IN[q] && IN[q]() && !ROAD[q][0]()); way.waits = k => !!ROAD[k] && !ROAD[k][0](); /* grows at the end of a road he has not finished */
+  return way;
 })();
 
 // a road's post also says what the road will ask for that he is short of, so nobody is sent home from the middle of it
