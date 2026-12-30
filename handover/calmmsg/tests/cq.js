@@ -13,7 +13,7 @@ clr(); const five=['First plain line.','Second plain line.','Third plain line.',
 ok(most===1,'1: most boxes '+most); ok(five.every(all),'1: a message was lost: '+shown.join('|')); ok(shown.filter(t=>five.includes(t)).join()===five.join(),'1: order'); ok(vis().length===0&&QOL_MSG.waiting()===0,'1: not empty at the end');
 // 2. joined kinds
 clr(); toast('You are short of old brass: Frost mast still needs 12 more. The marked rock has it.',5000);toast('You are short of prism crystal: Prism pick still needs 4 more. The marked rock has it.',5000);toast('You are low on glacier ice: 3 left. The marked rock has it.',5000); go(.5);
-ok(vis().length===1&&vis()[0].textContent==='Short of old brass, prism crystal and glacier ice: marked rocks have them.','2: join: '+vis().map(e=>e.textContent)); go(12);
+const J='Short of old brass, prism crystal and glacier ice: marked rocks have them.';ok(vis().length===1&&vis()[0].textContent===QOL_MSG.paginate(J)[0],'2: join: '+vis().map(e=>e.textContent)); go(12); ok(shown.join(' ')===J,'2: join, whole line: '+shown.join(' | ')); // on a small screen the joined line is told in two parts
 clr(); toast('3 pieces unloaded into the stockpile');toast('Unloaded 21 pieces into the stockpile');toast('1 piece unloaded into the stockpile');go(.5); ok(vis()[0]&&vis()[0].textContent==='25 pieces unloaded into the stockpile','2: unload sum: '+vis().map(e=>e.textContent)); go(8);
 toast('2 pieces unloaded into the stockpile');go(14);ok(all('2 pieces unloaded into the stockpile'),'2: unload is news every time: '+shown.join('|'));
 // 3. repeats
