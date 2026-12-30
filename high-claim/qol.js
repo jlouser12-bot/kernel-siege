@@ -138,21 +138,53 @@
     let e = [...tBox.children].find(c => c.textContent === text && !c.gone);
     if (!e) { while (tBox.children.length >= 4) tBox.firstChild.remove(); e = document.createElement('div'); e.textContent = text; tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
     clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
-  // the "Suggested" line named the cheapest open upgrade even while another one was ready to build: a ready one now comes first
-  // ...but not for ever: he skips some on purpose. After 8 minutes of play on one, everything ready right now counts as passed over and the line moves to
-  // wayOn() (ember-end.js), the thing the climb waits for. Something that becomes ready later still gets its own 8 minutes. Kept on the device, not in the save.
-  const goal0 = nextGoal, PASS = 480, passKey = 'highclaim.qol.passed'; let pass = null, passT = -1, passId = '', passSaved = 0;
+  // THE SUGGESTED LINE. From the crystal heights to the summit it names one of two things and nothing else: the way on (wayOn() in ember-end.js) or the
+  // next part of the home project (saving.js knows the list), whichever is nearer to done. A side upgrade is named only when neither can move, and never one
+  // that would eat something the way on is waiting for. Before the crystal heights and after everything is built, the older rule holds: the cheapest ready thing, then the cheapest.
+  // A home part he could finish but leaves alone for 15 minutes of play stops being named. Kept on the device, not in the save.
+  const goal0 = nextGoal, PASS = 480, PASSHOME = 900, passKey = 'highclaim.qol.passed'; let pass = null, passT = -1, passId = '', passSaved = 0;
   const passed = () => { if (!pass || pass.save !== S.created) { try { pass = JSON.parse(localStorage.getItem(passKey)); } catch (e) { pass = null; } if (!pass || pass.save !== S.created || !pass.t) pass = { save: S.created, t: {} }; passT = -1; } return pass.t; };
   const keepPass = () => { passSaved = S.playtime; try { localStorage.setItem(passKey, JSON.stringify(pass)); } catch (e) { } };
-  nextGoal = function () { try {
-    const t = passed(), up = openUps().map(o => o.u).sort((a, b) => matCount(a) - matCount(b)), ready = up.filter(u => !missingFor(u).length), way = window.wayOn ? wayOn() : null;
-    if (way && way.u && ready.includes(way.u)) { passT = -1; return way.u; }
-    const r = ready.find(u => !(t[u.id] >= PASS));
-    if (r) { const d = S.playtime - passT; if (passT >= 0 && passId === r.id && d > 0 && d < 5) t[r.id] = (t[r.id] || 0) + d; passT = S.playtime; passId = r.id;
-      if (t[r.id] >= PASS) { for (const u of ready) t[u.id] = PASS; keepPass(); } else { if (Math.abs(S.playtime - passSaved) > 20) keepPass(); return r; } } else passT = -1;
-    if (way && way.u) return way.u;
-    const c = up.find(u => !(t[u.id] >= PASS)); if (c) return c;
-  } catch (e) { } return goal0(); };
+  const passing = (t, id, d) => { if (passT >= 0 && passId === id && S.playtime - passT > 0 && S.playtime - passT < 5) t[id] = (t[id] || 0) + S.playtime - passT; passT = S.playtime; passId = id; if (d || Math.abs(S.playtime - passSaved) > 20) keepPass(); };
+  /* what a price still asks for once the bars in the smelter are poured and everything that can be melted is melted: lack (things to go and get), melt (bars to make first) */
+  const solve = mats => { const inv = {}, lack = {}, melt = {}, hv = k => k in inv ? inv[k] : (inv[k] = have(k));
+    for (const x of S.smelt) { const r = RECIPES.find(q => q.id === x.r); if (r) inv[r.out] = hv(r.out) + 1; }
+    for (const id of S.quick || []) { const r = RECIPES.find(q => q.id === id); if (r) { inv[r.out] = hv(r.out) + 1; for (const k in r.in) inv[k] = hv(k) - r.in[k]; } }
+    const need = (k, n, top) => { const use = Math.max(0, Math.min(hv(k), n)); inv[k] -= use; let rest = n - use; if (rest <= 0) return; const r = RECIPES.find(q => q.out === k && (!q.needs || ST[q.needs])); if (!r) { lack[k] = (lack[k] || 0) + rest; return; } if (top) melt[k] = (melt[k] || 0) + rest; for (const i in r.in) need(i, r.in[i] * rest); };
+    for (const k in mats || {}) need(k, mats[k], true); return { lack, melt }; };
+  const plus = (a, b) => { const o = { ...a }; for (const k in b || {}) o[k] = (o[k] || 0) + b[k]; return o; };
+  const eats = (u, way) => { const a = solve(way.mats).lack, b = solve(u.mats).lack, c = solve(plus(way.mats, u.mats)).lack; for (const k in c) if (c[k] > (a[k] || 0) + (b[k] || 0)) return true; return !!(u.coin && way.coin) && S.coin + spareCoin() - u.coin < way.coin; };
+  /* where a thing is mined, from the rocks themselves: the open sky with the most of them, that his pick can break */
+  const SKY = [['reef', 'the canyon reefs'], ['belt', 'the storm belt'], ['crest', 'the crystal heights'], ['frost', 'the frost crown'], ['ruin', 'the ruins'], ['ember', 'the ember isles'], ['quiet', 'the quiet sky'], ['wreck', 'the wrecks'], ['far', 'the far light']];
+  const whereIs = k => { const c = {}; for (const n of nodes) if (n.d.item === k && n.d.tier <= ST.pickTier && nodeOpen(n)) { const e = SKY.find(q => n.isle.startsWith(q[0])), w = e ? e[1] : 'home'; c[w] = (c[w] || 0) + 1; } return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
+  const many = (k, n) => { const t = ITEMS[k].name.toLowerCase(); return `${n.toLocaleString('en-US')} ${n > 1 && /(bar|ingot|gear|crystal|pearl|cap|relic|ember stone)$/.test(t) ? t + 's' : t}`; };
+  const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+  /* everything he could sell without touching what an open upgrade, the way on or this home part asks for */
+  const spareCoin = () => { const w = wanted(); let c = 0; for (const k in ITEMS) c += Math.max(0, have(k) - (w[k] ? w[k].n : 0)) * sellPrice(k); return c; };
+  /* how one thing stands: now 0 build it, 1 a press or a sale away, 2 something to go and get; left is what is still to get, by worth */
+  const stand = (u, way) => { const { lack, melt } = solve(u.mats), coin = Math.max(0, (u.coin || 0) - S.coin), L = Object.keys(lack), M = Object.keys(melt), road = way && way.road, blueprint = u.bp && !S.bp[u.id] ? u.bp : 0, spare = coin && !way ? spareCoin() : 0;
+    const now = !missingFor(u).length ? 0 : !L.length && !road && !blueprint && (!coin || spare >= coin) ? 1 : 2; let left = L.reduce((a, k) => a + lack[k] * ITEMS[k].price, 0) + (now === 2 ? coin : 0) + blueprint + (road ? 6000 : 0);
+    const page = (TRACKS.find(t => t.id === u.track) || {}).name || ''; let say;
+    if (now === 0) say = `<em>ready at the workbench</em>${page ? ` (${esc(page)})` : ''}`;
+    else if (road && / It grows at .+$/.test(way.text)) say = `needs ${pic(road)} ${esc(ITEMS[road].name.toLowerCase())}, ${esc(way.text.replace(/^.* It grows at/, 'which grows at'))}`;
+    else if (now === 1 && coin) say = `${coin.toLocaleString('en-US')} coin short, and the trade post buys your spare bars`;
+    else if (now === 1) say = M.length ? `press ${key('X', 'X')} on it at the workbench: the smelter makes ${and(M.map(k => `${pic(k)} ${esc(many(k, melt[k]))}`))} first` : 'the smelter is pouring the last of it';
+    else { const a = L.sort((x, y) => lack[y] * ITEMS[y].price - lack[x] * ITEMS[x].price), bits = a.slice(0, 3).map(k => { const w = whereIs(k); return `${pic(k)} ${esc(many(k, lack[k]))}${w ? ` <i>(${w})</i>` : ''}`; }); if (a.length > 3) bits.push('a little more'); if (coin) bits.push(`${coin.toLocaleString('en-US')} coin`); if (blueprint) bits.push(`its blueprint, ${blueprint} coin at the trade post`); say = 'still to get: ' + and(bits); }
+    return { u, now, left, say, stuck: L.some(k => !(road === k) && !whereIs(k)) }; };
+  const home = () => { try { if (typeof saving === 'undefined' || !saving) return null; for (const p of saving.list()) for (const id of p.parts) if (!owned(id)) { const u = UPGRADES.find(q => q.id === id); return u && !u.locked && !blockerOf(u) ? u : null; } } catch (e) { } return null; };
+  const before = up => { const t = passed(), ready = up.filter(u => !missingFor(u).length), r = ready.find(u => !(t[u.id] >= PASS));
+    if (r) { passing(t, r.id); if (t[r.id] >= PASS) { for (const u of ready) t[u.id] = PASS; keepPass(); } else return r; } else passT = -1;
+    return up.find(u => !(t[u.id] >= PASS)) || null; };
+  let last = null, lastAt = -1e9, lastKey = '', held = ''; const isUp = id => !!(S.up && S.up[id]);
+  const pick = () => { const way = window.wayOn ? wayOn() : null, h = ST.cable6 ? home() : null, cheap = () => openUps().map(o => o.u).sort((a, b) => matCount(a) - matCount(b));
+    if (!(way && way.u) && !h) return { u: before(cheap()) || goal0() };
+    const t = passed(), W = way && way.u ? stand(way.u, way) : null, H = h && !(W && (t[h.id] >= PASSHOME || eats(h, way.u))) ? stand(h) : null;
+    let g = !H ? W : !W ? H : W.now < 2 ? W : H.now < 2 ? H : H.left < W.left * (held === h.id ? 1.25 : .8) ? H : W; /* the margin keeps the line from flicking between the two */
+    if (g && g.now === 2 && g.stuck) { const o = g === W ? H : W; if (o && !o.stuck) g = o; else { const s = cheap().find(u => !missingFor(u).length && !(way && way.u && eats(u, way.u))); if (s) g = { u: s }; } }
+    if (W && g === H && H.now < 2) passing(t, h.id); else passT = -1; held = g.u.id; return g; };
+  const suggest = () => { const k = Object.keys(S.up).length + '|' + S.created, n = performance.now(); if (last && k === lastKey && n - lastAt < 500 && n >= lastAt && !isUp(last.u && last.u.id)) return last; lastKey = k; lastAt = n; return last = pick(); };
+  nextGoal = function () { try { const g = suggest(); return g.u || null; } catch (e) { if (!nextGoal.err) { nextGoal.err = 1; console.error('suggested', e); } } return goal0(); };
+  window.QOL_SUGGEST = () => { last = null; return suggest(); }; // for tests
 
   // station prompts carry the one thing he walks up to find out: what is ready, what is melting, what he can afford
   const fmtT = t => t >= 90 ? `${Math.round(t / 60)} min` : `${Math.ceil(t)} s`;
@@ -166,9 +198,24 @@
   const mirrorMore = t => { if (t !== 'Turn the mirror one notch') return ''; once('mirror', 'Ice mirrors hand a beam of sky light from island to island. Press X to turn one a notch, and keep turning until its beam lands on the next mirror. The first one is on the Aurora ledge.', 12000); return ': aim its beam at the next mirror'; };
   let wrapped = false; const wrap = () => { wrapped = true; for (const st of stations) { const f = extra[st.id] || (String(st.id).startsWith('mir_') ? mirrorMore : null); if (!f || st.qol) continue; const p0 = st.prompt; st.qol = 1; st.prompt = () => { let t = p0(); try { t += f(t); } catch (e) { } return t; }; } };
   // after his first 60 rocks the "RT hold to break the" reminder goes: the prompt just names the rock (a rock too hard for his pick still says so)
-  const hud0 = UI.hud;
+  const hud0 = UI.hud, pics = e => e.querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
+  /* the line in words: what is missing and where it comes from (the older chips stay for anything outside the way on and the home project) */
+  let goalBox = null, goalText = '';
+  const sayGoal = () => { const e = $('goal'), g = last; if (!g || !g.say) return; const t = `Suggested: <b>${esc(g.u.name)}</b><div class="qwhy">${g.say}</div>`; if (goalBox && e.firstChild === goalBox && goalText === t) return; goalText = t; goalBox = document.createElement('div'); goalBox.innerHTML = t; pics(goalBox); e.replaceChildren(goalBox); };
+  { const st = document.createElement('style'); st.textContent = '.play #goal { background: #2a1f3db0 } #goal b.key { color: #2a1f3d } #goal .qwhy { line-height: 1.4; margin-top: .1em } #goal .qwhy::first-letter { text-transform: uppercase } #goal .qwhy i { opacity: .85 } #goal .qwhy img.mi { vertical-align: -.25em }'; document.head.appendChild(st); }
+  /* HELD.calmhud: the "At base" box shows only what the suggested thing and the way on ask for, and what has just come in. The full list stays in the pack menu. */
+  const CALM = !!(window.HELD && window.HELD.calmhud), FRESH = 45; let cSeen = null, cAt = {}, cSave = null, calmText = '', calmBox = null;
+  const calmBase = () => { const e = $('base'); if (e.hidden) return; if (cSave !== S) { cSave = S; cSeen = null; cAt = {}; }
+    for (const k in ITEMS) { const n = S.stock[k] || 0; if (cSeen && n > (cSeen[k] || 0) + 1) cAt[k] = S.playtime; } cSeen = { ...S.stock }; /* one at a time is a drill or the smelter dripping, not something he brought */
+    const way = window.wayOn ? wayOn() : null, mats = {}; for (const u of [last && last.u, way && way.u]) if (u) for (const k in u.mats || {}) mats[k] = Math.max(mats[k] || 0, u.mats[k]);
+    for (const k of Object.keys(mats)) if (have(k) < mats[k]) { const r = RECIPES.find(q => q.out === k); if (r) for (const i in r.in) if (!(i in mats)) mats[i] = 0; } /* and what a missing bar is made of */
+    const ids = Object.keys(ITEMS), goal = ids.filter(k => k in mats), fresh = ids.filter(k => !(k in mats) && S.stock[k] > 0 && S.playtime - (cAt[k] ?? -1e9) < FRESH).sort((a, b) => cAt[b] - cAt[a]).slice(0, 6), rest = ids.filter(k => S.stock[k] > 0 && !goal.includes(k) && !fresh.includes(k)).length;
+    const cell = (k, t) => `<span><img class="mi" data-pv="item:${k}" alt="">${t}</span>`, of = k => mats[k] ? have(k) >= mats[k] ? `${have(k)} ✓` : `<b>${have(k)}</b> of ${mats[k]}` : have(k);
+    const t = (goal.length ? `<div class="hh">For what is next</div><div class="hg">${goal.map(k => cell(k, of(k))).join('')}</div>` : '') + (fresh.length ? `<div class="hh">Just in</div><div class="hg">${fresh.map(k => cell(k, S.stock[k])).join('')}</div>` : '') + (rest ? `<div class="qrest">${goal.length || fresh.length ? '+ ' : ''}${rest} more kinds in the pack menu</div>` : '');
+    if (calmBox && e.firstChild === calmBox && calmText === t) return; calmText = t; calmBox = document.createElement('div'); calmBox.innerHTML = t; pics(calmBox); e.replaceChildren(calmBox); };
+  if (CALM) { const st = document.createElement('style'); st.textContent = '#base .hh + .hg { font-size: 1.08em; column-gap: 1em; margin-bottom: .2em } #base .hg b { color: #ffcf7a } #base .qrest { font-size: .8em; opacity: .85; margin-top: .15em }'; document.head.appendChild(st); }
   UI.hud = function () {
-    if (!wrapped && typeof stations !== 'undefined' && S) wrap(); hud0.call(this);
+    if (!wrapped && typeof stations !== 'undefined' && S) wrap(); hud0.call(this); if (S) { sayGoal(); if (CALM) calmBase(); }
     const e = $('prompt'); if (!S || e.innerHTML === e.qolSeen) return; const m = S.stats.mined >= 60 && /hold to (?:break|dig in the|dig up the) (.+)$/.exec(e.textContent);
     if (m) e.textContent = m[1].replace(/^the /, '').replace(/^./, c => c.toUpperCase()); e.qolSeen = e.innerHTML;
   };
