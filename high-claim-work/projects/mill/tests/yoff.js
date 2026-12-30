@@ -1,0 +1,1 @@
+setLevel(0,1);tap(0);run(.5);tap(0);run(2);S.mill={at:[1,2],shown:2,year:3,seen:{}};const b=JSON.stringify(S.mill);run(2);return {off:yearmill===null,year:YEAR===null,ids:UPGRADES.filter(u=>/g_mill/.test(u.id)).length,st:stations.filter(s=>/mill|snowman/.test(s.id)).length,same:JSON.stringify(S.mill)===b,stat:BASE_STATS.mill,key:MAT.grass.customProgramCacheKey()};

@@ -1,0 +1,11 @@
+--- a/index.html
++++ b/index.html
+@@ -28,7 +28,7 @@
+ <script src="streams.js?v=88"></script>
+ <script src="gkit.js?v=88"></script><script src="cloudline.js?v=88"></script>
+ <script src="garden.js?v=88"></script>
+-<script src="orders.js?v=88"></script><script src="trinkets.js?v=88"></script><script src="loupe.js?v=88"></script><script src="cairns.js?v=88"></script><script src="stars.js?v=88"></script><script src="gems.js?v=88"></script><script src="flightlog.js?v=88"></script><script src="maps.js?v=88"></script><script src="hoops.js?v=88"></script><script src="projects.js?v=88"></script><script src="windorgan.js?v=88"></script>
++<script src="orders.js?v=88"></script><script src="trinkets.js?v=88"></script><script src="loupe.js?v=88"></script><script src="cairns.js?v=88"></script><script src="stars.js?v=88"></script><script src="gems.js?v=88"></script><script src="flightlog.js?v=88"></script><script src="maps.js?v=88"></script><script src="hoops.js?v=88"></script><script src="projects.js?v=88"></script><script src="windorgan.js?v=88"></script><script src="mill.js?v=88"></script>
+ <script src="roads.js?v=88"></script><script src="frost.js?v=88"></script><script src="ruins.js?v=88"></script><script src="ruins-east.js?v=88"></script><script src="ruins-north.js?v=88"></script><script src="ruins-south.js?v=88"></script><script src="ruins-down.js?v=88"></script><script src="ruins-end.js?v=88"></script><script src="far.js?v=88"></script><script src="ember.js?v=88"></script><script src="ember-west.js?v=88"></script><script src="ember-east.js?v=88"></script><script src="ember-south.js?v=88"></script><script src="ember-end.js?v=88"></script>
+ <script src="feats.js?v=88"></script><script src="dig.js?v=88"></script><script src="rewards.js?v=88"></script><script src="previews.js?v=88"></script><script src="ui.js?v=88"></script>
+ <script src="qol.js?v=88"></script>
