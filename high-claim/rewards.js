@@ -133,7 +133,7 @@ const rewards = (() => {
       if (!def || w.got[L.id]) { if (have && !(R.cine && R.cine.o === have)) dropCasket(have); continue; }
       if (have && have.locked) { have.locked = false; w.home[L.id] = 0; Save.dirty = true; setTimeout(() => toast(`${L.sky}: done. The sealed casket has woken. Go and open it.`, 9000), 2600); bell(SCALE[0], 2.6, .08, 2); bell(SCALE[4], 2.8, .07, 2); }
       if (have) continue;
-      if (w.home[L.id] === undefined) { w.home[L.id] = first ? 1 : 0; Save.dirty = true; if (!first) setTimeout(() => toast(`${L.sky} are done, and something has woken ${R.sites[L.id] && R.sites[L.id].where || 'where the next line begins'}. Go and see.`, 9000), 2600); }
+      if (w.home[L.id] === undefined) { w.home[L.id] = first ? 1 : 0; Save.dirty = true; if (!first) setTimeout(() => toast(`${L.sky} ${/s$/.test(L.sky) ? 'are' : 'is'} done, and something has woken ${R.sites[L.id] && R.sites[L.id].where || 'where the next line begins'}. Go and see.`, 9000), 2600); }
       let p = null, yaw = 0;
       if (w.home[L.id]) p = homeSpot(used); else if (R.sites[L.id]) { p = R.sites[L.id]; yaw = p.yaw || 0; } else { const c = L.near && L.near(); p = c && spotNear(c, 5.2, 10); }
       if (!p) continue; // no ground for it yet (the island may not be open): try again on the next pass
