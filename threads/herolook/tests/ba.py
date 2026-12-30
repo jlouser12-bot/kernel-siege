@@ -15,7 +15,6 @@ def sheet(out, names, cw, ch, title):
             sh.paste(im.crop(((W - cw) // 2, (H - ch) // 2, (W + cw) // 2, (H + ch) // 2)), (i * cw, y0 + pad))
     sh.save(out)
 P = '/mnt/project-files/high-claim/pending/'
-sheet(P + 'herolook-before-after-standing.png', ['stand_front', 'stand_back', 'stand_side', 'face', 'boots'], 500, 680, 'standing, face, boots')
-sheet(P + 'herolook-before-after-running.png', ['run0', 'run2', 'run4', 'jump0', 'jump2', 'land1', 'land3'], 380, 600, 'running, take-off, landing')
-sheet(P + 'herolook-before-after-gliding.png', ['glide_game', 'glide_back', 'glide_side', 'dive_side'], 640, 600, 'gliding and diving (wings, dive and banking unchanged)')
-sheet('/tmp/strips.png', ['walk0','walk1','walk2','walk3','walk4','walk5','mine1','mine3','mine4','idle1','idle4'], 300, 520, 'strips')
+sheet(P + 'herolook-before-after-standing.png', ['stand_game', 'stand_front', 'scarf_back', 'stand_side', 'face', 'boots'], 420, 640, 'standing (first picture is the play camera)')
+sheet(P + 'herolook-before-after-running.png', ['run_game', 'run_back', 'run0', 'run2', 'jump0', 'jump2', 'land1', 'land3'], 330, 560, 'running, take-off, landing (first picture is the play camera)')
+sheet(P + 'herolook-before-after-gliding.png', ['glide_game', 'glide_back', 'glide_side', 'dive_game', 'dive_back', 'bank_game'], 430, 520, 'gliding, diving, banking (wings, dive and banking unchanged)')
