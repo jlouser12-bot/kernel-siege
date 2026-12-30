@@ -3,7 +3,7 @@
    thing the first time it is really drawn: at the first glide, the first dive, the first look at a far sky. Here each kind
    of thing is drawn once as a speck with no size (a three-corner shape whose corners sit on one point, far below the world),
    through the game's own frame, so the very same shaders are built, for the picture and for the shadow pass.
-   Switches for testing: window.NO_WARM = 1 turns it off, window.WARM_N = specks per frame (default 3). */
+   Switches for testing: window.NO_WARM = 1 turns it off, window.NO_WARM_EXTRAS = 1 leaves the three stand-ins out, window.WARM_N = specks per frame (default 3). */
 const Warm = (() => {
   const off = () => !!window.NO_WARM, PER = () => window.WARM_N || 3, done = new Set(), live = [], todo = [];
   let played = false, burst = 0, rf = -1, shadowed = false, scanAt = 0, first = true, made = 0, startN = -1, frames = 0, finishedAt = 0;
@@ -22,7 +22,18 @@ const Warm = (() => {
     if (o.morphTargetInfluences && s.morphTargetInfluences) for (let i = 0; i < s.morphTargetInfluences.length; i++) s.morphTargetInfluences[i] = 0;
     s.castShadow = o.castShadow; s.receiveShadow = o.receiveShadow; if (o.customDepthMaterial) s.customDepthMaterial = o.customDepthMaterial; if (o.customDistanceMaterial) s.customDistanceMaterial = o.customDistanceMaterial;
     s.frustumCulled = false; s.userData.keep = 1; s.userData.warm = 1; s.renderOrder = o.renderOrder; s.layers.mask = 1; s.position.set(0, -9000, 0); s.matrixAutoUpdate = false; s.updateMatrix(); return s; }
-  function scan() { scene.traverse(o => { if (o.userData.warm || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+  /* Three pieces only build themselves on the first moment of play (the gem case, the hoop rings, the yard's moving parts),
+     because where they stand depends on everything else in the yard. Their shaders do not: a stand-in of each kind, with the
+     same sort of material and shape, is warmed on the title screen with the rest. If one of those files changes its material,
+     the stand-in here must follow, or that one shader is simply built at the start of play as before. */
+  let extras = null;
+  function standIns() { const out = [], f = n => new T.BufferAttribute(new Float32Array(3 * n), n), geo = names => { const g = new T.BufferGeometry(); for (const [n, k] of names) g.setAttribute(n, f(k)); return g; }, pnu = [['position', 3], ['normal', 3], ['uv', 2]];
+    try { const gm = new T.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), m = new T.InstancedMesh(geo(pnu), gm, 1); m.setColorAt(0, new T.Color()); out.push(m, new T.InstancedMesh(geo(pnu), gm, 1)); } catch (e) { } /* with and without a colour per gem: the case is empty until the first gem is cut */ /* gems.js: the gems in the case */
+    try { out.push(new T.InstancedMesh(geo(pnu), new T.MeshBasicMaterial({ color: '#fff3d6', transparent: true, opacity: .82, depthWrite: false }), 1)); } catch (e) { } /* hoops.js: the rings of a run */
+    try { if (typeof MAT !== 'undefined' && MAT.prop) { const g = geo([['position', 3], ['normal', 3], ['color', 3], ['glow', 1], ['skinIndex', 4], ['skinWeight', 4]]), m = new T.SkinnedMesh(g, MAT.prop); m.bind(new T.Skeleton([new T.Bone()]), new T.Matrix4()); out.push(m); } } catch (e) { } /* yardlife.js: the yard's moving parts, one boned shape */
+    return out; }
+  function scan() { if (!extras) extras = window.NO_WARM_EXTRAS ? [] : standIns(); for (const o of extras) { const k = sig(o, o.material); if (!done.has(k)) { done.add(k); todo.push([o, o.material]); } }
+    scene.traverse(o => { if (o.userData.warm || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of ms) { if (!m || !m.isMaterial) continue; if (o.castShadow && !o.customDepthMaterial && m.visible !== false) { const sk = kind(o) + '/' + (m.shadowSide != null ? 's' + m.shadowSide : m.side); if (!shDone.has(sk)) { shDone.add(sk); shTodo.push([o, m, kind(o)]); } if (!shSample[kind(o)]) shSample[kind(o)] = [o, m]; } let k; try { k = sig(o, m); } catch (e) { continue; } if (done.has(k)) continue; done.add(k); todo.push([o, m]); } }); }
   /* The shadow pass is a special case. three.js draws all ordinary shadows with one shared material and only looks for the right
      shader when the KIND of thing changes (plain, many-copies, shape-blending, boned), taking the side (front, back, both) of
