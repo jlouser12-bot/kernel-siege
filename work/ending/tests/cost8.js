@@ -1,0 +1,2 @@
+const m=()=>{let b=[1e9,1e9];for(let i=0;i<14;i++){run(1/60);renderFrame();if(i>5){const r=renderer.info.render;b=[Math.min(b[0],r.triangles),Math.min(b[1],r.calls)];}}return b;};
+hud(0); cam(3,9.5,.25,.12,8); o.sky8=m(); S.up.g_anchor1=S.up.g_anchor2=S.up.g_anchor3=1;S.seen.summit=1;computeStats();run(3);cam(3,9.5,.25,.12,8);o.sky8done=m(); hero.pos.set(2,groundAt(2,4,9),4);look.copy(hero.pos);state.camYaw=.6;state.camPitch=.2;run(.6);o.home=m();o.anchor=ST.anchor;return o;
