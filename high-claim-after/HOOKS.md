@@ -47,3 +47,6 @@ OVER THE BRIEF: 20k triangles and 5 calls were asked; the three directions that 
 
 ## Seen in passing, not mine
 rewards.js note reads "The frost crown are done" (also ruins, ember drift, quiet sky): should be "is done" for frost crown, ember drift, quiet sky.
+
+## Air to keep clear
+Home dock: centred (-36, 36), radius 19, height -14 to +16; rim from (-20, 20) to (-25, 25). The other seven docks and the way between them are DOCKS and LEGS near the top of after.js; check them before adding an island near a hub.
