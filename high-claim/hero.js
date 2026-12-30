@@ -139,6 +139,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   };
 
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+  const BK = window.HELD && HELD.bank ? 1 : 0, BKMAX = .9, bkAx = new THREE.Vector3(0, 0, 1), bkQ = new THREE.Quaternion(); /* HELD.bank: the deeper banking (roll about the line of flight, wings join in, he slides off screen centre) */
   hero.animate = (t, dt) => {
     const sp = Math.hypot(hero.vel.x, hero.vel.z), g = hero.grounded;
     // smoothed gait amounts, so starting and stopping ease in and out
@@ -164,12 +165,13 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     /* in the air the body is a weight on a spring: it tips with speed, hangs upright in a hover, lifts in an updraft, rears back to land, and swings a little past level coming out of a dive */
     const hs = Math.hypot(hero.vel.x, hero.vel.z), hov = G * (1 - smooth(.8, 3.5, hs)) * (1 - hero.dive), fast = G * smooth(11, 20, hs), vnt = (hero.vent || 0) * G, land = (hero.landing || 0) * G, pull = (hero.pulling || 0) * G;
     /* BANKING. A big bird or an airliner turns by rolling its whole body into the turn: the faster it flies and the tighter it turns, the steeper the roll (tan bank = speed x turn rate / gravity), capped near 40 degrees. The roll eases in, is held through the turn and eases out more slowly, with a small settle at the end; the head stays nearly level and looks into the turn. In a dive none of this applies. */
-    { let dy = hero.yaw - (hero._yaw === undefined ? hero.yaw : hero._yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); hero._yaw = hero.yaw; const om = dt > 1e-4 && dt < .1 ? dy / dt : 0, want = G > .5 ? clamp(Math.atan(-om * Math.max(hs, 6) / 9.8 * .55), -.72, .72) : 0, bt = hero.bankT || 0;
-      hero.bankT = ease(bt, want, Math.abs(want) > Math.abs(bt) || want * bt < 0 ? 7 : 1.7, dt); if (hero.bank === undefined || dt > .1) { hero.bank = 0; hero.bankV = 0; } hero.bankV += ((hero.bankT - hero.bank) * 34 - hero.bankV * 8.5) * dt; hero.bank += hero.bankV * dt; }
-    const L2 = lerp(hero.bank / 2.1, hero.lean, hero.dive);
+    { let dy = hero.yaw - (hero._yaw === undefined ? hero.yaw : hero._yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); hero._yaw = hero.yaw; const om = dt > 1e-4 && dt < .1 ? dy / dt : 0, want = G > .5 ? (BK ? clamp(Math.atan(-om * Math.max(hs, 6) / 9.8 * .8) * 1.12, -BKMAX, BKMAX) : clamp(Math.atan(-om * Math.max(hs, 6) / 9.8 * .55), -.72, .72)) : 0, bt = hero.bankT || 0;
+      hero.bankT = ease(bt, want, Math.abs(want) > Math.abs(bt) || want * bt < 0 ? (BK ? 6 : 7) : (BK ? 1.35 : 1.7), dt); if (hero.bank === undefined || dt > .1) { hero.bank = 0; hero.bankV = 0; } hero.bankV += ((hero.bankT - hero.bank) * (BK ? 30 : 34) - hero.bankV * (BK ? 7.2 : 8.5)) * dt; hero.bank += hero.bankV * dt;
+      if (BK) { const rollNow = hero.bank * G * (1 - hero.dive); hero.bankRoll = rollNow; hero.bankShift = ease(hero.bankShift || 0, rollNow / BKMAX, Math.abs(rollNow) > Math.abs((hero.bankShift || 0) * BKMAX) ? 3.2 : 1.9, dt); /* -1..1, trails the roll by a beat: main.js slides the camera by it */ } }
+    const L2 = lerp((BK ? clamp(hero.bank, -.72, .72) : hero.bank) / 2.1, hero.lean, hero.dive), WB = BK ? hero.bank / BKMAX * (1 - hero.dive) * G : 0;
     const gBase = .8 - .32 * hov + .2 * fast - hero.flare * .22 - vnt * .35 - land * .5 - pull * .45, gT = G * lerp(gBase, Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, hs + .01), 0, 1.3) * .75, hero.dive);
     if (hero.gp === undefined || dt > .1) { hero.gp = gT; hero.gpV = 0; } hero.gpV += ((gT - hero.gp) * 62 - hero.gpV * 8.5) * dt; hero.gp += hero.gpV * dt;
-    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + hero.gp + Mn * .12, -L2 * lerp(.7, 1.1, hero.dive) * G, hero.lean * .6 * (1 - G) + L2 * 2.1 * G);
+    b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + hero.gp + Mn * .12, -L2 * lerp(.7, 1.1, hero.dive) * G, hero.lean * .6 * (1 - G) + (BK ? hero.lean * hero.dive : L2) * 2.1 * G);
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .045 * W);
     hero.torso.rotation.set(idle * .015 + bob * .04 * W, -S * lerp(.2, .34, run) * W, -Q * .035 * W);
     hero.torso.scale.y = 1 + idle * .012 * (1 - W);
@@ -224,10 +226,10 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
         w.tip.position.set(lerp(.855 + 1.076 * LK.span, .43 + .93 * LK.span, Dt), -.08, lerp(-.445, -.31, Dt) * LK.span); const k = lerp(FO.k / Math.pow(LK.span, .7), 1.3, smooth(0, .55, o)) * (1 - .12 * D) * (1 + .06 * vnt); w.side.scale.set(w.side.userData.s * k, k, k);
         // the wings hold the air rather than sit stiff: each one is on a soft spring, loaded by speed, tilted by turns, with the tips trailing a beat behind
         const s = w.side.userData.s, sp = clamp(Math.hypot(hero.vel.x, hero.vel.z) / 12, 0, 2), sink = clamp(-hero.vel.y / 6, -.5, 2), turn = clamp(L2 * 2.6, -1, 1) * s * lerp(.45, 1, hero.dive), ph = t * 2.1 + s * .6;
-        const rest = (1 - e) * (Math.sin(t * 1.6 + s * .4) * .012 + RF * (.2 + Math.sin(t * 27 + s) * .04) + A * .1 + W * Math.sin(p * 2 + .9) * .02), zT = lerp(FO.rz, .2, e) + rest + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * .34 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * .34 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
+        const rest = (1 - e) * (Math.sin(t * 1.6 + s * .4) * .012 + RF * (.2 + Math.sin(t * 27 + s) * .04) + A * .1 + W * Math.sin(p * 2 + .9) * .02), zT = lerp(FO.rz, .2, e) + rest + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * (BK ? .12 : .34) - Math.abs(WB) * .14 + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * (BK ? .16 : .34) + Math.abs(WB) * .1 + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
         if (w.z === undefined || dt > .1) { w.z = zT; w.tz = tipT; w.vz = w.vt = 0; } w.vz += ((zT - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tipT - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
         w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z);
         w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz); } }
-    hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
+    hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); if (BK && hero.bankRoll) b.quaternion.premultiply(bkQ.setFromAxisAngle(bkAx, hero.bankRoll)); /* the bank rolls him about his line of flight, not about his tilted spine, so from behind the whole tilt shows */ hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
