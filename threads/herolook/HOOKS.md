@@ -1,6 +1,6 @@
 # Hero look (brief 3), switch HELD.herolook, handed over OFF
 
-Base: the mirror at build 98 (its hero.js is still build 97's, md5 739f5d4e). New hero.js md5 c87f8d83e82c253c411ebb1e76b51c4d. Whole file, replaces hero.js. No other file changes, no patches, no save keys, same script tag position.
+Base: the mirror at build 98 (its hero.js is still build 97's, md5 739f5d4e). New hero.js md5 a03b2e44c345ff8a0a6c1e18a0a02c60 (scarf second pass, 20:25 UTC Dec 30; replaces c87f8d83). Whole file, replaces hero.js. No other file changes, no patches, no save keys, same script tag position.
 
 ## What the switch does
 hero.js now holds two builds behind one `if (window.HELD && HELD.herolook)`, read once at load.
@@ -10,7 +10,7 @@ To stage: add `herolook: 0` to the HELD line in index.html. Josh's yes flips it 
 
 ## What is new with it on
 1. Body is ONE skinned mesh (hero.skin) on the same Groups used as bones. Sleeves and trouser legs are single tubes that bend at elbow and knee; shaped coat with hem, placket, buttons, buckle; mitten hands with thumbs; boots with cuffs, toe caps and soles; brows, eye glints, smile, cheeks; eyes look into turns (hero.eyes); blink is a lid bone (hero.lidB), hero.lids is now an empty list.
-2. Scarf is cloth: two tails, three points wide, simulated in a frame that travels with him, kept off his head, chest and folded wings, and above the wings when they are open. One mesh. hero.scarves is now ONE entry {p: [], g: spare geometry, m: mesh}, so after.js's wear() and the files that hide s.m still work; the cloth already has uv (v along the length) and keeps material.color as the scarf red.
+2. Scarf is cloth: two tails, five points wide (the long one 30 cm across with a rounded end), a fuller two-roll wrap at the neck, held out a little to his right and behind when he stands so it shows beside the folded wings, lifted off his back in the air so it rides above the open wings, simulated in a frame that travels with him, kept off his head, chest and folded wings, and above the wings when they are open. One mesh. hero.scarves is now ONE entry {p: [], g: spare geometry, m: mesh}, so after.js's wear() and the files that hide s.m still work; the cloth already has uv (v along the length) and keeps material.color as the scarf red.
 3. Motion: take-off starts folded and pushes off (visual only, the jump itself is untouched), landings give at the knees in proportion to the fall, speeding up and braking tip him, standing still he rests on one leg, looks about and now and then up at the sky.
 Hidden plain copies of the left boot (on lL.low, lL.foot) and the yoke (on hero.pack) exist only so previews.js's show() and packAt() still have something to clone; visible = false, never drawn in the game.
 
@@ -35,4 +35,7 @@ So 14 fewer draws on a plain frame and 21 fewer on average (the shadow pass save
 herolook-before-after-standing.png, herolook-before-after-running.png, herolook-before-after-gliding.png. No secret content in them.
 
 ## Not checked
-Nothing on the Xbox. Riding Skye for real with the new body (only the pose, forced). The scarf patterns from after.js (only that its code path has what it needs). The glide landing strip in hp.js drops him past the island edge, so the landing was judged from the jump strip.
+Nothing on the Xbox. Riding Skye for real with the new body was checked at 20:15 UTC (mounted with D-pad left on a grown Skye, flew, no errors, sits right). The scarf patterns from after.js (only that its code path has what it needs). The glide landing strip in hp.js drops him past the island edge, so the landing was judged from the jump strip.
+
+
+Second pass numbers (Lightest, joshsave11): hero 9 draws, 18,106 triangles (old body 23 draws, 18,156). Re-run with the switch on after the scarf change: s70 clean (704), s45 clean, s38 ran, hv.js clean, g19 clean.
