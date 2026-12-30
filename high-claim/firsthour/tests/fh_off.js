@@ -1,0 +1,3 @@
+const log=[],tb=toast;toast=(x,m)=>{log.push(x);return tb(x,m)};tap(0);run(.5);if(state.panel)UI.close();const n0=typeof S.firsthour;run(90);
+{const r=nodes.find(k=>k.alive&&k.isle==='reef1'&&k.type==='iron'),I=ISLES.reef1;hero.pos.set(r.x+1.8,groundAt(r.x+1.8,r.z,r.y+3),r.z);hero.vel.set(0,0,0);hero.grounded=true;run(4)}
+return {firstHour,before:n0,after:S.firsthour===undefined,ours:log.filter(x=>/New for the yard|New under Great|drill of your own|Lightway is/.test(x)),old:log.filter(x=>/You have moved on/.test(x)).length};
