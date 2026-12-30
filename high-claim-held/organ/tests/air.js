@@ -1,0 +1,2 @@
+// keeps out of the air the after-the-ending piece uses: 19 m round (-36,36), heights -14 to 16
+tap(0); run(.3); tap(0); run(.6);const r=windorgan.whale.roads(),p=V3(),q=V3(),o={};for(const k in r){let worst=99,v=0;for(let t=0;t<r[k].end;t+=.1){r[k].at(t,p);if(p.y+4>-14&&p.y-4<16)worst=Math.min(worst,Math.hypot(p.x+36,p.z-36)-19);if(t)v=Math.max(v,p.distanceTo(q)/.1);q.copy(p)}o[k]=[+worst.toFixed(1),+v.toFixed(1)]}return o;
