@@ -176,13 +176,14 @@ const Sound = (() => {
   /* ---------- the small sounds (replaces sfx() from game.js; same call, same names, plus 'deny' and 'build' which used to be silent) ---------- */
   let noiseBuf = null; const lastAt = {};
   // Measured (tests/mix.js): the music sits near -20 LUFS, and these used to be 11 to 32 below it, so a television would have swallowed them. The last three were too loud.
-  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, stage: .75, project: .85 };
-  const GAP = { wings: 1, bar: 2.6, roadend: 4, stage: 1, project: 4 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick']); // OWN: these place the pitch themselves
+  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85 };
+  const ringing = []; // the long sounds still in the air, so a skipped moment can let them go
+  const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick']); // OWN: these place the pitch themselves
   function play(kind, pitch = 1, v = 1) {
     if (v <= .01 || !ctx || vol() <= 0) return; if (ctx.state !== 'running') { wake(); return; } if (!started) begin();
     const t = ctx.currentTime; if (kind === 'wake') return; const key = kind + Math.round(pitch * 20); // chords (the same sound at several pitches at once) are allowed, the very same sound twice in one instant is not
     if (t - (lastAt[key] ?? -9) < (GAP[kind] || .045)) return; lastAt[key] = t; const P = OWN.has(kind) ? 1 : pitch;
-    const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1); out.connect(sfxBus); const j = rnd(.96, 1.04);
+    const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1); out.connect(sfxBus); if (kind === 'roadend' || kind === 'still') { ringing.length = 0; ringing.push(out); } const j = rnd(.96, 1.04);
     // tone(start pitch, seconds, shape, loudness, delay, slide to, attack)
     const tone = (f, d, type = 'sine', lv = .1, at = 0, slide = 1, att = .004) => { const o = ctx.createOscillator(), g = ctx.createGain(); f *= P; o.type = type; o.frequency.setValueAtTime(f, t + at); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(lv, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .03); };
     // noise(seconds, loudness, filter kind, pitch, delay, slide to): a slice of the one shared noise buffer, so nothing is allocated per sound
@@ -215,6 +216,7 @@ const Sound = (() => {
       case 'roadend': { const c = SKIES[findSky()].ch[0], up = [c[1], c[2], c[3], c[2] + 12, c[3] + 12].map(mtof); // the end of a long road: a deep bell in the key of that sky, then its own chord opening slowly upward
         tone(mtof(c[1] - 12), 4.5, 'sine', .15, 0, 1, .02); tone(mtof(c[1]) * 2.4, 1.6, 'sine', .02, 0); noise(.5, .16, 'lowpass', 240, 0, .5);
         up.forEach((f, i) => { tone(f, 3.4 - i * .2, 'triangle', .05, .5 + i * .42, 1, .05); tone(f * 2.003, 1.8, 'sine', .014, .5 + i * .42); }); break; }
+      case 'still': { const c = SKIES[findSky()].ch[0]; tone(mtof(c[1]), 5, 'sine', .07, 0, 1, .8); [c[2], c[3], c[2] + 12].map(mtof).forEach((f, i) => { tone(f, 4 - i * .3, 'triangle', .045, .4 + i * .7, 1, .12); tone(f * 2.003, 2, 'sine', .01, .4 + i * .7); }); break; } // a quiet moment
       case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break; // wings snapping open
     }
   }
@@ -223,10 +225,19 @@ const Sound = (() => {
   const ROADS = ['bell', 'cap', 'anvil', 'loom', 'boil', 'jaw', 'waterstair', 'sleeper', 'orrery', 'plumb', 'railway', 'glassworks', 'slag', 'farLight'];
   const roadEnds = () => { let n = 0; if (typeof S !== 'undefined' && S && S.stats) for (const k of ROADS) if (S.stats[k]) n++; return n; };
   // Lets the music fall silent for a moment and come back by itself. What is already sounding fades with it.
-  function hush(secs) { if (!ctx || !started) return; const now = ctx.currentTime; for (const g of [chain.pad.gain, chain.lead.gain]) { g.cancelScheduledValues(now); g.setTargetAtTime(0, now, .5); g.setTargetAtTime(1, now + secs, .4); } restUntil = now + secs; nextBar = now + secs; }
+  function hush(secs) { if (!ctx || !started || endStep >= 0) return; const now = ctx.currentTime; for (const g of [chain.pad.gain, chain.lead.gain]) { g.cancelScheduledValues(now); g.setTargetAtTime(0, now, .5); g.setTargetAtTime(1, now + secs, .4); } restUntil = now + secs; nextBar = now + secs; }
+  // The ending may be asked for by its panel, by its moment, or by both; it begins once.
+  let finaleAt = -999;
+  function finale() { const now = ctx.currentTime; if (endStep >= 0 || now - finaleAt < 150) return; finaleAt = now; if (musVol() > 0) { hush(4.5); restUntil = 0; nextBar = now + 4.5; endStep = 0; } play('roadend', 1, 1); }
+  // The quiet moments at the road ends (ruins.js). The road's own bell is usually still ringing when one starts, so nothing is laid over it; if it is not, a soft chord plays. When the moment ends, or he skips it, what still rings fades and the music comes back.
+  addEventListener('hc-moment', e => { try {
+    if (!ctx || ctx.state !== 'running' || !started || vol() <= 0) return; const { id, phase } = e.detail || {};
+    if (phase === 'start') { e.preventDefault(); if (id === 'summit') return finale(); hush(12); if (ctx.currentTime - (lastAt.roadend20 ?? -99) > 3) play('still'); }
+    else if (phase === 'end' && id !== 'summit') { for (const g of ringing) g.gain.setTargetAtTime(0, ctx.currentTime, .7); hush(2.5); }
+  } catch (err) { } });
   // What a fanfare means where it is asked for: the end of the story, the end of a road, or simply something made.
   function big(pitch, v) {
-    if (state.panel === 'summit' && endStep < 0) { if (musVol() > 0) { hush(4.5); restUntil = 0; nextBar = ctx.currentTime + 4.5; endStep = 0; } return play('roadend', 1, 1); }
+    if (state.panel === 'summit') return finale();
     const n = roadEnds(); if (ends >= 0 && n > ends) { ends = n; hush(9); return play('roadend', 1, 1); } ends = n; play('fanfare', pitch, v);
   }
 

@@ -49,6 +49,57 @@ const FEAT = {
   starOdds: 3,                                         // star forge (w_forge): an alloy pour gives back one piece of its first ingredient, one time in three
   slagRate: .1,                                        // builders' crucible (w_last): each ingot leaves slag coin worth a tenth of its price
   giftAway: 600,                                       // ember hearth (w_end): come home after ten minutes away and it has cast one bar of the best metal you keep
+  // BIGGER, FEWER UPGRADES (held piece, line name `folds`): from the frost crown on, small steps he has not bought are sold together as one.
+  // members = the old ids; buying the one grants them all, so every save and every older build understands it. Costs are the plain sum of the
+  // members still unowned, so no sky asks for less than before. Members he already owns are never touched. needs = all of these first.
+  veilRange: 140, veilRest: 300, veilShow: 10, veilMax: 4,   // aurora veils: from a glide, up to 4 of the dearest standing rocks on an island within 140 m show a climbing string of diamonds for 10 s, once per island in 5 minutes
+  wakeRange: 10,                                              // skywalker boots, bought with the hearth: the slipstream reaches 10 m
+  bulkFrom: 120, bulkMin: 40, bulkMax: 80, bulkShare: .2, bulkRest: 600,   // the bulk slate: 40 to 80 of the bar he has most of (only from 120 up), a new one ten minutes after the last is filled
+  packPour: 5,                                                // builders' frame: seconds between sunbrass pours on his back
+  folds: [
+    { id: 'board', carrier: 'w_orders1', members: ['w_orders1', 'w_orders2'], name: 'Buyers\' board', text: {
+      w_orders1: 'A notice board for the yard. Buyers from the far skies chalk up three orders at a time and pay well over the merchant\'s price, and every fourth order brings a parcel.',
+      w_orders2: 'They know your mark, so they pay their best and the slates are rewritten sooner. One slate is a bulk order: crates of whichever bar you have the most of. Fill it and a balloon lifts the crates away.' } },
+    { id: 'line', carrier: 't_line1', members: ['t_line1', 't_line2'], name: 'Deep cloud line', text: {
+      t_line1: 'A rod and a line that rides the wind under the islands. Stand at the rim of any island and cast. Things drift down there: ore shaken loose, crates off old barges, and stranger things worth keeping.',
+      t_line2: 'It comes with the heavy lure on twice the line: bites come sooner, catches are bigger, and the stranger things turn up more often.' } },
+    { id: 'forge', carrier: 'w_forge', members: ['w_forge', 'w_brine', 'w_garden2'], name: 'Star forge', text: {
+      w_forge: 'Eight batches at once, and nothing takes long. Star catch: one alloy pour in three gives back a piece of what went into it.',
+      w_brine: 'A trough of hot spring brine steams beside it and hisses at every pour. Rock you have mined grows back a seventh sooner, everywhere.',
+      w_garden2: 'The warm run-off feeds a second bed in your rock garden: three more plots, and everything in all six grows a third faster.' } },
+    { id: 'coat', carrier: 'f_sky', members: ['f_sky', 'f_sun', 'f_pearl'], name: 'Crown coat', text: {
+      f_sky: 'A coat trimmed with frostwool, and you can see it on you.',
+      f_sun: 'Warm sunstones are sewn into the lining: you are never cold again, anywhere, and your hands hold on to ice for longer.',
+      f_pearl: 'The boots get ice pearl studs: a little more spring in every jump, and when you land hard, loose pieces within six paces jump into your pack.' } },
+    { id: 'veils', carrier: 'a_veil', members: ['a_veil', 'p_loop'], name: 'Aurora veils', text: {
+      a_veil: 'Thin panes of aurora glass between the feathers. You lose height an eighth more slowly in a glide, and from the air they pick out the best rocks standing on the islands you pass: look for the strings of lights climbing off them.',
+      p_loop: 'A ring of the same glass hums at your belt and takes up no gadget slot: loose pieces hop into your pack from nearly twice as far, and it rings when a rock nearby has grown back.' } },
+    { id: 'frame', carrier: 'p_pack9', members: ['p_pack9', 'w_last'], needs: ['p_pack8', 'w_forge'], name: 'Builders\' foundry frame', text: {
+      p_pack9: 'Carry 170 pieces. Clean sweep: break the last standing rock of its kind on an island and it pays out a second time.',
+      w_last: 'A crucible of the old pattern hangs on the frame, and its twin stands at home. The one on your back pours sunbrass as you walk, from the old brass and sunstone you carry. The one at home melts ten batches at once, and every ingot leaves a little slag gold.' } },
+    { id: 'hearth', carrier: 'f_last', members: ['f_last', 'w_end'], needs: ['f_wind', 'p_pack9', 'w_last'], name: 'Ember hearth and Skywalker boots', text: {
+      w_end: 'A hearth that never cools: twelve batches at once, and it casts you a bar of the best metal you keep when you come home from a long trip.',
+      f_last: 'Boots soled with its coals: the fastest there are, the strongest air jump and the highest leap. At a full run you leave glowing steps, and loose pieces within ten paces are swept along into your pack.' } },
+    { id: 'sail', carrier: 'p_pack10', members: ['p_pack10', 'a_ship3'], needs: ['p_pack9', 'a_ship2'], name: 'Ember frame and sail', text: {
+      p_pack10: 'Carry 220 pieces, and a grate on the frame burns what will not fit into coin.',
+      a_ship3: 'The barge gets a sail that makes its own wind: 300 pieces, nearly twice as fast. When your pack is full it sets out for you without being called and loads your pack when you stand beside it. The grate waits for the barge, and never burns the rare ores from the end of a road.' } },
+    // the end of the sunken ruins and of the ember drift: six and five trips to the bench become two each, and each build goes up in front of him when he gets there
+    { id: 'gate1', carrier: 'g_gate1', members: ['g_gate1', 'g_gate_mortar', 'g_gate_foot'], name: 'Builders\' gate: raise the pillars', text: {
+      g_gate1: 'A broken gate stands on the second ruin, facing empty sky. Raise its two pillars again, and raise them to stay.',
+      g_gate_mortar: 'The builders bedded their stones in sky coral, which goes on growing into every joint. It grows where the Waterstair ends, far to the east.',
+      g_gate_foot: 'Each pillar stands on a foot of anchor lead, so the wind can lean on it. That lies under the anchor at the bottom of the Plumb line.' } },
+    { id: 'gate2', carrier: 'g_gate2', members: ['g_gate2', 'g_gate_lock', 'g_gate_lintel'], needs: ['g_gate1', 'g_gate_mortar', 'g_gate_foot'], own: 1, name: 'Builders\' gate: hang the ring', text: {
+      g_gate2: 'The great ring goes back between the pillars, keystone and all. Then see what the gate was built to show.',
+      g_gate_lock: 'A lock of cogstone turns it to face the right way. Cogstone lies under the Great Orrery, far to the north.',
+      g_gate_lintel: 'It hangs from a beam of runeslate, cut so it reads true. Runeslate is inside the Sealed mountain, at the end of the Sleeper\'s walk, far to the south.' } },
+    { id: 'lens1', carrier: 'g_lens1', members: ['g_lens1', 'g_lens_blank'], name: 'Sky lens: the frame and the great blank', text: {
+      g_lens1: 'The builders left a mount for a great lens on the second ember isle, aimed straight up. Raise its frame again, with the glass already hanging in it.',
+      g_lens_blank: 'A lens that size has to be cast in one piece, from glass that holds the sun. Sunglass lies round the Great kiln at the end of the Glassworks, far to the east.' } },
+    { id: 'lens2', carrier: 'g_lens2', members: ['g_lens2', 'g_lens_grind', 'g_lens_polish'], needs: ['g_lens1', 'g_lens_blank'], own: 1, name: 'Sky lens: grind it clear', text: {
+      g_lens2: 'The blank is a cloudy lump until it is worked. Turn it in its frame until it is clear, then look up.',
+      g_lens_grind: 'Emery brings it to a curve. It is in the stalls of the Roundhouse at the end of the Cinder railway, far to the west.',
+      g_lens_polish: 'Pumice takes the frost off. It rose through the floor of the Caldera, at the foot of the Slag river.' } },
+  ],
   pickNotes: {
     f_wind: ' Slipstream: keep up a full run for a moment and the air you drag behind you sweeps loose pieces along and into your pack.',
     a_ship2: ' Light scoop: while the barge waits for you, loose pieces lying near it lift off the ground and load themselves.',
@@ -386,9 +437,9 @@ const feats = (() => {
         if (g.dist >= FEAT.tumbleEvery) { g.dist = 0; const ks = natural(), pool = []; for (const k of ks) for (let i = 0; i < S.pack[k]; i++) pool.push(k); const r = pool[Math.floor(Math.random() * pool.length)];
           if (r && packRoom() > 0) { give(S.pack, r); g.prev[r] = S.pack[r]; Save.dirty = true; UI.bump(); atPack(q); for (let i = 0; i < 10; i++) sparks.add(q, rv(2, 3), .5, 1.4, itemCol(r), 8); for (let i = 0; i < 3; i++) puffs.add(q, rv(1, 1), .5, .5, COL.dust, 0, .4); sfx('pick', 1.3); if (!seen('featTumble')) toast('Tumbler. Two hundred paces on foot and one piece in your pack has become two.', 6000); } } }
       // full pack: the stormrunner's flap swaps junk for better, the ember frame burns the overflow for coin
-      if ((g.pack === FEAT.flapPack || g.pack === FEAT.kilnPack) && packRoom() <= 0 && !state.falling) { g.flapT -= dt;
+      if ((g.pack === FEAT.flapPack || (g.pack === FEAT.kilnPack && !folds.hold())) && packRoom() <= 0 && !state.falling) { g.flapT -= dt;
         for (let i = chunks.length - 1; i >= 0; i--) { const c = chunks[i]; if (c.debris || c.out || c.age < .45) continue; const p = c.m.position, dx = hp.x - p.x, dy = hp.y + .9 - p.y, dz = hp.z - p.z, d = Math.hypot(dx, dy, dz); if (d > ST.magnet) continue;
-          if (g.pack === FEAT.kilnPack) { c.rest = false; const pull = 9 + c.age * 4; c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
+          if (g.pack === FEAT.kilnPack) { if (folds.has('sail') && typeof SCARCE !== 'undefined' && SCARCE.has(c.item)) continue; c.rest = false; const pull = 9 + c.age * 4; c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
             if (d < .6) { const coin = Math.max(1, Math.round(sellPrice(c.item) * FEAT.kilnRate)); S.coin += coin; S.stats.earned = (S.stats.earned || 0) + coin; g.burned += coin; Save.dirty = true; UI.bump(); atPack(q); for (let k = 0; k < 9; k++) sparks.add(q, rv(1.5, 3.5), .5 + Math.random() * .3, 1.2, k % 2 ? COL.ember : COL.sun, -3); if (g.flapT <= 0) { g.flapT = .12; sfx('coin', 1.2, .5); } scene.remove(c.m); chunks.splice(i, 1); if (!seen('featKiln')) toast('Ember grate. The pack is full, so loose pieces are burned straight into coin.', 6000); } }
           else if (g.flapT <= 0) { const cheap = natural().sort((a, b) => ITEMS[a].price - ITEMS[b].price)[0]; if (!cheap || ITEMS[cheap].price >= ITEMS[c.item].price) continue; g.flapT = .2;
             if (--S.pack[cheap] <= 0) delete S.pack[cheap]; g.prev[cheap] = S.pack[cheap] || 0; const c0 = chunks.length; atPack(q); spawnChunk(cheap, q.x, q.y, q.z, null); const o = chunks[c0]; o.out = 1; o.v.set(-Math.sin(hero.yaw) * 3.5, 3.5, -Math.cos(hero.yaw) * 3.5); for (let k = 0; k < 4; k++) puffs.add(q, rv(1, 1), .4, .45, COL.dust, 0, .4); sfx('pick', .7); Save.dirty = true;
@@ -402,9 +453,9 @@ const feats = (() => {
   function loopStep(dt) {
     for (const c of loop.calls) { c.t -= dt; const n = c.n; if (Math.random() < .6) { const a = Math.random() * 6.283; sparks.add(q.set(n.x + Math.sin(a) * n.r, n.y + .2, n.z + Math.cos(a) * n.r), q2.set(0, 5 + Math.random() * 3, 0), .9, 1, Math.random() < .5 ? COL.aurA : COL.white, 0); } }
     loop.calls = loop.calls.filter(c => c.t > 0 && c.n.alive);
-    if ((loop.t -= dt) > 0) return; loop.t = .5; const on = ST.magnetMul > 1, p = hero.pos; let rang = false;
+    if ((loop.t -= dt) > 0) return; loop.t = .5; const on = ST.magnetMul > 1, p = hero.pos, high = on && hero.glide > .5 && folds.has('veils'), reach = high ? FEAT.veilRange : FEAT.loopRange; let rang = false;
     for (const n of nodes) { if (!n.alive) { loop.dead.add(n); continue; } if (!loop.dead.delete(n) || loop.first || !on || n.d.dig || !canBreak(n)) continue;
-      if (Math.hypot(n.x - p.x, n.z - p.z) < FEAT.loopRange && Math.abs(n.y - p.y) < 40 && loop.calls.length < 4) { loop.calls.push({ n, t: FEAT.loopShow }); rang = true; } }
+      if (Math.hypot(n.x - p.x, n.z - p.z) < reach && Math.abs(n.y - p.y) < (high ? 90 : 40) && loop.calls.length < 4) { loop.calls.push({ n, t: FEAT.loopShow }); rang = true; } }
     loop.first = false; if (rang) { sfx('ding', 1.3, .45); if (!seen('featLoop')) toast('The aurora loop is ringing: a rock nearby has grown back. Look for the rising sparks.', 6500); }
   }
   /* ----- salt-cured straps (p_cure): on a fall, half of what he carries stays on his back ----- */
@@ -423,10 +474,10 @@ const feats = (() => {
       if (!S || !state.play) return; const hp = hero.pos;
       // windrunner boots: the slipstream
       const boots = top(['f_trail', 'f_stride', 'f_gale', 'f_wind', 'f_last']), sp = Math.hypot(hero.vel.x, hero.vel.z);
-      if (boots === FEAT.slipBoots && hero.grounded && !busy() && sp > 8 * ST.speed * .8) m.run += dt; else m.run = Math.max(0, m.run - dt * 4);
+      const wake = boots === 'f_last' && folds.has('hearth'); if ((boots === FEAT.slipBoots || wake) && hero.grounded && !busy() && sp > 8 * ST.speed * .8) m.run += dt; else m.run = Math.max(0, m.run - dt * 4);
       const on = m.run >= FEAT.slipAfter; if (on && !m.on && !seen('featSlip')) toast('Slipstream. At a full run the air behind you sweeps loose pieces along.', 6000); m.on = on;
       if (on) { const bx = hp.x - Math.sin(hero.yaw) * .5, bz = hp.z - Math.cos(hero.yaw) * .5; for (const sx of [-1, 1]) if (Math.random() < .7) sparks.add(q.set(bx + Math.cos(hero.yaw) * sx * .22, hp.y + .12 + Math.random() * .3, bz - Math.sin(hero.yaw) * sx * .22), q2.set(-hero.vel.x * .25, .6 + Math.random(), -hero.vel.z * .25), .35, .7, COL.white, 0); if (Math.random() < .12) puffs.add(q.set(bx, hp.y + .1, bz), rv(.6, .5), .5, .35, COL.cloud, 0, .5);
-        if (packRoom() > 0) for (const c of chunks) { if (c.debris || c.fly || c.out || c.age < .5) continue; const p = c.m.position; if (Math.abs(p.y - hp.y) < 3 && Math.hypot(p.x - hp.x, p.z - hp.z) < FEAT.slipRange) { c.fly = 1; c.rest = false; c.v.set(0, 5, 0); } } }
+        if (packRoom() > 0) for (const c of chunks) { if (c.debris || c.fly || c.out || c.age < .5) continue; const p = c.m.position; if (Math.abs(p.y - hp.y) < 3 && Math.hypot(p.x - hp.x, p.z - hp.z) < (wake ? FEAT.wakeRange : FEAT.slipRange)) { c.fly = 1; c.rest = false; c.v.set(0, 5, 0); } } }
       // barge sails
       if (ST.skiff >= 2 && S.barge && typeof skiff !== 'undefined') { const b = S.barge, g = skiff.grp.position, cap = [0, 120, 200, 300][Math.min(3, ST.skiff | 0)]; let aboard = 0; for (const k in b.items) aboard += b.items[k];
         if ((ST.skiff | 0) === FEAT.scoopSail && b.mode === 'wait') { for (let i = chunks.length - 1; i >= 0 && aboard < cap; i--) { const c = chunks[i]; if (c.debris || c.fly || c.age < 1) continue; const p = c.m.position, dx = g.x - p.x, dy = g.y + .3 - p.y, dz = g.z - p.z, d = Math.hypot(dx, dy, dz); if (d > FEAT.scoopRange) continue;
@@ -448,6 +499,162 @@ const feats = (() => {
     return m;
   })();
 
+  /* ----- fewer, bigger upgrades (held: does nothing at all unless window.HELD.folds is 1) ----- */
+  const folds = (() => {
+    const on = !!(window.HELD && window.HELD.folds), live = {}, byId = id => UPGRADES.find(u => u.id === id), has = id => on && !!(S && S.folds && S.folds[id]);
+    let lastUp = null; // the save the open offers were worked out for: a purchase only counts against the same one
+    const KEYS = ['name', 'desc', 'mats', 'fx', 'needs', 'needsAll'], first = f => f.needs.find(id => !S.up[id]) || f.needs[0];
+    const undo = f => { const L = live[f.id]; if (!L) return; for (const k of KEYS) { delete L.car[k]; if (L.was[k] !== undefined) L.car[k] = L.was[k]; } for (const [i, u] of L.out.reverse()) UPGRADES.splice(i, 0, u); delete live[f.id]; };
+    const make = (f, c, parts) => { const us = parts.map(byId); if (us.some(u => !u)) return; const car = byId(c), was = {}, mats = {}, fx = {}; for (const k of KEYS) was[k] = car[k];
+      for (const u of us) { for (const k in u.mats) mats[k] = (mats[k] || 0) + u.mats[k]; Object.assign(fx, u.fx); }
+      const out = []; for (const u of us) if (u !== car) { const i = UPGRADES.indexOf(u); out.push([i, u]); UPGRADES.splice(i, 1); }
+      Object.assign(car, { name: f.name + (parts.length < f.members.length ? ', the rest of it' : ''), desc: f.members.filter(m => parts.includes(m)).map(m => f.text[m]).join(' '), mats, fx });
+      // the gate and the lens have their own rule, written into `needs` every frame from parts that are now inside this one: this answer stands instead
+      if (f.own) { Object.defineProperty(car, 'needs', { configurable: true, enumerable: true, get: () => first(f), set() { } }); Object.defineProperty(car, 'needsAll', { configurable: true, enumerable: true, get: () => undefined, set() { } }); }
+      live[f.id] = { car, was, out, parts, c }; };
+    function sync() {
+      if (!on || !S || !S.up) return; const same = lastUp === S.up; lastUp = S.up;
+      // a purchase: the one he bought brings all its parts. The old ids go into the save, so an older build (or the line switched off) still gives him everything
+      if (same) for (const f of FEAT.folds) { const L = live[f.id]; if (!L || has(f.id) || !S.up[L.c]) continue; S.folds = S.folds || {}; S.folds[f.id] = { c: L.c, p: L.parts.slice() }; for (const m of L.parts) S.up[m] = 1; }
+      for (const f of FEAT.folds) { const got = S.folds && S.folds[f.id]; let c = '', parts = [];
+        if (got) { c = got.c; parts = got.p; } else if (S.up.n_cable7) { parts = f.members.filter(m => { const l = live[f.id], u = byId(m) || (l && l.out.map(o => o[1]).find(x => x.id === m)); return u && !S.up[m] && !(m === 'w_garden2' && !S.up.w_garden1); }); c = parts.includes(f.carrier) ? f.carrier : parts[0]; if (parts.length < 2) parts = []; }
+        const L = live[f.id], sig = c + parts.join(); if ((L ? L.c + L.parts.join() : '') !== (parts.length ? sig : '')) { if (L) undoAll(); }
+      }
+      for (const f of FEAT.folds) if (!live[f.id]) { const got = S.folds && S.folds[f.id]; if (got) { make(f, got.c, got.p); continue; } if (!S.up.n_cable7) continue;
+        const parts = f.members.filter(m => byId(m) && !S.up[m] && !(m === 'w_garden2' && !S.up.w_garden1)); if (parts.length > 1) make(f, parts.includes(f.carrier) ? f.carrier : parts[0], parts); }
+      for (const f of FEAT.folds) { const L = live[f.id]; if (L && f.needs && !f.own) L.car.needs = f.needs.find(id => !S.up[id]) || L.was.needs || f.needs[0]; }
+      // the loop he got with the veils hangs on the belt, not in a gadget slot
+      if (has('veils') && S.equip && S.equip.includes('p_loop')) S.equip = S.equip.filter(id => id !== 'p_loop');
+    }
+    const undoAll = () => { for (const f of FEAT.folds.slice().reverse()) undo(f); };
+    if (on) { const cs0 = computeStats; computeStats = function () { sync(); undoAll(); const lp = has('veils') && byId('p_loop'); if (lp) lp.gadget = false; try { cs0(); } finally { if (lp) lp.gadget = true; } sync(); }; } // the sums run over the old list, in the old order, so every number comes out exactly as before
+
+    /* the ember frame's grate waits while the barge can still take the load */
+    const hold = () => has('sail') && ST.skiff >= 3 && !!S.barge && S.barge.mode !== 'back' && Object.values(S.barge.items || {}).reduce((a, n) => a + n, 0) < 300;
+
+    /* ----- what can be seen of them. Each mesh is made the first time it is needed ----- */
+    const wool = C('#f7f4ee'), woolD = C('#d9dbe6'), stoneD = C('#7a6a80'), stoneL = C('#b3a3b0'), brass = C('#e0b04e'), wood = C('#8d583f'), woodD = C('#6d4440');
+    let beads = null, mist = null, coat = null, trough = null, crates = null, smelted = null, bulkT = 0, crateUp = -1, wasBulk = null, veilT = 0, pourT = 0, stepT = 0, foot = 1; const shown = {}, glints = [];
+    const blob = (r, x, y, z, k = 1) => paint(move(rough(ICO(r, 1), .16, 6, x * 9 + z * 7), x, y, z, 0, 0, 0, 1, k, 1), (v, c) => c.copy(woolD).lerp(wool, clamp((v.y - y) / r * .5 + .6)));
+    function makeCoat() { const P = [], ring = (n, rx, rz, y, r, gap = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283; if (gap && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < gap) continue; P.push(blob(r, Math.sin(a) * rx, y, Math.cos(a) * rz, .8)); } };
+      ring(15, .27, .24, .53, .082); ring(20, .385, .33, -.06, .07); for (let i = 0; i < 6; i++) P.push(blob(.05, .015, .02 + i * .085, .335 - i * .017, .9)); // collar, hem, and the front edge between them
+      const cuff = () => { const Q = []; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; Q.push(blob(.046, Math.sin(a) * .092, -.165, Math.cos(a) * .092, .9)); } return merge(Q); };
+      const add = (g, to) => { const m = new T.Mesh(g, MAT.prop); m.castShadow = to === hero.torso; to.add(m); return m; }; return [add(merge(P), hero.torso), add(cuff(), hero.aL.low), add(cuff(), hero.aR.low)]; }
+    // grass and flowers standing where something new is set down are shrunk away
+    const mow = (x, z, r) => { const M = new T.Matrix4(); for (const f of farPatches) { const o = f.m; if (!o || (o.material !== MAT.grass && o.material !== MAT.plant) || Math.hypot(f.c.x - x, f.c.z - z) > r + f.d) continue; let hit = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); const e = M.elements; if (Math.hypot(e[12] - x, e[14] - z) > r || e[5] === 0) continue; o.setMatrixAt(i, M.makeScale(0, 0, 0).setPosition(e[12], e[13], e[14])); hit = true; } if (hit) o.instanceMatrix.needsUpdate = true; } };
+    const bx = (w, h, d, r) => new T.RoundedBoxGeometry(w, h, d, r > .045 ? 2 : 1, r);
+    const troughGeo = () => { const P = [], st = (g, k) => paint(g, (v, c) => c.copy(stoneD).lerp(stoneL, clamp(.25 + .6 * noise(v.x * 3 + k, v.y * 3, v.z * 3) + v.y * .35)));
+      for (const x of [-.5, .5]) P.push(st(move(bx(.26, 1.1, .6, .05), x, -.1, 0), 3), st(move(bx(.4, .7, .74, .06), x, -.28, 0), 4)); // feet, carried well into the slope
+      // the bowl: a floor and four thick walls, so there is a real hollow with water in it
+      P.push(st(move(bx(1.66, .16, .76, .06), 0, .5, 0), 5)); for (const z of [-.32, .32]) P.push(st(move(bx(1.7, .42, .15, .06), 0, .7, z), 7)); for (const x of [-.78, .78]) P.push(st(move(bx(.15, .42, .76, .06), x, .7, 0), 9));
+      P.push(paint(move(new T.PlaneGeometry(1.44, .52, 14, 5), 0, .82, 0, -1.5708), (v, c) => c.set('#7fd0d6').lerp(C('#e6fbf8'), clamp(.5 + .5 * Math.sin(Math.hypot(v.x + .5, v.z) * 26))), .16)); // rings spread from under the spout
+      for (const x of [-.44, .44]) { for (const z of [-.402, .402]) { P.push(paint(move(bx(.09, .46, .035, .012), x, .7, z), brass)); for (const y of [.55, .85]) P.push(paint(move(new T.SphereGeometry(.026, 8, 6), x, y, z * 1.05), C('#f6d88a'))); } } // straps and rivets
+      P.push(paint(move(CYL(.062, .062, .95, 12), -1.0, 1.36, 0, 0, 0, 1.5708), brass), paint(move(new T.TorusGeometry(.1, .062, 10, 10, 1.5708), -.525, 1.26, 0), brass), paint(move(CYL(.062, .062, .16, 12), -.425, 1.18, 0), brass)); // out of the furnace wall, over, and down
+      for (const [x, y, rz] of [[-1.36, 1.36, 1.5708], [-.6, 1.36, 1.5708], [-.425, 1.1, 0]]) P.push(paint(move(CYL(.085, .085, .06, 12), x, y, 0, 0, 0, rz), C('#c08f36')));
+      P.push(paint(move(TOR(.11, .02, 8, 18), -.95, 1.5, 0, 1.5708), C('#9c4a3c')), paint(move(CYL(.018, .018, .16, 8), -.95, 1.44, 0), brass)); // the valve wheel
+      P.push(paint(move(CYL(.035, .045, .24, 10), -.425, .95, 0), C('#dff7f4'), .2)); // the falling brine
+      for (let i = 0; i < 4; i++) P.push(paint(move(bx(.05, i % 2 ? .22 : .32, .03, .01), 0, .7, .405, 0, 0, i * .7854), brass, .25)); return merge(P); }; // an eight-point star on the front
+    const rope = C('#e8d3a8');
+    const crateGeo = () => { const box = (w, h, x, y, z, ry) => { const P = [], add = (g, col) => P.push(paint(move(move(g, 0, 0, 0), x, y, z, 0, ry), col)); add(move(bx(w * .94, h * .94, w * .94, .02), 0, h / 2, 0), (v, c) => c.set('#b98a5e').multiplyScalar(.86 + .22 * noise(v.x * 2, v.y * 16, v.z * 2)));
+        for (const a of [-1, 1]) for (const b of [-1, 1]) { add(move(bx(.075, h, .075, .02), a * w * .47, h / 2, b * w * .47), woodD); add(move(bx(w, .07, .06, .02), 0, a > 0 ? h - .035 : .035, b * w * .48), woodD); add(move(bx(.06, .07, w, .02), b * w * .48, a > 0 ? h - .035 : .035, 0), woodD); }
+        for (const b of [-1, 1]) add(move(bx(.06, Math.hypot(h, w) * .88, .03, .01), 0, h / 2, b * w * .475, 0, 0, Math.atan2(w, h) * .92), wood); return P; };
+      return merge([...box(.72, .56, -.38, 0, 0, .1), ...box(.64, .5, .4, 0, .05, -.2), ...box(.56, .46, -.02, .56, 0, .35),
+        ...[0, 1].map(k => paint(move(new T.TorusGeometry(.3, .018, 6, 20, Math.PI), -.02, .84, 0, 0, k * 1.5708 + .35, 0, 1, .78, 1), rope)), paint(move(TOR(.05, .016, 6, 14), -.02, 1.1, 0), rope)]); };
+    // the balloon that takes them: striped, netted, and roped to the crates it lifts
+    const liftGeo = () => { const P = [paint(move(new T.SphereGeometry(.78, 24, 16), 0, 2.75, 0, 0, 0, 0, 1, 1.16, 1), (v, c) => c.set(Math.floor((Math.atan2(v.z, v.x) / 6.2832 + 1) * 12) % 2 ? '#e9a23b' : '#f4e2c4')), paint(move(CYL(.2, .09, .22, 14), 0, 1.8, 0), C('#8d583f')), paint(move(TOR(.17, .03, 8, 20), 0, 1.74, 0, 1.5708), C('#e0b04e')), paint(move(TOR(.792, .014, 6, 36), 0, 2.72, 0, 1.5708), rope)];
+      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .78, A = V3(Math.cos(a) * .16, 1.72, Math.sin(a) * .16), B = V3(Math.cos(a) * .52 - .02, .56, Math.sin(a) * .5), d = B.clone().sub(A), g = CYL(.014, .014, d.length(), 6); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); P.push(paint(g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), rope)); } return merge(P); };
+    const steam = (n, k = 1) => { if (!trough) return; if (!mist) { mist = pool(12, puffs.m.geometry, puffs.m.material); } for (let i = 0; i < n; i++) mist.add(q.set((Math.random() - .5) * 1.1, .95, (Math.random() - .5) * .3).applyMatrix4(trough.matrixWorld), q2.set((Math.random() - .5) * .5, .7 + Math.random() * .8, (Math.random() - .5) * .5), .9 + Math.random() * .6, .32 * k + Math.random() * .25, COL.cloud, -.2, .7); };
+
+    /* the third slate becomes a bulk order: crates of the bar he has most of */
+    function bulk() { const s = S.orders; if (!s || !s.slate || !(ST.orders >= 2)) return null; const o = s.slate[2];
+      if (o && o.bulk && o.done && !o.slow) { o.slow = 1; o.done = Math.max(o.done, S.playtime + FEAT.bulkRest); Save.dirty = true; }
+      if (o && !o.done && !o.bulk) { const it = Object.keys(S.stock).filter(k => ITEMS[k] && ITEMS[k].bar && S.stock[k] >= FEAT.bulkFrom && !s.slate.some((x, i) => i < 2 && x && !x.done && x.want.some(w => w[0] === k))).sort((a, b) => S.stock[b] - S.stock[a])[0];
+        if (it) { const n = clamp(Math.round(S.stock[it] * FEAT.bulkShare / 10) * 10, FEAT.bulkMin, FEAT.bulkMax); s.slate[2] = { want: [[it, n]], plain: ITEMS[it].price * n, who: 'the harbour masters', t: S.playtime, top: o.top, bulk: 1 }; Save.dirty = true; } }
+      return s.slate[2]; }
+
+    function step(t, dt) {
+      if (!on || !S || !state.play) return; const p = hero.pos;
+      if (mist) { mist.step(dt); mist.m.visible = !!mist.m.userData.was; } works(dt);
+      // the coat
+      if (has('coat')) { if (!coat) { coat = makeCoat(); if (!seen('foldCoat')) toast('Frostwool at the collar and warm stones in the lining. The cold has nothing more to say to you.', 6000); } } if (coat) for (const m of coat) m.visible = has('coat');
+      // the brine trough beside the star forge
+      if (has('forge') && S.up.w_brine && !trough) { const x = 12.35, z = -2.9; trough = new T.Mesh(troughGeo(), MAT.prop); trough.position.set(x, groundAt(x, z, 6) - .04, z); trough.rotation.y = -.12; trough.castShadow = trough.receiveShadow = true; scene.add(trough); trough.updateMatrixWorld(true); mow(x + .1, z + .15, 1.35); trough.col = { x, z, r: .62, y0: trough.position.y - 1, y1: trough.position.y + .95 }; colliders.push(trough.col); }
+      if (trough) { const v = has('forge'); trough.visible = v; const near = v && Math.hypot(p.x - trough.position.x, p.z - trough.position.z) < 45; if (near) { if (Math.random() < dt * 1.6) steam(1); if (smelted !== null && S.stats.smelted > smelted) { steam(6, 1.3); if (Math.hypot(p.x - trough.position.x, p.z - trough.position.z) < 14) sfx('step', 2.2, .3); } } } smelted = S.stats.smelted;
+      // the bulk slate and its crates
+      if (has('board') && typeof orders !== 'undefined') { if ((bulkT -= dt) <= 0) { bulkT = 1; bulk(); } const o = S.orders && S.orders.slate && S.orders.slate[2], open = !!(o && o.bulk && !o.done);
+        if (open && !crates) { crates = new T.Mesh(crateGeo(), MAT.prop); crates.castShadow = true; scene.add(crates); const bl = new T.Mesh(liftGeo(), MAT.prop); bl.castShadow = true; crates.add(bl); crates.bl = bl; const b = orders.board, a = b.yaw, near = (x, z) => stations.some(s => s.id !== 'orderslate' && Math.abs((s.y ?? b.y) - b.y) < 4 && Math.hypot(s.x - x, s.z - z) < 1.7) || colliders.some(c => c.y0 < b.y + 2 && c.y0 > b.y - 12 && Math.hypot(c.x - x, c.z - z) < c.r + .75), P = [[-2.6, .15], [2.6, .15], [-3.1, .8], [3.1, .8], [-2.2, -1.2], [2.2, -1.2], [-3.4, -.6], [3.4, -.6]].map(([u, f]) => [b.x + Math.cos(a) * u + Math.sin(a) * f, b.z - Math.sin(a) * u + Math.cos(a) * f]).filter(([x, z]) => Math.abs(groundAt(x, z, b.y + 3) - b.y) < .6); crates.at = P.find(([x, z]) => !near(x, z)) || P[0] || [b.x, b.z]; mow(crates.at[0], crates.at[1], .95); }
+        if (crates) { const b = orders.board, a = b.yaw, [x, z] = crates.at;
+          if (wasBulk && o === wasBulk && o.done && crateUp < 0) { crateUp = 0; sfx('zip', .7, .5); } wasBulk = open ? o : crateUp >= 0 ? wasBulk : null;
+          if (crateUp >= 0) { crateUp += dt; const u = crateUp, up = Math.max(0, u - .9); crates.visible = u < 14; crates.bl.visible = true; { const g = Math.max(.001, back(u / .85)); crates.bl.scale.set(g, g, g); crates.bl.position.y = .56 * (1 - g); } crates.position.set(x + up * up * .12, groundAt(x, z, b.y + 3) + up * 1.5 + up * up * .08, z + Math.sin(up * .8) * .3); crates.rotation.set(Math.sin(up * 1.3) * .05, a + up * .12, Math.cos(up * 1.1) * .05); if (u >= 14) { crateUp = -1; wasBulk = null; } }
+          else { crates.visible = open; crates.bl.visible = false; if (open) { crates.position.set(x, groundAt(x, z, b.y + 3), z); crates.rotation.set(0, a, 0); } } } } else if (crates) crates.visible = false;
+      // the veils: a soft shimmer off the wing tips, and the best rocks of the island he is flying toward are picked out by rising sparks
+      if (has('veils')) { const gl = hero.glide > .5 && !hero.grounded && !busy();
+        if (gl) { if (hero.wings) for (const w of hero.wings) if (w.tip && Math.random() < dt * 9) { w.tip.getWorldPosition(q); sparks.add(q, rv(.8, .2), .7, .75, Math.random() < .5 ? COL.aurA : COL.white, 0); }
+          if ((veilT -= dt) <= 0) { veilT = .5; const isle = {}, dir = camera.getWorldDirection(q2); for (const n of nodes) { if (!canBreak(n) || n.d.dig) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d > FEAT.veilRange || d < 12 || n.y > p.y + 10 || ((n.x - p.x) * dir.x + (n.z - p.z) * dir.z) / d < .88 * Math.hypot(dir.x, dir.z)) continue; (isle[n.isle] = isle[n.isle] || []).push(n); }
+            const far = k => Math.min(...isle[k].map(n => Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z))); for (const k of Object.keys(isle).sort((a, b) => far(a) - far(b))) { if (S.playtime < (shown[k] || 0) || glints.length) continue; shown[k] = S.playtime + FEAT.veilRest; const L = isle[k].sort((a, b) => ITEMS[b.d.item].price - ITEMS[a.d.item].price).slice(0, FEAT.veilMax); for (const n of L) glints.push({ n, t: FEAT.veilShow }); sfx('ding', 2.4, .2); if (!seen('foldVeil')) toast('The veils have found something. The best rocks on the island ahead have strings of lights climbing off them.', 6500); break; } } }
+        for (let i = glints.length - 1; i >= 0; i--) { const g = glints[i], n = g.n; g.t -= dt; const d = Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z); if (g.t <= 0 || !n.alive || d < 8) { glints.splice(i, 1); continue; } g.age = (g.age || 0) + dt; }
+        // over each one a string of cut diamonds climbs and fades, sized to be read from where he is
+        if (glints.length && !beads) { beads = new T.InstancedMesh(new T.OctahedronGeometry(1, 0).scale(.7, 1, .7), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }), FEAT.veilMax * 9); beads.frustumCulled = false; beads.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < beads.count; i++) beads.setColorAt(i, i % 9 % 2 ? COL.aurB : COL.white); scene.add(beads); }
+        if (beads) { beads.visible = glints.length > 0; if (beads.visible) { for (let i = 0; i < beads.count; i++) { const g = glints[i / 9 | 0]; dummy.rotation.set(0, 0, 0); if (!g) dummy.scale.setScalar(0); else { const n = g.n, d = Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z), k = (i % 9 / 9 + g.age * .22) % 1, sz = clamp(d * .015, .14, 1.7) * Math.sin(k * Math.PI) * smooth(0, .5, g.age) * smooth(0, 1, g.t); dummy.position.set(n.x, n.y + n.r + .4 + k * clamp(d * .2, 3, 17), n.z); dummy.rotation.y = t * 1.6 + i; dummy.scale.setScalar(Math.max(sz, .0001)); } dummy.updateMatrix(); beads.setMatrixAt(i, dummy.matrix); } beads.instanceMatrix.needsUpdate = true; } } }
+      // the crucible on the builders' frame pours sunbrass as he walks
+      if (has('frame') && S.up.w_last && ST.packSmelt && !state.panel && (pourT += dt) >= FEAT.packPour) { pourT = 0; const r = RECIPES.find(x => x.id === 'sunbrass'); if (r && ST.furnace && Object.keys(r.in).every(k => (S.pack[k] || 0) >= r.in[k])) { for (const k in r.in) { S.pack[k] -= r.in[k]; if (S.pack[k] <= 0) delete S.pack[k]; } give(S.pack, r.out); S.stats.smelted++; smelted = S.stats.smelted; Save.dirty = true; UI.bump(); q.set(p.x - Math.sin(hero.yaw) * .35, p.y + 1.3, p.z - Math.cos(hero.yaw) * .35); for (let i = 0; i < 12; i++) sparks.add(q, rv(1.6, 3.2), .6, 1.2, i % 3 ? COL.brass : COL.ember, 8); sfx('ding', .9, .35); if (!seen('foldPour')) toast('The crucible on your back has poured a sunbrass bar.', 5000); } }
+      // the skywalker boots leave glowing steps
+      if (has('hearth') && S.up.f_last && hero.grounded && !busy() && Math.hypot(hero.vel.x, hero.vel.z) > 8 && (stepT -= dt) <= 0) { stepT = .16; foot = -foot; q.set(p.x + Math.cos(hero.yaw) * .14 * foot, p.y + .2, p.z - Math.sin(hero.yaw) * .14 * foot); for (let i = 0; i < 5; i++) sparks.add(q, q2.set((Math.random() - .5) * .9, .9 + Math.random() * 1.1, (Math.random() - .5) * .9), 1 + Math.random() * .8, i ? 1.3 : 2, i ? COL.ember : COL.sun, 0); }
+    }
+
+    /* ----- the gate and the lens go up in front of him, the first time he comes near after building them ----- */
+    const back = u => { u = clamp(u); const k = u - 1; return 1 + 2.1 * k * k * k + 1.1 * k * k; }, io = u => smooth(0, 1, clamp(u));
+    const mesh = n => scene.getObjectByName(n) || null, E1 = new T.Euler(), hid = { s: .0001 }, home = {};
+    // stand a mesh at an offset, turn or size about a pivot given in its own coordinates
+    const pose = (m, pv, o = home) => { if (!m) return; const s = o.s ?? 1, b0 = m.userData.b0 || (m.userData.b0 = m.position.clone()); m.rotation.set(0, o.ry || 0, o.rz || 0); m.scale.set(s, s * (o.sy ?? 1), s); m.position.set(-pv.x * s, -pv.y * s * (o.sy ?? 1), -pv.z * s).applyEuler(E1.set(0, o.ry || 0, o.rz || 0)).add(pv).add(b0); m.position.x += o.x || 0; m.position.y += o.y || 0; m.position.z += o.z || 0; };
+    const dust = (x, y, z, n, r, col) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283; puffs.add(q.set(x + Math.sin(a) * r, y + .15, z + Math.cos(a) * r), q2.set(Math.sin(a) * (1 + Math.random()), .5 + Math.random() * .8, Math.cos(a) * (1 + Math.random())), .8 + Math.random() * .7, .5 + Math.random() * .5, col, -.1, .8); } };
+    const stoneDust = C('#d8ccb0'), ash = C('#e0cbbf'), grit = C('#fff0cf');
+    const set = {}; let rig = null, act = null, lookT = 0, blank = null;
+    // the blank: one thick, cloudy, faintly ribbed casting, clearly not the clear flat glass it becomes
+    const blankGeo = () => { const L = []; for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + i / 12 * Math.PI; L.push(new T.Vector2(Math.max(.001, Math.cos(a) * 1.36 * (1 + .012 * (i % 2))), Math.sin(a) * .3)); } const g = new T.LatheGeometry(L, 40); return merge([paint(g, (v, c) => { const r = Math.hypot(v.x, v.z); c.set('#f0d9a4').lerp(C('#b9925c'), clamp(.35 + .5 * noise(v.x * 2.2, v.z * 2.2, 3) + .3 * Math.sin(r * 16))); }, .18), ...[0, 1, 2, 3].map(i => paint(move(new T.RoundedBoxGeometry(.34, .2, .22, 2, .05), Math.cos(i * 1.5708 + .4) * 1.42, 0, Math.sin(i * 1.5708 + .4) * 1.42, 0, -i * 1.5708 - .4, 0), brass))]); };
+    const SCENES = {
+      gate1: { len: 6.4, at: () => rig.gate, set(t) { const { p, X, Y, Z } = rig.gate, u = (t - .5) / 3.6, y = -7.2 * (1 - (u < 1 ? io(u) : 1)) + (u >= 1 ? -.1 * Math.exp(-(u - 1) * 14) * Math.cos((u - 1) * 40) : 0), sh = u > 0 && u < 1 ? Math.sin(t * 47) * .018 : 0; pose(mesh('gate-pillars'), p, { y, x: sh }); pose(mesh('gate-gateFoot'), p, { y: Math.min(0, y + 6.6 - 6.6 * io((t - 3.4) / .7)), x: sh }); pose(mesh('gate-gateMortar'), q3.set(X, Y + .3, Z), { s: t < 4.5 ? .0001 : Math.max(.0001, back((t - 4.5) / 1.5)) }); },
+        beat(t, dt) { const { X, Y, Z } = rig.gate; if (t > .5 && t < 4.1) { if (Math.random() < dt * 26) dust(X + (Math.random() < .5 ? -2.6 : 2.6), Y, Z, 1, .8, stoneDust); if (once('r' + Math.floor(t * 3))) sfx('hit', .45, .35); } if (t > 4.1 && once('land')) { for (const s of [-2.6, 2.6]) dust(X + s, Y, Z, 12, .9, stoneDust); sfx('build', .6); } if (t > 4.7 && once('grow')) sfx('ding', 1.5, .3); } },
+      gate2: { len: 9.2, at: () => rig.gate, set(t) { const { p, X, Y, Z } = rig.gate, r = io((t - .4) / 3), l = io((t - 3.4) / 2), i = back((t - 5.5) / .7), k = (t - 6.4) / 2.2;
+          pose(mesh('gate-ring'), p, t < .4 ? hid : { y: -10.6 * (1 - r) - .12 * Math.exp(-Math.max(0, t - 3.4) * 9) * (t > 3.4 ? Math.sin((t - 3.4) * 30) : 0) }); pose(mesh('gate-gateLintel'), p, t < 3.3 ? hid : { y: -6.1 * (1 - l), z: 1.5 * (1 - i), s: 1 });
+          // the lock turns in eight separate clicks and stops square
+          const cl = clamp(k) * 8, n = Math.floor(cl), turn = (n + io((cl - n) * 1.6)) * .7854; pose(mesh('gate-gateLock'), q3.set(X + 2.6, Y + 3.2, Z + .62), { z: -.1, s: t < 5.9 ? .0001 : Math.max(.0001, back((t - 5.9) / .5)), rz: -turn }); },
+        beat(t, dt) { const { X, Y, Z } = rig.gate; if (t > .4 && t < 3.4) { if (Math.random() < dt * 20) dust(X + (Math.random() - .5) * 5, Y, Z, 1, .4, stoneDust); if (once('r' + Math.floor(t * 3))) sfx('hit', .4, .3); } if (t > 3.4 && once('ring')) { sfx('build', .6); dust(X, Y, Z, 10, 2.4, stoneDust); } if (t > 5.85 && once('beam')) { sfx('build', .8); for (const s of [-2.6, 2.6]) dust(X + s, Y + 6.3, Z + .3, 5, .4, stoneDust); } if (t > 6.4 && t < 8.6 && once('c' + Math.floor((t - 6.4) / .275))) { sfx('clink', .7 + (t - 6.4) * .15, .5); for (let i = 0; i < 4; i++) sparks.add(q.set(X + 2.6, Y + 3.2, Z + .85), rv(1.6, 1.2), .5, 1.1, COL.brass, 6); } if (t > 8.7 && once('done')) sfx('ding', .8, .6); } },
+      // the blank comes in standing on its edge, facing him, tips over and drops into the ring
+      lens1: { len: 6.6, at: () => rig.lens, set(t) { const { p } = rig.lens, u = (t - .4) / 2.8, y = -5.4 * (1 - back(u)); pose(mesh('lens-frame'), p, { y, ry: -.9 * (1 - io(u)) }); if (blank) { const tip = io((t - 4) / 1.1), d = io((t - 4.6) / .8), w = Math.max(0, t - 5.4), s = t < 2.6 ? .0001 : Math.max(.0001, back((t - 2.6) / .8)); disc(blank, s, 1, 2.05 * (1 - d) + .07 * Math.sin(w * 16) * Math.exp(-w * 5), 1.5 * (1 - tip) + .09 * Math.sin(w * 11) * Math.exp(-w * 4), t * .5); } },
+        beat(t, dt) { const { X, Y, Z } = rig.lens; if (t > .4 && t < 3) { if (Math.random() < dt * 22) dust(X, Y + .3, Z, 1, 1.4, ash); if (once('r' + Math.floor(t * 3))) sfx('hit', .55, .3); } if (t > 3 && once('up')) { sfx('build', .8); dust(X, Y + .3, Z, 10, 1.5, ash); } if (t > 5.35 && once('set')) { sfx('clink', .6, .7); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; sparks.add(q.set(X + Math.cos(a) * 1.5, Y + 4.1, Z + Math.sin(a) * 1.5), q2.set(Math.cos(a) * 1.2, .8, Math.sin(a) * 1.2), .7, 1.4, COL.brass, 5); } } } },
+      // it lifts out, stands on edge like a grindstone, spins until the cloudy skin is gone, and goes back in clear
+      lens2: { len: 10.4, at: () => rig.lens, set(t) { const up = io((t - .4) / 1.1), dn = io((t - 6.6) / 1), tip = io((t - .9) / 1) * (1 - io((t - 6.2) / 1)), u = clamp((t - 1.6) / 4.4), spin = 30 * u * u * (3 - 2 * u), thin = 1 - .72 * io(u), swap = io((t - 5.4) / .5), g = io((t - 7.7) / 2.4), h = 2.05 * (up - dn);
+          if (blank) { disc(blank, swap >= 1 ? .0001 : 1 - swap * .5, thin, h, 1.5 * tip, spin); disc(clear(), t < 5.35 || t >= 7.72 ? .0001 : .6 + .4 * back((t - 5.35) / .55), 1, h, 1.5 * tip, spin); } pose(mesh('lens-glass'), q3.set(0, 4.05, 0), t < 7.7 ? hid : { sy: Math.max(.004, g) }); },
+        beat(t, dt) { const { X, Y, Z } = rig.lens, k = clamp((t - 1.6) / 4.4), a0 = act.face || 0; if (t > .5 && once('lift')) sfx('clink', .5, .6); if (t > 1.9 && t < 5.6) { for (let i = 0; i < 3; i++) if (Math.random() < dt * (16 + 34 * k)) { const a = 3.4 + Math.random() * .5, r = 1.36, cx = Math.cos(a) * r, cy = Math.sin(a) * r; sparks.add(q.set(X + Math.cos(a0) * cx, Y + 6.15 + cy, Z - Math.sin(a0) * cx), q2.set(-Math.cos(a0) * (1.6 + Math.random() * 2), -1 - Math.random() * 2.4, Math.sin(a0) * (1.6 + Math.random() * 2)), .8, 1.3, i ? grit : COL.brass, 7); } if (once('g' + Math.floor(t * 4))) sfx('hit', 1.5 + k * .8, .16); } if (t > 5.45 && once('clear')) sfx('ding', .7, .7); if (t > 7.6 && once('home')) { sfx('clink', .6, .7); sfx('build', 1.2, .5); } if (t > 9.6 && once('open')) sfx('ding', 1.4, .4); } } };
+    // a disc over the lens ring: lifted h, tipped `tip` toward where he stood when it began, turned about its own axis
+    const Q1 = new T.Quaternion(), Q2 = new T.Quaternion(), UP = V3(0, 1, 0), AX = V3(1, 0, 0);
+    const disc = (m, s, thin, h, tip, spin) => { m.position.set(rig.lens.X, rig.lens.Y + 4.1 + h, rig.lens.Z); m.scale.set(s, s * thin, s); m.quaternion.setFromAxisAngle(UP, (act && act.face) || 0).multiply(Q1.setFromAxisAngle(AX, tip)).multiply(Q2.setFromAxisAngle(UP, spin)); };
+    let glass2 = null; const clear = () => { if (!glass2) { glass2 = new T.Mesh(merge([paint(new T.CylinderGeometry(1.34, 1.34, .1, 48), C('#a9dcf2'), .14), paint(move(TOR(1.36, .06, 8, 48), 0, 0, 0, 1.5708), C('#8fc4e4'), .3), ...[-.35, .1].map((o, i) => paint(move(new T.BoxGeometry(.1 + i * .08, .02, 1.5), o - .2, .055, 0, 0, .5), C('#ffffff'), .3)), ...[-.35, .1].map((o, i) => paint(move(new T.BoxGeometry(.1 + i * .08, .02, 1.5), o - .2, -.055, 0, 0, .5), C('#ffffff'), .3))]), MAT.prop); scene.add(glass2); } return glass2; };
+    const q3 = V3(), once = k => act.done[k] ? false : (act.done[k] = true);
+    const works = dt => {
+      if (!rig) { if (!mesh('gate-pillars') || !mesh('gate-ring') || !mesh('lens-frame') || !mesh('lens-glass')) { rig = { none: 1 }; return; } const g = stations.find(s => s.id === 'gate'), l = mesh('lens-frame').position; rig = { gate: { X: g.x, Y: g.y, Z: g.z - 2.2 } , lens: { X: l.x, Y: l.y, Z: l.z } }; rig.gate.p = V3(rig.gate.X, rig.gate.Y, rig.gate.Z); rig.lens.p = V3(0, 0, 0); }
+      if (rig.none) return;
+      // the lens parts are built round their own centre, the gate parts in world coordinates
+      const blankOn = has('lens1') && !!HI.ember() && (!ST.lens || (act && act.id === 'lens2') || (has('lens2') && !S.folds.lens2.v)); if (blankOn && !blank) { blank = new T.Mesh(blankGeo(), MAT.prop); blank.castShadow = true; blank.position.set(rig.lens.X, rig.lens.Y + 4.1, rig.lens.Z); scene.add(blank); } if (blank) blank.visible = blankOn; if (glass2) glass2.visible = !!(act && act.id === 'lens2');
+      for (const id in SCENES) { if (!has(id) || (act && act.id === id)) continue; if (!S.folds[id].v) { SCENES[id].set(0); set[id] = 0; } else if (!set[id]) { SCENES[id].set(SCENES[id].len); set[id] = 1; } }
+      if (!act) { let near = null; for (const id in SCENES) { if (!has(id) || S.folds[id].v) continue; const c = SCENES[id].at(), d = Math.hypot(hero.pos.x - c.X, hero.pos.z - c.Z); if (d > 26 || Math.abs(hero.pos.y - c.Y) > 14) continue; camera.getWorldDirection(q); q2.set(c.X - camera.position.x, 0, c.Z - camera.position.z).normalize(); if (q.x * q2.x + q.z * q2.z > .55) near = id; break; } lookT = near && !busy() ? lookT + dt : 0; if (lookT > .6) { { const c = SCENES[near].at(); act = { id: near, t: 0, done: {}, face: Math.atan2(hero.pos.x - c.X, hero.pos.z - c.Z) }; } lookT = 0; } }
+      else { const s = SCENES[act.id]; act.t += dt; if (!has(act.id)) { act = null; return; } s.set(Math.min(act.t, s.len)); s.beat(act.t, dt); if (act.t >= s.len) { S.folds[act.id].v = 1; Save.dirty = true; act = null; } } };
+    // the tally by the gate and the bench by the lens name what the bigger builds ask for
+    if (on) { const say = (id, parts, text) => { const s = stations.find(x => x.id === id); if (!s) return; const was = s.use; s.use = () => { if (!parts.some(p => live[p[0]])) return was(); const n = parts.filter(([, u, it, k]) => S.up[u] || have(it) >= k).length; toast(text(n), 10500); }; };
+      say('gateparts', [['gate1', 'g_gate_mortar', 'skycoral', 16], ['gate1', 'g_gate_foot', 'anchorlead', 16], ['gate2', 'g_gate_lock', 'cogstone', 16], ['gate2', 'g_gate_lintel', 'runeslate', 16]], n => `Four marks are cut beside the gate. A sprig and a weight for the pillars: sky coral from the east road and anchor lead from the road down. A cog and a slab for the ring: cogstone from the north road and runeslate from the south. You have what ${n} of the 4 ask for (Great works).`);
+      say('lensparts', [['lens1', 'g_lens_blank', 'sunglass', 16], ['lens2', 'g_lens_grind', 'emery', 16], ['lens2', 'g_lens_polish', 'pumice', 16]], n => `Three hollows are worn in the bench. The round one is for the frame: sunglass from the east road. The sharp one and the pitted one are for the grinding: emery from the west and pumice from the south-west. You have what ${n} of the 3 ask for (Great works).`); }
+
+    /* catalog pictures */
+    const models = (PV, boot) => ({
+      f_sky: () => { const g = new T.Group(), body = new T.Mesh(merge([paint(move(CYL(.23, .34, .62, 12), 0, .3, 0, 0, 0, 0, 1, 1, .82), grad('#2f7f86', '#56b3a6', 0, .62)), paint(move(CYL(.35, .39, .16, 12), 0, 0, 0, 0, 0, 0, 1, 1, .84), C('#276a74')), ...[-1, 1].flatMap(s => [paint(move(new T.CapsuleGeometry(.085, .34, 6, 12), s * .36, .34, 0, 0, 0, s * .35), C('#3f979a')), ...[0, 1, 2, 3, 4, 5, 6].map(i => blob(.05, s * .46 + Math.sin(i * .9) * .08, .1, Math.cos(i * .9) * .09))]), ...[.14, .28, .42].map(y => paint(move(new T.OctahedronGeometry(.045), .12, y, .3 - y * .16), C('#ffb52e'), .9)), ...[...Array(15)].map((_, i) => blob(.085, Math.sin(i * .419) * .26, .6, Math.cos(i * .419) * .23)), ...[...Array(20)].map((_, i) => blob(.075, Math.sin(i * .3142) * .385, -.07, Math.cos(i * .3142) * .33))]), MAT.prop); g.add(body); return [g, .45, .15]; },
+      w_forge: () => { const g = new T.Group(), a = previewSrc.smelter.clone(true), b = new T.Mesh(troughGeo(), MAT.prop); a.position.set(0, 0, 0); a.traverse(c => { c.visible = true; }); b.position.set(1.9, 0, .5); g.add(a, b); return [g, .35, .25]; },
+      a_veil: () => PV([-1, 1].flatMap(s => [0, 1, 2, 3, 4].map(i => [new T.BoxGeometry(.2, 1.05 - i * .13, .02), ['#7fe6c8', '#dcfff2', '#4aa6d9', '#dcfff2', '#8f78d0'][i], s * (.24 + i * .2), .55 - i * .03, i * .02, 0, 0, -s * (.12 + i * .13)])).concat([[CYL(.03, .03, 1.1, 6), '#cfe6ff', .55, 1.06, 0, 0, 0, 1.75], [CYL(.03, .03, 1.1, 6), '#cfe6ff', -.55, 1.06, 0, 0, 0, -1.75], [TOR(.17, .035, 6, 20), '#7fe6c8', 0, .5, .16], [ICO(.05), '#fff6c8', 0, .5, .16]]), .35, .1),
+      f_last: () => { const a = new T.Mesh(boot('#ff7a2a'), MAT.prop), g = new T.Group(), h = PV([[CYL(.5, .58, .34, 12), '#5b4a63', 0, .17, 0], [CYL(.4, .4, .06, 14), '#3a2a35', 0, .35, 0], ...[0, 1, 2, 3, 4].map(i => [ICO(.11, 1), i % 2 ? '#ff9a3c' : '#ff7a2a', Math.sin(i * 1.26) * .2, .41, Math.cos(i * 1.26) * .2]), [new T.ConeGeometry(.13, .42, 7), '#ffc45e', 0, .6, 0]], 0, 0)[0]; a.position.set(.45, .06, .35); h.position.set(-.4, 0, -.2); g.add(a, h); return [g, .7, .3]; },
+    });
+    return { on, has, sync, hold, step, models, live, bulk, get meshes() { return { coat, trough, crates }; }, glints, SCENES, play(id) { act = { id, t: 0, done: {} }; }, get act() { return act; } };
+  })();
+
   tick.push((t, dt) => {
     if (!wrapped && typeof step === 'function' && typeof S !== 'undefined' && S) wrap();
     if (!S) return;
@@ -455,7 +662,7 @@ const feats = (() => {
     let b = false; try { let g = null; for (const pd of navigator.getGamepads()) if (pd?.connected && pd.buttons.length >= 10 && (!g || pd.mapping === 'standard')) { g = pd; if (pd.mapping === 'standard') break; } b = !!g && (g.buttons[1].pressed || g.buttons[1].value > .5); } catch { }
     b = b || (typeof keys !== 'undefined' && keys.has('KeyC')); if (b && !dash.prev) tryDash(); dash.prev = b;
     if (state.play && !state.panel) dash.cd = Math.max(0, dash.cd - dt); dashHud();
-    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); fanStep(dt); loopStep(dt); gear.step(dt); more.step(dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
+    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); fanStep(dt); loopStep(dt); gear.step(dt); more.step(dt); folds.step(t, dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
     for (const r of rings) { if (r.t > .6) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) continue; const k = r.t / .6; r.m.visible = true; const sc = .6 + (r.R * 1.1) * (1 - Math.pow(1 - k, 2.4)); r.m.scale.set(sc, sc * 1.5, sc); r.m.material.opacity = .9 * (1 - k * k); }
   });
 
@@ -482,5 +689,6 @@ const feats = (() => {
     n_kettle: () => line('#e6f4ff', [CYL(.2, .24, .3, 12), '#c9d2de', 1.2, 1.15, 0]), n_loom: () => line('#dcfff2', [new T.BoxGeometry(.4, .46, .08), '#b9a6d6', 1.2, 1.25, 0]), n_jaw: () => line('#f2ead8', [TOR(.26, .05, 6, 16, Math.PI), '#f2ead8', 1.2, 1.1, 0]),
     p_float: () => { const g = new T.Group(); [[0, 0, 0], [.55, .32, -.2], [-.5, .5, .15]].forEach(o => { const m = new T.Mesh(FL.geo, MAT.prop); m.position.set(...o); g.add(m); }); return [g, .5, .15]; },
   };
-  return { gear, more, earnWings: n => gear.earn(n), wings: { owned: () => gear.owned(), worn: () => (gear.owned().includes(S.plume) ? S.plume : gear.owned()[0] || ''), wear: n => gear.wear(n) }, twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
+  if (folds.on) Object.assign(models, folds.models(PV, boot));
+  return { folds, gear, more, earnWings: n => gear.earn(n), wings: { owned: () => gear.owned(), worn: () => (gear.owned().includes(S.plume) ? S.plume : gear.owned()[0] || ''), wear: n => gear.wear(n) }, twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
 })();

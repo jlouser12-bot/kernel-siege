@@ -493,7 +493,7 @@ const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
   const c1 = { x: ruin2.x + gx - 2.6, z: ruin2.z + gz, r: .75, y0: gy - 1, y1: gy - 8 }, c2 = { x: ruin2.x + gx + 2.6, z: ruin2.z + gz, r: .75, y0: gy - 1, y1: gy - 8 }; colliders.push(c1, c2);
   tick.push(() => { const on = !!HI.ruin(); base.visible = on; pillars.visible = on && ST.gate >= 1; key.visible = on && ST.gate >= 2; c1.y1 = c2.y1 = on ? gy + (ST.gate >= 1 ? 7 : 2.4) : gy - 8; });
   stations.push({ id: 'gate', name: 'Builders\' gate', x: ruin2.x + gx, z: ruin2.z + gz + 2.2, y: gy, r: 2.6, hidden: () => !HI.ruin(), prompt: () => ST.gate >= 2 ? 'Look through the gate' : 'Look over the broken gate', use: () => toast(ST.gate >= 2 ? 'Through the ring the sky is a different colour: a warm red glow, far up and away. Something is burning quietly up there.' : ST.gate >= 1 ? 'The pillars stand again. The ring that sat between them lies in pieces: it needs a keystone (Great works).' : 'A gate facing nothing but sky. The pillars are down, but the footings are sound. It could be raised again (Great works at the workbench).', 8000) });
-  previewSrc.gate = pillars; }
+  pillars.name = 'gate-pillars'; key.name = 'gate-ring'; previewSrc.gate = pillars; }
 // The sky lens on the second ember isle: the fifth great work. Its glass shows the way to the quiet sky.
 { const lx = -1, lz = -1, x = ember2.x + lx, z = ember2.z + lz, y = ember2.y + ember2.local(lx, lz) - .1, st = C('#5a3a3a'), br = C('#ffcf5a'), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m); return m; };
   const base = mk([paint(move(CYL(1.6, 1.9, .5, 12), 0, .25, 0), st), paint(move(CYL(.3, .4, 1.2, 8), 0, 1, 0), st), paint(move(new T.BoxGeometry(.9, .3, .9), 1.1, .6, .6, 0, .5, .3), st)]);
@@ -502,7 +502,7 @@ const notesFound = () => NOTES.filter((n, i) => S.seen['note' + i]).length;
   const col = { x, z, r: 1.7, y0: y - 1, y1: y - 8 }; colliders.push(col);
   tick.push(() => { const on = !!HI.ember(); base.visible = on; frame.visible = on && !!ST.lensFrame; glass.visible = on && !!ST.lens; col.y1 = on ? y + 2 : y - 8; });
   stations.push({ id: 'lens', name: 'Sky lens', x: x + 2.4, z: z + 1, y, r: 2.6, hidden: () => !HI.ember(), prompt: () => ST.lens ? 'Look up through the lens' : 'Look over the lens mount', use: () => toast(ST.lens ? 'Straight up, where the sky goes pale and still, a single island hangs with something turning slowly on top of it. The skiff could reach it. So could a very long cable.' : ST.lensFrame ? 'The frame stands and points straight up. It needs its glass (Great works).' : 'A round stone mount with three sockets, aimed at the top of the sky. Something large sat here once (Great works at the workbench).', 9000) });
-  previewSrc.lens = frame; }
+  frame.name = 'lens-frame'; glass.name = 'lens-glass'; previewSrc.lens = frame; }
 // Every fire in the world shares ONE light, which sits on whichever lit fire is nearest. More lights would cost every pixel on the console.
 const fires = [];
 { const l = new T.PointLight('#ffb060', 0, 10, 1.6); scene.add(l); tick.push(t => { let best = null, bd = 45; const p = hero.pos; for (const f of fires) { if (!f.lit) continue; const d = Math.hypot(p.x - f.x, p.z - f.z) + Math.abs(p.y - f.y); if (d < bd) { bd = d; best = f; } } if (best) { l.position.set(best.x, best.y + (best.h || 1.3), best.z); l.intensity = 7 + Math.sin(t * 9) * 1.1; } else l.intensity = 0; }); }
@@ -852,9 +852,10 @@ function updateBundle() {
 /* ---------- the stockpile shows what is in it ---------- */
 let pileKey = '';
 function updatePile() {
-  const key = JSON.stringify(S.stock); if (key === pileKey) return; pileKey = key;
-  const pile = stations[0].pile; pile.clear(); let i = 0;
-  for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && i < 40; n++, i++) { const m = new T.Mesh(chunkGeo[k], MAT.prop); m.position.set(-.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4); m.rotation.y = hash3(i, 2, 2) * 6; m.scale.setScalar(1.15); pile.add(m); }
+  // one mesh, not one for each piece: up to 40 draw calls become one, and it is made anew only when the pieces on show change
+  const show = []; for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && show.length < 40; n++) show.push(k);
+  const key = show.join(); if (key === pileKey) return; pileKey = key; const pile = stations[0].pile; for (const m of pile.children) m.geometry.dispose(); pile.clear(); if (!show.length) return;
+  const m = new T.Mesh(merge(show.map((k, i) => { const g = chunkGeo[k].index ? chunkGeo[k].toNonIndexed() : chunkGeo[k].clone(); return move(g, -.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4, 0, hash3(i, 2, 2) * 6, 0, 1.15); })), MAT.prop); pile.add(m);
 }
 
 /* ---------- day and night ---------- */

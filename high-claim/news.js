@@ -15,6 +15,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [86, 'You lean into turns when gliding. Yard signs show what each machine is up to.', 1],
     [85, 'New to build: pot furnaces, outpost drills and an observatory. Skye is practising too.', 1],
     [84, 'The pause menu now tells you what the way up is waiting for, and the sounds are clearer.'],
     [83, 'New sound and music (volume is in the pause menu). Workbench pictures come in more gently.', 1],
