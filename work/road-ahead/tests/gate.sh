@@ -1,0 +1,2 @@
+cd /root/a2/tests; for x in ${SET:-s70 s45 s38 s4 s33 s37}; do echo $x; done | ROOT=/root/a2/game xargs -P 3 -I{} sh -c 'if [ {} = s4 ]; then timeout 280 node t.js {}.js > out/g_{}.txt 2>&1; else SAVE=joshsave11.json timeout 280 node t.js {}.js > out/g_{}.txt 2>&1; fi; echo "{} exit $?"'
+for x in ${SET:-s70 s45 s38 s4 s33 s37}; do echo "== $x"; grep -v "L6 props" out/g_$x.txt | tr -d '\n ' | cut -c1-${1:-600}; echo; done

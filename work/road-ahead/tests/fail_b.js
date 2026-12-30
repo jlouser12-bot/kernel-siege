@@ -1,0 +1,6 @@
+const N=ruinN.N,M=ruinN.M; const waitDown=(max=14)=>{let t=0;while(t<max&&(state.falling||!hero.grounded||state.fade<1)){run(.1);t+=.1;}return t;}; o.m={};
+for(let k=1;k<=6;k++){const m=M[k];const r=[];for(let i=0;i<3;i++){const d=m.decks[m.decks.length>1?1:0];stand(d.x,d.y,d.z);run(.15);const was=L6.onDeck(d);hero.pos.x+=9;hero.pos.y-=2;hero.grounded=false;waitDown();r.push([was,L6.fails('n_m'+k)]);}
+ run(1.2);goto('cap'+k);const near=nearestStation()?.id;use('cap'+k);let pic=0;for(let t=0;t<6;t+=.25){run(.25);if(k===2&&t===1.5)await shot('bird1');if(k===2&&t===3.75){state.camPitch=.1;await shot('bird2');}}
+ o.m[k]=[r.map(q=>q.join(':')).join(' '),near,N()['p'+k],toasts[toasts.length-1].slice(0,60)];}
+goto('orrery');use('orrery'); let cnt=0; for(;cnt<18;cnt++)use('crank'+(cnt%3)); const pr=()=>[0,1,2].map(i=>st('crank'+i).prompt()); o.p0=pr(); o.learn=toasts[toasts.length-1]; let g=0; while(!ruinN.done()&&g++<30){const i=[0,1,2].find(i=>/more/.test(st('crank'+i).prompt()));if(i===undefined)break;use('crank'+i);} o.g=[g,ruinN.done()]; goto('crank0'); run(3.2); o.mo=[state.panel,!!L6.inMoment]; await shot('end_n'); tap(0); run(2); o.after=[state.panel,document.body.className,!!L6.inMoment];
+o.errs=errs; return o;
