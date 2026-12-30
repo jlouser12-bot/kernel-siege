@@ -1,0 +1,1 @@
+tap(0);run(.5);tap(0);run(1);return {up:Object.keys(S.up).filter(k=>S.up[k]).sort().join(),n:UPGRADES.length,st:JSON.stringify(ST),folds:S.folds||null,equip:S.equip.join(),veil:UPGRADES.find(u=>u.id==='a_veil').name};
