@@ -1,0 +1,1 @@
+document.getElementById('hud').style.display='none'; toast=()=>{}; setLevel(0,1); S.clock=.3; quick(8); for(let i=0;i<8;i++){ const v=town.inPlot(i,1.2,0,5.2),w=town.inPlot(i,0,0,0); stand(v.x,v.z); const a=town.toW(w.x,0,w.z); hero.yaw=Math.atan2(a.x-hero.pos.x,a.z-hero.pos.z); cam(hero.yaw+Math.PI+.22,.2,7.5); run(.7); await shot('b'+i);} 

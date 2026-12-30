@@ -1,0 +1,5 @@
+// from every doorway, all round: is the camera's view of him ever blocked by a building?
+document.getElementById('hud').style.display='none'; toast=()=>{}; setLevel(0,1); S.clock=.4; quick(8); run(.3); const R=new THREE.Raycaster(), out={}; const M=town.meshes().mainM; let bad=0,n=0,worst=[]; const near=[];
+const F=[]; for(let i=0;i<8;i++){ const v=town.inPlot(i,1.2,0,3.6); F.push([v.x,v.z,i]); } for(let i=0;i<4;i++){ F.push([Math.cos(i*1.57+.4)*15.6,Math.sin(i*1.57+.4)*15.6,'r'+i]); }
+for(const [x,z,k] of F) for(let y=0;y<8;y++){ stand(x,z); run(.02); cam(y*.785,y%2?.2:-.25,6.2); run(.9); renderer.shadowMap.autoUpdate=false; const h=hero.pos.clone(); h.y+=1.5; const d=camera.position.clone().sub(h), L=d.length(); R.set(h,d.normalize()); R.far=L; R.near=.3; n++; const hit=R.intersectObject(M,false)[0]; near.push(L); if(hit){ bad++; worst.push([k,y,+hit.distance.toFixed(2),+L.toFixed(2)]); } }
+near.sort((a,b)=>a-b); return {n,bad,worst:worst.slice(0,14).map(String),med:near[n>>1],min:near[0]};

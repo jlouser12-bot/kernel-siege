@@ -1,0 +1,9 @@
+// every stage: part payment, reload, finish, reload, sail on
+const log=[]; const T0=window.toast; const msgs=[]; toast=(t,ms)=>{msgs.push(t); return T0(t,ms)}; S.clock=.3; quick(+(window.N0||0)); rich(); const st=id=>stations.find(s=>s.id===id);
+for(let i=(window.N0||0);i<(window.N1||8);i++){ const q=town.SITES[i]; const s=st('townsite'); log.push([q.name,'at',S.town.at,'hidden',s.hidden(),s.prompt()]);
+ const hold={}; for(const k in q.mats){ hold[k]=Math.floor(S.stock[k]*.5)+(S.pack[k]||0)*0; } const saved={...S.stock}, c=S.coin; for(const k in q.mats) S.stock[k]=Math.floor(q.mats[k]/2); S.coin=Math.floor(q.coin/3);
+ s.use(); const p1=UI.build(); log.push(['rows',p1.rows.length,p1.head.replace(/<[^>]+>/g,' ').slice(0,60)]); UI.input({a:1}); run(.2); log.push(['paid',JSON.stringify(S.town.paid),S.town.coin,town.prog&&town.prog.target+'/'+town.prog.n]); run(9); log.push(['shown',town.prog&&town.prog.shown]);
+ const js=JSON.stringify(S); startGame(JSON.parse(js)); run(.3); log.push(['reloaded',S.town.st,town.prog&&town.prog.shown+'/'+town.prog.n,Pos(),town.aboard]);
+ Object.assign(S.stock,saved); S.coin=c; s.use(); UI.input({a:1}); run(12); log.push(['done',S.town.st,town.vis,!!town.prog]); const js2=JSON.stringify(S); startGame(JSON.parse(js2)); run(.3); log.push(['re2',S.town.st,town.vis,town.aboard]);
+ if(i<7){ const cs=st('towncast'); cs.use(); const p=UI.build(); log.push(['cast',p.rows.map(r=>r.html.replace(/<[^>]+>/g,'')).join('|')]); UI.input({a:1}); run(.1); let n=0; const l0=[]; while(town.trip&&n++<400){ run(.25); const l=[(hero.pos.x-town.pos.x),(hero.pos.y-town.pos.y),(hero.pos.z-town.pos.z)]; l0.push(Math.hypot(l[0],l[2])); if(!town.aboard) {log.push('LOST'); break;} } run(3); log.push(['trip s',n/4,'r',Math.min(...l0).toFixed(2),Math.max(...l0).toFixed(2),'gang',town.gang.len.toFixed(2),town.gang.dy.toFixed(2),town.gang.k.toFixed(2)]); } }
+log.push(['g_city',S.up.g_city]); return {log:log.map(l=>JSON.stringify(l)),msgs};
