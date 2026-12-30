@@ -1,0 +1,1 @@
+window.PV_HOLD=0;window.PV_GAP=0;tap(0); run(.5); tap(0); run(2);UI.open('catalog');UI.tab=TRACKS.findIndex(t=>t.id==='project');UI.jump=true;UI.render();for(let i=0;i<45;i++){advance(1/60);renderFrame();await new Promise(r=>setTimeout(r,250))}await shot('pg_final');return UI.rows.slice(-2).map(r=>r.sub.replace(/<[^>]+>/g,''));

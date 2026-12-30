@@ -1,0 +1,12 @@
+21c21
+< <script>window.HELD = Object.assign({ yard2: 1, outpost: 1, observatory: 1, soonride: 1 }, window.HELD_TEST);window.BUILD = 85;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 85]'})</script>
+---
+> <script>window.HELD = Object.assign({ yard2: 1, outpost: 1, observatory: 1, soonride: 1, organ: 0, savings: 0 }, window.HELD_TEST);window.BUILD = 85;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 85]'})</script>
+31c31
+< <script src="orders.js?v=85"></script><script src="trinkets.js?v=85"></script><script src="loupe.js?v=85"></script><script src="cairns.js?v=85"></script><script src="stars.js?v=85"></script><script src="gems.js?v=85"></script><script src="flightlog.js?v=85"></script><script src="maps.js?v=85"></script><script src="hoops.js?v=85"></script><script src="projects.js?v=85"></script>
+---
+> <script src="orders.js?v=85"></script><script src="trinkets.js?v=85"></script><script src="loupe.js?v=85"></script><script src="cairns.js?v=85"></script><script src="stars.js?v=85"></script><script src="gems.js?v=85"></script><script src="flightlog.js?v=85"></script><script src="maps.js?v=85"></script><script src="hoops.js?v=85"></script><script src="projects.js?v=85"></script><script src="windorgan.js?v=85"></script>
+35c35
+< <script src="audio.js?v=85"></script><script src="news.js?v=85"></script><script src="main.js?v=85"></script>
+---
+> <script src="audio.js?v=85"></script><script src="news.js?v=85"></script><script src="saving.js?v=85"></script><script src="main.js?v=85"></script>

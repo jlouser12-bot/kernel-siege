@@ -1,0 +1,1 @@
+tap(0); run(.5); tap(0); run(2);S.organ={at:[1,2,0],shown:2,bloom:1,heard:{}};const b=JSON.stringify(S.organ);run(2);return {off:windorgan===null,page:saving===null,ids:UPGRADES.filter(u=>/organ/.test(u.id)).length,st:stations.filter(s=>/organ/.test(s.id)).length,same:JSON.stringify(S.organ)===b,stat:BASE_STATS.organ};

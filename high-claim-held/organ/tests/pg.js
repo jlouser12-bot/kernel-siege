@@ -1,0 +1,3 @@
+tap(0); run(.5); tap(0); run(3); const o={};const q=[];
+for (const [n,f] of [['a',()=>{}],['b',()=>{S.coin+=9000}],['c',()=>{S.up.g_scope1=S.up.g_scope2=S.up.g_scope3=1;S.coin=3608;computeStats()}]]) { f();UI.close();UI.open('catalog'); UI.tab = TRACKS.findIndex(t => t.id === 'project'); UI.jump = true; UI.render();run(.3);await new Promise(r => setTimeout(r, 2500));run(.3);await shot('pg_'+n);o[n]=UI.rows.filter(r=>!r.done).map(r=>[r.img,r.sil||0,r.ready||0,(r.html+' | '+r.sub).replace(/<[^>]+>/g,'').slice(0,420)])}
+o.sv=['g_scope1','g_scope2','g_scope3','g_organ1','g_organ2','g_organ3'].map(i=>[i,saving.saved(i).p]);return o;
