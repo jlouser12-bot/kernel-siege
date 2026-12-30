@@ -83,7 +83,8 @@ const ruinD = (() => {
     if (c.init !== S) { c.init = S; c.tgt = Math.min(sv.at || 0, reach()); c.y = stops[c.tgt].y; }
     // the cage runs to its stop
     const ty = stops[c.tgt].y, dy = ty - c.y; if (Math.abs(dy) > .01) { const want = Math.sign(dy) * Math.min(dy > 0 ? 6 : 4.5, .5 + Math.abs(dy) * 1.2); c.v += (want - c.v) * Math.min(1, dt * 3); c.y += clamp(c.v * dt, -Math.abs(dy), Math.abs(dy)); if (Math.abs(ty - c.y) <= .01) { c.y = ty; c.v = 0; sv.at = c.tgt; Save.dirty = true; sfx('clink', .8, .6); } }
-    cageDeck.y = c.y; cage.position.set(SH.x, c.y, SH.z); cw.position.set(SH.x - 2, yTop + yBot - c.y - 3.5 + (sv.hop ? 0 : .6), SH.z); for (const id of ['dup', 'ddown']) stations.find(s => s.id === id).y = c.y;
+    cageDeck.y = c.y; cage.position.set(SH.x, c.y, SH.z); { // the cage hangs on a chain: it swings a little while it runs and rocks to rest when it stops
+      const tn = L6.now, v = Math.abs(c.y - (cage._py ?? c.y)); cage._py = c.y; cage._sw = (cage._sw || 0) + ((v > 1e-4 ? 1 : 0) - (cage._sw || 0)) * .04; const k = cage._sw; cage.rotation.x = Math.sin(tn * 1.9) * .022 * k; cage.rotation.z = Math.sin(tn * 2.3 + 1) * .018 * k; cage.rotation.y = Math.sin(tn * .7) * .03 * k; } cw.position.set(SH.x - 2, yTop + yBot - c.y - 3.5 + (sv.hop ? 0 : .6), SH.z); for (const id of ['dup', 'ddown']) stations.find(s => s.id === id).y = c.y;
     for (let k = 1; k <= 5; k++) { const f = !!sv['g' + k]; jam[k].visible = !f; ringM[k].visible = f; if (f) ringM[k].rotation.y = t * 1.5; }
     if (wedge && !wedge.alive && !sv.g1) free(1, 'The wedge splits and drops away into the cloud.');
     // footplates: the plain one takes his weight, the heavy one wants a loaded pack

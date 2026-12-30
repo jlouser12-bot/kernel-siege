@@ -144,6 +144,7 @@ function treeGeo(seed, h, blobs, cols, det = 3) {
 const TREES = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'])];
 // simple copies for the far-off islands nobody can walk on
 const TREES_FAR = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a'], 1), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85'], 1), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'], 1)];
+TREES.forEach((g, i) => { g.userData.far = TREES_FAR[i]; }); /* post.js swaps a whole batch of trees to the light shape once it is far off, and back as you come near */
 const pineGeo = (() => { /* five skirts of boughs, each with drooping scalloped tips; dark underneath and inside, light at the tips and the crown */
   const parts = [paint(CYL(.09, .26, 1.6, 6).translate(0, .8, 0), grad('#4a2f3f', '#6b4550', 0, 1.6))], dark = C('#0f4650'), mid = C('#2f8f80'), tip = C('#8fd9a6'), N = 14;
   for (let i = 0; i < 5; i++) { const R0 = 1.42 - i * .25, H = 1.5 - i * .1, y0 = 1.05 + i * .78, g = new T.ConeGeometry(R0, H, N, 2).translate(0, y0 + H / 2, 0), gp = g.attributes.position;

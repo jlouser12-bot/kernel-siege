@@ -81,6 +81,8 @@ const launchers = (() => {
         b.st = { id: 'drum', name: 'Bounce drum', x: 0, z: 0, y: 0, r: 3.1, hidden: () => !!aim || !power(), prompt: () => 'Lift the drum to re-aim or move it', use: () => lift(b.d) }; stations.push(b.st); }
       b.d = d; b.st.x = d.x; b.st.z = d.z; b.st.y = d.y; pose(b, d); }); }
   const costText = (K = DRUM) => Object.keys(K.cost).map(k => `${K.cost[k]} ${ITEMS[k].name.toLowerCase().replace(' bar', '')}`).join(' and ');
+  const sendHint = () => skiff.can() ? `  ${state.pad ? 'X' : 'F'}: have the barge bring enough for three ·` : ' ';
+  function send() { if (!aim || aim.moved) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (canPay(K)) return; if (!skiff.can()) return toast('A cargo barge could bring that out to you (Air tab at the workbench).', 5000); if (skiff.request(K.cost, K === VENT ? 'wind bellows' : 'drum', K === VENT ? 'wind bellows' : 'drums')) cancelQuiet(); }
   const canPay = (K = DRUM) => Object.keys(K.cost).every(k => have(k) >= K.cost[k]);
 
   /* ----- wind bellows: the model, the standing ones, their columns of wind ----- */
@@ -116,7 +118,7 @@ const launchers = (() => {
   const ring = new T.Mesh(new T.TorusGeometry(1.1, .09, 6, 28), new T.MeshBasicMaterial({ color: '#ffffff', fog: false, depthTest: false, transparent: true, opacity: .95 })); ring.rotation.x = Math.PI / 2; ring.renderOrder = 6; ring.visible = false; scene.add(ring); { const disc = new T.Mesh(new T.CircleGeometry(1.0, 24), arcMat('#ffffff', .35)); disc.renderOrder = 5; ring.add(disc); const edge = new T.Mesh(new T.TorusGeometry(1.1, .2, 6, 28), arcMat('#1d1630', .9)); edge.renderOrder = 5; ring.add(edge); const dot = new T.Mesh(new T.CircleGeometry(.28, 12), arcMat('#1d1630', .95)); dot.renderOrder = 6; ring.add(dot); }
   const cross = new T.Mesh(merge([move(new T.BoxGeometry(1.6, .14, .14), 0, 0, 0, 0, 0, Math.PI / 4), move(new T.BoxGeometry(1.6, .14, .14), 0, 0, 0, 0, 0, -Math.PI / 4)]), ring.material); cross.renderOrder = 6; cross.visible = false; scene.add(cross);
   const beam = new T.Mesh(new T.CylinderGeometry(.06, .06, 8, 5), ring.material); beam.renderOrder = 6; beam.visible = false; scene.add(beam); // a tall marker over the landing ring, so it can be found at a distance
-  const hint = document.createElement('div'); hint.id = 'drumHint'; hint.style.cssText = 'position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);max-width:70vw;text-align:center;font-size:1.1em;background:#2a1f3dd0;border-radius:1.2em;padding:.45em 1.2em;display:none'; document.getElementById('ui').appendChild(hint);
+  const hint = document.createElement('div'); hint.id = 'drumHint'; hint.style.cssText = 'position:absolute;right:5vw;bottom:24vh;width:min(27vw,21em);text-align:left;line-height:1.35;font-size:1.1em;background:#2a1f3dd0;border-radius:1.2em;padding:.45em 1.2em;display:none'; document.getElementById('ui').appendChild(hint);
   const say = t => { if (hint.textContent !== t) hint.textContent = t; hint.style.display = t ? '' : 'none'; };
   const M4 = new T.Matrix4();
   function aimVent() { // a bellows needs no aim: it stands a step ahead, and the preview shows how high its wind reaches
@@ -126,7 +128,7 @@ const launchers = (() => {
     ring.visible = beam.visible = room; if (room) { ring.position.set(d.x, d.y + up, d.z); ring.scale.setScalar(VENT.r / 1.1); beam.position.set(d.x, d.y + up / 2, d.z); beam.scale.set(1, up / 8, 1); }
     const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay(VENT);
     say(!room ? `No room for a bellows here. Stand on open, level ground.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
-      : !pay ? `A wind bellows takes ${costText(VENT)}. You do not have that yet.  ${K[1]}: cancel`
+      : !pay ? `A wind bellows takes ${costText(VENT)}. You do not have that yet.${sendHint()} ${K[1]}: cancel`
       : `Its wind lifts you ${up} m, as high as the ring. Jump in and open your wings to ride it.  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText(VENT) + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`); }
   function aimStep() { if (aim.kind === 'vent') return aimVent();
     const d = aim.d, p = hero.pos, fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); // the way the camera looks
@@ -140,7 +142,7 @@ const launchers = (() => {
     const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay();
     say(!room ? `No room for a drum here. Stand on open, level ground.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
       : high ? `Too high: a drum cannot throw you up onto that ledge. Aim lower.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
-      : !pay ? `A drum takes ${costText()}. You do not have that yet.  ${K[1]}: cancel`
+      : !pay ? `A drum takes ${costText()}. You do not have that yet.${sendHint()} ${K[1]}: cancel`
       : `${land.drum ? '✓ GOOD: lands on your other drum.' : land.ground ? '✓ GOOD LANDING, ' + Math.round(Math.hypot(land.p.x - d.x, land.p.z - d.z)) + ' m away. The ring is where you come down.' : land.wall ? '✕ MISS: this throw hits the rock face. Tilt it up.' : '✕ MISS: this throw lands nowhere. Look up or down to change the tilt.'} Tilt ${d.tilt}°.  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText() + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`);
   }
   const endAim = () => { aim = null; ring.scale.setScalar(1); beam.scale.set(1, 1, 1); ghostV.g.visible = ghost.g.visible = dotMesh.visible = ring.visible = cross.visible = beam.visible = false; say(''); };
@@ -206,5 +208,5 @@ const launchers = (() => {
   const anim = hero.animate; hero.flipX = 0;
   hero.animate = function (t, dt) { anim.call(hero, t, dt); if (!hero.flipX) return; const r = hero.root, a = hero.flipX, cy = .95; r.rotation.order = 'YXZ'; r.rotation.x = a; r.position.set(hero.pos.x - Math.sin(hero.yaw) * Math.sin(a) * cy, hero.pos.y + cy - Math.cos(a) * cy, hero.pos.z - Math.cos(hero.yaw) * Math.sin(a) * cy); r.updateMatrixWorld(true); };
   tick.push(() => { if (!hero.flipX && hero.root.rotation.x) hero.root.rotation.x = 0; });
-  return { fixed, fly, begin, beginV, lift, liftV, confirm, cancel, packRow, ventRow, winds, trace, vel, model, pose, drums, get aim() { return aim; } };
+  return { fixed, fly, begin, beginV, lift, liftV, confirm, cancel, send, packRow, ventRow, winds, trace, vel, model, pose, drums, get aim() { return aim; } };
 })();

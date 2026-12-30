@@ -27,16 +27,18 @@ const L6 = (() => {
   const isles = {}, roadOf = {}, mine = [];
   TABLE.forEach(([id, road, x, y, z, R, hill], i) => {
     const isl = makeIsland({ x, y, z, R, depth: R * 1.9, detail: Math.round(5 + R * .62), seed: 300 + i, hill, warm: road === 'e' ? .25 : 0, cold: road === 'e' ? .5 : .72, coldCol: COL[road] });
-    isl.y0 = y; isl.group.traverse(q => { if (q.isMesh) q.castShadow = false; }); isles[id] = isl; roadOf[id] = road; mine.push(isl); ISLES[id] = isl;
+    isl.lush = /[17]$/.test(id) ? 2 : 1; isl.y0 = y; isl.group.traverse(q => { if (q.isMesh) q.castShadow = false; }); isles[id] = isl; roadOf[id] = road; mine.push(isl); ISLES[id] = isl;
   });
   // plants: a little grass and a few flowers per island, from their own random stream so nothing else in the world shifts
   const patches = [];
-  { const Rr = rng(606), lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent), grass = [], fl = [], marks = [farPatches.length, hiPatches.ruin.length, frostPatches.length, crestPatches.length];
-    for (const isl of mine) { const n = Math.round(isl.R * isl.R * (lean ? 4 : 7)); for (let i = 0; i < n; i++) { const a = Rr() * 6.28, d = Math.sqrt(Rr()) * isl.R * .95, x = Math.cos(a) * d, z = Math.sin(a) * d, h = isl.local(x, z); if (h < -100 || isl.slope(x, z) > .9) continue; const clump = noise(x * .35, 6, z * .35) * .5 + .5; if (Rr() > .3 + clump * .6) continue; const c = isl.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rr() * .3); grass.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: (.6 + Rr() * .45 + clump * .35) * .62, ry: Rr() * 6.28, c }); if (Rr() < .02) fl.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: .8 + Rr() * .6, ry: Rr() * 6.28, c: C(['#ffe3a0', '#ffffff', '#c9b0ff'][Rr() * 3 | 0]) }); } }
+  const col0 = colliders.length, bare = []; let planted = false;   // bare: {x, z, r} rounds where no grass grows (lava, water)
+  const plant = () => { if (planted) return; planted = true; const Rr = rng(606), lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent), grass = [], fl = [], marks = [farPatches.length, hiPatches.ruin.length, frostPatches.length, crestPatches.length];
+    for (const isl of mine) { const n = Math.round(isl.R * isl.R * (lean ? 4 : 7) * (isl.lush || 1)); for (let i = 0; i < n; i++) { const a = Rr() * 6.28, d = Math.sqrt(Rr()) * isl.R * .95, x = Math.cos(a) * d, z = Math.sin(a) * d, h = isl.local(x, z); if (h < -100 || isl.slope(x, z) > .9 || bare.some(b => Math.hypot(isl.x + x - b.x, isl.z + z - b.z) < b.r)) continue; const clump = noise(x * .35, 6, z * .35) * .5 + .5; if (Rr() > .3 + clump * .6) continue; const c = isl.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rr() * .3); grass.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: (.6 + Rr() * .45 + clump * .35) * .62, ry: Rr() * 6.28, c }); if (Rr() < .02) fl.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: .8 + Rr() * .6, ry: Rr() * 6.28, c: C(['#ffe3a0', '#ffffff', '#c9b0ff'][Rr() * 3 | 0]) }); } }
+    groundShade({ grass, fl }, colliders.slice(col0).filter(q => q.r && q.y0 > 100 && q.y1 > q.y0).map(q => ({ x: q.x, y: q.y0 + 1, z: q.z, r: q.r * 1.8 + .7, a: .45 })));
     scatter(tuftGeo, MAT.grass, grass, { cast: false, far: 48, thin: 24 }); scatter(flowerGeo, MAT.plant, fl, { cast: false, far: 80, thin: 38 });
     // take our patches out of the shared sky lists (they sort by height, and the Plumb line hangs through three of them)
     const mineSet = new Set(farPatches.splice(marks[0]).map(p => (patches.push(p), p.m)));
-    for (const [arr, m0] of [[hiPatches.ruin, marks[1]], [frostPatches, marks[2]], [crestPatches, marks[3]]]) arr.splice(m0).forEach(p => { if (!mineSet.has(p.m)) patches.push({ m: p.m, c: p.m.boundingSphere.center.clone(), d: 105 }); }); }
+    for (const [arr, m0] of [[hiPatches.ruin, marks[1]], [frostPatches, marks[2]], [crestPatches, marks[3]]]) arr.splice(m0).forEach(p => { if (!mineSet.has(p.m)) patches.push({ m: p.m, c: p.m.boundingSphere.center.clone(), d: 105 }); }); };
 
   /* ---------- decks: flat round platforms that can move, and carry him when they do ---------- */
   const decks = [], g0 = groundAt;
@@ -57,7 +59,10 @@ const L6 = (() => {
 
   /* ---------- small shared builders ---------- */
   const stone = C('#b9ad92'), stoneD = C('#7d745f'), brass = C('#e0b04e'), dark = C('#2a2c3a'), pale = C('#f3ecd6'), wood = C('#8d583f');
-  const stoneFn = (y0, h) => (v, c) => c.copy(stoneD).lerp(stone, clamp((v.y - y0) / h)).multiplyScalar(.93 + .12 * (noise(v.x * 1.3, v.y * 1.3, v.z * 1.3) * .5 + .5));
+  // old stone: a dark damp foot, a slow climb to sun-bleached tops, big weather blotches and moss low down on the shaded grain
+  const stoneT = C('#d9cba6'), moss = C('#6d7a4f'), stoneFn = (y0, h) => (v, c) => { const d = v.y - y0, t = clamp(d / h), n1 = noise(v.x * .45, v.y * .3, v.z * .45), n2 = noise(v.x * 1.7 + 9, v.y * 1.7, v.z * 1.7 + 4);
+    c.copy(stoneD).lerp(stone, Math.pow(t, .7)); if (t > .72) c.lerp(stoneT, (t - .72) / .28 * .55); const m = clamp((n1 - .05) * 2.2) * clamp(1.15 - t * 2.1); if (m > 0) c.lerp(moss, m * .5);
+    return c.multiplyScalar((.86 + .16 * (n1 * .5 + .5) + .07 * n2) * (.62 + .38 * clamp(d / .5))); };
   // a builders' column: drum, shaft with flutes cut as rings, capital. Broken ones are short and leaning.
   function column(P, x, y, z, h = 4, r = .42, lean = 0, cap = true) { const f = stoneFn(y, h); P.push(paint(move(CYL(r * 1.35, r * 1.5, .3, 10), x, y + .1, z), f), paint(move(CYL(r * .88, r, h, 10), x, y + .25 + h / 2, z, lean, 0, lean * .6), f)); for (let i = 1; i < h / 1.1; i++) P.push(paint(move(TOR(r * .97, .035, 5, 14), x, y + .25 + i * 1.1, z, 1.5708), stoneD)); if (cap) P.push(paint(move(new T.BoxGeometry(r * 2.7, .28, r * 2.7), x, y + .4 + h, z), f)); colliders.push({ x, z, r: r * 1.25, y0: y - 1, y1: y + h + .5 }); }
   // rest ring: eight pale stones and a brass stud. Standing in one makes it the place a fall returns him to.
@@ -102,6 +107,6 @@ const L6 = (() => {
 
   // keep every rock that carries its own `open` rule in step with that rule, however the save got into its state
   { let acc = 0, list = null; tick.push((t, dt) => { if (!S || (acc += dt) < .5) return; acc = 0; if (!list || list.n !== nodes.length) { list = nodes.filter(n => n.d && n.d.open); list.n = nodes.length; } for (const n of list) if (n.alive && !!n.d.open(n) !== n.mesh.visible) setNodeAlive(n, n.alive); }); }
-  return { groups, into, COL, open, bucket, at, grp, live, isles, roadOf, mine, patches, decks, deck, onDeck, carry, spans, span, item, upgrades, column, ring, rings, wheel, wheelStand, post, mesh, shock, node, plain, cable, NAMES, stoneFn, COLS: { stone, stoneD, brass, dark, pale, wood }, riding: null, get now() { return now; } };
+  return { plant, bare, groups, into, COL, open, bucket, at, grp, live, isles, roadOf, mine, patches, decks, deck, onDeck, carry, spans, span, item, upgrades, column, ring, rings, wheel, wheelStand, post, mesh, shock, node, plain, cable, NAMES, stoneFn, COLS: { stone, stoneD, brass, dark, pale, wood }, riding: null, get now() { return now; } };
 })();
 window.L6 = L6;
