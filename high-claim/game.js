@@ -573,7 +573,7 @@ function blast() {
   charge.cd = ST.chargeFast ? 15 : 25; charge.t = 0; charge.ring.position.set(hero.pos.x, hero.pos.y + .3, hero.pos.z); sfx('blast'); hero.squashV = -4; if (!hitAny) toast('The charge cracks, but there is no rock close enough.', 3500); return true;
 }
 // Sorter: sells relics and surplus stone from the stockpile, one piece every few seconds.
-const sorter = { t: 0, busy: 0, m: null };
+const sorter = { t: 0, busy: 0, m: null, keep: 80, look: 0 };
 { const st = stations.find(s => s.id === 'stock'), x = st.x - 1.0, z = st.z - 2.4, y = main.at(x, z), wd = C('#8d583f'), dk = C('#56698c');
   const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(.8, .7, .7), 0, .45, 0), dk), ...[[-.3, -.25], [.3, -.25], [-.3, .25], [.3, .25]].map(([a, b]) => paint(move(CYL(.05, .05, .2, 5), a, .08, b), wd)), paint(move(new T.BoxGeometry(.9, .06, .5), .2, .95, 0, 0, 0, .5), wd), paint(move(new T.BoxGeometry(.5, .05, .3), -.55, .5, 0, 0, 0, -.5), wd), paint(move(new T.BoxGeometry(.3, .1, .04), 0, .55, .36), C('#e0b04e'))]), MAT.prop);
   const wheel = new T.Mesh(merge([paint(new T.TorusGeometry(.26, .05, 5, 12), C('#e0b04e')), paint(new T.BoxGeometry(.5, .05, .05), wd), paint(new T.BoxGeometry(.05, .5, .05), wd)]), MAT.prop); wheel.position.set(0, .5, -.4);
@@ -581,7 +581,8 @@ const sorter = { t: 0, busy: 0, m: null };
   const grp = new T.Group(); grp.add(m, wheel, bar); grp.position.set(x, y, z); grp.rotation.y = 2.9; grp.scale.setScalar(1.35); m.castShadow = true; grp.visible = false; scene.add(grp); sorter.m = grp; previewSrc.sorter = m;
   const col = { x, z, r: .55, y0: y - 1, y1: y - 6 }; colliders.push(col);
   tick.push((t, dt) => { grp.visible = !!ST.sorter; col.y1 = grp.visible ? y + 1 : y - 6; if (!grp.visible || !state.play) return;
-    const on = S.settings.sorter !== false, pick = !on ? null : (S.stock.relic || 0) > 0 ? 'relic' : (S.stock.stone || 0) > 80 ? 'stone' : null; sorter.busy = pick ? 1 : 0;
+    if ((sorter.look -= dt) <= 0) { sorter.look = 2; let k = 0; for (const tr of TRACKS) for (const v of trackView(tr.id)) if (v.state === 'next') k += v.u.mats?.stone || 0; sorter.keep = Math.max(80, k); } /* never sells stone an open upgrade asks for */
+    const on = S.settings.sorter !== false, pick = !on ? null : (S.stock.relic || 0) > 0 ? 'relic' : (S.stock.stone || 0) > sorter.keep ? 'stone' : null; sorter.busy = pick ? 1 : 0;
     if (pick) { wheel.rotation.z += dt * 5; sorter.t += dt; bar.scale.x = Math.max(.02, sorter.t / 4); if (sorter.t >= 4) { sorter.t = 0; S.stock[pick]--; if (!S.stock[pick]) delete S.stock[pick]; const c = sellPrice(pick); S.coin += c; S.stats.sold++; S.stats.earned += c; Save.tick(); if (Math.hypot(hero.pos.x - x, hero.pos.z - z) < 14) sfx('coin'); } } else { sorter.t = 0; bar.scale.x = .02; } }); }
 // Sky harbor: a dock by the trade post, the third great work.
 { const hx = main.x - 2.2, hz = main.z - 8.4, hy = main.y + main.local(-2.2, -8.4), wood = C('#8d583f'), dark = C('#6d4440');

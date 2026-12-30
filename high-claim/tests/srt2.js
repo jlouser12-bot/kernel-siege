@@ -1,0 +1,4 @@
+const errs=[];addEventListener('error',e=>errs.push(e.message));tap(0);run(.5);tap(0);run(1);const o={};const go=(st,up)=>{for(const i of up)S.up[i]=1;computeStats();S.stock.stone=st;S.stock.relic=0;S.settings.sorter=true;S.smelt.length=0;for(let i=0;i<6500;i++)advance(1/5);return [S.stock.stone,sorter.keep];};
+o.own=!!ST.sorter;ST.sorter=1;S.up.w_sorter=1;const ms=[];for(const u of UPGRADES)if(!((u.mats?.stone||0)>=100))S.up[u.id]=1;o.a=go(400,[]);o.need=TRACKS.flatMap(t=>trackView(t.id)).filter(v=>v.state==='next'&&v.u.mats?.stone).map(v=>[v.u.id,v.u.mats.stone]);
+for(let i=0;i<100;i++){const t=performance.now();for(const tr of TRACKS)trackView(tr.id);ms.push(performance.now()-t);}o.ms=+(ms.reduce((a,b)=>a+b)/100).toFixed(2);
+UI.open('trade');o.row=[...document.querySelectorAll('#panel *')].map(e=>e.textContent).find(t=>/^Sorter/.test(t.trim())&&t.length<140);UI.close();o.errs=errs;return o;
