@@ -1,6 +1,6 @@
 # Calm messages (brief 6), switch HELD.calmmsg
 
-Built on build 97 (mirror qol.js md5 88bfcebc91934aa776f7d7ab75007deb). Hand-over: whole file **qol.js** (md5 1212456368e22f95940304f26cd69c5e), or the same change as qol.js.patch. No other file changes: no patch to style.css, ui.js, main.js or index.html beyond the switch.
+Built on build 97 (mirror qol.js md5 88bfcebc91934aa776f7d7ab75007deb). Hand-over: whole file **qol.js** (md5 e5d41ceb28100fd3556703f5551d6dc5), or the same change as qol.js.patch. No other file changes: no patch to style.css, ui.js, main.js or index.html beyond the switch.
 
 ## To merge
 1. Replace qol.js (script tag position unchanged, right after ember-quiet.js).
@@ -11,6 +11,7 @@ Built on build 97 (mirror qol.js md5 88bfcebc91934aa776f7d7ab75007deb). Hand-ove
 qol.js has a 110 ms timer (LT/RT row jump, hold X to sell) that read `state` and `UI`. main.js loads six scripts AFTER qol.js, so on a slow load the timer ran before `state` existed, threw "state is not defined (qol.js:240)", and index.html's error handler put the full-screen "The game could not start" card over a game that then started normally underneath. I hit it in my first headless run (picture of the card was all I got for 10 minutes of play). The timer now returns until both exist. One line, always on. Whether Josh ever met it on the Xbox is not known; a first load after an update is when it is likeliest.
 
 ## What the switch does (all in qol.js, inside the toast override)
+- The fall line ("You fell...") goes to the front of the waiting line and is never held back as a repeat (FIRST regex; coordinator's ask, second hand-over, built on build 98's qol.js 1212456368e22f95940304f26cd69c5e).
 - ONE box at the right edge (30vw at most, was 27vw; same look). A message nobody asked for waits its turn; nothing is dropped.
 - An answer to a press (a menu is open, or a face button, bumper, stick click or D-pad is down, or a key in the last 0.35 s) takes the box at once. What it cut short goes back to the front of the line.
 - Joined kinds: "You are short of / low on X ... The marked rock has it." become "Short of A, B and C: marked rocks have them."; unload counts are added up. A new kind = one row in KINDS.
