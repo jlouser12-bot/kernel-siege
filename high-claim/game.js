@@ -719,6 +719,7 @@ const engineFx = (() => {
   return [frame, wheel, heart];
 })();
 function nearestStation() {
+  if (typeof yard !== 'undefined' && yard.lay) return null; // X belongs to the belt he is laying
   let best = null, bd = 1e9;
   for (const s of stations) { if (s.hidden?.()) continue; const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (d < s.r && d < bd && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3) { bd = d; best = s; } }
   return best;
