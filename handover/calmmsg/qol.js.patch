@@ -1,0 +1,94 @@
+--- /tmp/qol-live.js	2026-12-30 19:50:14.074982402 +0000
++++ game/qol.js	2026-12-30 19:32:48.628202384 +0000
+@@ -136,10 +136,82 @@
+   // Josh, 18:41 ET: messages sat in the middle of the screen and blocked his view. They now stack in a narrow column on the right edge.
+   const tBox = document.createElement('div'); tBox.id = 'qtoasts'; document.getElementById('ui').appendChild(tBox);
+   { const st = document.createElement('style'); st.textContent = '#toast { display: none !important } #qtoasts { position: absolute; right: 5vw; top: 15vh; width: min(27vw, 21em); display: flex; flex-direction: column; gap: .5em; align-items: flex-end } #qtoasts div { font-size: 1.02em; line-height: 1.3; font-weight: 500; text-align: left; background: #2a1f3dd8; border-left: .25em solid #fff3e2; border-radius: .6em; padding: .4em .8em; opacity: 0; transition: opacity .4s; max-width: 100% } #qtoasts div.on { opacity: 1 } .menu #qtoasts { right: 1.5vw; width: min(15vw, 21em); top: 9vh }'; document.head.appendChild(st); }
+-  const sideToast = (text, ms = 2400) => { text = String(text);
++  const stackToast = (text, ms = 2400) => { text = String(text);
+     let e = [...tBox.children].find(c => c.textContent === text && !c.gone);
+     if (!e) { while (tBox.children.length >= 4) tBox.firstChild.remove(); e = document.createElement('div'); e.textContent = text; tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
+     clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
++  /* CALM MESSAGES (switch HELD.calmmsg; off or missing = the stack above, exactly as before).
++     The plan's pictures showed up to four boxes piled at the right edge, a quarter of the screen wide. With the switch on there is ONE box:
++     - a message that arrives on its own (nobody pressed anything) waits its turn; nothing is dropped, it shows later, and it waits out an open menu;
++     - an answer to a press (a menu is open, or a button is down at that moment) takes the box at once, and what it cut short comes back after it;
++     - the same kind is joined into one line (rocks he is short of, pieces unloaded);
++     - a line seen in the last few minutes does not come back unless its words changed (a changed number is a changed fact);
++     - the save and picture line shows small, and only when it differs from last time or half a day has passed (the pause menu always has it);
++     - a message longer than two lines is told two lines at a time, cut between sentences, with small marks that say more is coming;
++     - words about the picture being lost or lowered, or a save in trouble, never wait: they get a box of their own above the other, at once. */
++  const CALMMSG = !!(window.HELD && window.HELD.calmmsg);
++  const calmToast = !CALMMSG ? null : (() => {
++    const css = document.createElement('style'); css.textContent = '#qtoasts.calm, #qmeasure { width: min(30vw, 23em) } #qmeasure { position: absolute; right: 5vw; top: 15vh; visibility: hidden; pointer-events: none; display: flex; flex-direction: column; align-items: flex-end } .menu #qtoasts.calm, .menu #qmeasure { width: min(34vw, 26em) } #qmeasure div { font-size: 1.02em; line-height: 1.3; font-weight: 500; text-align: left; border-left: .25em solid #fff3e2; padding: .4em .8em; max-width: 100% }'
++      + ' #qtoasts.calm div { transition: opacity .4s; position: relative } #qtoasts.calm div span { transition: opacity .16s } #qtoasts.calm div.turn span { opacity: 0 } #qtoasts.calm div.small, #qmeasure div.small { font-size: .84em; font-weight: 400; border-left-width: .15em; padding: .25em .7em } #qtoasts.calm div.small.on { opacity: .82 }'
++      + ' #qtoasts.calm div.urg { border-left-width: .5em; border-left-style: double } #qtoasts.calm b.pg { display: flex; gap: .3em; justify-content: flex-end; margin: .2em -.2em .05em 0; height: .62em } #qtoasts.calm b.pg i { width: .42em; height: .42em; border: .1em solid #fff3e2; border-radius: 50%; opacity: .8 } #qtoasts.calm b.pg i.f { background: #fff3e2; width: 1.15em; border-radius: .3em; opacity: 1 }';
++    document.head.appendChild(css); tBox.classList.add('calm');
++    const meas = document.createElement('div'), mBox = document.createElement('div'); meas.id = 'qmeasure'; meas.appendChild(mBox); document.getElementById('ui').appendChild(meas);
++    const REPEAT = 150000, now = () => performance.now(), seen = new Map(); const queue = []; let cur = null, fading = null, pumpT = 0, keyAt = -1e9;
++    addEventListener('keydown', () => { keyAt = now(); }, true);
++    const inMenu = () => typeof state !== 'undefined' && !!state.panel;
++    const pressed = () => { if (now() - keyAt < 350) return true; try { for (const g of navigator.getGamepads()) if (g && g.connected) for (const i of [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15]) if (g.buttons[i] && g.buttons[i].pressed) return true; } catch (e) { } return false; };
++    const URG = /picture (dropped|was too slow|is now)|richer picture|Measuring the picture|3D graphics|could not (?:save|start|load)|not saved|save failed|retrying/i;
++    const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
++    // kinds that are joined into one line. add() folds a new message into the data, text() writes the line. event: each one is news, so it is never held back as a repeat
++    const KINDS = [
++      { k: 'short', re: /^You are (?:short of|low on) (.+?): (?:(.+) still needs (\d+) more|(\d+) left)\. The marked rock has it\.$/,
++        add: (m, d) => { const a = (d.items ||= []), it = { name: m[1], why: m[2] || '', n: m[3], left: m[4] }, i = a.findIndex(x => x.name === it.name); if (i >= 0) a[i] = it; else a.push(it); },
++        text: d => { const a = d.items, x = a[0]; return a.length > 1 ? `Short of ${list(a.map(q => q.name))}: marked rocks have them.` : x.why ? `Short of ${x.name}: ${x.why} needs ${x.n} more. The marked rock has it.` : `Low on ${x.name}: ${x.left} left. The marked rock has it.`; } },
++      { k: 'unload', event: 1, re: /^(?:(\d+) pieces? unloaded into the stockpile|Unloaded (\d+) pieces? into the stockpile)$/, add: (m, d) => { d.n = (d.n || 0) + +(m[1] || m[2]); }, text: d => `${d.n} piece${d.n === 1 ? '' : 's'} unloaded into the stockpile` },
++    ];
++    // two lines at a time
++    const lineCount = (t, small) => { mBox.className = small ? 'small' : ''; mBox.textContent = t; const cs = getComputedStyle(mBox), h = mBox.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), lh = parseFloat(cs.lineHeight); mBox.textContent = ''; return h > 0 && lh > 0 ? Math.round(h / lh) : Math.ceil(t.length / 36); };
++    const sentences = t => { const out = []; let a = 0; for (let i = 0; i < t.length - 2; i++) if ('.!?…'.includes(t[i]) && t[i + 1] === ' ' && /[A-Z0-9"“'(]/.test(t[i + 2]) && !/(?:^| )[A-Za-z]$/.test(t.slice(a, i))) { out.push(t.slice(a, i + 1)); a = i + 2; } out.push(t.slice(a)); return out; };
++    const paginate = (t, small) => { const fits = x => lineCount(x, small) <= 2; if (fits(t)) return [t]; const pages = []; let p = '';
++      for (let s of sentences(t)) { const both = p ? p + ' ' + s : s; if (fits(both)) { p = both; continue; } if (p) pages.push(p); p = '';
++        for (let guard = 0; !fits(s) && guard < 8; guard++) { const cuts = []; const re = /[:;,] | (?=(?:and|but|or|so|then) )|\) | (?=\()/g; let m; while ((m = re.exec(s))) cuts.push(m.index + (m[0].trim() ? m[0].length - 1 : 0)); let c = cuts.filter(i => i > 12 && fits(s.slice(0, i))).pop();
++          if (c == null) { const w = s.split(' '); let n = w.length - 1; while (n > 1 && !fits(w.slice(0, n).join(' ') + '…')) n--; pages.push(w.slice(0, n).join(' ') + '…'); s = w.slice(n).join(' '); } else { pages.push(s.slice(0, c)); s = s.slice(c).trim(); } }
++        p = s; }
++      if (p) pages.push(p); return pages; };
++    const dur = m => { const n = m.pages[m.i].length; if (queue.length) return Math.max(2000, 1300 + n * 40); const read = Math.max(2400, 1800 + n * 45); return m.pages.length > 1 ? read : Math.max(read, Math.min(m.ms, 9000)); }; // others waiting: reading time only
++    // with a menu open the old spot is behind the panel, so the box sits on the panel's top right corner, over the empty end of its title row
++    const place = () => { const p = document.getElementById('panel'), ui = document.getElementById('ui'); if (!inMenu() || !p || p.hidden) { if (tBox.style.cssText) tBox.style.cssText = ''; if (tBox.parentNode !== ui) ui.appendChild(tBox); return; }
++      const r = p.getBoundingClientRect(); if (r.width < 50) return; const cs = getComputedStyle(ui), fs = parseFloat(cs.fontSize) || 16; if (tBox.parentNode !== document.body) document.body.appendChild(tBox); // #ui is one layer under the panel, so the box steps out of it while a menu is open
++      tBox.style.cssText = `position: fixed; z-index: 6; pointer-events: none; font-size: ${fs}px; text-shadow: ${cs.textShadow}; top: ${Math.max(4, Math.round(r.top - fs * .9))}px; right: ${Math.round(innerWidth - r.right + fs * 1.2)}px`; };
++    new MutationObserver(() => { place(); setTimeout(place, 0); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
++    const paint = m => { const e = m.el; e.textContent = ''; const s = document.createElement('span'); s.textContent = m.pages[m.i]; e.appendChild(s); if (m.pages.length > 1) { const b = document.createElement('b'); b.className = 'pg'; m.pages.forEach((_, i) => { const d = document.createElement('i'); if (i === m.i) d.className = 'f'; b.appendChild(d); }); e.appendChild(b); } e.className = (m.small ? 'small ' : '') + (e.classList.contains('on') ? 'on' : ''); };
++    const arm = m => { clearTimeout(m.tm); m.tm = setTimeout(() => step(m), dur(m)); };
++    const show = m => { clearTimeout(pumpT); place(); if (fading) { fading.remove(); fading = null; }
++      let e = cur && cur.el.isConnected ? cur.el : null; if (cur) clearTimeout(cur.tm); if (!e) { e = document.createElement('div'); tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
++      m.el = e; m.pages = paginate(m.text, m.small); m.i = 0; m.t0 = now(); cur = m; seen.set(m.text, m.t0); if (seen.size > 300) seen.delete(seen.keys().next().value); paint(m); arm(m); };
++    const step = m => { if (cur !== m) return; if (!m.el.isConnected) { cur = null; return pump(); }
++      if (m.i < m.pages.length - 1) { m.i++; m.el.classList.add('turn'); setTimeout(() => { if (cur !== m) return; paint(m); }, 170); m.t0 = now(); return arm(m); }
++      const e = m.el; cur = null; fading = e; e.gone = 1; e.classList.remove('on'); setTimeout(() => { e.remove(); if (fading === e) fading = null; }, 420); pumpT = setTimeout(pump, queue.length ? 440 : 560); };
++    const pump = () => { clearTimeout(pumpT); if (cur && !cur.el.isConnected) cur = null; if (cur || !queue.length) return; if (inMenu()) { pumpT = setTimeout(pump, 400); return; } if (fading && fading.isConnected) { pumpT = setTimeout(pump, 150); return; } show(queue.shift()); };
++    const urgent = (text, ms) => { let e = [...tBox.children].find(c => c.classList.contains('urg') && !c.gone); if (!e) { e = document.createElement('div'); e.className = 'urg'; tBox.insertBefore(e, tBox.firstChild); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); } e.textContent = text;
++      clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
++    const say = (text, ms = 2400) => { text = String(text); if (URG.test(text)) return urgent(text, ms);
++      const m = { text, ms };
++      if (/^Saved .+ · Picture: /.test(text)) { const fact = text.replace(/^Saved on this device\. Checking your account…/, 'Saved to your account'); let o = null; try { o = JSON.parse(localStorage.getItem('highclaim.qol.saveline')); } catch (e) { } if (o && o.x === fact && Date.now() - o.t < 12 * 3600e3) return; try { localStorage.setItem('highclaim.qol.saveline', JSON.stringify({ x: fact, t: Date.now() })); } catch (e) { } m.small = 1; m.ms = 3500; }
++      let mm = null; for (const K of KINDS) if ((mm = K.re.exec(text))) { m.K = K; m.key = K.k; m.data = {}; K.add(mm, m.data); m.text = K.text(m.data); break; }
++      const fold = x => { if (!m.K) return; m.K.add(mm, x.data); x.text = m.K.text(x.data); };
++      if (cur && cur.el.isConnected && (m.key ? cur.key === m.key : cur.text === m.text)) { if (m.K) { fold(cur); cur.pages = paginate(cur.text); cur.i = 0; seen.set(cur.text, now()); paint(cur); } cur.ms = Math.max(cur.ms, m.ms); cur.t0 = now(); return arm(cur); } // already up: it stays a little longer
++      const w = queue.find(x => m.key ? x.key === m.key : x.text === m.text); if (w) return fold(w); // already waiting
++      const reply = !m.small && (inMenu() || pressed());
++      if (!reply && !(m.K && m.K.event)) { const s = seen.get(m.text); if (s && now() - s < REPEAT) return; }
++      if (!reply) { queue.push(m); return pump(); }
++      const c = cur && cur.el.isConnected ? cur : null; // an answer to his press takes the box now; what it cuts short goes back to the front of the line
++      if (c && !c.reply && !c.small) { const half = now() - c.t0 > dur(c) * .6, from = half ? c.i + 1 : c.i; if (from < c.pages.length) queue.unshift(from === 0 ? { text: c.text, ms: c.ms, K: c.K, key: c.key, data: c.data } : { text: c.pages.slice(from).join(' '), ms: c.ms }); }
++      m.reply = 1; show(m); };
++    window.QOL_MSG = { queue, waiting: () => queue.length, get now() { return cur ? cur.pages[cur.i] : ''; }, paginate, say };
++    return say;
++  })();
++  const sideToast = calmToast || stackToast;
+   // THE SUGGESTED LINE. From the crystal heights to the summit it names one of two things and nothing else: the way on (wayOn() in ember-end.js) or the
+   // next part of the home project (saving.js knows the list), and a home part only when a press or a sale finishes it. While a road he can walk is unfinished it stays on the way on (morning check, Dec 30:
+   // the line led off into ten minutes of plain iron and stone, and sold what the roads ask for). A side upgrade is named only when neither can move, and never one
+@@ -235,6 +307,7 @@
+   // hold X at the trade post to keep selling one after another; it stops by itself at the amount open upgrades want
+   let heldFor = 0, stopped = false, lt = false, rt = false;
+   setInterval(() => {
++    if (typeof state === 'undefined' || typeof UI === 'undefined') return; // main.js loads after this file: on a slow load this timer ran first, and its error put up the "could not start" screen over a game that was running
+     let down = false, l = false, r2 = false; try { for (const g of navigator.getGamepads()) if (g?.connected) { if (g.buttons[2]?.pressed) down = true; if (g.buttons[6]?.pressed) l = true; if (g.buttons[7]?.pressed) r2 = true; } } catch { }
+     // LT and RT jump five rows (two lines in the smelter grid) in any menu
+     if (state.panel && UI.rows.length && ((l && !lt) || (r2 && !rt))) { const step = (UI.cols > 1 ? UI.cols * 2 : 5) * (r2 && !rt ? 1 : -1), s = Math.max(0, Math.min(UI.rows.length - 1, UI.sel + step)); if (s !== UI.sel) { UI.sel = s; sfx('ui'); UI.render(); } }
