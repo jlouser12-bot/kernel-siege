@@ -17,6 +17,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [91, ''],
     [90, 'The Suggested line now says what the way up still needs, and where to find it.', 3],
     [89, 'Home looks better: paving round the machines, worn paths, and lanterns for the night.', 4],
     [88, 'Small upgrades from the frost crown on are joined into fewer, bigger ones.', 3],
