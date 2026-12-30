@@ -1,5 +1,21 @@
 # dress.js: ground dressing for skies 4 to 7 (brief 2 of plans/next-round)
 
+## THIRD PASS (after the coordinator's looks check, about 17:00 ET Dec 30). Read this first; it replaces what differs above.
+
+1. Clear ground. Tall pieces (firs, cypresses, gates, basalt organs, snags, bellstalks, column stands, ring stones) now keep 2.6 to 5.5 m from every station (mirrors, cable ends, signs, footings, machines), stay out of a corridor up to 2.6 m wide along the straight lines between stations on the island and out to every station within 95 m (sight lines, beams, cable runs), and keep away from rocks and colliders. Small plants keep 1.2 to 1.8 m from stations (was .8 to 1.3). Checked by picture on the Lightway islands frostl3, frostl5, frostl6: no tall piece near a mirror (pictures/third-pass).
+   Known limit, not solved: a tall piece can still come between the camera and him when he stands near the rim and looks inward past it (seen once on ruin12 with a gate). The game camera does not know these meshes. If that bothers him, the fix is a third mesh for tall pieces hidden when the camera is close; say so and I build it.
+2. Sky 4 changes clearly now: two to three pools on mid and big islands, bare pebble beds that break the grass carpet, bigger ring stones in pairs, heather in broad purple mats, bellstalks in groups. Sky 5: more bare ice, firs in groups of two or three, snow banked against rocks and trunks.
+3. The hitch. Measured with tests/arr4.js under the browser profiler (tests/t3.js): the long frame on arrival is `readRenderTargetPixels` in previews.js (a menu picture being read back). In a headless loop that never waits for the graphics chip, that call has to wait for every frame still queued, so its length is just the backlog (I saw 6 s and 14 s with dress off, 131 s to 164 s with it on, and none at all in two other runs with it on; it depends on when a picture happens to be asked for). tests/gpu.js forces the chip to finish each frame: crest1 324 ms a frame with dress on, 331 ms off; frost1 247 on, 258 off. Hiding my meshes changes nothing. So drawing is not slower with the dressing.
+   My own work per step is 8 to 32 ms in the test machine. I still cut it: the shapes of each sky are now made while the title is up (one sky per frame), and the last step is split, so an island is survey, layout, ground, meshes on four separate frames three frames apart.
+   Not proven: that main's 8.3 s against 3.9 s was this same effect. I could not find main's script. Please rerun it; if it still shows a gap, send me the script name.
+
+Cost, third pass (lowest of 8, Lightest): skies 6 and 7 in tests/cost-sky6-7-SECRET.md: highest view 623k triangles; largest rise +99k triangles and +20 draws in one view with about ten dressed islands (j93, 310k/191 to 410k/211); j66 240 to 244 draws; j75 347 to 352. Skies 4 and 5: SEE_COST45. Per island now up to about 21k on crest1 (was 11k); cap unchanged.
+
+Tested on the third pass: own test off and on (also with moods and isles on, both saves); gate tests s70, s38, s4, s33, s37 identical off and on; ten road bots end the same off and on with `errs: []`. After the bots ran I widened the small-plant clearance round stations (one number); the own test was rerun on that final file, the bots were not.
+
+Pictures: pending/dress-sky4-before-after.jpg and dress-sky5-before-after.jpg now hold two ordinary walking views and one overview each, left now, right dressed. pending/dress-SECRET-sky6-7-before-after.jpg holds four walking pairs. More in dress/pictures/third-pass. I did not have main's exact trio spots; please reshoot those from the staged build.
+
+
 Thread "Dress the upper skies". Written 2026-12-30 about 16:00 ET against the mirror at build 99. Switch `HELD.dress`, hand over OFF.
 SECRET from Josh: everything about skies 6 and 7 (files with SECRET in the name). He is shown skies 4 and 5 only.
 
@@ -78,4 +94,4 @@ Honest reading against the brief's budget: the per-island rule (+2 draws, +60k) 
 Frost reeds read as grey spears: shorter, paler, bigger white plumes, fewer. Bellstalks too big: about 0.7 size. Violet colour wash on sky 4 was a flat blotch: much fainter. Pools appeared on only 4 islands: they need less room now. Tall pieces were almost never placed: they are placed first now. Too many draws in busy views: shorter view distances and the keeper.
 
 ## md5
-08c267b0f13c66a3940673271e61d3e9  dress.js (470 lines, 76914 bytes)
+a89907404800c127656afc285f8e7c7a  dress.js (third pass, 488 lines)
