@@ -1,6 +1,6 @@
 // Everything the game knows about: materials, ore rocks, smelting recipes and the upgrade catalog.
 // New content is added by adding entries here. Never rename or remove an id: saves refer to them.
-const GAME_TITLE = 'High Claim'; // working title
+const GAME_TITLE = 'Loftstone'; // Josh's choice, Dec 30. Only the shown name: save keys keep highclaim
 
 const ITEMS = {
   stone:      { name: 'Stone',        price: 1,  color: '#a58a93', natural: true },
