@@ -39,3 +39,6 @@ Nothing on the Xbox. Riding Skye for real with the new body was checked at 20:15
 
 
 Second pass numbers (Lightest, joshsave11): hero 9 draws, 18,106 triangles (old body 23 draws, 18,156). Re-run with the switch on after the scarf change: s70 clean (704), s45 clean, s38 ran, hv.js clean, g19 clean.
+
+## Shaders made before play (third hand-over, 21:35 UTC Dec 30)
+hero.js md5 12ed9c138f3082db01b65fa3a4f1a83b (replaces a03b2e44). One change: on the third frame of the title screen one shadow frame is drawn early into a 4 pixel scrap (shadowWarm), so the skinned shadow shader exists before he can move. His colour shaders were already made on the first frame. Counted with tests in skyelook/tests (pc.js on joshsave11, pc2.js on a copy where Skye has not hatched): with the switch on, no step of play makes a shader that the game with the switch off does not also make there.

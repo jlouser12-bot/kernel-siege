@@ -426,7 +426,9 @@ else (() => {
 
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   const BK = window.HELD && HELD.bank ? 1 : 0, BKMAX = .9 * (BK ? Math.min(1, +HELD.bank || 1) : 1), bkAx = new THREE.Vector3(0, 0, 1), bkQ = new THREE.Quaternion(); /* HELD.bank: the deeper banking (roll about the line of flight, wings join in, he slides off screen centre) */
-  hero.animate = (t, dt) => {
+  /* Nothing may be compiled in the middle of play. The colour shaders of a skinned body are made the first time it is drawn, which is on the title screen; its shadow shader would wait for the first shadow frame of play, so one shadow frame is drawn early, into a scrap of a picture, while the title is still up. */
+  let hwN = 0; const shadowWarm = () => { if (window.__skinShadowWarm || typeof renderer === 'undefined' || typeof camera === 'undefined') return; window.__skinShadowWarm = 1; try { const rt = new T.WebGLRenderTarget(4, 4), prev = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = au; rt.dispose(); } catch (e) { console.error('shadow warm', e); } };
+  hero.animate = (t, dt) => { if (hwN < 3 && ++hwN === 3) shadowWarm();
     const sp = Math.hypot(hero.vel.x, hero.vel.z), g = hero.grounded;
     // smoothed gait amounts, so starting and stopping ease in and out
     hero.w = ease(hero.w, g ? clamp(sp / 2.4) : 0, 10, dt);

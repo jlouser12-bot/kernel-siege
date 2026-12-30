@@ -15,3 +15,9 @@ Checked with the switch on: s70 clean (704 menus), s45 clean, g19 clean, g21, g2
 Not checked: Xbox. Hatchling stage pictures (same code path, stage 0 has no flight wings). Regalia, mantle and sun gear on the fused body (left as separate meshes on the same bones).
 
 Pictures: pending/skyelook-before-after-now.png and -grown.png. She looks the same by design; the gain is frame rate.
+
+## Shaders made before play (second hand-over, 21:35 UTC Dec 30)
+griffin.js md5 bff73df8e0600b8e857280d99bd751e9 (replaces 7064b48e), built from build 99's griffin.js (md5 7064b48e is the old hand-over; base is still c7381ac2 in griffin.orig.js). Change: with the switch on, warm() runs on the first eight frames (title screen): a zero-size speck of each skinned material, each behind a plain speck, is drawn, and on frame four one shadow frame is drawn early into a 4 pixel scrap. So both colour shaders and both skinned shadow shaders (one-sided and two-sided) exist before play, whether or not she has hatched.
+Why the plain specks: three's shadow pass shares one depth material and only re-picks its shader when skinning switches on or off, not when the side changes, so a two-sided skinned mesh drawn straight after a one-sided skinned one silently reuses the one-sided shader and the two-sided one would be compiled later in play.
+Counted (tests/pc2.js, save copy where Skye has not hatched, switch on): 0 new shaders at hatching, night, day, stage 2, stage 3, mounting, flying, landing. On joshsave11 with both switches on (tests/pc.js) every step makes the same or fewer than with both off.
+Found in the game as it is, both switches off, build 99, joshsave11 (not from these files): shaders are made in mid-play at the first walk (1 basic), first glide (1 lambert), first dive (2 basic), Skye reaching stage 3 (1 lambert) and the first landing from a ride (1 depth).

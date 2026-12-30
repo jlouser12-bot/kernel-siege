@@ -34,4 +34,14 @@ rep("    r.traverse(o => { if (o.isMesh) o.castShadow = true; });\n    return g;
     return b; }""")
 rep("if (st > 2) { b.crest.scale.setScalar(1.5); b.tail[0].scale.setScalar(1.45); } b.st = st; return b; }",
     "if (st > 2) { b.crest.scale.setScalar(1.5); b.tail[0].scale.setScalar(1.45); } b.st = st; return SKYE ? fuse(b) : b; }")
+rep("  function late(t, dt) {\n    if (!S) return;",
+"""  /* Nothing may be compiled in the middle of play (on the console that has cost the picture). The fused body uses skinned versions of the two materials, so on the very first frames, before the title screen is answered, a speck of each is drawn once, shadow pass included. It is there whether or not she has hatched yet. */
+  let warmN = 0, warmM = null;
+  function warm() { if (++warmN === 1) { const e = new T.BufferGeometry(), b = new T.Group(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1], ['skinWeight', 4]]) e.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n)); e.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(12), 4)); e.boundingSphere = new T.Sphere(V3(), 1); e.userData.noWeld = 1; b.position.copy(hero.pos); scene.add(b); b.updateMatrixWorld(true);
+      warmM = [GM, FM].map(mat => { /* a plain speck goes in front of each skinned one: the shadow pass shares one material and only picks its shader afresh when skinning switches on, so this is what makes it pick the one-sided and the two-sided skinned shadow shaders both */ const pl = new T.Mesh(e, mat); pl.castShadow = true; pl.frustumCulled = false; pl.userData.keep = true; b.add(pl); const m = new T.SkinnedMesh(e, mat); m.castShadow = true; m.frustumCulled = false; m.userData.keep = true; b.add(m); m.bind(new T.Skeleton([b]), new T.Matrix4()); return m; }); warmM.root = b; }
+    else if (warmN === 4) shadowWarm(); /* one early shadow frame, so the skinned shadow shader is made on the title screen too */ else if (warmN === 8 && warmM) { scene.remove(warmM.root); for (const m of warmM) m.skeleton.dispose(); warmM[0].geometry.dispose(); warmM = null; } }
+  const shadowWarm = () => { if (window.__skinShadowWarm || typeof renderer === 'undefined' || typeof camera === 'undefined') return; window.__skinShadowWarm = 1; try { const rt = new T.WebGLRenderTarget(4, 4), prev = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = au; rt.dispose(); } catch (e) { console.error('shadow warm', e); } };
+  function late(t, dt) {
+    if (SKYE && warmN < 8) { try { warm(); } catch (e) { warmN = 8; console.error('skyelook warm', e); } }
+    if (!S) return;""")
 open(sys.argv[1], 'w').write(s)
