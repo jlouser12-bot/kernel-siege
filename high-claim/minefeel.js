@@ -14,6 +14,7 @@ const MINEFEEL = {
   tap: .022,        // the same on an ordinary blow
   slots: 8,         // damaged or falling rocks shown this way at once; any beyond that look as they always have
   keep: 16,         // cut shapes kept in memory
+  near: 30, titleMs: 5, // while the title screen is up: rocks within this many metres of where he starts are cut then, at this many milliseconds a frame
   far: 45,          // beyond this many metres a breaking rock just goes, as before
   // seeds: how the rock is cut. out/up: how the pieces leave. g: how fast they fall. spin, rest (bounce), slide (0 stops dead, 1 ice), life: seconds before they crumble away. dust: how much. v: pitch of the thud.
   SKY: {
@@ -171,7 +172,7 @@ const minefeel = (() => {
   /* ----- chips and dust: one draw call each, and nothing at all while none are in the air ----- */
   const dm = new T.Object3D();
   function pool(N, geo, spin) { const m = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ color: '#ffffff' }), N); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); m.count = 0; m.visible = false; m.frustumCulled = false; m.userData.keep = true; m.castShadow = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); const L = [];
-    return { m, L, add(x, y, z, s, life, vx, vy, vz, g, c, floor) { if (L.length >= N) L.shift(); L.push({ x, y, z, s, life, t: 0, vx, vy, vz, g, c, floor, r: Math.random() * 6, hop: 0 }); },
+    return { m, L, show() { dm.position.copy(hero.pos); dm.scale.setScalar(0); dm.updateMatrix(); m.setMatrixAt(0, dm.matrix); m.instanceMatrix.needsUpdate = true; m.count = 1; m.visible = true; }, add(x, y, z, s, life, vx, vy, vz, g, c, floor) { if (L.length >= N) L.shift(); L.push({ x, y, z, s, life, t: 0, vx, vy, vz, g, c, floor, r: Math.random() * 6, hop: 0 }); },
       step(dt) { let n = 0; for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) >= L[i].life) L.splice(i, 1);
         for (const p of L) { const u = Math.max(0, p.t / p.life); if (p.t < 0) continue; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.floor) { p.y = p.floor; p.vy *= -.35; p.vx *= .5; p.vz *= .5; p.hop++; } if (!spin) { const k = Math.exp(-3.2 * dt); p.vx *= k; p.vz *= k; p.vy *= k; }
           const k = spin ? 1 - smooth(.65, 1, u) : smooth(0, .12, u) * (1 - u) * (1 - u) * 1.35, a = p.hop > 1 ? 0 : p.t; if (p.hop < 2) p.a = a; dm.position.set(p.x, p.y, p.z); dm.scale.set(p.s * k, p.s * k * (spin ? 1 : .5), p.s * k); dm.rotation.set(spin ? p.r + p.a * 9 : 0, p.r + p.a * (spin ? 6 : .5), 0); dm.updateMatrix(); m.setMatrixAt(n, dm.matrix); m.instanceColor.setXYZ(n, p.c.r, p.c.g, p.c.b); n++; }
@@ -250,14 +251,25 @@ const minefeel = (() => {
   const DUST = C('#d8cbc2');
 
   /* ----- every frame ----- */
-  let scan = 0, warm = null;
+  let scan = 0, warm = null, first = 0, extra = [];
+  /* Nothing may be compiled or first handed to the graphics chip in the middle of play: on the console that kind of sudden work has cost the picture.
+     So on the very first frame, before the title screen is shown, all slots are made and every material here is drawn once, shrunk to nothing. */
+  function makeReady() { const e = new T.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1], ['crk', 3]]) e.setAttribute(k, new T.Float32BufferAttribute(new Float32Array(3 * n), n)); e.boundingSphere = new T.Sphere(V3(), 1);
+    while (slots.length < MINEFEEL.slots) newSlot(); for (const s of slots) { const m = new T.Mesh(e, s.crystal); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.keep = true; m.customDepthMaterial = s.depth; scene.add(m); extra.push(m); s.ghost.geometry = e; s.ghost.material = s.prop; s.ghost.visible = true; for (const o of [m, s.ghost]) { o.position.copy(hero.pos); o.updateMatrixWorld(true); } }
+    for (const p of [chips, dust]) p.show(); }
+  function readyDone() { for (const m of extra) scene.remove(m); extra.length = 0; for (const s of slots) if (!s.mode) s.ghost.visible = false; for (const p of [chips, dust]) if (!p.L.length) p.m.visible = false; }
+  const wants = n => n.alive && !n.mf && n.mesh.visible && n.d.tier <= ST.pickTier && !cuts.has(keyOf(n).uuid + MINEFEEL.SKY[skyOf(n)].cut);
+  const begin = b => { const way = MINEFEEL.SKY[skyOf(b)].cut, src = keyOf(b); prep = { n: b, id: src.uuid + way, gen: fracture(src, b.d, way, 1 + cuts.size % 5) }; };
+  function carve(ms) { const t0 = performance.now(); let f = null; do f = prep.gen.next().value || null; while (!f && performance.now() - t0 < ms); if (state.play) slice = Math.max(slice, performance.now() - t0); if (!f) return;
+    const n = prep.n; f.id = prep.id; f.users = 0; cuts.set(f.id, f); built++; prep = null; const s = claim(n); if (s) { still(s, f); s.mode = 'warm'; s.n = null; for (const p of s.P) p.s = 0; place(s); const g = s.ghost; g.geometry = f.g; g.material = matOf(s, n); g.position.copy(n.mesh.position); g.scale.setScalar(.01); g.visible = true; warm = { s, n: 0 }; } } // shown to the graphics chip once, shrunk to nothing, so the first blow never stumbles
+  const cool = () => { if (++warm.n > 2) { const s = warm.s; s.f.users--; s.f = null; s.mode = ''; s.ghost.visible = false; warm = null; } };
+  function onTitle() { if (warm) return cool(); if (prep) return carve(MINEFEEL.titleMs); if ((scan -= 1) > 0) return; let b = null, bd = MINEFEEL.near; if (cuts.size < MINEFEEL.keep) for (const n of nodes) { const d = Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z); if (d < bd && Math.abs(n.y - hero.pos.y) < 12 && wants(n)) { bd = d; b = n; } } if (b) begin(b); else scan = 30; }
   tick.push((t, dt) => {
-    if (!S || !state.play) return; try {
+    if (first < 6) { try { if (++first === 1) makeReady(); else if (first === 6) readyDone(); } catch (e) { first = 6; minefeel.err = minefeel.err || String(e && e.stack || e); console.error('minefeel', e); } }
+    if (!S) return; if (!state.play) { if (first >= 6) try { onTitle(); } catch (e) { minefeel.err = minefeel.err || String(e && e.stack || e); prep = null; } return; } try {
       posing(); pieces(dt); chips.step(dt); dust.step(dt);
-      if (warm) { if (++warm.n > 2) { const s = warm.s; s.f.users--; s.f = null; s.mode = ''; s.ghost.visible = false; warm = null; } }
-      else if (prep) { const t0 = performance.now(); let f = null; do f = prep.gen.next().value || null; while (!f && performance.now() - t0 < 1.6); slice = Math.max(slice, performance.now() - t0); // cut a little per frame while he walks up
-        if (f) { const n = prep.n; f.id = prep.id; f.users = 0; cuts.set(f.id, f); built++; prep = null; const s = claim(n); if (s) { still(s, f); s.mode = 'warm'; s.n = null; for (const p of s.P) p.s = 0; place(s); const g = s.ghost; g.geometry = f.g; g.material = matOf(s, n); g.position.copy(n.mesh.position); g.scale.setScalar(.01); g.visible = true; warm = { s, n: 0 }; } } } // shown to the graphics chip once, shrunk to nothing, so the first blow never stumbles
-      else if ((scan -= dt) <= 0) { scan = .1; let b = null, bd = 14; for (const n of nodes) { if (!n.alive || n.mf || !n.mesh.visible || n.d.tier > ST.pickTier || Math.abs(n.y - hero.pos.y) > 6) continue; const d = n === mining.target ? 0 : Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z); if (d < bd && !cuts.has(keyOf(n).uuid + MINEFEEL.SKY[skyOf(n)].cut)) { bd = d; b = n; } } if (b) { const way = MINEFEEL.SKY[skyOf(b)].cut, src = keyOf(b); prep = { n: b, id: src.uuid + way, gen: fracture(src, b.d, way, 1 + cuts.size % 5) }; } }
+      if (warm) cool(); else if (prep) carve(1.6); // cut a little per frame while he walks up
+      else if ((scan -= dt) <= 0) { scan = .1; let b = null, bd = 14; for (const n of nodes) { if (Math.abs(n.y - hero.pos.y) > 6) continue; const d = n === mining.target ? 0 : Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z); if (d < bd && wants(n)) { bd = d; b = n; } } if (b) begin(b); }
       for (const s of slots) { if (!s.mode || s.mode === 'warm') continue; s.t += dt; const n = s.n;
         if (s.mode === 'rock') { if (!n.alive || n.hp >= n.d.hp || n.mf !== s) { undress(s); continue; }
           // cracks: they run out from the blow, a touch too far, and settle; the pieces work loose along them
@@ -269,5 +281,5 @@ const minefeel = (() => {
         else { s.U.uCrack.value.x = s.let ? Math.max(.004, s.U.uCrack.value.x - dt * .2) : .02; if (!s.let) { const u = clamp(s.t / Math.max(.001, s.wait)), g = .045 * (1 - Math.pow(1 - u, 3)); for (let i = 0; i < s.f.cells.length; i++) { const p = s.P[i], o = s.f.cells[i].c; if (p.off) continue; const L = o.length() || 1; p.t.set(o.x / L * g, Math.max(0, o.y) * g * .6, o.z / L * g); } if (s.t >= s.wait) letGo(s); }
           if (s.hot) { s.hot = Math.max(0, s.hot - dt / 1.1); s.U.uHeat.value = s.hot * s.hot; } const live = fall(s, dt); if (s.let && !live) { undress(s); continue; } place(s); } }
     } catch (e) { if (!minefeel.err) { minefeel.err = String(e && e.stack || e); console.error('minefeel', e); } } });
-  return { on: true, gen: fracture, slots, cuts, chips, dust, skyOf, cutOf, pose, fracture(...a) { const g = fracture(...a); let f = null; while (!f) f = g.next().value || null; return f; }, get built() { return built; }, get worst() { return ms; }, get slice() { return slice; }, err: '' };
+  return { on: true, get busy() { return !!(prep || warm || first < 6 || !state.play && scan <= 0); }, gen: fracture, slots, cuts, chips, dust, skyOf, cutOf, pose, fracture(...a) { const g = fracture(...a); let f = null; while (!f) f = g.next().value || null; return f; }, get built() { return built; }, get worst() { return ms; }, get slice() { return slice; }, err: '' };
 })();
