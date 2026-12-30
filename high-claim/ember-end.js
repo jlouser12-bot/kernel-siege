@@ -58,3 +58,6 @@ window.wayOn = (() => {
     st.use = function () { const b = S[r] && S[r][k] || {}; if (b[f] || Object.keys(b).some(q => b[q])) return use.call(this); const miss = Object.keys(m).filter(i => have(i) < m[i]); if (!miss.length) return use.call(this);
       const t0 = toast; let said = ''; try { toast = (t, ms) => { said = t; }; use.call(this); } finally { toast = t0; }
       toast(said + ' Scratched underneath: "Have these in the stockpile before you start: ' + miss.map(i => m[i] + ' ' + (ITEMS[i] ? ITEMS[i].name.toLowerCase() : i) + (m[i] > 1 && /bar$/i.test(ITEMS[i]?.name || '') ? 's' : '')).join(', ') + '."', 12000); }; } }
+
+// three refusals for want of bars, and the station takes the ore instead (ruins.js, L6.forge)
+L6.forge([['sheart', { heart: 4, sunbrass: 6 }], ['dshack', { sunbrass: 2, gear: 3 }], ['wwheel', { gear: 4, sunbrass: 4 }], ['wrails', { embersteel: 3 }], ['sq5', { cloudsteel: 3, glacier: 3 }]]);
