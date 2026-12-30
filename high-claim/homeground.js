@@ -49,21 +49,21 @@ const homeGround = (() => {
   function materials() { const [a, b] = pictures(); UN = { uYM: { value: tex }, uYA: { value: a }, uYB: { value: b } };
     const m = flat({ rim: .35 }), f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); Object.assign(s.uniforms, UN);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vYP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvYP = vec3(position.x, normal.y, position.z);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vYP; uniform sampler2D uYM, uYA, uYB; vec2 yTilt; float yLamp;').replace('#include <color_fragment>', `#include <color_fragment>
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vYP; uniform sampler2D uYM, uYA, uYB; vec2 yTilt; float yLamp, yOn;').replace('#include <color_fragment>', `#include <color_fragment>
         vec4 ym = texture2D(uYM, vYP.xz / ${S_M.toFixed(1)} + .5), ya = texture2D(uYA, vYP.xz / ${TILE.toFixed(1)}), yb = texture2D(uYB, vYP.xz / ${TILE.toFixed(1)});
         float yUp = smoothstep(.62, .82, vYP.y), yE = ym.r + (yb.a - .5) * .62, yD = smoothstep(.4, .54, yE) * yUp, yLip = smoothstep(.16, .4, yE) * yUp * (1. - yD);
         float yP = textureLod(uYM, (vYP.xz + (yb.rg - .5) * 2.4) / ${S_M.toFixed(1)} + .5, 0.).g, yS = smoothstep(.36, .44, yP + (ya.a - .5) * .3) * yUp, yT = yS * smoothstep(.12, .5, ya.b);
         vec3 yEarth = mix(${v3('#8f5638')}, ${v3('#d39a63')}, yb.b), yStone = mix(${v3('#85707f')}, ${v3('#c4a9a2')}, ya.a) * (.8 + .24 * ya.b);
         yEarth = mix(yEarth, mix(${v3('#6b4a3c')}, diffuseColor.rgb * .8, smoothstep(.95, .35, yP) * .85), yS * .9); // between the stones: dark earth, then moss towards the rim
         diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .38 * yLip), mix(yEarth * (.78 + .22 * smoothstep(.4, .75, yE)), yStone, yT), max(yD, yT));
-        diffuseColor.rgb *= 1. - ym.b * vec3(.5, .46, .36); yTilt = (ya.rg - .5) * 2. * yS; yLamp = ym.a * mix(.5, 1., max(yD, yT));`)
+        diffuseColor.rgb *= 1. - ym.b * vec3(.5, .46, .36); yTilt = (ya.rg - .5) * 2. * yS; yOn = max(yD, yT); yLamp = ym.a * mix(.55, 1., yOn);`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(normal + (viewMatrix * vec4(yTilt.x, 0., yTilt.y, 0.)).xyz * .62);')
-        .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(1.5, .82, .34) * yLamp * uNight * 1.9;\n#include <opaque_fragment>`); };
+        .replace('#include <opaque_fragment>', `outgoingLight += mix(vec3(1., .74, .46) * dot(diffuseColor.rgb, vec3(.33)) * .8 + diffuseColor.rgb * .16, diffuseColor.rgb * vec3(1.5, .82, .34), clamp(yOn, 0., 1.)) * yLamp * uNight * 1.9;\n#include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'homeground'; main.group.children[0].material = m; mat = m;
     const g = MAT.grass, g0 = g.onBeforeCompile, k0 = g.customProgramCacheKey(); g.onBeforeCompile = s => { g0(s); Object.assign(s.uniforms, UN);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D uYM; uniform float uNight;').replace('#include <color_vertex>', `#include <color_vertex>
         #ifdef USE_INSTANCING
-        { vec3 yo = instanceMatrix[3].xyz; if (abs(yo.y - ${(main.y + 2).toFixed(1)}) < 7. && max(abs(yo.x), abs(yo.z)) < 29.) { vec4 yq = textureLod(uYM, yo.xz / ${S_M.toFixed(1)} + .5, 0.); vColor.rgb *= (1. - yq.b * vec3(.5, .46, .36)) ; float yl = yq.a * uNight; vColor.rgb = mix(vColor.rgb, vec3(1., .62, .26) * dot(vColor.rgb, vec3(.33)), .6 * yl) * (1. + 2.6 * yl); } }
+        { vec3 yo = instanceMatrix[3].xyz; if (abs(yo.y - ${(main.y + 2).toFixed(1)}) < 7. && max(abs(yo.x), abs(yo.z)) < 29.) { vec4 yq = textureLod(uYM, yo.xz / ${S_M.toFixed(1)} + .5, 0.); vColor.rgb *= (1. - yq.b * vec3(.5, .46, .36)) ; float yl = yq.a * uNight; vColor.rgb = mix(vColor.rgb, vec3(1., .72, .42) * dot(vColor.rgb, vec3(.33)), .72 * yl) * (1. + 2.1 * yl); } }
         #endif`); };
     g.customProgramCacheKey = () => k0 + 'hg'; g.needsUpdate = true; }
   let mat = null;
@@ -109,6 +109,7 @@ const homeGround = (() => {
   function lay(belts) { const E = yard.ends(), L = places(); for (const e of E) if (!L.some(q => q.id === e.id)) L.push({ id: e.id, x: e.x, z: e.z, y: main.at(e.x, e.z), r: 1.6 }); const ways = trails(L); goal.set(base);
     ways.forEach((w, n) => { const s = L[n]; if (!w) return; for (let i = 0; i < w.length - 1; i++) seg(goal, ...w[i], ...w[i + 1], .34 + .1 * noise(w[i][0] * .8, 5, w[i][1] * .8), D, .92, .42); });
     for (const s of L) { const e = E.find(q => q.id === s.id); if (e || !ways[L.indexOf(s)]) continue; if (read(base, s.x, s.z, P) < .5) dot(goal, s.x, s.z, .55, D, .85, .5); }
+    for (const s of L) if (/^(stock|bench|smelter)$/.test(s.id) && read(base, s.x, s.z, P) < .6) { const m = yard.movable[s.id], q = m && m.now || s; dot(goal, q.x, q.z, m ? m.R + .15 : 1.4, P, 1, .6); dot(goal, q.x, q.z, m ? m.R + .4 : 1.6, D, 1, .5); } // a machine he has moved takes a patch of paving with it
     for (const e of E) { const pot = /^pot/.test(e.id); dot(goal, e.x, e.z, pot ? 1.25 : 1, D, 1, .5); if (pot || e.id === 'drill') dot(goal, e.x, e.z, 1.35, P, .8, .6); }
     for (const c of colliders) if (c.y1 > main.y && (c.y0 || 0) < main.y + 7 && c.r < 2.6 && Math.hypot(c.x, c.z) < 28 && !(typeof nodes !== 'undefined' && nodes.some(n => n.isle === 'main' && Math.hypot(n.x - c.x, n.z - c.z) < .3)) && Math.abs((c.y0 || 0) + 1 - main.at(c.x, c.z)) < 1.6) dot(goal, c.x, c.z, c.r * .75, SH, .85, c.r * .55 + .25);
     for (const b of belts) { const q = b.curve.getPoints(Math.ceil(b.len / .8)); for (let i = 0; i < q.length - 1; i++) { seg(goal, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z, .3, D, .62, .4); seg(goal, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z, .2, SH, .5, .3); } }
