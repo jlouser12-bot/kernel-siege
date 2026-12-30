@@ -75,7 +75,7 @@ const UI = {
       for (const u of UPGRADES) if (u.gadget && owned(u.id)) { const on = S.equip.includes(u.id); rows.push({ img: u.id, html: `<span class="tick">${on ? '●' : '○'}</span>${esc(u.name)}`, sub: esc(u.desc), right: on ? 'on your pack' : 'off', dim: !on, act: () => toggleGadget(u.id) }); }
       if (ST.remoteSell) rows.push({ html: 'Fire the merchant flare', sub: 'Sell from here.', act: () => this.open('trade') });
       if (ST.kit) rows.push({ img: 'w_kit', html: 'Set something down here', sub: `Supply crates, camp braziers and lamp posts. ${S.placed.length} of ${KIT_MAX} out.`, act: () => this.open('kit') });
-      if (ST.stream && typeof streams !== 'undefined') rows.push(streams.packRow(() => this.close()));
+      if (ST.stream && typeof streams !== 'undefined') rows.push(streams.packRow(() => this.close())); if (typeof yard !== 'undefined') rows.push(...yard.packRows(() => this.close()));
       if (ST.drumPower) rows.push(launchers.packRow(() => this.close())); if (ST.lightPosts) rows.push(...frostRoad.packRows(() => this.close()));
       if (ST.ventLift) rows.push(launchers.ventRow(() => this.close())); if (ST.thump) rows.push(thumper.packRow(() => this.close()));
       const g = nextGoal(); if (g) rows.push({ img: g.id, html: `Within reach: ${esc(g.name)}`, sub: esc(g.desc) + '<br>' + costLine(g), act: () => { } });
