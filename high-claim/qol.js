@@ -4,7 +4,9 @@
   const GOLD = '<b style="color:#ffcf7a">', pic = id => `<img class="mi" data-pv="item:${id}" alt="">`;
   const openUps = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') out.push({ u: v.u, t }); return out; };
   // what the upgrades he can see right now ask for, per item: { n, names }
-  const wanted = () => { const w = {}; for (const { u } of openUps()) for (const k in u.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); e.n += u.mats[k]; e.names.push(u.name); } return w; };
+  const wanted = () => { const w = {}; for (const { u } of openUps()) for (const k in u.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); e.n += u.mats[k]; e.names.push(u.name); }
+    try { const nx = window.wayOn && wayOn()?.next; if (nx) for (const k in nx.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); if (!e.names.includes(nx.name)) { e.n += nx.mats[k]; e.names.push(nx.name); } } } catch (e) { } // the gate after the next one: do not sell what it will ask for
+    return w; };
   const chips = bag => { const ids = Object.keys(ITEMS).filter(i => bag[i] > 0); return ids.length ? ids.map(i => `<span class="chip">${pic(i)}<b>${bag[i]}</b> ${esc(ITEMS[i].name.toLowerCase())}</span>`).join('') : 'empty'; };
 
   let packTabs = false, lastPlace = '', tabStash = null, ctrlText = '', mapZoom = null, mapOre = 'all', spareSure = null, spareSel = -1;
@@ -139,7 +141,8 @@
     if (!e) { while (tBox.children.length >= 4) tBox.firstChild.remove(); e = document.createElement('div'); e.textContent = text; tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
     clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
   // THE SUGGESTED LINE. From the crystal heights to the summit it names one of two things and nothing else: the way on (wayOn() in ember-end.js) or the
-  // next part of the home project (saving.js knows the list), whichever is nearer to done. A side upgrade is named only when neither can move, and never one
+  // next part of the home project (saving.js knows the list), and a home part only when a press or a sale finishes it. While a road he can walk is unfinished it stays on the way on (morning check, Dec 30:
+  // the line led off into ten minutes of plain iron and stone, and sold what the roads ask for). A side upgrade is named only when neither can move, and never one
   // that would eat something the way on is waiting for. Before the crystal heights and after everything is built, the older rule holds: the cheapest ready thing, then the cheapest.
   // A home part he could finish but leaves alone for 15 minutes of play stops being named. Kept on the device, not in the save.
   const goal0 = nextGoal, PASS = 480, PASSHOME = 900, passKey = 'highclaim.qol.passed'; let pass = null, passT = -1, passId = '', passSaved = 0;
@@ -156,32 +159,41 @@
   const eats = (u, way) => { const a = solve(way.mats).lack, b = solve(u.mats).lack, c = solve(plus(way.mats, u.mats)).lack; for (const k in c) if (c[k] > (a[k] || 0) + (b[k] || 0)) return true; return !!(u.coin && way.coin) && S.coin + spareCoin() - u.coin < way.coin; };
   /* where a thing is mined, from the rocks themselves: the open sky with the most of them, that his pick can break */
   const SKY = [['reef', 'the canyon reefs'], ['belt', 'the storm belt'], ['crest', 'the crystal heights'], ['frost', 'the frost crown'], ['ruin', 'the ruins'], ['ember', 'the ember isles'], ['quiet', 'the quiet sky'], ['wreck', 'the wrecks'], ['far', 'the far light']];
-  const whereIs = k => { const c = {}; for (const n of nodes) if (n.d.item === k && n.d.tier <= ST.pickTier && nodeOpen(n)) { const e = SKY.find(q => n.isle.startsWith(q[0])), w = e ? e[1] : 'home'; c[w] = (c[w] || 0) + 1; } return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
+  const REACH = { frost: () => ST.cable6, ruin: () => ST.cable9, ember: () => ST.cable11, quiet: () => ST.cable13 }; /* rocks up there count only once the line to them is built */
+  const whereIs = k => { const c = {}; for (const n of nodes) if (n.d.item === k && n.d.tier <= ST.pickTier && nodeOpen(n)) { const e = SKY.find(q => n.isle.startsWith(q[0])); if (e && REACH[e[0]] && !REACH[e[0]]()) continue; const w = e ? e[1] : 'home'; c[w] = (c[w] || 0) + 1; } return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
   const many = (k, n) => { const t = ITEMS[k].name.toLowerCase(); return `${n.toLocaleString('en-US')} ${n > 1 && /(bar|ingot|gear|crystal|pearl|cap|relic|ember stone)$/.test(t) ? t + 's' : t}`; };
   const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
   /* everything he could sell without touching what an open upgrade, the way on or this home part asks for */
   const spareCoin = () => { const w = wanted(); let c = 0; for (const k in ITEMS) c += Math.max(0, have(k) - (w[k] ? w[k].n : 0)) * sellPrice(k); return c; };
+  const waits = k => !!(window.wayOn && wayOn.waits && wayOn.waits(k));
+  /* the thing most likely to run out first: how much is asked for against how much the rocks he can reach give in one round */
+  const tight = l => { const g = {}; for (const n of nodes) if (l[n.d.item] && n.d.tier <= ST.pickTier && nodeOpen(n)) g[n.d.item] = (g[n.d.item] || 0) + (n.d.drops || 1); return Object.keys(l).sort((a, b) => l[b] / (g[b] || .1) - l[a] / (g[a] || .1)); };
+  /* one trip for two gates: what the way on and the gate after it still ask for together, only things he can mine today; '' when the gate after adds nothing to fetch */
+  const both = (u, way, most, lead) => { const nx = way.next, can = l => tight(l).filter(k => whereIs(k) && !waits(k)), one = solve(u.mats).lack;
+    const l = nx ? solve(plus(u.mats, nx.mats)).lack : one, ids = can(l), more = nx && can(l).some(k => l[k] > (one[k] || 0)); if (!ids.length || (!more && lead !== '. Also')) return '';
+    const bits = ids.slice(0, most).map(k => `${pic(k)} ${esc(many(k, l[k]))} <i>(${whereIs(k)})</i>`); if (ids.length > most) bits.push('a little more'); return `${lead}${more ? ` for this and the next one (${esc(nx.name)})` : ''}: ${and(bits)}`; };
   /* how one thing stands: now 0 build it, 1 a press or a sale away, 2 something to go and get; left is what is still to get, by worth */
   const stand = (u, way) => { const { lack, melt } = solve(u.mats), coin = Math.max(0, (u.coin || 0) - S.coin), L = Object.keys(lack), M = Object.keys(melt), road = way && way.road, blueprint = u.bp && !S.bp[u.id] ? u.bp : 0, spare = coin && !way ? spareCoin() : 0;
     const now = !missingFor(u).length ? 0 : !L.length && !road && !blueprint && (!coin || spare >= coin) ? 1 : 2; let left = L.reduce((a, k) => a + lack[k] * ITEMS[k].price, 0) + (now === 2 ? coin : 0) + blueprint + (road ? 6000 : 0);
     const page = (TRACKS.find(t => t.id === u.track) || {}).name || ''; let say;
     if (now === 0) say = `<em>ready at the workbench</em>${page ? ` (${esc(page)})` : ''}`;
-    else if (road && / It grows at .+$/.test(way.text)) say = `needs ${pic(road)} ${esc(ITEMS[road].name.toLowerCase())}, ${esc(way.text.replace(/^.* It grows at/, 'which grows at'))}`;
+    else if (road && / It grows at .+$/.test(way.text)) say = `needs ${pic(road)} ${esc(ITEMS[road].name.toLowerCase())}, ${esc(way.text.replace(/^.* It grows at/, 'which grows at').replace(both(u, way, 2, '. Also') ? /:.*$/ : /$^/, ''))}${both(u, way, 2, '. Also')}`;
     else if (now === 1 && coin) say = `${coin.toLocaleString('en-US')} coin short, and the trade post buys your spare bars`;
     else if (now === 1) say = M.length ? `press ${key('X', 'X')} on it at the workbench: the smelter makes ${and(M.map(k => `${pic(k)} ${esc(many(k, melt[k]))}`))} first` : 'the smelter is pouring the last of it';
-    else { const a = L.sort((x, y) => lack[y] * ITEMS[y].price - lack[x] * ITEMS[x].price), bits = a.slice(0, 3).map(k => { const w = whereIs(k); return `${pic(k)} ${esc(many(k, lack[k]))}${w ? ` <i>(${w})</i>` : ''}`; }); if (a.length > 3) bits.push('a little more'); if (coin) bits.push(`${coin.toLocaleString('en-US')} coin`); if (blueprint) bits.push(`its blueprint, ${blueprint} coin at the trade post`); say = 'still to get: ' + and(bits); }
-    return { u, now, left, say, stuck: L.some(k => !(road === k) && !whereIs(k)) }; };
+    else if (way && both(u, way, 3, 'still to get')) say = both(u, way, 3, 'still to get') + (coin ? ` and ${coin.toLocaleString('en-US')} coin` : '');
+    else { const a = tight(lack), bits = a.slice(0, 3).map(k => { const w = whereIs(k); return `${pic(k)} ${esc(many(k, lack[k]))}${w ? ` <i>(${w})</i>` : ''}`; }); if (a.length > 3) bits.push('a little more'); if (coin) bits.push(`${coin.toLocaleString('en-US')} coin`); if (blueprint) bits.push(`its blueprint, ${blueprint} coin at the trade post`); say = 'still to get: ' + and(bits); }
+    return { u, now, left, say, stuck: L.some(k => !waits(k) && !whereIs(k)) }; };
   const home = () => { try { if (typeof saving === 'undefined' || !saving) return null; for (const p of saving.list()) for (const id of p.parts) if (!owned(id)) { const u = UPGRADES.find(q => q.id === id); return u && !u.locked && !blockerOf(u) ? u : null; } } catch (e) { } return null; };
   const before = up => { const t = passed(), ready = up.filter(u => !missingFor(u).length), r = ready.find(u => !(t[u.id] >= PASS));
     if (r) { passing(t, r.id); if (t[r.id] >= PASS) { for (const u of ready) t[u.id] = PASS; keepPass(); } else return r; } else passT = -1;
     return up.find(u => !(t[u.id] >= PASS)) || null; };
-  let last = null, lastAt = -1e9, lastKey = '', held = ''; const isUp = id => !!(S.up && S.up[id]);
+  let last = null, lastAt = -1e9, lastKey = ''; const isUp = id => !!(S.up && S.up[id]);
   const pick = () => { const way = window.wayOn ? wayOn() : null, h = ST.cable6 ? home() : null, cheap = () => openUps().map(o => o.u).sort((a, b) => matCount(a) - matCount(b));
     if (!(way && way.u) && !h) return { u: before(cheap()) || goal0() };
-    const t = passed(), W = way && way.u ? stand(way.u, way) : null, H = h && !(W && (t[h.id] >= PASSHOME || eats(h, way.u))) ? stand(h) : null;
-    let g = !H ? W : !W ? H : W.now < 2 ? W : H.now < 2 ? H : H.left < W.left * (held === h.id ? 1.25 : .8) ? H : W; /* the margin keeps the line from flicking between the two */
+    const t = passed(), W = way && way.u ? stand(way.u, way) : null, H = h && !(W && (window.wayOn.roadOpen?.() || t[h.id] >= PASSHOME || eats(h, way.u))) ? stand(h) : null;
+    let g = !H ? W : !W ? H : W.now < 2 ? W : H.now < 2 ? H : W; /* a home part that still needs mining waits: the way on is mined for first */
     if (g && g.now === 2 && g.stuck) { const o = g === W ? H : W; if (o && !o.stuck) g = o; else { const s = cheap().find(u => !missingFor(u).length && !(way && way.u && eats(u, way.u))); if (s) g = { u: s }; } }
-    if (W && g === H && H.now < 2) passing(t, h.id); else passT = -1; held = g.u.id; return g; };
+    if (W && g === H && H.now < 2) passing(t, h.id); else passT = -1; return g; };
   const suggest = () => { const k = Object.keys(S.up).length + '|' + S.created, n = performance.now(); if (last && k === lastKey && n - lastAt < 500 && n >= lastAt && !isUp(last.u && last.u.id)) return last; lastKey = k; lastAt = n; return last = pick(); };
   nextGoal = function () { try { const g = suggest(); return g.u || null; } catch (e) { if (!nextGoal.err) { nextGoal.err = 1; console.error('suggested', e); } } return goal0(); };
   window.QOL_SUGGEST = () => { last = null; return suggest(); }; // for tests
