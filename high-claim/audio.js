@@ -176,9 +176,9 @@ const Sound = (() => {
   /* ---------- the small sounds (replaces sfx() from game.js; same call, same names, plus 'deny' and 'build' which used to be silent) ---------- */
   let noiseBuf = null; const lastAt = {};
   // Measured (tests/mix.js): the music sits near -20 LUFS, and these used to be 11 to 32 below it, so a television would have swallowed them. The last three were too loud.
-  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85 };
+  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7 };
   const ringing = []; // the long sounds still in the air, so a skipped moment can let them go
-  const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick']); // OWN: these place the pitch themselves
+  const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4, sightold: 20, sightbirds: 5, sightlights: 20 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick']); // OWN: these place the pitch themselves
   function play(kind, pitch = 1, v = 1) {
     if (v <= .01 || !ctx || vol() <= 0) return; if (ctx.state !== 'running') { wake(); return; } if (!started) begin();
     const t = ctx.currentTime; if (kind === 'wake') return; const key = kind + Math.round(pitch * 20); // chords (the same sound at several pitches at once) are allowed, the very same sound twice in one instant is not
@@ -219,6 +219,9 @@ const Sound = (() => {
         tone(mtof(c[1] - 12), 4.5, 'sine', .15, 0, 1, .02); tone(mtof(c[1]) * 2.4, 1.6, 'sine', .02, 0); noise(.5, .16, 'lowpass', 240, 0, .5);
         up.forEach((f, i) => { tone(f, 3.4 - i * .2, 'triangle', .05, .5 + i * .42, 1, .05); tone(f * 2.003, 1.8, 'sine', .014, .5 + i * .42); }); break; }
       case 'still': { const c = SKIES[findSky()].ch[0]; tone(mtof(c[1]), 5, 'sine', .07, 0, 1, .8); [c[2], c[3], c[2] + 12].map(mtof).forEach((f, i) => { tone(f, 4 - i * .3, 'triangle', .045, .4 + i * .7, 1, .12); tone(f * 2.003, 2, 'sine', .01, .4 + i * .7); }); break; } // a quiet moment
+      case 'sightold': { const f = mtof(SKIES[findSky()].ch[0][1]); tone(f, 3.4, 'sine', .11, 0, .84, 1.1); tone(f * 1.5, 2.6, 'sine', .045, .15, .84, 1.0); noise(3, .05, 'lowpass', 300, 0, .6); tone(f * .84, 3.8, 'sine', .09, 3.2, 1.12, 1.3); tone(f * 1.26, 3, 'sine', .035, 3.4, 1.12, 1.2); break; } // the old turtle: two long low breaths, in the key of that sky
+      case 'sightbirds': for (let i = 0; i < 5; i++) { const at = [0, .34, .95, 1.22, 1.9][i], f = [620, 700, 590, 660, 545][i] * j; tone(f, .3, 'triangle', .04, at, 1.1, .05); tone(f * 2.01, .22, 'sine', .016, at + .02, 1.12, .05); tone(f * .5, .28, 'sine', .02, at, 1.08, .05); } break; // cranes calling to each other, soft and far off
+      case 'sightlights': { const c = SKIES[findSky()].ch[0]; [c[3], c[2], c[1] + 12, c[3] + 12, c[2] + 12].map(mtof).forEach((f, i) => { tone(f, 3.2, 'sine', .035, i * .55, 1, .35); tone(f * 2.004, 1.8, 'sine', .009, i * .55 + .05, 1, .3); }); break; } // the river of lights: five slow glass notes
       case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break; // wings snapping open
     }
   }
