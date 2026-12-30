@@ -696,7 +696,7 @@ const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 1
 function mkVent(x, z, y0, y1, gate) {
   // drawn as wind you can read by shape, not colour: curled streaks that spiral up the column, plus a slow ring at the foot marking where to stand
   const N = 9, mat = new T.MeshBasicMaterial({ color: gate ? '#ffc79a' : '#ffffff', vertexColors: true, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide });
-  /* all nine streaks of a column are one instanced mesh: one draw per vent instead of nine */ const sw = new T.InstancedMesh(ventGeo, mat, N), dm = new T.Object3D(); sw.frustumCulled = false; sw.userData.keep = true; scene.add(sw);
+  /* all nine streaks of a column are one instanced mesh: one draw per vent instead of nine */ const sw = new T.InstancedMesh(ventGeo, mat, N), dm = new T.Object3D(); sw.boundingSphere = new T.Sphere(V3(x, (y0 + y1) / 2 + 1, z), (y1 - y0) / 2 + 7); /* covers the whole column, so a column behind him is not drawn */ sw.userData.keep = true; scene.add(sw);
   const foot = new T.Mesh(ventFoot, mat); foot.position.set(x, y0 + .3, z); scene.add(foot);
   const v = { x, z, y0, y1, r: 4.2, gate };
   tick.push(t => { const on = !!ST.glide && (!gate || !!gate()); foot.visible = on; foot.rotation.y = -t * .5; const fs = 3.6 + Math.sin(t * 1.3) * .25; foot.scale.set(fs, 1, fs);
@@ -853,8 +853,8 @@ function updateBundle() {
 let pileKey = '';
 function updatePile() {
   const key = JSON.stringify(S.stock); if (key === pileKey) return; pileKey = key;
-  const pile = stations[0].pile; pile.clear(); let i = 0;
-  for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && i < 40; n++, i++) { const m = new T.Mesh(chunkGeo[k], MAT.prop); m.position.set(-.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4); m.rotation.y = hash3(i, 2, 2) * 6; m.scale.setScalar(1.15); pile.add(m); }
+  const pile = stations[0].pile; pile.clear(); let i = 0; const ims = pile.userData.ims ||= {}, m = updatePile.o ||= new T.Object3D(); /* one draw per kind of piece instead of one per piece */
+  for (const k in S.stock) { const cnt = Math.min(S.stock[k], 12, 40 - i); if (!(cnt > 0)) continue; if (!chunkGeo[k]) { i += Math.ceil(cnt); continue; } const im = ims[k] ||= new T.InstancedMesh(chunkGeo[k], MAT.prop, 12); for (let n = 0; n < cnt; n++, i++) { m.position.set(-.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4); m.rotation.y = hash3(i, 2, 2) * 6; m.scale.setScalar(1.15); m.updateMatrix(); im.setMatrixAt(n, m.matrix); } im.count = Math.ceil(cnt); im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); pile.add(im); }
 }
 
 /* ---------- day and night ---------- */

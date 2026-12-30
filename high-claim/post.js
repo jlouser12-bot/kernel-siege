@@ -154,7 +154,18 @@ function weld(g) {
 }
 const POOLS = [];
 function poolStep() { for (const o of POOLS) { const a = o.instanceMatrix.array, n = o.count; let live = false; for (let i = 0; i < n; i++) if (a[i * 16] !== 0 || a[i * 16 + 5] !== 0 || a[i * 16 + 10] !== 0) { live = true; break; } const m = o.layers.mask; if (m === 1 || m === 32) o.layers.mask = live ? 1 : 32; } }
-function weldScene() { if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh) return; weld(o.geometry);
+/* ---------- long roads in pieces ----------
+   A whole road of islands was one shape hundreds of metres long. Any glimpse of its outer edge, even behind a hill, drew
+   all of it, shadows included. The biggest are cut into neighbourhoods about 60 m across, so only the ones in view are drawn.
+   Not a triangle is moved or changed. window.NO_CUT = 1 turns it off; userData.noCut opts a mesh out. */
+const CUT = { n: 0, made: 0 };
+function cutLong() { if (window.NO_CUT) return; const uses = new Map(), pick = []; scene.traverse(o => { if (o.isMesh && o.geometry) uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1); });
+  scene.traverse(o => { const g = o.geometry, m = o.material; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !g || g.index || o.children.length || o.userData.keep || o.userData.noCut || o.frustumCulled === false || uses.get(g) > 1 || !m || !m.isMeshLambertMaterial || m.transparent || m === MAT.land || Object.keys(g.morphAttributes).length || g.drawRange.start || g.drawRange.count !== Infinity) return;
+    const at = Object.values(g.attributes), n = g.attributes.position.count; if (n < 7500 || n % 3 || at.some(a => !(a.array instanceof Float32Array) || a.version > 0 || a.usage !== T.StaticDrawUsage || a.count !== n)) return; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius > 60) pick.push(o); });
+  for (const o of pick) { const g = o.geometry, p = g.attributes.position, cells = new Map(); for (let i = 0; i < p.count; i += 3) { const k = Math.floor((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 180) + '_' + Math.floor((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 180) + (p.getY(i) < -1000 ? '_lost' : ''); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(i); } if (cells.size < 2) continue;
+    let first = true; for (const c of cells.values()) { const q = new T.BufferGeometry(); for (const name in g.attributes) { const a = g.attributes[name], s = a.itemSize, out = new Float32Array(c.length * 3 * s); c.forEach((i, j) => out.set(a.array.subarray(i * s, (i + 3) * s), j * 3 * s)); q.setAttribute(name, new T.BufferAttribute(out, s, a.normalized)); } CUT.made++;
+      if (first) { first = false; o.geometry = q; continue; } const m = new T.Mesh(q, o.material); m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.customDepthMaterial = o.customDepthMaterial; m.matrixAutoUpdate = false; o.add(m); } g.dispose(); CUT.n++; } }
+function weldScene() { cutLong(); if (window.NO_WELD) return; const t0 = performance.now(); scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh) return; weld(o.geometry);
     /* solid, never-changing shapes that had been told to draw even when off screen (the cables between islands) are skipped off screen like everything else */
     if (o.frustumCulled === false && !o.isInstancedMesh && !o.userData.keep && WELD.ok.has(o.geometry) && o.material.isMeshLambertMaterial && !o.material.transparent && !window.NO_REFRUSTUM) { o.geometry.computeBoundingSphere(); o.frustumCulled = true; }
     /* pools of sparks and puffs: drawn in full every frame even with nothing alive in them. They are skipped while every piece is shrunk to nothing */
