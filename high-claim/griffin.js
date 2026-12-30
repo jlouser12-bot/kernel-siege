@@ -70,6 +70,8 @@ const griffin = (() => {
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const GM = patch(new T.MeshLambertMaterial({ vertexColors: true }), { rim: .9, glowAttr: 1, day: 1.1, nightGlow: 1.8 });
   const FM = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .4, leaf: .3, glowAttr: 1, day: 1.1, nightGlow: 1.8 });
+  /* HELD.skyelook: the same animal, drawn as a few skinned meshes instead of one mesh a bone (see fuse), with a tail that is one bending tube and hind legs that bend at the hock without a seam. Off or missing: built exactly as before. */
+  const SKYE = !!(window.HELD && window.HELD.skyelook), tubeZ = pts => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(r, y)), 10);
   const ball = (d = 2) => new T.IcosahedronGeometry(1, d);
   const blob = (d, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => move(ball(d), x, y, z, rx, ry, rz, sx, sy, sz);
   // one feather: a ridged blade lying along -z from its root, lighter down the shaft, so each one reads on its own
@@ -91,7 +93,7 @@ const griffin = (() => {
     const P = GRIFFIN.coats[coatI] || GRIFFIN.coats[0], down = C(P.down), belly = C(P.belly), fur = C(P.fur), dk = C(P.dark), beak = C(P.beak), legc = C(P.leg), horn = C('#6b4326');
     const bone = (parent, x, y, z, parts, mat = GM) => { const g = new T.Group(); g.position.set(x, y, z); g.userData.home = [x, y, z]; if (parts && parts.length) { const m = new T.Mesh(merge(parts), mat); m.castShadow = true; g.add(m); g.mesh = m; } parent.add(g); return g; };
     const tint = (part, base, low) => (v, c) => { c.copy(base); if (low) c.lerp(low, smooth(.02, -.09, v.y) * .8); const k = marked(mark, part, v); if (k) c.lerp(dk, k * .9); return c; };
-    const r = new T.Group(), g = { root: r }; g.all = bone(r, 0, 0, 0);
+    const r = new T.Group(), g = { root: r, sk: [] }; g.all = bone(r, 0, 0, 0);
     // body: feathered chest running back into a furred rump. Pivot at the hips.
     const bodyCol = (v, c) => { c.copy(down).lerp(fur, smooth(.1, -.12, v.z)); c.lerp(belly, smooth(.0, -.1, v.y) * .75); const k = marked(mark, 'body', v); if (k) c.lerp(dk, k * .9); return c; };
     const ruff = []; for (let row = 0; row < 2; row++) for (let i = 0; i < 7; i++) { const a = (i / 6 - .5) * 3.3 + row * .25, len = .075 - row * .015; ruff.push(move(leaf(len, .075, (u, c) => c.copy(belly).lerp(down, u)), Math.sin(a) * (.105 - row * .012), .075 + row * .035 + Math.cos(a) * .012, .215 + Math.cos(a) * .055 - row * .02, -1.15 + Math.cos(a) * .5, -a * .9, 0)); }
@@ -130,11 +132,12 @@ const griffin = (() => {
     g.front = [1, -1].map(s => { const l = bone(g.body, s * .064, -.045, .175, [paint(blob(1, 0, -.012, 0, .05, .062, .052), tint('body', down, belly)), paint(move(CYL(.017, .02, .06, 8), 0, -.08, .004), legc)]); l.foot = bone(l, 0, -.115, .004, [...toe(0, .034), ...toe(.62, .03), ...toe(-.62, .03), ...toe(Math.PI, .018), paint(blob(0, 0, .012, 0, .018, .014, .02), legc)]); return l; });
     // back legs are a cub's: a round haunch, a short shin and a big soft paw
     const paw = marked(mark, 'feet', V3()) ? dk.clone().lerp(fur, .25) : belly;
-    g.back = [1, -1].map(s => { const l = bone(g.body, s * .078, -.025, -.2, [paint(blob(2, 0, -.02, .005, .062, .085, .08), tint('body', fur))]); l.low = bone(l, 0, -.085, -.005, [paint(move(CYL(.027, .03, .07, 8), 0, -.03, 0), fur)]);
-      l.foot = bone(l.low, 0, -.068, .0, [paint(blob(1, 0, .004, .02, .037, .024, .054), paw), ...[-1, 0, 1].map(k => paint(blob(0, k * .022, .002, .066, .013, .013, .015), paw))]); return l; });
+    g.back = [1, -1].map(s => { const l = bone(g.body, s * .078, -.025, -.2, [paint(blob(2, 0, -.02, .005, .062, .085, .08), tint('body', fur))]); l.low = bone(l, 0, -.085, -.005, SKYE ? null : [paint(move(CYL(.027, .03, .07, 8), 0, -.03, 0), fur)]);
+      l.foot = bone(l.low, 0, -.068, .0, [paint(blob(1, 0, .004, .02, .037, .024, .054), paw), ...[-1, 0, 1].map(k => paint(blob(0, k * .022, .002, .066, .013, .013, .015), paw))]); if (SKYE) g.sk.push({ at: l.low, g: paint(tubeZ([[.0318, -.072], [.0302, -.06], [.0285, -.04], [.028, -.02], [.029, 0], [.031, .015], [.033, .03], [.03, .045]]), fur), w: v => v.y > -.03 ? [l.low, l, smooth(-.012, .022, v.y)] : [l.low, l.foot, smooth(-.05, -.075, v.y) * .5] }); return l; });
     // tail: four joints and a tuft, for swishing
     g.tail = []; let at = bone(g.body, 0, .04, -.3);
-    for (let i = 0; i < 4; i++) { const j = bone(at, 0, 0, i ? -.06 : 0, [paint(move(CYL(.026 - i * .004, .022 - i * .004, .07, 8), 0, 0, -.03, Math.PI / 2), (v, c) => c.copy(fur).lerp(dk, marked(mark, 'tail', V3(0, 0, v.z - .06 * i)) * (mark === 1 ? .82 : 0))), paint(blob(0, 0, 0, -.062, .022 - i * .004, .022 - i * .004, .022 - i * .004), fur)]); g.tail.push(j); at = j; }
+    for (let i = 0; i < 4; i++) { const j = bone(at, 0, 0, i ? -.06 : 0, SKYE ? null : [paint(move(CYL(.026 - i * .004, .022 - i * .004, .07, 8), 0, 0, -.03, Math.PI / 2), (v, c) => c.copy(fur).lerp(dk, marked(mark, 'tail', V3(0, 0, v.z - .06 * i)) * (mark === 1 ? .82 : 0))), paint(blob(0, 0, 0, -.062, .022 - i * .004, .022 - i * .004, .022 - i * .004), fur)]); g.tail.push(j); at = j; }
+    if (SKYE) { const pts = []; for (let k = 0; k <= 17; k++) { const z = -.245 + k * .015; pts.push([k === 17 ? .012 : lerp(.0268, .0125, clamp(-z / .24)), z]); } const q = tubeZ(pts); q.rotateX(Math.PI / 2); g.sk.push({ at: g.tail[0], g: paint(q, (v, c) => c.copy(fur).lerp(dk, marked(mark, 'tail', V3(0, 0, v.z)) * (mark === 1 ? .82 : 0))), w: v => { const u = -v.z / .06, k = Math.round(u); return [g.tail[clamp(k - 1, 0, 3)], g.tail[clamp(k, 0, 3)], smooth(-.3, .3, u - k)]; } }); }
     g.tuft = bone(at, 0, 0, -.06, [paint(blob(1, 0, 0, -.035, .036, .036, .055), dk), ...[0, 1, 2].map(i => move(leaf(.07, .05, (u, c) => c.copy(dk).lerp(fur, u * .25)), 0, 0, -.05, Math.sin(i * 2.1) * .35, Math.cos(i * 2.1) * .35, i))], FM);
     if (st > 1) g.harness = bone(g.body, 0, .024, .12, [paint(TOR(.13, .014, 5, 18), C('#7a4a2e')), paint(move(TOR(.022, .008, 5, 10), 0, .14, 0, Math.PI / 2), C('#e6a94c')), paint(move(new T.BoxGeometry(.035, .03, .012), 0, -.128, 0), C('#e6a94c'))]);
     if (st > 2) g.saddle = bone(g.body, 0, .024, -.035, [paint(move(TOR(.124, .012, 5, 18), 0, 0, .0), C('#5e3824')), paint(blob(1, 0, .118, 0, .082, .026, .105), C('#7a4a2e')), paint(blob(1, 0, .13, -.004, .06, .016, .08), C('#96603c')), paint(blob(0, 0, .15, .088, .022, .03, .02), C('#e6a94c')), paint(blob(0, 0, .143, -.092, .056, .03, .02), C('#5e3824')), ...[1, -1].map(s => paint(move(new T.BoxGeometry(.012, .1, .03), s * .112, .04, .0), C('#5e3824'))), ...[1, -1].map(s => paint(move(TOR(.02, .006, 4, 8), s * .12, -.02, 0, 0, Math.PI / 2), C('#e6a94c')))]);
@@ -157,6 +160,17 @@ const griffin = (() => {
     r.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
   }
+  /* fuse: every shape that is always shown goes into the pose it was built in, tagged with the bone (or two bones) that carry it, and becomes one mesh for the fur-and-skin material and one for the feathers; each small wing and each flight wing is one mesh hung on its own wing bone, so the code that shows and hides the wings still does. Gear that is put on and taken off stays as it was. */
+  function fuse(b) { b.root.updateMatrixWorld(true); const skip = new Set([b.scarf, b.regal, b.sun, b.mantle, b.goggles, b.pouch, b.bags, b.collar].filter(Boolean)), wr = [...b.wings, ...(b.fly || [])], groups = new Map(), v = V3();
+    const put = (host, mat, geo, w) => { const key = wr.indexOf(host) + (mat === FM ? 'F' : 'G'); let G_ = groups.get(key); if (!G_) groups.set(key, G_ = { host, mat, list: [] }); G_.list.push([geo, w]); };
+    const visit = (o, wing) => { if (skip.has(o)) return; if (wr.includes(o)) wing = o; for (const c of [...o.children]) { if (c.isMesh) { const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry; g.applyMatrix4(c.matrix); put(wing || b.all, wing ? FM : c.material, g, o); o.remove(c); if (o.mesh === c) o.mesh = null; } else visit(c, wing); } };
+    visit(b.all, null); for (const q of b.sk) put(b.all, GM, q.g, q);
+    for (const G_ of groups.values()) { const bones = [], bi = o => { let i = bones.indexOf(o); if (i < 0) { i = bones.length; bones.push(o); } return i; };
+      const geos = G_.list.map(([g, w]) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'glow'].includes(k)) g.deleteAttribute(k); const p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); if (!g.attributes.glow) g.setAttribute('glow', new T.BufferAttribute(new Float32Array(n), 1)); if (!g.attributes.normal) g.computeVertexNormals();
+        for (let i = 0; i < n; i++) { if (w.isObject3D) { si[i * 4] = si[i * 4 + 1] = bi(w); sw[i * 4] = 1; } else { const [A, B, k] = w.w(v.fromBufferAttribute(p, i)), kk = clamp(k); si[i * 4] = bi(A); si[i * 4 + 1] = bi(B); sw[i * 4] = 1 - kk; sw[i * 4 + 1] = kk; } }
+        g.applyMatrix4((w.isObject3D ? w : w.at).matrixWorld); g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4)); return g; });
+      const geo = T.mergeGeometries(geos); geo.userData.noWeld = 1; const m = new T.SkinnedMesh(geo, G_.mat), sk = new T.Skeleton(bones); m.castShadow = true; m.frustumCulled = false; G_.host.add(m); m.bind(sk, new T.Matrix4()); geo.addEventListener('dispose', () => sk.dispose()); (b.skins = b.skins || []).push(m); }
+    return b; }
 
   /* ---------- the egg ---------- */
   const EGG = (() => { const shape = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 - .14 * y; p.setXYZ(i, p.getX(i) * .165 * k, y * .225, p.getZ(i) * .165 * k); } return g; };
@@ -303,7 +317,7 @@ const griffin = (() => {
   /* ---------- looks ---------- */
   // The fledgling is the same animal grown: longer in the leg, tail and wing, the head smaller for its body.
   const HK = [1, .86, .78, .69];
-  function shape(b, st) { if (st) { b.tail[0].scale.setScalar(1.25); b.crest.scale.setScalar(1.35); b.front.forEach(l => l.scale.set(1, 1.3, 1)); b.back.forEach(l => l.scale.set(1.05, 1.22, 1.05)); b.ears.forEach(e => e.scale.setScalar(1.15)); b.neck.position.y += .012; b.neck.position.z += .012; } if (st > 1) { b.front.forEach(l => l.scale.set(1.05, 1.42, 1.05)); b.back.forEach(l => l.scale.set(1.1, 1.3, 1.1)); b.tail[0].scale.setScalar(1.35); } if (st > 2) { b.crest.scale.setScalar(1.5); b.tail[0].scale.setScalar(1.45); } b.st = st; return b; }
+  function shape(b, st) { if (st) { b.tail[0].scale.setScalar(1.25); b.crest.scale.setScalar(1.35); b.front.forEach(l => l.scale.set(1, 1.3, 1)); b.back.forEach(l => l.scale.set(1.05, 1.22, 1.05)); b.ears.forEach(e => e.scale.setScalar(1.15)); b.neck.position.y += .012; b.neck.position.z += .012; } if (st > 1) { b.front.forEach(l => l.scale.set(1.05, 1.42, 1.05)); b.back.forEach(l => l.scale.set(1.1, 1.3, 1.1)); b.tail[0].scale.setScalar(1.35); } if (st > 2) { b.crest.scale.setScalar(1.5); b.tail[0].scale.setScalar(1.45); } b.st = st; return SKYE ? fuse(b) : b; }
   let rig = null, lookKey = '';
   function relook() { const g = G(), k = (g.coat | 0) + ':' + (g.mark | 0) + ':' + (g.scarf | 0) + ':' + (g.stage | 0); if (k === lookKey && rig) return; lookKey = k; if (carry.parent) carry.parent.remove(carry); const was = rig; rig = shape(build(g.coat | 0, g.mark | 0, g.scarf | 0, g.stage | 0), g.stage | 0); if (was) { rig.root.position.copy(was.root.position); rig.root.quaternion.copy(was.root.quaternion); rig.root.scale.copy(was.root.scale); scene.remove(was.root); was.root.traverse(c => c.geometry && c.geometry.dispose()); } else rig.root.visible = false; scene.add(rig.root); }
 
