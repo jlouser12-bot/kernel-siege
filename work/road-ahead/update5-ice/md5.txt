@@ -1,0 +1,5 @@
+e35634fa9af4fced9a985f9b685c4daa  ember-end.js
+dd942dc3019c56c83379be1b262f3d10  frost-data.js
+1d602f42890a356111671ef488fda96c  ember-end.patch
+8153715afa740edacc8e84217dcc7c3a  frost-data.patch
+b4a1741c98e88f33da11ff4bbea69edc  HOOKS.md

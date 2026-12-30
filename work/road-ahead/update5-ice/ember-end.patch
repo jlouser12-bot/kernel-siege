@@ -1,0 +1,17 @@
+--- a/ember-end.js	2026-12-30 09:20:58.723007530 +0000
++++ b/ember-end.js	2026-12-30 09:20:58.837471269 +0000
+@@ -41,11 +41,13 @@
+     skycoral: [() => b('ruin', 'e').spring, 'the Waterstair, east of the first ruin'], cogstone: [() => b('ruin', 'n').done, 'the clockwork road, north of the second ruin'], runeslate: [() => b('ruin', 's').done, 'the Sleeper\'s walk, south of the first ruin'], anchorlead: [() => b('ruin', 'd').done, 'the Plumb line, down from the first ruin'],
+     sunglass: [() => b('ember', 'e').done, 'the Glassworks, east of the second ember isle'], emery: [() => b('ember', 'w').done, 'the Cinder railway, west of the first ember isle'], pumice: [() => b('ember', 's').done, 'the Slag river, south-west of the first ember isle'] };
+   const nm = (k, n = 1) => { const t = ITEMS[k] ? ITEMS[k].name.toLowerCase() : k; return n > 1 && t.endsWith(' bar') ? t + 's' : t; };
++  // the Lightway's two broken mirrors, so nobody is sent home from the middle of it. Only what is still to mend and not yet in the stockpile or pack
++  const lightBring = () => { const l = b('road5', 'l'), miss = [...(l.salt ? [] : [['salt', 3]]), ...(l.cast ? [] : [['aurora', 4], ['starmetal', 2]])].filter(([k, n]) => have(k) < n); return miss.length ? `. Bring ${miss.map(([k, n]) => n + ' ' + nm(k, n)).join(', ').replace(/, ([^,]*)$/, ' and $1')} for its mirrors` : ''; };
+   let at = -9, last = null;
+   const way = () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S) return last.v; at = S.playtime; let v = null;
+     const id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; });
+     if (id) { const u = UPGRADES.find(x => x.id === id), miss = Object.keys(u.mats || {}).filter(k => have(k) < u.mats[k]), road = miss.find(k => ROAD[k] && !ROAD[k][0]());
+-      let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}`;
++      let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}` + (road === 'northlight' ? lightBring() : '');
+       else if (miss.length) { const k = miss[0], r = RECIPES.find(q => q.out === k); text = `The way on: ${u.name}. Still short of ${miss.map(m => u.mats[m] - have(m) + ' ' + nm(m, u.mats[m] - have(m))).join(', ')}` + (r ? ` (${nm(k)} is smelted from ${Object.keys(r.in).map(q => nm(q)).join(' and ')})` : ''); }
+       else text = `The way on: ${u.name}. You have everything for it (${(TRACKS.find(t => t.id === u.track) || {}).name || 'workbench'})`;
+       v = { id, u, text, ready: !miss.length, road: road || null };
