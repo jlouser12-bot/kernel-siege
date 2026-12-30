@@ -4,7 +4,9 @@
 //   - The player reads these. One short sentence, no jargon, at most 90 characters.
 //   - No spoilers: say that there is something new and where to look, never what a surprise does or holds.
 //   - Nothing he would notice (fixes only)? Use an empty line, [84, '']: the build is skipped.
-//   - A third value of 1 marks a big one: it is kept when more than three builds are waiting.
+//   - The third value, 0 to 9, is how pleased he would be to hear it. The card shows the three heaviest, heaviest first, however old they are.
+//     9 to 7: a big new thing to build or a change he asked for. 6 to 4: a clear change. 3 to 1: tidying. Left out: 0.
+//   - A big thing that grew over several builds gets one line, on the build that finished it (the observatory on 87, flying and Skye on 86).
 // Rows above the running build are ignored, so a line may be written before its build goes out.
 //
 // The build he last PLAYED (20 seconds or more) is S.news in the save, so the card stays through reloads and updates that arrive
@@ -15,13 +17,13 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
-    [88, 'Small upgrades from the frost crown on are joined into fewer, bigger ones.', 1],
-    [87, 'A wind organ to build after the observatory, and less work for your Xbox to draw.', 1],
-    [86, 'You lean into turns when gliding. Yard signs show what each machine is up to.', 1],
-    [85, 'New to build: pot furnaces, outpost drills and an observatory. Skye is practising too.', 1],
-    [84, 'The pause menu now tells you what the way up is waiting for, and the sounds are clearer.'],
-    [83, 'New sound and music (volume is in the pause menu). Workbench pictures come in more gently.', 1],
-    [82, 'Belts and bar racks for your yard, and a light far off to the south-east.', 1],
+    [88, 'Small upgrades from the frost crown on are joined into fewer, bigger ones.', 3],
+    [87, 'An observatory to save up for, under Great works. Something else waits after it.', 8],
+    [86, 'You lean into turns when gliding, and Skye is practising for your first ride.', 7],
+    [85, 'New for your yard: pot furnaces and belts that bend. Further out: drills of your own.', 9],
+    [84, 'The pause menu now tells you what the way up is waiting for, and the sounds are clearer.', 2],
+    [83, 'New sound and music (volume is in the pause menu). Workbench pictures come in more gently.', 6],
+    [82, 'Belts and bar racks for your yard, and a light far off to the south-east.', 5],
     [81, 'Two new things to build: a map case, and wind hoops to fly through.'],
     [80, 'Three new things to build, for clear nights, your gems and your flights.'],
     [79, 'Short of materials away from home? Press X and the barge brings them.'],
@@ -38,7 +40,7 @@ const News = (() => {
   const lines = (s, build = B) => {
     if (!s || !(s.playtime > 60)) return []; /* a new game has no "last time" */
     const from = lastPlayed(s); if (!from) return [];
-    return NEWS.filter(n => n[0] > from && n[0] <= build && n[1]).sort((a, b) => (b[2] || 0) - (a[2] || 0) || b[0] - a[0]).slice(0, MOST).sort((a, b) => b[0] - a[0]).map(n => n[1]);
+    return NEWS.filter(n => n[0] > from && n[0] <= build && n[1]).sort((a, b) => (b[2] || 0) - (a[2] || 0) || b[0] - a[0]).slice(0, MOST).map(n => n[1]);
   };
   const css = document.createElement('style'); css.textContent = `
 #news { margin-top: 1em; padding: .7em 1.1em .8em; width: fit-content; max-width: 100%; background: #2a1f3dcc; border-radius: 1em; border-left: .28em solid #ffcf7a }
