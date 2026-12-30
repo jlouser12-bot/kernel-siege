@@ -2,7 +2,7 @@ const errs=[]; addEventListener('error',e=>errs.push(e.message)); tap(0); run(2)
 hero.pos.set(A.x+1.6,0,A.z+4.2); hero.pos.y=groundAt(hero.pos.x,hero.pos.z,A.y+6); hero.grounded=true; look.copy(hero.pos); state.camPitch=.6; run(.5);
 const t0=S.playtime; o.mark={}; let clip=0,frames=0,occ=0,gr=[]; B(7,1); const f0=()=>S.dig?.b1?.f||[];
 for(let i=0;i<4000&&!digs.clear;i++){ // look at the shallowest remaining spot and walk toward it
-  let best=-1,bx=0,bz=0; for(const a of digs.live){const x=((a%25)-12)*.44,z=((a/25|0)-12)*.44; if(Math.hypot(x,z)>3.3)continue; const d=digs.M[a]-digs.D[a]-.12*Math.hypot(x+A.x-hero.pos.x,z+A.z-hero.pos.z); if(d>best){best=d;bx=x;bz=z;}}
+  let best=-9,bx=0,bz=0; for(const a of digs.live){const x=((a%25)-12)*.44,z=((a/25|0)-12)*.44; if(Math.hypot(x,z)>3.3)continue; if(digs.M[a]-digs.D[a]<.07)continue; const d=digs.M[a]-digs.D[a]-.12*Math.hypot(x+A.x-hero.pos.x,z+A.z-hero.pos.z); if(d>best){best=d;bx=x;bz=z;}}
   const dx=bx+A.x-hero.pos.x,dz=bz+A.z-hero.pos.z,want=Math.atan2(dx,dz)+Math.PI; let d=want-state.camYaw; d=Math.atan2(Math.sin(d),Math.cos(d)); state.camYaw+=clamp(d,-.12,.12); pad.axes=[0,Math.hypot(dx,dz)>1.2?-.8:Math.hypot(dx,dz)<.7?.6:0,0,0]; run(.1);
   frames++; const c=camera.position,g=groundAt(c.x,c.z,c.y+8); if(g>c.y-.35)clip++; const q=V3(); let bad=0; for(let k=1;k<9;k++){q.lerpVectors(V3(hero.pos.x,hero.pos.y+1.3,hero.pos.z),c,k/10); if(groundAt(q.x,q.z,q.y+8)>q.y+.05)bad=1;} occ+=bad;
   for(const id of f0()) o.mark[id]??=Math.round(S.playtime-t0); }
