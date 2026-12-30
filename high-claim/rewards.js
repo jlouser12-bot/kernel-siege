@@ -566,8 +566,9 @@ rewards.mod((() => {
   M.emblem = () => { const P = []; for (let i = 0; i < 7; i++) P.push(paint(move(new T.BoxGeometry(.05, .3 + Math.sin(i * 1.3) * .08, .012), (i - 3) * .065, Math.sin(i * .9) * .04, Math.cos(i * 1.1) * .05), (v, c) => c.set('#4aa6d9').lerp(C('#7fe6c8'), clamp(v.y * 3 + .5)).lerp(C('#6a3fb5'), clamp(v.y * 3 - .2)), .55)); const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; };
   function build() {
     if (R3.length) return;
-    for (let r = 0; r < N; r++) { const geo = new T.BufferGeometry(), pos = new Float32Array((SEG + 1) * 6), col = new Float32Array((SEG + 1) * 6), idx = [];
-      for (let i = 0; i <= SEG; i++) { const e = Math.sin(i / SEG * Math.PI), lo = [.14, .62, .5], hi = [.34, .18, .56]; for (let q = 0; q < 3; q++) { col[i * 6 + q] = lo[q] * e * (.7 + .3 * Math.sin(i * 1.7 + r)); col[i * 6 + 3 + q] = hi[q] * e * .22; } if (i < SEG) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    // three rows of points per curtain: nothing at the foot, brightest just above it, fading out to nothing at the top, so no edge is hard
+    for (let r = 0; r < N; r++) { const geo = new T.BufferGeometry(), pos = new Float32Array((SEG + 1) * 9), col = new Float32Array((SEG + 1) * 9), idx = [];
+      for (let i = 0; i <= SEG; i++) { const e = Math.sin(i / SEG * Math.PI), lo = [.14, .62, .5], hi = [.34, .18, .56], fl = .7 + .3 * Math.sin(i * 1.7 + r); for (let q = 0; q < 3; q++) { col[i * 9 + q] = 0; col[i * 9 + 3 + q] = lo[q] * e * fl; col[i * 9 + 6 + q] = hi[q] * e * .05; } if (i < SEG) { const a = i * 3, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); } }
       geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(idx);
       const m = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, opacity: 0 })); m.frustumCulled = false; m.userData.keep = true; m.renderOrder = -5; m.visible = false; scene.add(m); R3.push(m); }
   }
@@ -576,7 +577,7 @@ rewards.mod((() => {
   M.tick = (t, dt) => {
     build(); const want = U.uNight.value > .45 ? 1 : 0; amt = clamp(amt + (want ? dt * .12 : -dt * .3)); const on = amt > .003;
     R3.forEach((m, r) => { m.visible = on; if (!on) return; m.material.opacity = amt * (.75 + .25 * Math.sin(t * .23 + r * 2)); const p = m.geometry.attributes.position.array, cx = camera.position.x, cz = camera.position.z, base = Math.max(camera.position.y + 90, 150), a0 = r * 2.1 + .4, rad = 330 + r * 60;
-      for (let i = 0; i <= SEG; i++) { const u = i / SEG, a = a0 + (u - .5) * 1.5, w = Math.sin(u * 9 + t * .17 + r * 3) * 26 + Math.sin(u * 23 - t * .11 + r) * 9, x = cx + Math.sin(a) * (rad + w), z = cz + Math.cos(a) * (rad + w), y = base + r * 22 + Math.sin(u * 6 + t * .13 + r) * 12, h = 95 + Math.sin(u * 13 + t * .21 + r * 2) * 32; p[i * 6] = x; p[i * 6 + 1] = y; p[i * 6 + 2] = z; p[i * 6 + 3] = x + Math.sin(a) * 14; p[i * 6 + 4] = y + h; p[i * 6 + 5] = z + Math.cos(a) * 14; }
+      for (let i = 0; i <= SEG; i++) { const u = i / SEG, a = a0 + (u - .5) * 1.5, w = Math.sin(u * 9 + t * .17 + r * 3) * 26 + Math.sin(u * 23 - t * .11 + r) * 9, x = cx + Math.sin(a) * (rad + w), z = cz + Math.cos(a) * (rad + w), y = base + r * 22 + Math.sin(u * 6 + t * .13 + r) * 12, h = 95 + Math.sin(u * 13 + t * .21 + r * 2) * 32; const k = i * 9, sx = Math.sin(a), cz2 = Math.cos(a); p[k] = x; p[k + 1] = y - 14; p[k + 2] = z; p[k + 3] = x + sx * 2; p[k + 4] = y + 6; p[k + 5] = z + cz2 * 2; p[k + 6] = x + sx * 16; p[k + 7] = y + h; p[k + 8] = z + cz2 * 16; }
       m.geometry.attributes.position.needsUpdate = true; });
   };
   return M;
