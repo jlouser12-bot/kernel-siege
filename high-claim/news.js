@@ -17,6 +17,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [102, ''],
     [101, ''],
     [100, ''],
     [99, 'Messages now come one at a time at the right edge, joined where they say the same thing', 5],
