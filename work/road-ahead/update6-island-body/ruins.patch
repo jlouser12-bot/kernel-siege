@@ -1,0 +1,20 @@
+--- a/ruins.js	2026-12-30 20:17:01.239705452 +0000
++++ b/ruins.js	2026-12-30 20:24:09.989675155 +0000
+@@ -76,7 +76,7 @@
+   // road props are merged per island, not per road, so what is far away or behind him is not drawn
+   const mesh = (P, cast = true) => { const bins = new Map(), bb = new T.Box3(), c = V3(); let lost = 0; for (const g of P) { bb.setFromBufferAttribute(g.attributes.position); bb.getCenter(c); if (bb.min.y < -1000) { lost++; continue; } let best = null, bd = 1e9; for (const i of mine) { const d = Math.hypot(c.x - i.x, c.z - i.z) + Math.abs(c.y - i.y) * .5; if (d < bd) { bd = d; best = i; } } (bins.get(best) || bins.set(best, []).get(best)).push(g); } let last = null; for (const l of bins.values()) { const m = new T.Mesh(merge(l), MAT.prop); m.castShadow = cast; m.receiveShadow = true; tgt.add(m); last = m; } if (lost) console.log('L6 props off the ground, left out:', lost); return last; };
+   // far things go on a layer the camera does not draw; each road keeps its own say over .visible
+-  const culls = []; let cullT = 0, cullN = -1;
++  const culls = [], cullAt = V3(0, -1e6, 0); let cullT = 0, cullN = -1;
+   const setLayer = (o, far) => { const l = far ? 1 : 0; if (o._l6 === l) return; o._l6 = l; o.traverse(q => q.layers.set(l)); };
+   function cullScan() { culls.length = 0; for (const i of mine) culls.push({ o: i.group, c: V3(i.x, i.y, i.z), d: 300 + i.R }); for (const ch of groups.flatMap(g => g.children)) { const b = ch.isMesh && !ch.isInstancedMesh && ch.position.lengthSq() === 0 && (ch.geometry.boundingSphere || (ch.geometry.computeBoundingSphere(), ch.geometry.boundingSphere)); /* built in place: its own middle says where it is. A shape made round the origin has just not been put anywhere yet, so it is followed */ if (b && b.center.lengthSq() > 1e4) { if (b.radius < 60) culls.push({ o: ch, c: b.center.clone(), d: 180 + b.radius }); } else if (ch.isMesh || ch.position.lengthSq() > 1) culls.push({ o: ch, c: ch.position, d: 180 }); } for (const n of nodes) if (roadOf[n.isle]) culls.push({ o: n.mesh, c: n.mesh.position, d: 140 }); cullN = groups.reduce((n, g) => n + g.children.length, 0); }
+   // shock ring borrowed from the chime road when it is there
+@@ -100,7 +100,7 @@
+   const NAMES = {}; let now = 0, wasOpen = null;
+   tick.push((t, dt) => { const on = open(); if (on !== wasOpen) { wasOpen = on; grp.visible = on; } for (const i of mine) { const io = i.gate ? i.gate() : on; if (io !== i._on) { i._on = io; i.group.visible = io; i.group.position.y = io ? i.y0 : i.y0 - 20000; } }   // closed islands are not there to land on
+     for (const p of patches) p.m.visible = on && p.c.distanceTo(camera.position) < p.d;
+-    if (on && (cullT -= dt) <= 0) { cullT = .3; if (cullN !== groups.reduce((n, g) => n + g.children.length, 0)) cullScan(); for (const q of culls) setLayer(q.o, q.c.distanceTo(camera.position) > q.d || camera.position.y < q.c.y - 125); }
++    if (on && ((cullT -= dt) <= 0 || cullAt.distanceToSquared(camera.position) > 900)) { cullT = .3; cullAt.copy(camera.position); /* after a jump (a fall, a load, a ride that sets him down far off) the check runs at once, so no island is a moment late under its own grass */ if (cullN !== groups.reduce((n, g) => n + g.children.length, 0)) cullScan(); for (const q of culls) setLayer(q.o, q.c.distanceTo(camera.position) > q.d || camera.position.y < q.c.y - 125); }
+     L6.riding = null; carry(); if (!S || !state.play) return; now += dt; if (!on || !hero.grounded) return; const p = hero.pos;
+     for (const k in NAMES) { const isl = ISLES[k]; if (!S.seen[k] && Math.hypot(p.x - isl.x, p.z - isl.z) < isl.R && Math.abs(p.y - isl.y) < 14) { S.seen[k] = 1; Save.dirty = true; toast(NAMES[k], 6500); } }
+     for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall anywhere near here, you wake in this ring instead of at home.', 4500); } } } });
