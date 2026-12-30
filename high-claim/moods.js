@@ -20,12 +20,12 @@
       day: { top: [.035, .10, .26], mid: [.16, .27, .42], hor: [.72, .82, .88], cloudLit: [.95, .96, 1.0], cloudDark: [.10, .14, .26], amb: [.52, .64, .86], sun: [2.8, 2.6, 2.3], ground: [.30, .32, .34] },
       dusk: { top: [.03, .05, .16], mid: [.24, .13, .26], hor: [1.0, .42, .20], cloudLit: [1.3, .55, .30], cloudDark: [.09, .06, .17], amb: [.38, .36, .62], sun: [3.3, 1.7, .8] },
       night: { top: [.003, .006, .022], mid: [.012, .024, .065], hor: [.07, .12, .22], cloudLit: [.20, .27, .42], cloudDark: [.012, .018, .05], stars: .6 } },
-    crystal: { keys: /^crest/, y: [100, 156], crisp: .5,
-      day: { top: [.012, .07, .38], mid: [.09, .28, .72], hor: [.40, .64, .96], cloudLit: [1.34, 1.30, 1.24], cloudDark: [.30, .44, .76], amb: [.40, .56, .90], sun: [4.0, 3.5, 2.8] },
+    crystal: { keys: /^crest/, y: [100, 156], crisp: .85,
+      day: { top: [.008, .05, .32], mid: [.06, .22, .66], hor: [.26, .50, .90], cloudLit: [1.42, 1.38, 1.30], cloudDark: [.34, .46, .76], amb: [.24, .36, .70], sun: [4.7, 4.1, 3.2], ground: [.24, .26, .32], el: -8 },
       dusk: { top: [.035, .07, .30], mid: [.42, .18, .44], hor: [1.0, .42, .30], cloudLit: [1.6, .78, .52], cloudDark: [.24, .16, .42], amb: [.38, .36, .70], sun: [4.2, 2.0, .9] },
       night: { top: [.002, .005, .028], mid: [.014, .030, .10], hor: [.07, .13, .27], cloudLit: [.22, .32, .55], cloudDark: [.028, .04, .11], stars: 2.2, river: 2.6 } },
-    frost: { keys: /^frost/, y: [172, 208], crisp: .6,
-      day: { top: [.018, .07, .30], mid: [.12, .30, .62], hor: [.58, .80, .92], cloudLit: [1.05, 1.08, 1.12], cloudDark: [.12, .20, .42], amb: [.30, .46, .80], sun: [4.1, 3.5, 2.6], ground: [.28, .32, .42], exp: .85, el: -16 },
+    frost: { keys: /^frost/, y: [172, 208], crisp: .9,
+      day: { top: [.012, .05, .26], mid: [.08, .22, .56], hor: [.34, .58, .86], cloudLit: [1.08, 1.12, 1.18], cloudDark: [.16, .26, .50], amb: [.19, .32, .66], sun: [4.9, 4.1, 2.9], ground: [.18, .22, .34], exp: .82, el: -18 },
       dusk: { top: [.03, .05, .24], mid: [.30, .16, .40], hor: [.95, .45, .36], cloudLit: [1.35, .70, .55], cloudDark: [.10, .09, .28], amb: [.30, .32, .66], sun: [4.3, 2.1, 1.0], exp: .93 },
       night: { top: [.002, .005, .026], mid: [.012, .028, .09], hor: [.035, .085, .20], cloudLit: [.15, .26, .44], cloudDark: [.014, .024, .07], amb: [.085, .145, .33], stars: 1.5, band: [.035, .15, .10] } },
     ruins: { keys: /^ruin/, y: [209, 236], crisp: .4,
@@ -71,7 +71,7 @@
   T.ShaderChunk.fog_pars_fragment = T.ShaderChunk.fog_pars_fragment.replace('uniform float fogDensity;', 'uniform float fogDensity, uCrisp;');
   { const a = 'float haze = (1. - exp(-pow(fd * .0026, 1.35))) * smoothstep(18., 70., fd);', src = T.ShaderChunk.fog_fragment; if (src.includes(a)) T.ShaderChunk.fog_fragment = src.replace(a, a.replace(';', ' * (1. - uCrisp);')); else console.warn('moods: fog line not found'); }
   if (window.seaMesh && seaMesh.material) { const M = seaMesh.material, a = 'float haze = 1. - exp(-pow(dist * .0019, 1.5));'; /* the cloud sea keeps its shape further out in a crisp sky */
-    if (M.fragmentShader.includes(a)) { M.fragmentShader = M.fragmentShader.replace(a, 'float haze = (1. - exp(-pow(dist * .0019, 1.5))) * (1. - uCrisp * .55);').replace('uniform vec3 uCloudLit, uCloudDark;', 'uniform vec3 uCloudLit, uCloudDark; uniform float uCrisp;'); M.uniforms.uCrisp = U.uCrisp; M.needsUpdate = true; } else console.warn('moods: sea line not found'); }
+    if (M.fragmentShader.includes(a)) { M.fragmentShader = M.fragmentShader.replace(a, 'float haze = (1. - exp(-pow(dist * .0019, 1.5))) * (1. - uCrisp * .7 * smoothstep(620., 140., dist));').replace('uniform vec3 uCloudLit, uCloudDark;', 'uniform vec3 uCloudLit, uCloudDark; uniform float uCrisp;'); M.uniforms.uCrisp = U.uCrisp; M.needsUpdate = true; } else console.warn('moods: sea line not found'); }
   if (typeof sky !== 'undefined' && sky.material) { const M = sky.material; let f = M.fragmentShader; const a = 'c += star * st * vec3(1.5, 1.7, 2.2)', b = 'fb(d.xz * 5. + d.y * 3.) * vec3(.05, .07, .14); }';
     if (f.includes(a) && f.includes(b)) { f = f.replace(a, 'c += star * st * uStarK.x * vec3(1.5, 1.7, 2.2)').replace(b, b.replace('vec3(.05, .07, .14); }', `vec3(.05, .07, .14) * uStarK.y;
         if (uBand.x + uBand.y + uBand.z > .0005) { /* a soft arc of sky light low in the north: slow folds, no flicker */
