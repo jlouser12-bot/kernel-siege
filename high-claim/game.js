@@ -719,6 +719,7 @@ const engineFx = (() => {
   return [frame, wheel, heart];
 })();
 function nearestStation() {
+  if (typeof yard !== 'undefined' && yard.lay) return null; // no other prompt over a belt being laid
   let best = null, bd = 1e9;
   for (const s of stations) { if (s.hidden?.()) continue; const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (d < s.r && d < bd && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3) { bd = d; best = s; } }
   return best;
@@ -748,7 +749,7 @@ const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([
 // the to-do follows what you have actually done: a step you walked past (never sold anything, say) does not hold the line up
 // The great work in reach, and exactly what it still lacks, so the to-do line never leaves him guessing.
 function greatNeed() { if (!S.stats.reef) return ''; const u = UPGRADES.find(q => q.track === 'project' && !q.locked && !owned(q.id) && !blockerOf(q)); if (!u) return ''; const m = missingFor(u); return ` Great work in reach: ${u.name}. ` + (m.length ? `Still needed: ${m.join(', ')}.` : 'Everything for it is at base: build it at the workbench.'); }
-function guideStep() { let last = -1; for (let i = 0; i < GUIDE.length; i++) if (GUIDE[i].done(S)) last = i; for (let i = last + 1; i < GUIDE.length; i++) if (!GUIDE[i].done(S)) return GUIDE[i]; return null; }
+function guideStep() { const w = window.wayOn && wayOn(); if (w) return { text: w.text }; let last = -1; for (let i = 0; i < GUIDE.length; i++) if (GUIDE[i].done(S)) last = i; for (let i = last + 1; i < GUIDE.length; i++) if (!GUIDE[i].done(S)) return GUIDE[i]; return null; }
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
 // Quick build (Josh, build 68): from a workbench row, one press starts smelting every bar the item still lacks, as long as the raw
 // materials are at hand. Steps that need a bar from an earlier step wait in S.quick (a list of recipe ids) until it is poured.

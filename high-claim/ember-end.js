@@ -31,3 +31,30 @@ window.emberEnd = emberEnd;
 { let put = false; tick.push(() => { if (put || !window.QOL_ROADS || !S) return; put = true; const any = k => { const b = S.ember && S.ember[k]; return !!b && Object.keys(b).some(q => b[q]); }, fin = k => !!(S.ember && S.ember[k] && S.ember[k].done);
   QOL_ROADS.push({ sky: 'Ember drift', name: 'West, the Cinder railway', started: () => any('w'), done: () => fin('w') }, { sky: 'Ember drift', name: 'East, the Glassworks', started: () => any('e'), done: () => fin('e') }, { sky: 'Ember drift', name: 'South-west, the Slag river', started: () => any('s'), done: () => fin('s') }); }); }
 L7.plant();   // grass last, shaded round everything the roads stood on it
+
+// THE WAY ON: from the crystal heights to the summit, the one thing the climb is waiting for, in words. Asked by the pause to-do and the Suggested line.
+// Road-end ore names its road while the road is unfinished, and a bar he is short of names what it is made from.
+window.wayOn = (() => {
+  const SPINE = ['n_cable7', 't_pick8', 'n_cable8', 'g_hoist_boiler', 'g_hoist_lamp', 'g_hoist_drum', 'n_cable9', 't_pick9', 'n_cable10', 'g_gate1', 'g_gate_mortar', 'g_gate_lock', 'g_gate_lintel', 'g_gate_foot', 'g_gate2', 'n_cable11', 't_pick10', 'n_cable12', 'g_lens1', 'g_lens_blank', 'g_lens_grind', 'g_lens_polish', 'g_lens2', 'n_cable13', 'g_anchor1', 'g_anchor2', 'g_anchor3'];
+  const b = (r, k) => S[r] && S[r][k] || {}, ROAD = {
+    geyserite: [() => b('road5', 'n').boil, 'the Frozen falls, north of the first white isle'], northlight: [() => b('road5', 'l').loom, 'the Lightway, off the first white isle'], ivory: [() => b('road5', 'w').jaw, 'the Whale road, off the first white isle: keep 4 clean chutes to the end'],
+    skycoral: [() => b('ruin', 'e').spring, 'the Waterstair, east of the first ruin'], cogstone: [() => b('ruin', 'n').done, 'the clockwork road, north of the second ruin'], runeslate: [() => b('ruin', 's').done, 'the Sleeper\'s walk, south of the first ruin'], anchorlead: [() => b('ruin', 'd').done, 'the Plumb line, down from the first ruin'],
+    sunglass: [() => b('ember', 'e').done, 'the Glassworks, east of the second ember isle'], emery: [() => b('ember', 'w').done, 'the Cinder railway, west of the first ember isle'], pumice: [() => b('ember', 's').done, 'the Slag river, south-west of the first ember isle'] };
+  const nm = (k, n = 1) => { const t = ITEMS[k] ? ITEMS[k].name.toLowerCase() : k; return n > 1 && t.endsWith(' bar') ? t + 's' : t; };
+  let at = -9, last = null;
+  return () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S) return last.v; at = S.playtime; let v = null;
+    const id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; });
+    if (id) { const u = UPGRADES.find(x => x.id === id), miss = Object.keys(u.mats || {}).filter(k => have(k) < u.mats[k]), road = miss.find(k => ROAD[k] && !ROAD[k][0]());
+      let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}`;
+      else if (miss.length) { const k = miss[0], r = RECIPES.find(q => q.out === k); text = `The way on: ${u.name}. Still short of ${miss.map(m => u.mats[m] - have(m) + ' ' + nm(m, u.mats[m] - have(m))).join(', ')}` + (r ? ` (${nm(k)} is smelted from ${Object.keys(r.in).map(q => nm(q)).join(' and ')})` : ''); }
+      else text = `The way on: ${u.name}. You have everything for it (${(TRACKS.find(t => t.id === u.track) || {}).name || 'workbench'})`;
+      v = { id, u, text, ready: !miss.length, road: road || null }; }
+    last = { S, v }; return v; };
+})();
+
+// a road's post also says what the road will ask for that he is short of, so nobody is sent home from the middle of it
+{ const BRING = { ruinpostS: ['ruin', 's', 'done', { brass_ore: 8, sunbrass: 6, heart: 4, stone: 20 }], ruinpostD: ['ruin', 'd', 'done', { stone: 40, gear: 3, sunbrass: 2 }], emberpostW: ['ember', 'w', 'done', { gear: 4, sunbrass: 4, embersteel: 3, ember: 10 }], emberpostE: ['ember', 'e', 'done', { ember: 6, skyglass: 16, sunstone: 2, prism: 3 }], emberpostS: ['ember', 's', 'done', { glacier: 13, cloudsteel: 3 }] };
+  for (const id in BRING) { const st = stations.find(q => q.id === id); if (!st) continue; const [r, k, f, m] = BRING[id], use = st.use;
+    st.use = function () { const b = S[r] && S[r][k] || {}; if (b[f] || Object.keys(b).some(q => b[q])) return use.call(this); const miss = Object.keys(m).filter(i => have(i) < m[i]); if (!miss.length) return use.call(this);
+      const t0 = toast; let said = ''; try { toast = (t, ms) => { said = t; }; use.call(this); } finally { toast = t0; }
+      toast(said + ' Scratched underneath: "Have these in the stockpile before you start: ' + miss.map(i => m[i] + ' ' + (ITEMS[i] ? ITEMS[i].name.toLowerCase() : i) + (m[i] > 1 && /bar$/i.test(ITEMS[i]?.name || '') ? 's' : '')).join(', ') + '."', 12000); }; } }

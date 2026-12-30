@@ -139,8 +139,20 @@
     if (!e) { while (tBox.children.length >= 4) tBox.firstChild.remove(); e = document.createElement('div'); e.textContent = text; tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
     clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
   // the "Suggested" line named the cheapest open upgrade even while another one was ready to build: a ready one now comes first
-  const goal0 = nextGoal;
-  nextGoal = function () { try { const r = openUps().filter(o => !missingFor(o.u).length).map(o => o.u).sort((a, b) => matCount(a) - matCount(b))[0]; if (r) return r; } catch (e) { } return goal0(); };
+  // ...but not for ever: he skips some on purpose. After 8 minutes of play on one, everything ready right now counts as passed over and the line moves to
+  // wayOn() (ember-end.js), the thing the climb waits for. Something that becomes ready later still gets its own 8 minutes. Kept on the device, not in the save.
+  const goal0 = nextGoal, PASS = 480, passKey = 'highclaim.qol.passed'; let pass = null, passT = -1, passId = '', passSaved = 0;
+  const passed = () => { if (!pass || pass.save !== S.created) { try { pass = JSON.parse(localStorage.getItem(passKey)); } catch (e) { pass = null; } if (!pass || pass.save !== S.created || !pass.t) pass = { save: S.created, t: {} }; passT = -1; } return pass.t; };
+  const keepPass = () => { passSaved = S.playtime; try { localStorage.setItem(passKey, JSON.stringify(pass)); } catch (e) { } };
+  nextGoal = function () { try {
+    const t = passed(), up = openUps().map(o => o.u).sort((a, b) => matCount(a) - matCount(b)), ready = up.filter(u => !missingFor(u).length), way = window.wayOn ? wayOn() : null;
+    if (way && way.u && ready.includes(way.u)) { passT = -1; return way.u; }
+    const r = ready.find(u => !(t[u.id] >= PASS));
+    if (r) { const d = S.playtime - passT; if (passT >= 0 && passId === r.id && d > 0 && d < 5) t[r.id] = (t[r.id] || 0) + d; passT = S.playtime; passId = r.id;
+      if (t[r.id] >= PASS) { for (const u of ready) t[u.id] = PASS; keepPass(); } else { if (Math.abs(S.playtime - passSaved) > 20) keepPass(); return r; } } else passT = -1;
+    if (way && way.u) return way.u;
+    const c = up.find(u => !(t[u.id] >= PASS)); if (c) return c;
+  } catch (e) { } return goal0(); };
 
   // station prompts carry the one thing he walks up to find out: what is ready, what is melting, what he can afford
   const fmtT = t => t >= 90 ? `${Math.round(t / 60)} min` : `${Math.ceil(t)} s`;
