@@ -16,6 +16,7 @@ NODES.push(
   ['geyserite', 'frostn7', 7.2, -2.5, 1.1], ['geyserite', 'frostn7', -6, -4.5, 1.0], ['geyserite', 'frostn7', -2.5, 7.2, 1.1], ['geyserite', 'frostn7', 3, -7.2, 1.0], ['geyserite', 'frostn7', -8.5, -.5, 1.0],
   ['northlight', 'frostl7', 3.5, 5.5, 1.1], ['northlight', 'frostl7', -3.5, 5.5, 1.0], ['northlight', 'frostl7', 5.5, 1, 1.1], ['northlight', 'frostl7', -5.5, 1.5, 1.0], ['northlight', 'frostl7', 0, 6.8, 1.0],
   ['ivory', 'frostw7', 2.2, 1.9, 1.1], ['ivory', 'frostw7', 2.8, -.8, 1.0], ['ivory', 'frostw7', -.7, 3.1, 1.0], ['ivory', 'frostw7', .7, -3.1, 1.1], ['ivory', 'frostw7', -2.2, -4.1, 1.0],
+  ['glacier', 'frostl3', 3, -2.6, 1.1], ['glacier', 'frostl6', 4.4, -1.8, 1.0], ['glacier', 'frostl7', 7, -4.5, 1.1], // ice along the Lightway, so the way up does not stop to wait for it. Keep these last: a rock's shape goes by its place in the list
 );
 const frostNodeOpen = n => { const r = typeof S !== 'undefined' && S && S.road5, k = n.d.road5; return !!(ST.cable6 && r && r[k[0]] && r[k[0]][k[1]]); };
 // what the rocks look like (called from game.js once its helpers exist): told apart by shape, never by colour
