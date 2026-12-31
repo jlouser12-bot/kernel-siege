@@ -26,6 +26,6 @@ const Slim = (() => {
     st.n++;
   }
   if (window.HELD && HELD.slim && typeof weldScene === 'function') { const old = weldScene;
-    weldScene = function () { const r = old.apply(this, arguments); if (!window.NO_SLIM && !window.NO_WELD) try { const t0 = performance.now(), seen = new Set(); scene.traverse(o => { const g = o.geometry; if (!g || seen.has(g) || !WELD.ok.has(g) || o.isSkinnedMesh) return; seen.add(g); shape(g); }); st.ms = performance.now() - t0; } catch (e) { console.error('slim', e); } return r; }; }
+    weldScene = function () { if (typeof chunkGeo !== 'undefined') for (const k in chunkGeo) chunkGeo[k].userData.noWeld = true;   const r = old.apply(this, arguments); if (!window.NO_SLIM && !window.NO_WELD) try { const t0 = performance.now(), seen = new Set(); scene.traverse(o => { const g = o.geometry; if (!g || seen.has(g) || !WELD.ok.has(g) || o.isSkinnedMesh) return; seen.add(g); shape(g); }); st.ms = performance.now() - t0; } catch (e) { console.error('slim', e); } return r; }; }
   return { st };
 })();

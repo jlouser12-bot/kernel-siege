@@ -13,7 +13,7 @@
 
 const GRAPPLE = {
   upgrades: [
-    { id: 'f_grapple1', track: 'foot', name: 'Grapple line', desc: 'A brass claw on twenty metres of line. Look at any rock face or the underside of an island and press RB: the claw bites, and you can reel yourself up, swing underneath, or catch yourself when you fall. Hold RT to reel in, A to leap off. It hauls you up to 10 m above where you last stood.', mats: { stormsilver: 8, steel: 6, heart: 2 }, fx: { grapple: 1, grappleLen: 20, grappleLift: 10 } },
+    { id: 'f_grapple1', track: 'foot', name: 'Grapple line', desc: 'A brass claw on twenty meters of line. Look at any rock face or the underside of an island and press RB: the claw bites, and you can reel yourself up, swing underneath, or catch yourself when you fall. Hold RT to reel in, A to leap off. It hauls you up to 10 m above where you last stood.', mats: { stormsilver: 8, steel: 6, heart: 2 }, fx: { grapple: 1, grappleLen: 20, grappleLift: 10 } },
     { id: 'f_grapple2', track: 'foot', name: 'Stormsilver reel', desc: 'A longer, lighter line on a reel that sings. The claw reaches 30 m, winds you in half as fast again, and hauls you up to 15 m above where you last stood.', mats: { cloudsteel: 6, prism: 4, heart: 3 }, needs: 'f_grapple1', fx: { grapple: 2, grappleLen: 30, grappleLift: 15 } },
   ], after: 'f_climb',
   min: 2.6,         

@@ -276,7 +276,7 @@ const UPGRADES = [
 UPGRADES.push(
   { id: 'p_magnet', track: 'gadgets', gadget: true, name: 'Lodestone clip', desc: 'Loose ore hops into your pack from several steps away.', mats: { tin: 3, copper: 2 }, fx: { magnet: 4.5 } },
   { id: 'p_lantern', track: 'gadgets', gadget: true, name: 'Skyglass lantern', desc: 'A far brighter, wider light at night.', mats: { skyglass: 1, tin: 2 }, fx: { lantern: 2.6 } },
-  { id: 'p_needle', track: 'gadgets', gadget: true, name: 'Prospector\'s needle', desc: 'It swings toward ore. With it on your pack, the map shows every standing rock, coloured by what is in it.', mats: { copper: 3, tin: 2 }, fx: { needle: 1 } },
+  { id: 'p_needle', track: 'gadgets', gadget: true, name: 'Prospector\'s needle', desc: 'It swings toward ore. With it on your pack, the map shows every standing rock, colored by what is in it.', mats: { copper: 3, tin: 2 }, fx: { needle: 1 } },
   { id: 'p_spur', track: 'gadgets', gadget: true, name: 'Splitting wedge', desc: 'One rock in three gives an extra piece.', mats: { bronze: 3, copper: 4 }, fx: { bonus: .34 } },
   { id: 'p_flare', track: 'gadgets', gadget: true, name: 'Merchant flare', desc: 'Call the merchant ship from anywhere: sell straight from your pack menu.', mats: { skyglass: 2, bronze: 2 }, fx: { remoteSell: 1 } },
   { id: 'p_tether', track: 'gadgets', gadget: true, name: 'Fall tether', desc: 'When you fall, your pack comes back with you. Nothing is dropped.', mats: { iron: 4, skyglass: 2 }, fx: { keepOnFall: 1 } },

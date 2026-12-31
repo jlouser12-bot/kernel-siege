@@ -151,7 +151,7 @@ const rewards = (() => {
   function mkCard() {
     if (card) return card; const css = document.createElement('style');
     css.textContent = `#rwCard{font-size:1.18em;position:fixed;left:50%;bottom:8vh;transform:translate(-50%,2.5em);opacity:0;transition:opacity .7s,transform .9s cubic-bezier(.2,.9,.2,1);text-align:center;pointer-events:none;z-index:6;max-width:min(86vw,34em);padding:.9em 1.8em 1em;border-radius:1.2em;background:#2a1f3dd9;border:.12em solid #e6a94c;box-shadow:0 .4em 2em #1a103080;text-shadow:0 1px 2px #1a1030a0}
-#rwCard.on{opacity:1;transform:translate(-50%,0)}#rwCard small{display:block;letter-spacing:.22em;font-size:.72em;color:#ffcf7a;text-transform:uppercase}
+#rwCard.on{opacity:1;transform:translate(-50%,0)}#rwCard p{text-wrap:balance}#goal{transition:opacity .4s}body:has(#rwCard.on) #goal{opacity:0}/* the card stands where the goal line is: the line steps aside until he carries on */#rwCard small{display:block;letter-spacing:.22em;font-size:.72em;color:#ffcf7a;text-transform:uppercase}
 #rwCard h3{margin:.12em 0 .1em;font-size:1.9em;line-height:1.1;font-weight:700}#rwCard p{margin:.2em 0 .55em;font-weight:500;font-size:.98em}#rwCard i{font-style:normal;font-size:.8em;opacity:.9}
 #rwCard .rule{display:flex;align-items:center;gap:.6em;justify-content:center;color:#e6a94c;font-size:.7em;margin:.1em 0}#rwCard .rule::before,#rwCard .rule::after{content:"";height:.12em;width:4.5em;background:linear-gradient(90deg,transparent,#e6a94c)}#rwCard .rule::after{transform:scaleX(-1)}
 #rwDial{position:absolute;right:8vw;top:7vh;width:3.1em;height:3.1em;opacity:0;transition:opacity .6s}.play #rwDial.on{opacity:1}.menu #rwDial{opacity:0!important}`;

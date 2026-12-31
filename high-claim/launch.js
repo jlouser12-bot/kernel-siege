@@ -170,7 +170,7 @@ const launchers = (() => {
       const d = aim.d, r = n => Math.round(n * 100) / 100; winds().push({ x: r(d.x), y: r(d.y), z: r(d.z) }); endAim(); sfx('drop'); Save.tick(true); UI.bump(); return; }
     if (!aim.moved) { if (!canPay()) { sfx('ui', .6); return toast(`A drum takes ${costText()}.`); } for (const k in DRUM.cost) take(k, DRUM.cost[k]); S.stats.drums = (S.stats.drums || 0) + 1; }
     const d = aim.d, r = n => Math.round(n * 100) / 100; drums().push({ x: r(d.x), y: r(d.y), z: r(d.z), yaw: d.yaw, tilt: d.tilt }); endAim(); sfx('drop'); boing(1.2, .7); Save.tick(true); UI.bump(); }
-  function cancel() { if (!aim) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (aim.moved) { for (const k in K.cost) give(S.pack, k, K.cost[k]); toast(`${K === VENT ? 'Bellows' : 'Drum'} taken apart: ${costText(K)} back in your pack.`); Save.tick(true); UI.bump(); } endAim(); sfx('pick', .8); }
+  function cancel() { if (!aim) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (aim.moved) { delete S.lifted;   for (const k in K.cost) give(S.pack, k, K.cost[k]); toast(`${K === VENT ? 'Bellows' : 'Drum'} taken apart: ${costText(K)} back in your pack.`); Save.tick(true); UI.bump(); } endAim(); sfx('pick', .8); }
    
   const free = s => { if (!aim) return true; if (!aim.moved && !canPay(aim.kind === 'vent' ? VENT : DRUM)) { send(); return false; } if (!s) return false; cancelQuiet(); return true; };
   const cancelQuiet = () => { if (aim && aim.moved) (aim.kind === 'vent' ? winds() : drums()).push(aim.was); endAim(); };  

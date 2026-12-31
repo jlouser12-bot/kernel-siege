@@ -39,7 +39,7 @@ const FarPool = (() => {
        
       { const s = new T.BufferGeometry(); s.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); s.setAttribute('normal', new T.BufferAttribute(new Int8Array(12), 4, true)); s.setAttribute('color', new T.BufferAttribute(new Uint16Array(12), 4, true)); s.setAttribute('glow', new T.BufferAttribute(new Float32Array(3), 1)); s.setIndex([0, 1, 2]); const n = B.addInstance(B.addGeometry(s)); B.setMatrixAt(n, new T.Matrix4().makeTranslation(0, -9000, 0)); }
       for (const k in B.geometry.attributes) stats.bytes += B.geometry.attributes[k].array.byteLength; stats.bytes += B.geometry.index.array.byteLength; B.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, -9000, 0), 0); pools.push(B); scene.add(B); }
-    stats.items = items.length; stats.verts = v; stats.shapes = use.length; stats.left = all.length - use.length; stats.ms = performance.now() - t0; }
+    stats.items = items.length; stats.verts = v; stats.shapes = use.length; stats.left = all.length - use.length; for (const q of by.values()) q.c = null; by.clear(); all.length = use.length = 0;   stats.ms = performance.now() - t0; }
   const flip = (it, v) => { if (it.vis !== v) { it.vis = v; it.B.setVisibleAt(it.n, v); } };
   const put = it => { it.on = false; if (it.o.layers.mask === MASK) it.o.layers.mask = 1; flip(it, false); };
   function look(it, k) { const o = it.o; if (o.geometry !== it.g || o.material !== it.mat || !shown(o)) { if (it.on) put(it); return; }

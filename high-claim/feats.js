@@ -104,7 +104,7 @@ const FEAT = {
     f_wind: ' Slipstream: keep up a full run for a moment and the air you drag behind you sweeps loose pieces along and into your pack.',
     a_ship2: ' Light scoop: while the barge waits for you, loose pieces lying near it lift off the ground and load themselves.',
     a_ship3: ' Own wind: when your pack is full it sets out for you without being called, and loads your pack when you stand beside it.',
-    w_works: ' Split pour: every eighth ingot comes out of the mould as two.',
+    w_works: ' Split pour: every eighth ingot comes out of the mold as two.',
     w_forge: ' Star catch: one alloy pour in three gives back a piece of what went into it.',
     w_last: ' Old pattern: every ingot leaves a little slag gold, paid straight into your purse.',
     w_end: ' Hearth gift: come home after a long trip and it has cast you a bar of the best metal you keep.',
@@ -411,6 +411,12 @@ const feats = (() => {
     const m = new T.InstancedMesh(geo, MAT.prop, FEAT.floatMax); m.frustumCulled = false; m.count = 0; m.castShadow = true; scene.add(m);
     const line = ribbon(FEAT.floatMax * 3 + 1, '#5c3a34', .9), trail = [], at = Array.from({ length: FEAT.floatMax }, () => V3()); let n = 0;
     const along = (d, out) => { let acc = 0; for (let i = 0; i < trail.length - 1; i++) { const L = trail[i].distanceTo(trail[i + 1]); if (acc + L >= d) return out.lerpVectors(trail[i], trail[i + 1], (d - acc) / L); acc += L; } return out.copy(trail[trail.length - 1] || hero.pos); };
+     
+    let side = 1; const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+    const aside = (i, o) => { if (window.HELD && HELD.floatside === 0) return; const cx = camera.position.x - hero.pos.x, cz = camera.position.z - hero.pos.z, L = Math.hypot(cx, cz); if (L < 1) return;
+      const rx = o.x - hero.pos.x, rz = o.z - hero.pos.z, f = (rx * cx + rz * cz) / L, s = (rx * cz - rz * cx) / L, w = sm(.3, 1.5, f);
+      if (!i && !w && Math.abs(s) > 1) side = Math.sign(s);  
+      const to = 2 + .6 * Math.max(0, f), d = s * side; if (!w || d >= to) return; const k = (to - d) * w * side; o.x += cz / L * k; o.z -= cx / L * k; };
     return { geo, get n() { return n; }, step(t, dt) {
       const over = S && state.play && ST.floatLine ? packCount() - (ST.packCap - ST.floatLine) : 0, want = clamp(Math.ceil(over / FEAT.floatPer), 0, FEAT.floatMax);
       if (!trail.length || trail[0].distanceTo(hero.pos) > .45) { trail.unshift(hero.pos.clone()); if (trail.length > 60) trail.pop(); if (trail[0].distanceTo(trail[1] || trail[0]) > 30) trail.length = 1; }
@@ -418,7 +424,7 @@ const feats = (() => {
       n = want; m.count = n; if (!n) { line.m.visible = false; return; }
       const P = line.pts; P[0].set(hero.pos.x - Math.sin(hero.yaw) * .3, hero.pos.y + 1.35, hero.pos.z - Math.cos(hero.yaw) * .3); let li = 1;
       for (let i = 0; i < FEAT.floatMax; i++) { const prev = i ? at[i - 1] : P[0];
-        if (i < n) { along(1.5 + i * 1.25, q); q.y += 2.5 + i * .16 + Math.sin(t * 1.7 + i * 1.3) * .14; q.x += Math.sin(t * 1.1 + i * 2.1) * .12; at[i].lerp(q, 1 - Math.exp(-(5 - i * .4) * dt)); if (at[i].distanceTo(q) > 25) at[i].copy(q);
+        if (i < n) { along(1.5 + i * 1.25, q); q.y += 2.5 + i * .16 + Math.sin(t * 1.7 + i * 1.3) * .14; q.x += Math.sin(t * 1.1 + i * 2.1) * .12; aside(i, q); at[i].lerp(q, 1 - Math.exp(-(5 - i * .4) * dt)); if (at[i].distanceTo(q) > 25) at[i].copy(q);
           dummy.position.copy(at[i]); dummy.scale.setScalar(1.35); dummy.rotation.set(Math.sin(t * 1.3 + i) * .08, t * .3 + i, Math.cos(t * 1.1 + i) * .08); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }
         const b = i < n ? q.copy(at[i]).setY(at[i].y - .3) : P[li - 1]; for (let k = 1; k <= 3; k++) { const u = k / 3; if (i < n) { P[li].lerpVectors(i ? q2.copy(prev).setY(prev.y - .3) : prev, b, u); P[li].y -= Math.sin(u * Math.PI) * .22; } else P[li].copy(P[li - 1]); li++; } }
       dummy.rotation.set(0, 0, 0); m.instanceMatrix.needsUpdate = true; line.draw(.02);
@@ -531,7 +537,7 @@ const feats = (() => {
       for (const k in S.stock) if (ITEMS[k] && !ITEMS[k].natural) { now[k] = S.stock[k]; if (m.prev && m.smelted !== null && S.stats.smelted > m.smelted && S.stock[k] > (m.prev[k] || 0) && RECIPES.some(r => r.out === k)) for (let i = 0; i < Math.min(S.stats.smelted - m.smelted, S.stock[k] - (m.prev[k] || 0)); i++) outs.push(k); }
       if (state.panel) outs = []; m.prev = now; m.smelted = S.stats.smelted;
       for (const k of outs) {
-        if (cr === 'w_works' && ++m.n >= FEAT.splitEvery) { m.n = 0; pour(k, 1, COL.prism); m.prev[k] = S.stock[k]; S.stats.splits = (S.stats.splits || 0) + 1; if (!seen('featSplit')) toast('Split pour. That ingot came out of the mould as two.', 5000); }
+        if (cr === 'w_works' && ++m.n >= FEAT.splitEvery) { m.n = 0; pour(k, 1, COL.prism); m.prev[k] = S.stock[k]; S.stats.splits = (S.stats.splits || 0) + 1; if (!seen('featSplit')) toast('Split pour. That ingot came out of the mold as two.', 5000); }
         else if (cr === 'w_forge') { const r = RECIPES.find(x => x.out === k); if (r && Object.keys(r.in).length > 1 && Math.random() < 1 / FEAT.starOdds) { const first = Object.keys(r.in)[0]; give(S.stock, first, 1); if (!ITEMS[first].natural) m.prev[first] = S.stock[first]; pour(k, 0, COL.star); if (!seen('featStar')) toast('Star catch. The forge gave back a piece of what went into that pour.', 5000); } }
         else if (cr === 'w_last') { const c = Math.max(1, Math.round(sellPrice(k) * FEAT.slagRate)); S.coin += c; S.stats.earned = (S.stats.earned || 0) + c; pour(k, 0, COL.brass); if (!seen('featSlag')) toast('Old pattern. Every ingot leaves a little slag gold in your purse.', 5000); } }
       if (cr === 'w_end') { const sm = smelterAt(); if (sm) { const d = Math.hypot(hp.x - sm.x, hp.z - sm.z, hp.y - (sm.y || 0)); if (d > 60) m.away += dt; else if (d < 12 && m.away >= FEAT.giftAway) { m.away = 0; const best = Object.keys(S.stock).filter(k => S.stock[k] > 0 && ITEMS[k] && !ITEMS[k].natural && RECIPES.some(r => r.out === k)).sort((a, b) => ITEMS[b].price - ITEMS[a].price)[0]; if (best) { pour(best, 1, COL.ember); m.prev[best] = S.stock[best]; m.gifts++; sfx('ding', 1.2, .7); toast('Hearth gift. While you were away the hearth cast you one ' + ITEMS[best].name.toLowerCase() + '.', 6000); } } else if (d < 12) m.away = 0; } }
@@ -610,7 +616,7 @@ const feats = (() => {
     function bulk() { const s = S.orders; if (!s || !s.slate || !(ST.orders >= 2)) return null; const o = s.slate[2];
       if (o && o.bulk && o.done && !o.slow) { o.slow = 1; o.done = Math.max(o.done, S.playtime + FEAT.bulkRest); Save.dirty = true; }
       if (o && !o.done && !o.bulk) { const it = Object.keys(S.stock).filter(k => ITEMS[k] && ITEMS[k].bar && S.stock[k] >= FEAT.bulkFrom && !s.slate.some((x, i) => i < 2 && x && !x.done && x.want.some(w => w[0] === k))).sort((a, b) => S.stock[b] - S.stock[a])[0];
-        if (it) { const n = clamp(Math.round(S.stock[it] * FEAT.bulkShare / 10) * 10, FEAT.bulkMin, FEAT.bulkMax); s.slate[2] = { want: [[it, n]], plain: ITEMS[it].price * n, who: 'the harbour masters', t: S.playtime, top: o.top, bulk: 1 }; Save.dirty = true; } }
+        if (it) { const n = clamp(Math.round(S.stock[it] * FEAT.bulkShare / 10) * 10, FEAT.bulkMin, FEAT.bulkMax); s.slate[2] = { want: [[it, n]], plain: ITEMS[it].price * n, who: 'the harbor masters', t: S.playtime, top: o.top, bulk: 1 }; Save.dirty = true; } }
       return s.slate[2]; }
 
     function step(t, dt) {

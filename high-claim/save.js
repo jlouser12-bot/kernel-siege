@@ -106,12 +106,17 @@ const Save = {
   },
    
   take(r, put) {
-    const mine = this.data; if (minutesOf(mine) > 0 && !(mine.id === r.id && Math.abs(minutesOf(mine) - minutesOf(r)) < 1)) this.keep(JSON.parse(JSON.stringify(mine)), mine.id !== r.id || minutesOf(mine) > this.base + 5 || this.baseAt > num(r.savedAt) + 5000);
+    r = this.latest(r); const mine = this.data; if (minutesOf(mine) > 0 && !(mine.id === r.id && Math.abs(minutesOf(mine) - minutesOf(r)) < 1)) this.keep(JSON.parse(JSON.stringify(mine)), mine.id !== r.id || minutesOf(mine) > this.base + 5 || this.baseAt > num(r.savedAt) + 5000);
     (put || (s => { this.data = s; }))(r); this.data = r; this.start = num(r.playtime); this.base = this.first = minutesOf(r); this.baseAt = num(r.savedAt); r.from = tokOf(r); this.fresh = false; if (this.other) { this.other = null; this.cloudDirty = true; this.lastCloud = this.checkedAt = -1e9; }  
     try { r.savedAt = Date.now(); const prev = localStorage.getItem(SAVE_KEY); if (prev && this.prevOk) try { localStorage.setItem(BACKUP_KEY, prev); this.backedUp = true; } catch { } this.store(JSON.stringify(r)); localStorage.removeItem(SIDE_KEY); this.lastLocal = performance.now(); } catch { this.localBad = true; }
   },
    
-  stay() { const r = this.other; if (r) { this.save2(r); this.passed = { id: r.id, at: minutesOf(r), up: Object.keys(r.up).length }; try { this.passedRaw = localStorage.getItem(SAVE_KEY); localStorage.removeItem(SIDE_KEY); } catch { } } this.other = null; this.dirty = this.cloudDirty = true; this.lastCloud = this.checkedAt = -1e9; },
+  latest(r) {
+    try { const raw = localStorage.getItem(SAVE_KEY); if (!raw || raw === this.raw) return r; const o = readSave(raw); if (!o || o.tooNew) return r; if (o.id === r.id && weigh(o, r) === 1) { r = o; } this.keep(JSON.parse(raw), true); } catch { }
+    return r;
+  },
+   
+  stay() { const r = this.other; if (r) { this.latest(r); this.save2(r); this.passed = { id: r.id, at: minutesOf(r), up: Object.keys(r.up).length }; try { this.passedRaw = localStorage.getItem(SAVE_KEY); localStorage.removeItem(SIDE_KEY); } catch { } } this.other = null; this.dirty = this.cloudDirty = true; this.lastCloud = this.checkedAt = -1e9; },
    
   judge(r) {
     const mine = this.data, a = minutesOf(mine), b = minutesOf(r), same = r.id === mine.id, idle = !this.playing();

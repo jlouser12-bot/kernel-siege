@@ -30,8 +30,9 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
    
   const isleBy = p => { const a = isleAt(p); if (a) return a; let best = '', bd = 45; for (const id in ISLES) { const I = ISLES[id], d = h2(I, p) - I.R; if (Math.abs(p.y - I.y) < 14 && d < bd) { bd = d; best = id; } } return best; };
   const skyOf = id => { const m = /^(reef|belt|crest|frost|ruin|ember|quiet)/.exec(id); return m ? m[1] : 'home'; };
+  const sameSky = (p, q) => { const a = isleBy(p), b = isleBy(q), k = skyOf(a); return a && b && k !== 'home' ? k === skyOf(b) : Math.abs(p.y - q.y) < 60; };
   function choose() {
-    if (lastCamp && h2(lastCamp, safe) < far2(lastCamp)) return { p: lastCamp.clone(), kind: kindOf(lastCamp) };  
+    if (lastCamp && h2(lastCamp, safe) < far2(lastCamp) && sameSky(lastCamp, safe)  ) return { p: lastCamp.clone(), kind: kindOf(lastCamp) };  
     const here = isleBy(safe), sky = skyOf(here), home = { p: HOME.clone(), kind: 'home' }; if (here === 'main') return home;
      
     const list = []; for (const q of places()) { const d = h2(q, safe), dy = q.y - safe.y; if (d > FAR || dy > SKY - 10) continue; const near = d <= REACH && dy <= UP, other = dy < -SKY || skyOf(isleBy(q)) !== sky; if (!near && other || dy < -75) continue; list.push({ q, c: d + 2 * Math.abs(dy) + (other ? 1000 : near ? 0 : 500) }); }
@@ -76,6 +77,8 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
 
    
   function* plan() { const w = choose(); yield; { const q = inland(w.p); if (w.kind === 'ring' && h2(q, w.p) > 1.2) w.kind = 'beside'; w.p = q; } yield; const b = S.bundle, up = !!b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260), pitch = b && !up ? clamp((w.p.y - b.y) * .01 + .16, -.05, .35) : null; w.up = up; w.pitch = pitch; w.yaw = yield* face(w.p, up ? null : b, pitch === null ? state.camPitch : pitch); return w; }
+   
+  let rk = '', rv = false; const ringWaits = () => { const k = safe.x.toFixed(1) + safe.z.toFixed(1); if (k !== rk) { rk = k; rv = false; const id = isleAt(safe); if (safe.y > 100 && id && !BASE.test(id)) { const w = choose(); rv = w.kind !== 'home' && Math.abs(w.p.y - safe.y) < SKY; } } return rv; };
   let job = null, done = null; const step1 = () => { if (!job) return; try { const r = job.next(); if (r.done) { done = r.value; job = null; } } catch (e) { job = null; const w = choose(); done = { p: w.p, kind: w.kind, yaw: 2.2, pitch: null, up: false }; } };
 
    
@@ -83,7 +86,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
     if (!job && !done) job = plan(); while (job) step1(); const w = done, b = S.bundle, up = w.up, yaw = w.yaw; done = null; let ore = ''; if (w.pitch !== null) state.camPitch = w.pitch;
     if (state.lost) ore = up ? ' Your ore is where you last stood, under the light.' : ' Your ore is under the light.'; else if (b) ore = ' Your dropped ore is still under the light.';
     stickT = REST; held = null; jumpHeld = true; jumpBuf = 0; jumpT = .5;  
-    return { p: w.p.clone().setY(w.p.y - .28)  , yaw, kind: w.kind, text: `You fell. You came round ${WORDS[w.kind]}.${ore}` };
+    return { p: w.p.clone().setY(w.p.y - .28)  , yaw, kind: w.kind, text: `You fell. You woke up ${WORDS[w.kind]}.${ore}` };
   }
 
    
@@ -140,5 +143,5 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
    
   tick.push(() => { if (typeof griffin !== 'undefined' && griffin && griffin.carry && griffin.carry.kind === 'catch') { stickT = REST; held = null; } });
   if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const x = hero.pos.x, h = hero.pos.y, z = hero.pos.z, y = r0.apply(this, arguments);   if (y && Math.hypot(hero.pos.x - x, hero.pos.y - h, hero.pos.z - z) > 3) { stickT = REST; held = null; } return y; }; }
-  return { byFire, wake, choose, places, restore, hold, room, inland, face, covered, gather, plan };
+  return { byFire, wake, choose, ringWaits, places, restore, hold, room, inland, face, covered, gather, plan };
 })() : null;

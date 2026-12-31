@@ -95,10 +95,14 @@ const TitleView = (() => {
 
    
   const css = document.createElement('style'); css.textContent = `
-#title .go { display: block; margin-top: .35em; font-size: 1.12em; color: #ffcf7a }
+/* titleread: over snow at noon the small lines had 1.6 to 1 against what lay behind them. The line that says what to press, and the one about sound, stand on the same dark plate as the news; nothing under 16 px */
+#title .go { display: block; width: fit-content; margin: .5em 0 0 -.1em; padding: .22em .8em .28em; background: #2a1f3dcc; border-radius: 1em; font-size: 1.12em; color: #ffcf7a }
+#title #news { font-size: max(1em, 16px); margin-top: .7em; padding: .6em 1em .7em }
+#title #news div { line-height: 1.3 }
+#title small.xb { width: fit-content; margin-top: .7em; padding: .5em 1em .6em; background: #2a1f3dcc; border-radius: 1em; font-size: max(.95em, 16px); line-height: 1.3; opacity: 1 }
 body:not(.play) :is(#hud, #guide, #goal, #toast, #qtoasts, #prompt, #help) { visibility: hidden }
 #title { transition: opacity .35s, visibility 0s .35s } .play #title { visibility: hidden }
-#title::before { content: ''; position: fixed; left: 0; top: 0; bottom: 0; width: 52vw; z-index: -1; background: linear-gradient(90deg, #1d143380, #1d143360 45%, #1d143300) }
+#title::before { content: ''; position: fixed; left: 0; top: 0; bottom: 0; width: 52vw; z-index: -1; background: linear-gradient(90deg, #1d1433a8, #1d143394 55%, #1d143300) }
 @media (max-aspect-ratio: 5/4) { #title::before { width: 100vw; top: 35vh; background: linear-gradient(0deg, #1d1433c0, #1d143390 60%, #1d143300) } }`;
   document.head.appendChild(css);
   return { cam, here, choose, get pick() { return pick; }, get tries() { return tries; }, soup, hidden, get g() { return g; }, rearm() { g = 0; who = null; }, get ms() { return [ms, looked, whole]; }, solid };

@@ -107,7 +107,7 @@ if (window.SH) SH.raft = (() => {
 
    
   { const [x, y, z] = SH.at(sideI, .3, -.5); sideI.props.push(paint(move(new T.BoxGeometry(.8, .5, .55), x, y + .3, z, 0, -.5, 0), SH.woodFn), paint(move(new T.BoxGeometry(.84, .1, .6), x, y + .58, z, 0, -.5, 0), K.woodD)); colliders.push({ x, z, r: .6, y0: y - 1, y1: y + .7 });
-    stations.push({ id: 'shacache', name: 'A sea chest', x: x - 1.1, z: z + .4, y, r: 2, hidden: () => !SH.open(), prompt: () => Sv().cache ? 'Read the lid again' : 'Open the chest', use: () => { const sv = Sv(); if (!sv.cache) { sv.cache = 1; give(S.stock, 'glowsilk', 8); give(S.stock, 'cloudsteel', 4); S.coin += 800; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('8 lengths of glowsilk, 4 cloudsteel bars and 800 coin. Burnt into the lid: "Nobody comes out here by accident. Well steered. M."', 9000); } }); }
+    stations.push({ id: 'shacache', name: 'A sea chest', x: x - 1.1, z: z + .4, y, r: 2, hidden: () => !SH.open(), prompt: () => Sv().cache ? 'Read the lid again' : 'Open the chest', use: () => { const sv = Sv(); if (!sv.cache) { sv.cache = 1; give(S.stock, 'glowsilk', 8); give(S.stock, 'cloudsteel', 4); S.coin += 800; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('8 lengths of glowsilk, 4 cloudsteel bars and 800 coin. Burned into the lid: "Nobody comes out here by accident. Well steered. M."', 9000); } }); }
 
   if (NL) {  
     const isl = sideI, to = stops.reduce((a, b) => Math.hypot(b.x - isl.x, b.z - isl.z) < Math.hypot(a.x - isl.x, a.z - isl.z) ? b : a), b = berth(isl, to.x, to.z), back = SH.rim(isl, to.x, to.z, 2.2), [x, y, z] = SH.at(isl, back.x - isl.x, back.z - isl.z);
@@ -124,7 +124,7 @@ if (window.SH) SH.raft = (() => {
     for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) { const [rx, ry, rz] = SH.at(isl, -4.5 + i * 1.5, sd * 2.6); isl.props.push(paint(move(new T.TorusGeometry(2.6, .13 - i * .008, 6, 12, 1.5), rx, ry - .3, rz - sd * 2.6, 0, sd > 0 ? -1.5708 : 1.5708, 0), twFn)); }
     isl.camp = V3(...SH.at(isl, 7, -5)); colliders.push({ x, z, r: .1, y0: y, y1: y });
     stations.push({ id: 'shdrift', name: 'The Driftyard', x, z, y, r: 3, hidden: () => !SH.open(), prompt: () => 'Look round the Driftyard', use: () => toast(done() ? 'Whatever falls into the cloud sea anywhere comes round to this shore in the end. The oldest of it has turned to tidewood.' : 'A long shore heaped with pale timber, and the bleached ribs of something that was once a ship or once an animal. The buoys you have not lit are still dark behind you.', 9000) }); }
-  L6.upgrades('n_cable7', [{ id: 'n_driftline', track: 'network', name: 'Driftyard line', desc: 'A cable from the second hub isle of the Shoals out to the Driftyard at the end of the Reed channel. The raft stays where you left it.', mats: { tidewood: 4, bronze: 10 }, needs: 'g_beacon2', fx: { driftLine: 1 } }]);
+  L6.upgrades('n_cable7', [{ id: 'n_driftline', track: 'network', name: 'Driftyard line', desc: 'A cable from Crossways in the Shoals out to the Driftyard at the end of the Reed channel. The raft stays where you left it.', mats: { tidewood: 4, bronze: 10 }, needs: 'g_beacon2', fx: { driftLine: 1 } }]);
   BASE_STATS.driftLine = 0; L6.cable('driftLine', hub, -5, 6, I[7], -9, -4, 'Driftyard line');
   Object.assign(SH.NAMES, { shoala1: 'The Reed channel. Pairs of buoys lead on from here.', shoala7: 'The Driftyard, at the end of the Reed channel.' });
   return { deck, vel, legs, whirl, charted, done, mended, home, get call() { return call; } };

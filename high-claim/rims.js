@@ -9,6 +9,8 @@ const rims = (() => {
   const SIX = !!HELD.rims6, six = i => { if (!SIX) return false; if (!i.six6) { i.six6 = 2; for (const k in ISLES) if (ISLES[k] === i && /^ruin\d/.test(k)) i.six6 = 1; } return i.six6 === 1; };
   const pick = i => !i.main && !i.solo && (six(i) || islands.indexOf(i) < 70 && i.y > -5 && i.y < 212) && i.R < 14.5 && i.R >= 1.7;
   const STONE = [.47, .42, .34];
+   
+  const nearRim = (was, c, R, geo, base) => function (rr, ss, cam) { was.apply(this, arguments); const d = Math.hypot(cam.position.x - c.x, cam.position.y - c.y, cam.position.z - c.z) - R; geo.drawRange.count = d < FAR ? Infinity : base; };
   function rim(isl) {
     if (done.has(isl) || !pick(isl)) return; done.add(isl); const mesh = isl.group.children[0]; if (!mesh || !mesh.isMesh) return;
     const geo = mesh.geometry, P = geo.attributes.position, N = geo.attributes.normal, K = geo.attributes.color; if (!P || !N || !K || Object.keys(geo.attributes).length > 3 || geo.drawRange.count !== Infinity) return;
@@ -52,7 +54,7 @@ const rims = (() => {
     const e = xp.length / 3; if (!e) return; const cat = (a, x) => { const o = new Float32Array((n0 + e) * 3); o.set(a.array.subarray(0, n0 * 3)); o.set(x, n0 * 3); return new T.BufferAttribute(o, 3); }, ix = geo.index, base = ix ? ix.count : n0;
     geo.setAttribute('position', cat(P, xp)); geo.setAttribute('normal', cat({ array: nor }, xn)); geo.setAttribute('color', cat({ array: col }, xc)); if (ix) { const a = new (n0 + e < 65536 ? Uint16Array : Uint32Array)(base + e); a.set(ix.array); for (let i = 0; i < e; i++) a[base + i] = n0 + i; geo.setIndex(new T.BufferAttribute(a, 1)); }
     geo.computeBoundingSphere(); geo.computeBoundingBox();
-    const c = isl.group.position, was = mesh.onBeforeRender; mesh.onBeforeRender = function (rr, ss, cam) { was.apply(this, arguments); const d = Math.hypot(cam.position.x - c.x, cam.position.y - c.y, cam.position.z - c.z) - R; geo.drawRange.count = d < FAR ? Infinity : base; };
+    const c = isl.group.position, was = mesh.onBeforeRender; mesh.onBeforeRender = nearRim(was, c, R, geo, base);
     stats.isles++; stats.tris += e / 3;
   }
   let ran = false; const all = () => { if (ran) return; ran = true; const t0 = performance.now(); for (const i of islands) rim(i); stats.ms = performance.now() - t0; };

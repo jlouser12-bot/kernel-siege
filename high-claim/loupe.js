@@ -9,7 +9,7 @@
 
 
 const LOUPE = {
-  upgrade: { id: 'p_loupe', track: 'gadgets', gadget: true, name: 'Seam loupe', desc: 'A jeweller\'s glass on a brass arm. Now and then it finds the seam in a rock: a brass needle over the rock points to one side. Stand on that side for the blow that breaks it and the rock splits clean, with one more piece.', mats: { skyglass: 4, bronze: 3, gear: 1 }, fx: { loupe: 1 } },
+  upgrade: { id: 'p_loupe', track: 'gadgets', gadget: true, name: 'Seam loupe', desc: 'A jeweler\'s glass on a brass arm. Now and then it finds the seam in a rock: a brass needle over the rock points to one side. Stand on that side for the blow that breaks it and the rock splits clean, with one more piece.', mats: { skyglass: 4, bronze: 3, gear: 1 }, fx: { loupe: 1 } },
   after: 'p_drone',
   share: .34,      
   arc: .95,        

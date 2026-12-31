@@ -492,7 +492,7 @@ const frostRoad = (() => {
       if (hoistUp && w && !S.seen.emberThaw) S.seen.emberThaw = 1;   if (w && !S.seen.emberThaw && open() && Math.hypot(hero.pos.x - x, hero.pos.z - z) < 40) { S.seen.emberThaw = 1; shock(x, y + 2, z, 2); sfx('clink', .5); toast('The hoist takes the strain, and the old ice lifts off the cradle beside it.', 7000); } });
     stations.push({ id: 'embercradle', name: 'Ember cradle', x: sx, z: sz, y: groundAt(sx, sz, y + 3), r: 2, hidden: () => !open() || (casket && whole() && !R5().ember), prompt: () => R5().ember ? 'Look at the empty cradle' : whole() ? 'Take the ember wings' : 'Look at the wings in the ice',
       use: () => { if (R5().ember) return toast('The cradle is empty and still warm.', 5000);
-        if (!whole()) return toast('A pair of wings on a builders\' cradle, frozen into a block of old ice. They are the colour of coals. This ice does not melt, and nothing you carry will shift it. The hoist beside it might, once it is whole.', 11000);
+        if (!whole()) return toast('A pair of wings on a builders\' cradle, frozen into a block of old ice. They are the color of coals. This ice does not melt, and nothing you carry will shift it. The hoist beside it might, once it is whole.', 11000);
         grantEmber(); sfx('fanfare'); shock(x, y + 1.8, z, 3);
         toast('The ember wings are yours. They settle on your back, warm as a banked fire. What they can do, you will have to find out in the air.', 10000); } }); }
   { const base = computeStats; computeStats = function () { const r = base.apply(this, arguments); ST.emberWings = S && S.road5 && S.road5.ember ? 1 : 0; return r; }; }
@@ -520,10 +520,10 @@ const frostRoad = (() => {
     return rows; }
    
   function finish() {
-    const mesh = new T.Mesh(merge(P), MAT.prop); mesh.castShadow = mesh.receiveShadow = true; grp.add(mesh);
+    const mesh = new T.Mesh(merge(P), MAT.prop); P.length = 0; mesh.castShadow = mesh.receiveShadow = true; grp.add(mesh);
     tick.push((t, dt) => { grp.visible = open(); hud.style.display = hudOn-- > 0 && state.play && !state.panel ? 'block' : 'none'; if (!S || !state.play) return; now += dt; if (!open() || !hero.grounded) return; const p = hero.pos;
       for (const k in NAMES) { const isl = ISLES[k]; if (!S.seen[k] && Math.hypot(p.x - isl.x, p.z - isl.z) < isl.R && Math.abs(p.y - isl.y) < 6) { S.seen[k] = 1; Save.dirty = true; toast(NAMES[k], 6500); } }
-      for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall anywhere near here, you wake in this ring instead of at home.', 4500); } } } });
+      for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall, you wake up here.', 3500); } } } });
   }
    
   { let mine = null; const was = new Map(); tick.push(() => { if (!S || !nodes.length) return; mine ||= nodes.filter(n => n.d.road5); for (const n of mine) { const o = frostNodeOpen(n), ch = was.get(n) !== o; was.set(n, o); if (!o ? !n.mesh.visible && !ch : !ch) continue; const show = o && n.alive; n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
