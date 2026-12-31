@@ -176,7 +176,7 @@ const UI = {
     if (!state.panel) return; const r = this.rows[this.sel], n = this.rows.length;
     const c = this.cols || 1;
     if (c > 1) { let s = this.sel; if (i.up && s - c >= 0) s -= c; if (i.down) s = s + c < n ? s + c : (Math.floor(s / c) < Math.floor((n - 1) / c) ? n - 1 : s); if (i.left && s % c > 0) s--; if (i.right && s % c < c - 1 && s + 1 < n) s++; if (s !== this.sel) { this.sel = s; sfx('ui'); } i = { ...i, left: 0, right: 0 }; }
-    else { if (i.up) { this.sel = (this.sel + n - 1) % n; sfx('ui'); } if (i.down) { this.sel = (this.sel + 1) % n; sfx('ui'); } }
+    else { if (i.up && n) { this.sel = (this.sel + n - 1) % n; sfx('ui'); } if (i.down && n) { this.sel = (this.sel + 1) % n; sfx('ui'); } }
     const tabbed = state.panel === 'catalog', dt = (i.rb ? 1 : 0) - (i.lb ? 1 : 0) + (tabbed && !r?.left ? (i.right ? 1 : 0) - (i.left ? 1 : 0) : 0);
     if (tabbed && dt) { this.tab = (this.tab + dt + TRACKS.length) % TRACKS.length; this.sel = 0; this.jump = true; sfx('ui'); }
     if (i.left && r?.left) { r.left(); Save.dirty = true; } if (i.right && r?.rightAct) { r.rightAct(); Save.dirty = true; }
@@ -186,8 +186,8 @@ const UI = {
   },
   hudKey: '', guideText: null, guideAt: 0,
   hud() {
-    if (!S) return; $('guide').classList.toggle('rest', performance.now() - this.guideAt > 25000); const st = nearestStation(), n = mining.target, g = guideStep();
-    const prompt = state.panel || state.zip || !state.play ? '' : st ? `${key('X', 'F')} ${esc(st.prompt())}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
+    if (!S) return; $('guide').classList.toggle('rest', performance.now() - this.guideAt > 25000); const st = nearestStation(), n = mining.target, g = guideStep(); if (BESTX) BESTX.hud();
+    const prompt = state.panel || state.zip || !state.play ? '' : st && !(BESTX && BESTX.rock) ? `${key('X', 'F')} ${esc(st.prompt())}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
     const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), JSON.stringify(S.stock), S.settings.todo, S.settings.hub, ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
     if (k === this.hudKey) return; this.hudKey = k;
     $('coin').textContent = S.coin; const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');

@@ -104,7 +104,7 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
   for (const i of mine) { const [x, y, z] = at(i, 0, 0); i.camp = V3(x, y, z); }
 
   /* ---------- the cloud does not take him while he is above it here; below it, a fall is a fall, and it ends on the island he last stood on ---------- */
-  if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const p = hero.pos; if (open() && inZone(p.x, p.z) && p.y > sea(p.x, p.z) - 1.4) return true; return r0.apply(this, arguments); }; }
+  if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const p = hero.pos; if (open() && inZone(p.x, p.z) && (p.y > sea(p.x, p.z) - 1.4 || groundAt(p.x, p.z, p.y + .5) > p.y - .6)) return true; return r0.apply(this, arguments); }; }
 
   /* ---------- small shared pieces ---------- */
   const K = { wood: C('#9a6a48'), woodD: C('#6d4836'), rope: C('#d9c79a'), brass: C('#e0b04e'), pale: C('#f3ecd6'), dark: C('#2a2c3a'), shell: C('#f2d9cf'), teal: C('#5fb6a8'), foam: C('#ffffff'), stone: C('#b9b39f'), stoneD: C('#7d7a6c'), red: C('#d8563a') };

@@ -88,7 +88,7 @@ const gems = (() => {
 
   let inited = false, armK = 0;
   tick.push((t, dt) => {
-    if (!S || !state.play) return; if (!inited) { inited = true; init(); }
+    if (!S || !playing()) return; if (!inited) { inited = true; init(); }
     const o = on(); if (GW.visible !== o) { GW.visible = GC.visible = o; solid(o); if (o) fill(); } if (!o) { if (cut) stop(true); return; }
     const want = cut ? 9 : 0; wheel.spin = lerp(wheel.spin || 0, want, 1 - Math.exp(-3 * dt)); if (wheel.spin > .05) stone.rotation.x += wheel.spin * dt;
     armK = lerp(armK, cut ? 1 : 0, 1 - Math.exp(-8 * dt));

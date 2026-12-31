@@ -105,7 +105,7 @@ const quietSky = (() => {
   const P0 = V3(), P1 = V3(), P2 = V3(), dust = (x, y, z, n = 5, s = 1) => { for (let i = 0; i < n; i++) gkit.puff(x, y, z, .18 * s, .7, (Math.random() - .5) * 1.6 * s, .5 * s, (Math.random() - .5) * 1.6 * s); }, note = (i, v = .08, l = 1.8) => rewards.bell(rewards.SCALE[i], 0, v, l);
   let hold = null, clickA = 0, clickT = 9, heave = 0, spinV = .1, spin = 0, spinB = 0, fly = null, boost = 0, notch = 0, misses = 0, hitT = 9, pinK = [0, 0, 0], wrong = 9, govK = 0, carry = false, foldK = 0, orb = 0, seen = -1, toldFull = false, last = 0, headY = 0, headX = 0, end = null, springK = 0, beamK = 0, fell = false, landed = -1, hinted = false;
   const TURNS = 3, FULL = TURNS * TAU, WR = 4.62, grY = (x, z) => Math.max(quiet1.y + quiet1.local(x - quiet1.x, z - quiet1.z), -1e3);
-  const say = (t, ms = 7000) => toast(t, ms);
+  const say = (t, ms = 7000) => { const N = window.calmnotes; if (N) N.job = 'engine'; try { toast(t, ms); } finally { if (N) N.job = ''; } }; /* one job: a newer step replaces an older one that still waits (qol.js) */
   const barA = () => A0 + .75 + (S ? Q().wind : 0);
   function letGo(quiet) { if (!hold) return; hold = null; hero.vel.set(0, 0, 0); Save.dirty = true; if (!quiet) sfx('drop', 1.2, .4); }
 

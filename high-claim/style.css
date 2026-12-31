@@ -50,6 +50,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vh, 160px); line-height: 1; font-weight:
 #panel.k-letter .head { font-size: 1.05em; line-height: 1.55; font-style: italic; color: #ffe9c9 }
 .tabs { display: flex; gap: .4em; margin-bottom: .7em; flex-wrap: wrap }
 .tabs span { padding: .15em .8em; border-radius: 1em; background: #ffffff14; font-weight: 600 }
+.tabs span:first-child:nth-last-child(n+8), .tabs span:first-child:nth-last-child(n+8) ~ span { padding: .15em .5em } /* nine pages with a star each stay on one line */
 .tabs span.on { background: #ffcf7a; color: #2a1f3d }
 .rows { overflow-y: auto; display: flex; flex-direction: column; gap: .35em; padding: .2em }
 .row { display: flex; justify-content: space-between; gap: 1em; align-items: center; padding: .5em .9em; border-radius: .8em; background: #ffffff10; outline: 3px solid transparent }

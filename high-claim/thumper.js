@@ -139,7 +139,7 @@ const thumper = (() => {
     if (r.ready && r.geo) for (const q of r.geo) { if (q.in || q.d > rad) continue; q.in = 1; const L = store().geo, e = { k: q.k, x: q.x, z: q.z, t: q.t, u: q.u }, b = build(e, true); if (!b) continue; L.push(e); r.up++; for (let i = 0; i < 7; i++) spawnChunk('stone', b.n.x, b.n.y + .3, b.n.z, null, true); sfx('break', .8, .6); const g = K(); if (g) { g.burst(b.n.x, b.n.y + .5, b.n.z, brassC, 16, 2.8, .1, 4); for (let i = 0; i < 5; i++) g.puff(b.n.x + (Math.random() - .5) * 1.2, b.n.y + .3, b.n.z + (Math.random() - .5) * 1.2, .9, 1.1, (Math.random() - .5) * 2.4, .9, (Math.random() - .5) * 2.4); } }
   }
   tick.push((t, dt) => {
-    if (!S || !state.play) return; syncGeodes();
+    if (!S || !playing()) return; syncGeodes();
     for (let i = loose.length - 1; i >= 0; i--) { const n = loose[i]; if (!n.alive || !(n.charged > S.playtime)) { loose.splice(i, 1); continue; } if (n.shake < .05 && Math.sin(t * 5 + i * 2.1) > .93) n.shake = .45; } // loosened rocks tremble now and then: motion, not colour, says they give more
     if (!run) return; const r = run; r.t += dt;
     const k = smooth(0, .25, r.t) * (1 - smooth(4.6, 5, r.t)); pis.g.scale.setScalar(Math.max(.01, k * 1.2)); pis.weight.position.y = weightY(r.t);

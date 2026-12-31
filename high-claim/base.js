@@ -290,7 +290,7 @@ const yard = (() => {
   })() : null;
 
   let near = false, flick = 0;
-  tick.push((t, dt) => { if (!S || !state.play) return; potTick(dt);
+  tick.push((t, dt) => { if (!S || !playing()) return; potTick(dt);
     const nowNear = Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 150 && Math.abs(hero.pos.y - main.y) < 90; if (nowNear !== near) { near = nowNear; grp.visible = near; } if (!near) { if (lay) { putBack(); lay = null; say(''); } return; } if (MOVE || B().at) { if (!lay?.m && !fall) settle(); if (MOVE) moveTick(Math.min(dt, .05)); } sync();
     let dirty = JOY ? joy.tick(Math.min(dt, .05)) : false; for (const b of list) { const jr = JOY ? joy.ride(b) : null; if (jr && jr.rolling) { b.drawn = 0; dirty = true; continue; } const item = carrying(b.key) || (jr && jr.item) || '', on = !!item; b.run = lerp(b.run, on ? 1 : 0, 1 - Math.exp(-3 * dt)); b.ph = (b.ph + dt * .9 * b.run / b.len) % 1; if (item) b.item = item;
       if (b.run > .01 || !b.drawn) { b.drawn = 1; dirty = true; const k3 = Math.max(1, Math.round(b.len / 3)); if (jr) jr.go(dt * .9 * b.run / b.len * k3); for (let i = 0; i < b.ns; i++) put(slats, b.off + i, b.curve, (i / b.ns + b.ph) % 1, 0, 1); col.set((ITEMS[b.item] && ITEMS[b.item].color) || '#b9a58f'); const li = list.indexOf(b) * 6; for (let i = 0; i < 6; i++) { const u = (i / 6 + b.ph * Math.max(1, Math.round(b.len / 3))) % 1; put(lumps, li + i, b.curve, u, .13, jr && !jr.shows(i, u) || !jr && poured(b) ? .001 : jr && jr.first(i) ? 1.45 : b.run > .2 && i < Math.max(2, Math.min(6, Math.round(b.len / 1.2))) ? .8 + .3 * Math.sin(i * 2.4) : .001, JOY && ITEMS[b.item] && ITEMS[b.item].bar); lumps.setColorAt(li + i, col); } } }
