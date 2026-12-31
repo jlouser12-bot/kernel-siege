@@ -17,6 +17,7 @@
  
 const News = (() => {
   const NEWS = [
+    [126, 'Your save is safer: an older one on another device can never go over it', 4],
     [125, 'Both hands on the pick, no accidental buys, better-built carts, smoother at home', 6],
     [124, 'New water at home, a calmer camera, safer bounce drums and new music for every sky', 7],
     [123, 'Your first belt lays itself, outpost drills go down where you want them, a soft rumble', 6],
