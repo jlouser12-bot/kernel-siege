@@ -85,8 +85,9 @@ if (window.SH) SH.raft = (() => {
      
     for (const L of legs) if (L.o.cur && Math.hypot(cp.x - L.mid.x, cp.z - L.mid.z) < 150) for (let i = 0; i < 6; i++) { const u = .32 + (i % 3) * .17, f = ((now * .12 * Math.abs(L.o.cur) + i * .37) % 1) * 2 - 1, p = L.pt(u, bp); SH.foam(p.x + L.sx * f * 13 * Math.sign(L.o.cur), p.z + L.sz * f * 13 * Math.sign(L.o.cur), 0, 1, i); }
     if (Math.hypot(cp.x - whirl.x, cp.z - whirl.z) < 160) for (let i = 0; i < 12; i++) { const rr = 3 + (i % 4) * 3.4, a = now * (1.6 / rr) * 2 + i * 1.9; SH.foam(whirl.x + Math.cos(a) * rr, whirl.z + Math.sin(a) * rr, 0, 1, i); }
+    if (!sv.bell && !on && !call && hero.grounded && window.HELD && window.HELD.shoalwinch) for (let k = 1; k < 7; k++) if (SH.here === I[k] && charted(k - 1) && !charted(k) && Math.hypot(deck.x - legs[k].A.x, deck.z - legs[k].A.z) > 9) { sv.bell = 1; Save.dirty = true; const N = window.calmnotes; if (N) N.job = 'raft'; try { toast('The next buoys lead off from the far side of this island. A bell on a post there calls the raft round.', 6500); } finally { if (N) N.job = ''; } break; }
      
-    if (on && !sv.told) { sv.told = 1; Save.dirty = true; toast('The raft leans the way you stand. Walk toward one side and it slides that way. Stand in the middle and it slows down.', 9000); }
+    if (on && !sv.told) { sv.told = 1; Save.dirty = true; const N = window.HELD && window.HELD.shoalwinch && window.calmnotes; if (N) N.job = 'raft'; try { toast('The raft leans the way you stand. Walk toward one side and it slides that way. Stand in the middle and it slows down.', 9000); } finally { if (N) N.job = ''; } }
     if (!done() && SH.here === I[7] && [0, 1, 2, 3, 4, 5, 6].every(charted)) { sv.done = 1; S.stats.reedChannel = 1; Save.tick('big'); UI.bump(); sfx('fanfare'); toast('The Driftyard. With the whole channel lit behind you, you can see what the cloud has been bringing here all this time: tidewood, silver and hard as horn.', 9000); L6.moment({ id: 'sh_a', x: I[7].x, y: I[7].y + 3, z: I[7].z, back: 14, up: 5 }); }
   });
 

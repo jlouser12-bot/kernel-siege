@@ -41,10 +41,12 @@ window.calmnotes = (() => {
   const isle = () => { const p = hero.pos; for (const id in ISLES) { const i = ISLES[id]; if (Math.abs(p.x - i.x) > i.R * 1.3 || Math.abs(p.z - i.z) > i.R * 1.3) continue; const h = i.at(p.x, p.z); if (h > -1000 && Math.abs(h - p.y) < .9) return id; } return ''; };
   tick.push((t, dt) => { if (!S || !state.play) { playing = false; return; } if (who !== S) { who = S; mem = null; for (const k in saidOn) delete saidOn[k]; }
     if (!playing) { playing = true; from = now(); } if (packTold > -1e8 && packRoom() > 0) packTold = -1e9;
-    if ((poll -= dt) > 0) return; poll = .5; if (!hero.grounded) return; const id = isle(); if (id && id !== at) { at = id; visit++; } });
+    if ((poll -= dt) > 0) return; poll = .5; if (!hero.grounded) return; const id = isle(); if (id && id !== at) { at = id; visit++; if (owed.has(id)) { const n = owed.get(id); owed.delete(id); toast(n, 6500); } } });
+   
+  const owed = new Map(), placeOf = text => { for (const L of [typeof L6 !== 'undefined' && L6.NAMES, typeof SH !== 'undefined' && SH.NAMES]) for (const k in L || {}) if (L[k] === text) return k; return ''; }, left = id => !!at && at !== id && isle() !== id;
 
   const shownText = id => { const e = document.getElementById(id); return e && !e.hidden && e.getClientRects().length ? e.textContent.toLowerCase() : ''; };
-  return { ROWS, HUNGER, WAIT, drops, drop, row, get visit() { return visit; },
+  return { ROWS, HUNGER, WAIT, drops, drop, row, get visit() { return visit; }, placeOf, left, owe(id, text) { owed.set(id, text); },
     RANK: { danger: 0, act: 1, news: 2, remind: 3 },
      
     quiet: () => !(typeof state !== 'undefined' && state.play) || !playing || now() - from < QUIET,

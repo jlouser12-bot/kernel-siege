@@ -13,7 +13,7 @@ const gkit = (() => {
   function pool(N, geo, mat, spin) {
     const m = new T.InstancedMesh(geo, mat, N); m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m);
     const P = []; let col = null; if (spin) { col = new T.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); m.instanceColor = col; }
-    const add = (x, y, z, s, life, vx = 0, vy = 0, vz = 0, fall = 0, c = null) => { if (P.length >= N) P.shift(); P.push({ x, y, z, s, life, t: 0, vx, vy, vz, fall, c, r: Math.random() * 6 }); };
+    const add = (x, y, z, s, life, vx = 0, vy = 0, vz = 0, fall = 0, c = null) => { if (P.length >= N) P.shift(); P.push({ x, y, z, s, life, t: 0, vx, vy, vz, fall, c: typeof c === 'string' ? C(c) : c,   r: Math.random() * 6 }); };
     const step = (t, dt) => { let n = 0; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t >= p.life) { P.splice(i, 1); continue; } p.vy -= p.fall * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (!spin) { p.vx *= 1 - dt * 1.2; p.vz *= 1 - dt * 1.2; } }
       for (const p of P) { const u = p.t / p.life, k = spin ? 1 - u * u : smooth(0, .25, u) * (1 - smooth(.5, 1, u)); dummy.position.set(p.x, p.y, p.z); dummy.scale.setScalar(Math.max(.001, p.s * k)); dummy.rotation.set(spin ? p.r + p.t * 7 : 0, p.r + p.t * (spin ? 5 : .4), 0); dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); if (col && p.c) col.setXYZ(n, p.c.r, p.c.g, p.c.b); n++; }
       m.count = n; if (n) { m.instanceMatrix.needsUpdate = true; if (col) col.needsUpdate = true; } };

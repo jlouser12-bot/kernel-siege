@@ -278,7 +278,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   Tp.push(cylp(.07, .1, 4.2, 0, 2.1, 0, wood('#6d4440'), 6)); Tp.push(paint(move(new T.BoxGeometry(1.2, .7, .03), .62, 3.75, 0), (v, c) => c.copy(C(Math.floor(v.x * 5) % 2 ? '#f2dcbc' : '#e2664f'))));
   Tp.push(rbox(1.3, .1, .8, .9, .95, 0, wood('#b87f52'))); for (const [a, b] of [[.35, -.3], [1.45, -.3], [.35, .3], [1.45, .3]]) Tp.push(rbox(.1, .95, .1, a, .47, b, wood('#6d4440')));
   Tp.push(cylp(.03, .03, .5, .9, 1.25, 0, C('#e6a94c'), 5)); Tp.push(rbox(.8, .03, .05, .9, 1.5, 0, C('#e6a94c'))); for (const s of [-1, 1]) Tp.push(cylp(.17, .1, .06, .9 + s * .36, 1.3, 0, C('#e6a94c'), 8));
-  Tp.push(rbox(.7, .6, .6, -.75, .3, .1, wood('#c79060'), .3)); Tp.push(paint(move(ICO(.12, 1), 0, 4.28, 0), C('#ffc45e'), 1.2));
+  Tp.push(paint(move(new T.BoxGeometry(.64, .54, .54), -.75, .3, .1, 0, .3), wood('#6d4440'))); for (let i = 0; i < 3; i++) Tp.push(paint(move(new T.BoxGeometry(.7, .17, .6), -.75, .1 + i * .2, .1, 0, .3), wood(i % 2 ? '#b98452' : '#c79060'))); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const u = a * .33, v = b * .28, cs = Math.cos(.3), sn = Math.sin(.3); Tp.push(paint(move(new T.BoxGeometry(.1, .62, .1), -.75 + u * cs + v * sn, .31, .1 - u * sn + v * cs, 0, .3), wood('#8a5a3e'))); }   if (typeof Carpentry !== 'undefined' && Carpentry) { Tp.pop(); Tp.push(...Carpentry.put(Carpentry.crate(.72, .6, .62, 4), -.75, .3, .1, .3)); } Tp.push(paint(move(ICO(.12, 1), 0, 4.28, 0), C('#ffc45e'), 1.2));
   place(Tp, x, z, -.5); colliders.push({ x: x + .7, z: z + .3, r: .8, y0: 0, y1: 2.6 });
   stations.push({ id: 'trade', name: 'Trade post', x: x + .6, z: z + .3, r: 2.4, prompt: () => 'Sell at the trade post', use: () => UI.open('trade') });
 
@@ -340,7 +340,7 @@ function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(le
  
 const cart = (() => {
   const line = cables.find(c => c.stat === 'homeline'), grp = new T.Group(), wood = C('#8d583f');
-  const body = new T.Mesh(merge([paint(move(new T.BoxGeometry(.9, .5, .6), 0, -.75, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .66), 0, -.5, 0), C('#6f86a8')), paint(move(CYL(.03, .03, .55, 5), 0, -.25, 0), C('#6d4440')), paint(move(CYL(.16, .16, .1, 10), 0, .02, 0, Math.PI / 2), C('#e0b04e'))]), MAT.prop); body.castShadow = true; grp.add(body);
+  const body = new T.Mesh(merge([paint(move(new T.BoxGeometry(.9, .5, .6), 0, -.75, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .66), 0, -.5, 0), C('#6f86a8')), paint(move(CYL(.03, .03, .55, 5), 0, -.25, 0), C('#6d4440')), paint(move(CYL(.16, .16, .1, 10), 0, .02, 0, Math.PI / 2), C('#e0b04e'))]), MAT.prop); if (typeof Carpentry !== 'undefined' && Carpentry) { body.geometry.dispose(); body.geometry = merge(Carpentry.lineCart()); } body.castShadow = true; grp.add(body);
   const wheel = new T.Mesh(paint(move(new T.BoxGeometry(.5, .05, .05), 0, .02, .07), C('#6d4440')), MAT.prop); grp.add(wheel);
   const load = new T.Mesh(merge([0, 1, 2, 3].map(i => paint(move(ICO(.17, 0), -.25 + i * .17, -.42, (i % 2 - .5) * .2), C(['#c8624a', '#ffb52e', '#b9d2de', '#c8624a'][i]), .15))), MAT.prop); grp.add(load);
   const back = new T.Mesh(new T.PlaneGeometry(1.1, .13), new T.MeshBasicMaterial({ color: '#2a2233', transparent: true, opacity: .8, depthTest: false, fog: false })), fill = new T.Mesh(new T.PlaneGeometry(1, .08), new T.MeshBasicMaterial({ color: '#ffc45e', depthTest: false, fog: false })); back.renderOrder = 5; fill.renderOrder = 6; back.position.y = fill.position.y = .55; fill.position.z = .001; const bar = new T.Group(); bar.add(back, fill); bar.scale.setScalar(2.4); bar.position.y = .6; grp.add(bar);
@@ -415,9 +415,9 @@ const skiff = (() => {
   const NS = 14, NA = 8, sec = i => { const u = i / NS, z = lerp(-1.75, 2.05, u), w = Math.max(.86 * Math.pow(Math.sin(Math.PI * Math.pow(u, .8)), .6), u < .2 ? .46 : .03), d = .62 * (.5 + .5 * Math.sin(Math.PI * Math.pow(u, .9))), top = .3 + .55 * Math.pow(Math.abs(u - .42) * 1.72, 2.2) + (u > .42 ? .12 * (u - .42) : 0); return { z, w, d, top }; };
   const hullG = (() => { const P = [], I = [], N = NA + 1, pt = (i, j, k) => { const s = sec(i), a = j / NA * Math.PI; return [Math.cos(a) * s.w * (1 - .12 * Math.sin(a)) * k, s.top - Math.pow(Math.sin(a), .75) * s.d * (k < 1 ? k - .04 : 1), s.z + (k < 1 && i === 0 ? .07 : 0)]; };
     for (const k of [1, .9]) for (let i = 0; i <= NS; i++) for (let j = 0; j <= NA; j++) P.push(...pt(i, j, k));
-    const O = (NS + 1) * N; for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) { const a = i * N + j, b = a + N; I.push(a, a + 1, b, a + 1, b + 1, b); I.push(O + a, O + b, O + a + 1, O + a + 1, O + b, O + b + 1); }
-    for (let i = 0; i < NS; i++) for (const j of [0, NA]) { const a = i * N + j, b = a + N; if (j === 0) I.push(a, b, O + a, b, O + b, O + a); else I.push(a, O + a, b, b, O + a, O + b); }
-    for (let j = 0; j < NA; j++) { I.push(0, j + 1, j); I.push(O, O + j, O + j + 1); I.push(j, j + 1, O + j, j + 1, O + j + 1, O + j); }
+    const O = (NS + 1) * N; for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) { const a = i * N + j, b = a + N; I.push(a, b, a + 1, a + 1, b, b + 1); I.push(O + a, O + a + 1, O + b, O + a + 1, O + b + 1, O + b); }  
+    for (let i = 0; i < NS; i++) for (const j of [0, NA]) { const a = i * N + j, b = a + N; if (j === 0) I.push(a, O + a, b, b, O + a, O + b); else I.push(a, b, O + a, b, O + b, O + a); }
+    for (let j = 0; j < NA; j++) { I.push(0, j, j + 1); I.push(O, O + j + 1, O + j); I.push(j, O + j, j + 1, j + 1, O + j, O + j + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const n = g.toNonIndexed(); n.computeVertexNormals(); return n; })();
   const deckG = (() => { const P = []; for (let i = 1; i < NS - 1; i++) { const a = sec(i), b = sec(i + 1), y = .16; P.push(-a.w * .86, y, a.z, b.w * .86, y, b.z, a.w * .86, y, a.z, -a.w * .86, y, a.z, -b.w * .86, y, b.z, b.w * .86, y, b.z); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; })();
   const railPts = []; for (let i = 0; i <= NS; i++) { const s = sec(i); railPts.push(V3(s.w, s.top + .02, s.z)); } for (let i = NS; i >= 0; i--) { const s = sec(i); railPts.push(V3(-s.w, s.top + .02, s.z)); }
@@ -578,7 +578,7 @@ const charge = { cd: 0, ring: null, t: 9, shown: '' };
   tick.push((t, dt) => { if (state.play && !state.panel) charge.cd = Math.max(0, charge.cd - dt); charge.t += dt; if (charge.t < .5) { ring.visible = true; ring.scale.setScalar(.5 + charge.t * 12); ring.material.opacity = .8 * (1 - charge.t / .5); } else ring.visible = false;
     const el = document.getElementById('charge'); if (!el) return; const txt = !ST.charge || !state.play ? '' : charge.cd > 0 ? `Charge ${Math.ceil(charge.cd)}` : 'Charge ready'; if (txt !== charge.shown) { charge.shown = txt; el.hidden = !txt; el.innerHTML = txt ? `<b class="k">${state.pad ? 'RB' : 'Q'}</b> ${txt}` : ''; el.classList.toggle('ready', txt === 'Charge ready'); } }); }
 function blast() {
-  if (!ST.charge || !state.play || state.panel || state.zip || state.skiff || state.falling) return false; if (charge.cd > 0) { sfx('clink'); return false; } if (charge.big) return charge.big();  
+  if (!ST.charge || !state.play || state.panel || state.zip || state.skiff || state.falling) return false; if (charge.cd > 0) { sfx('clink'); return false; } if (window.HELD && HELD.lancesee && packRoom() <= 0 && nodes.some(n => n.alive && nodeOpen(n) && n.d.tier <= ST.pickTier && Math.abs(n.y - hero.pos.y) <= 4 && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) - n.r <= 6)) { sfx('clink'); toast('Pack is full. Unload at the stockpile.'); return false; }   if (charge.big) return charge.big();  
   let hitAny = 0; for (const n of nodes) { if (!n.alive || !nodeOpen(n) || n.d.tier > ST.pickTier || Math.abs(n.y - hero.pos.y) > 4 || Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) - n.r > 6 || packRoom() <= 0) continue; hitNode(n, 4); hitAny++; }
   charge.cd = ST.chargeFast ? 15 : 25; charge.t = 0; charge.ring.position.set(hero.pos.x, hero.pos.y + .3, hero.pos.z); sfx('blast'); hero.squashV = -4; if (!hitAny) toast('The charge cracks, but there is no rock close enough.', 3500); return true;
 }
@@ -586,7 +586,8 @@ function blast() {
 const sorter = { t: 0, busy: 0, m: null, keep: 80, look: 0 };
 { const st = stations.find(s => s.id === 'stock'), x = st.x - 1.0, z = st.z - 2.4, y = main.at(x, z), wd = C('#8d583f'), dk = C('#56698c');
   const m = new T.Mesh(merge([paint(move(new T.BoxGeometry(.8, .7, .7), 0, .45, 0), dk), ...[[-.3, -.25], [.3, -.25], [-.3, .25], [.3, .25]].map(([a, b]) => paint(move(CYL(.05, .05, .2, 5), a, .08, b), wd)), paint(move(new T.BoxGeometry(.9, .06, .5), .2, .95, 0, 0, 0, .5), wd), paint(move(new T.BoxGeometry(.5, .05, .3), -.55, .5, 0, 0, 0, -.5), wd), paint(move(new T.BoxGeometry(.3, .1, .04), 0, .55, .36), C('#e0b04e'))]), MAT.prop);
-  const wheel = new T.Mesh(merge([paint(new T.TorusGeometry(.26, .05, 5, 12), C('#e0b04e')), paint(new T.BoxGeometry(.5, .05, .05), wd), paint(new T.BoxGeometry(.05, .5, .05), wd)]), MAT.prop); wheel.position.set(0, .5, -.4);
+  if (typeof Carpentry !== 'undefined' && Carpentry) { m.geometry.dispose(); m.geometry = merge(Carpentry.sorter()); }
+  const wheel = new T.Mesh(merge(typeof Carpentry !== 'undefined' && Carpentry ? Carpentry.sorterWheel() : [paint(new T.TorusGeometry(.26, .05, 5, 12), C('#e0b04e')), paint(new T.BoxGeometry(.5, .05, .05), wd), paint(new T.BoxGeometry(.05, .5, .05), wd)]), MAT.prop); wheel.position.set(0, .5, -.4);
   const bar = new T.Mesh(new T.BoxGeometry(.6, .06, .03), new T.MeshBasicMaterial({ color: '#7fe6a0' })); bar.position.set(0, .9, .37);
   const grp = new T.Group(); grp.add(m, wheel, bar); grp.position.set(x, y, z); grp.rotation.y = 2.9; grp.scale.setScalar(1.35); m.castShadow = true; grp.visible = false; scene.add(grp); sorter.m = grp; previewSrc.sorter = m;
   const col = { x, z, r: .55, y0: y - 1, y1: y - 6 }; colliders.push(col);
@@ -789,7 +790,7 @@ function updateSmelter(dt) { quickFeed(); farPour.tick(dt);
   const busy = S.smelt.length > 0 && ST.smelter;
   for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
   for (let i = S.smelt.length - 1; i >= 0; i--) if (S.smelt[i].left <= 0) { const r = RECIPES.find(q => q.id === S.smelt[i].r); S.smelt.splice(i, 1); if (r) { give(S.stock, r.out); S.stats.smelted++; const sm = stations.find(q => q.id === 'smelter'); sfx('ding', 1, sm ? .4 * clamp(1 - (Math.hypot(hero.pos.x - sm.x, hero.pos.z - sm.z, hero.pos.y - (sm.y || 0)) - 10) / 30, 0, 1) : .4); } Save.dirty = true; UI.refresh(); }
-  const k = busy ? 1 : ST.smelter ? .25 : 0, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
+  const want = busy ? 1 : ST.smelter ? .25 : 0, k = window.HELD && HELD.nightfix ? (smelterFire.userData.k = want ? lerp(smelterFire.userData.k ?? want, want, 1 - Math.exp(-dt * 1.6)) : 0) : want, fl = 1 + .15 * Math.sin(state.t * 11) * Math.sin(state.t * 7.3);
   smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
   smelterWork(dt, busy);
 }
@@ -797,7 +798,7 @@ function updateSmelter(dt) { quickFeed(); farPour.tick(dt);
 let smFx = null, smTick = 0;
 function smelterWork(dt, busy) {
   const sm = previewSrc.smelter; if (!sm) return; busy = busy && S.smelt.length > 0;
-  if (!smFx) { sm.geometry.computeBoundingBox(); const top = sm.geometry.boundingBox.max.y, grey = C('#d9cfe0');
+  if (!smFx) { sm.geometry.computeBoundingBox(); const top = sm.geometry.boundingBox.max.y, grey = C('#a59bb0');
     smFx = { top, puffs: Array.from({ length: 7 }, (_, i) => { const m = new T.Mesh(paint(ICO(.2, 1), grey), MAT.prop); m.visible = false; scene.add(m); return { m, t: i / 7 }; }), bar: new T.Group() };
     const back = new T.Mesh(paint(new T.RoundedBoxGeometry(1.5, .22, .06, 2, .03), C('#2a1f3d')), MAT.prop), fill = new T.Mesh(paint(new T.BoxGeometry(1.4, .13, .08).translate(.7, 0, 0), C('#ffb347'), 1.3), MAT.prop); fill.position.x = -.7;
     const icon = new T.Mesh(new T.BoxGeometry(.3, .14, .18), new T.MeshBasicMaterial({ fog: false })); icon.position.set(-.98, 0, 0); icon.rotation.z = .2;
@@ -814,7 +815,8 @@ function smelterWork(dt, busy) {
 }
  
  
-const blockerOf = u => { if (u.needs && !owned(u.needs)) return UPGRADES.find(q => q.id === u.needs); if (u.needsAll) { const m = u.needsAll.find(id => !owned(id)); if (m) return UPGRADES.find(q => q.id === m); } const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
+const upById = id => UPGRADES.find(q => q.id === id) || (window.FOLDED && window.FOLDED(id)) || { id, name: 'something not made yet' };  
+const blockerOf = u => { if (u.needs && !owned(u.needs)) return upById(u.needs); if (u.needsAll) { const m = u.needsAll.find(id => !owned(id)); if (m) return upById(m); } const l = UPGRADES.filter(q => q.track === u.track), i = l.indexOf(u);
   for (let k = i - 1; k >= 0; k--) { const p = l[k]; if ((u.track === 'network' && !u.needs) || (p.fx && u.fx && Object.keys(u.fx).some(s => s in p.fx))) return owned(p.id) ? null : p; } return null; };
 function trackView(trackId) {  
   const list = UPGRADES.filter(u => u.track === trackId), out = []; let open = 0, sil = 0;
@@ -827,7 +829,7 @@ function trackView(trackId) {
 function buyBlueprint(u) { if (!u.bp || S.bp[u.id]) return false; if (S.coin < u.bp) { toast(`You need ${u.bp - S.coin} more coin for that blueprint.`); return false; } S.coin -= u.bp; S.bp[u.id] = 1; Save.tick(true); sfx('fanfare'); toast(`Blueprint bought: ${u.name}. Build it at the workbench.`, 4500); return true; }
 const blueprintsOnOffer = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && v.u.bp && !S.bp[v.u.id]) out.push(v.u); return out; };
 function missingFor(u) {
-  const miss = []; if (u.needs && !owned(u.needs)) miss.push(UPGRADES.find(q => q.id === u.needs).name); for (const id of u.needsAll || []) if (!owned(id)) miss.push(UPGRADES.find(q => q.id === id).name);
+  const miss = []; if (u.needs && !owned(u.needs)) miss.push(upById(u.needs).name); for (const id of u.needsAll || []) if (!owned(id)) miss.push(upById(id).name);
   if (u.bp && !S.bp[u.id]) miss.push(`its blueprint (${u.bp} coin at the trade post)`);
   if (S.coin < (u.coin || 0)) miss.push(`${u.coin - S.coin} more coin`);
   for (const k in u.mats || {}) if (have(k) < u.mats[k]) miss.push(`${u.mats[k] - have(k)} more ${ITEMS[k].name.toLowerCase()}`);

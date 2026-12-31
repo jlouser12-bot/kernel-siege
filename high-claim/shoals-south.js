@@ -4,6 +4,7 @@
  
  
 if (window.SH) SH.salvage = (() => {
+  const WIN = !!(window.HELD && window.HELD.shoalwinch), tell = (t, ms) => { const N = WIN && window.calmnotes; if (N) N.job = 'winch'; try { toast(t, ms); } finally { if (N) N.job = ''; } };  
   const Sv = () => SH.bucket('s'), K = SH.K, I = SH.road('s'), hub = SH.isles.shoal1, sideI = I[8], mat = MAT.prop;
   const done = () => !!Sv().done, up = k => ((S && S.shoal && S.shoal.s && S.shoal.s['h' + k]) | 0) >= 4;
   SH.live.s = true;
@@ -47,7 +48,9 @@ if (window.SH) SH.salvage = (() => {
     const spans = (m.spans || []).map(([z0, z1, w, dy = 0]) => { const [ax, az] = W(0, z0), [bx, bz] = W(0, z1); return L6.span({ ax, ay: yAt(z0) + dy, az, bx, by: yAt(z1) + dy, bz, w, on: false }); }), decks = (m.decks || []).map(([x, z, r]) => { const [dx, dz] = W(x, z); return L6.deck({ x: dx, y: yAt(z), z: dz, r, on: false }); });
     const cols = (m.cols || []).map(([x, z, r, h]) => { const [cx, cz] = W(x, z), c = { x: cx, z: cz, r, y0: 1e6, y1: 1e6 + 1, h }; colliders.push(c); return c; });
      
-    const dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, wx = A.x - dx * 1.1 - dz * 1.9, wz = A.z - dz * 1.1 + dx * 1.9, wy = (() => { let x = wx, z = wz; for (let i = 0; i < 20 && a.local(x - a.x, z - a.z) < -50; i++) { x += (a.x - x) * .06; z += (a.z - z) * .06; } return a.y + a.local(x - a.x, z - a.z); })();    
+    const dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, [wx, wz] = (() => { const spot = (bk, sd) => [A.x - dx * bk - dz * sd, A.z - dz * bk + dx * sd], h = (x, z) => a.local(x - a.x, z - a.z); let best = spot(1.1, 1.9); if (!WIN) return best;
+      const firm = ([x, z]) => { const y = h(x, z); if (y < -50) return 0; let n = 0; for (let i = 0; i < 12; i++) { const c = Math.cos(i * .5236), s = Math.sin(i * .5236); if (Math.abs(h(x + c * 1.4, z + s * 1.4) - y) < .8) n++; } return n; };
+      let top = firm(best); for (const [bk, sd] of [[1.5, 1.9], [1.1, -1.9], [1.9, 1.9], [1.5, -1.9], [2.3, 1.9], [1.9, -1.9], [2.7, 1.9], [2.3, -1.9], [2.7, -1.9], [3.1, 1.9]]) { if (top >= 9) break; const p = spot(bk, sd), n = firm(p); if (n > top) { top = n; best = p; } } return best; })(), wy = (() => { let x = wx, z = wz; for (let i = 0; i < 20 && a.local(x - a.x, z - a.z) < -50; i++) { x += (a.x - x) * .06; z += (a.z - z) * .06; } return a.y + a.local(x - a.x, z - a.z); })();    
     { const W = (g, ox, oy, oz, rx = 0, rz = 0) => move(g, wx + ox * dx - oz * dz, wy + oy, wz + ox * dz + oz * dx, rx, yaw, rz), tim = (l, w = .17) => rough(new T.BoxGeometry(w, l, w), .02, 2, 5);    
       const ring = (r, t) => move(TOR(r, t, 5, 12), 0, 0, 0, 0, 1.5708, 0);
       a.props.push(...[-.75, .75].map(oz => paint(W(tim(3.5), 0, 1.7, oz), SH.woodFn)), ...[-.75, .75].map(oz => paint(W(tim(3.3, .13), -.8, 1.5, oz, .5), SH.woodFn)), paint(W(new T.BoxGeometry(1.9, .2, .2), 0, 3.4, 0), SH.woodFn), paint(W(new T.BoxGeometry(1.7, .13, .13), 0, .5, 0), SH.woodFn),
@@ -83,7 +86,7 @@ if (window.SH) SH.salvage = (() => {
   H.forEach((h, k) => { const j = JOB[k];
     stations.push({ id: 'shw' + k, name: 'A winch', x: h.wx, z: h.wz, y: h.wy, r: 2.2, hidden: () => !SH.open() || up(k), prompt: () => heaves(h) ? `Heave (${heaves(h)} of 4 done)` : 'Work the winch', use: () => { const sv = Sv(), n = heaves(h); if (Math.abs(h.prog - n / 4) > .04) return;
         if (!n && lack(j.mats)) { if (farPour.go('shs' + cost(j.mats), j.mats)) return; sfx('deny'); toast(`${j.need} You need ${cost(j.mats)}.${farPour.say('shs' + cost(j.mats), j.mats)}`, 9000); return; } if (!n) for (const m in j.mats) take(m, j.mats[m]);
-        sv[h.key] = n + 1; Save.dirty = true; sfx('clink', .7, .9); sfx('drop', .5, .6); UI.bump(); if (n + 1 >= 4) { Save.tick('big'); sfx('build'); setTimeout(() => { sfx('fanfare', .9, .6); toast(j.won, 11000); if (k === 6) L6.moment({ id: 'sh_s', x: h.mid.x, y: h.mid.y + 2, z: h.mid.z, back: 20, up: 7, secs: 8 }); }, 1500); } else toast(n ? ['', 'Something is coming. The line is steep and shaking.', 'A shadow under the cloud now, getting paler.'][n] : (k ? 'It bites. The line comes taut and something a long way down shifts.' : j.look + ' You lean on the handle. It comes, slowly.'), 4500); } }); });
+        sv[h.key] = n + 1; Save.dirty = true; sfx('clink', .7, .9); sfx('drop', .5, .6); UI.bump(); if (n + 1 >= 4) { Save.tick('big'); sfx('build'); setTimeout(() => { sfx('fanfare', .9, .6); tell(j.won, 11000); if (k === 6) L6.moment({ id: 'sh_s', x: h.mid.x, y: h.mid.y + 2, z: h.mid.z, back: 20, up: 7, secs: 8 }); }, 1500); } else tell(n ? ['', 'Something is coming. The line is steep and shaking.', 'A shadow under the cloud now, getting paler.'][n] : (k ? 'It bites. The line comes taut and something a long way down shifts.' : j.look + ' You lean on the handle. It comes, slowly.'), 4500); } }); });
    
   stations.push({ id: 'shws', name: 'A small winch', x: HS.wx, z: HS.wz, y: HS.wy, r: 2.2, hidden: () => !SH.open() || heaves(HS) >= 4, prompt: () => 'Wind the small winch', use: () => { if (Math.abs(HS.prog - heaves(HS) / 4) > .04) return; const sv = Sv(); sv.hs = Math.min(4, (sv.hs | 0) + 2); Save.dirty = true; sfx('clink', .9, .8); if (sv.hs >= 4) toast('A rowing boat on a short line, long enough to reach the rock to the west. Its oars are gone. Its thwarts will do to walk on.', 7000); } });
   { const [x, y, z] = SH.at(sideI, .2, .4); sideI.props.push(paint(box(.8, .5, .55, x, y + .3, z, 0, .9, 0), SH.woodFn), paint(box(.84, .1, .6, x, y + .58, z, 0, .9, 0), K.woodD)); colliders.push({ x, z, r: .6, y0: y - 1, y1: y + .7 });
