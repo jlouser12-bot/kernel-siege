@@ -41,7 +41,7 @@
         }
         if (i < ids.length && w[id]) { const n = have(id), e = w[id]; r.qkeep = e.n; r.sub = `${n > e.n ? `Keep ${e.n}` : 'Keep these'}: wanted for ${esc(e.names[0])}${e.names.length > 1 ? ` and ${e.names.length - 1} more` : ''}`; }
       });
-      p.foot = p.foot.replace('sell all', 'sell the spare, then all').replace('sell one', 'sell one, hold to keep selling');
+      p.wanted = w; p.foot = p.foot.replace('sell all', 'sell the spare, then all').replace('sell one', 'sell one, hold to keep selling');
     },
     pack(p, ui) {
       for (const r of p.rows) { if (!r.html) continue; if (r.html.startsWith('In your pack')) r.sub = chips(S.pack); else if (r.html === 'In the stockpile') r.sub = chips(S.stock); }
@@ -87,7 +87,7 @@
       else if (!one) { const near = ups.filter(o => o.u.track !== 'project').map(o => ({ o, m: missingFor(o.u) })).sort((a, b) => a.m.length - b.m.length)[0]; if (near) lines.push(`${GOLD}Closest</b> ${esc(near.o.u.name)} <i>(${esc(near.o.t.name)})</i>: still needs ${esc(near.m.slice(0, 3).join(', '))}${near.m.length > 3 ? ' and more' : ''}`); }
       { const qb = ST.smelter ? ups.filter(o => { const u = o.u; if (!missingFor(u).length || (u.needs && !owned(u.needs)) || (u.bp && !S.bp[u.id]) || S.coin < (u.coin || 0)) return false; const q = quickPlan(u); return q && q.plan.length && !q.lack.length; }) : [];
         if (qb.length) lines.push(`${GOLD}Quick build can finish</b> ${qb.slice(0, 4).map(o => `${esc(o.u.name)} <i>(${esc(o.t.name)})</i>`).join(', ')}${qb.length > 4 ? ` and ${qb.length - 4} more` : ''}: press X on it at the workbench`); }
-      p.head = (lines.length ? lines.join('<br>') + '<br><br>' : '') + rest;
+      p.qlines = lines; p.head = (lines.length ? lines.join('<br>') + '<br><br>' : '') + rest;
     },
     map(p, ui) {
       let h = p.head; const X = x => (x + 185) * 2.05, Z = z => (z + 130) * 2.05, at = {}; for (const n of nodes) if (n.alive) at[X(n.x).toFixed(1) + ',' + Z(n.z).toFixed(1)] = n.d.item;
@@ -161,6 +161,10 @@
     const meas = document.createElement('div'), mBox = document.createElement('div'); meas.id = 'qmeasure'; meas.appendChild(mBox); document.getElementById('ui').appendChild(meas);
     const REPEAT = 150000, now = () => performance.now(), seen = new Map(); const queue = []; let cur = null, fading = null, pumpT = 0, keyAt = -1e9;
     addEventListener('keydown', () => { keyAt = now(); }, true);
+    /* HELD.sofamenu: nothing lies on top of an open menu. What was up when it opened goes back in the line, what comes by itself waits, and the answer to a press is the menu's own bottom line (UI.answer in sofamenu.js) */
+    const SOFA = !!(window.HELD && window.HELD.sofamenu); if (SOFA) addEventListener('pointerdown', () => { keyAt = now(); }, true);
+    const stepAside = () => { if (!SOFA || !inMenu() || !cur) return; const m = cur, half = now() - m.t0 > dur(m) * .6, from = half ? m.i + 1 : m.i; clearTimeout(m.tm); m.el.remove(); cur = null; if (fading) { fading.remove(); fading = null; }
+      if (!m.small && from < m.pages.length) queue.unshift(from === 0 ? { text: m.text, ms: m.ms, K: m.K, key: m.key, data: m.data } : { text: m.pages.slice(from).join(' '), ms: m.ms }); pump(); };
     const inMenu = () => typeof state !== 'undefined' && !!state.panel;
     const pressed = () => { if (now() - keyAt < 350) return true; try { for (const g of navigator.getGamepads()) if (g && g.connected) for (const i of [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15]) if (g.buttons[i] && g.buttons[i].pressed) return true; } catch (e) { } return false; };
     const hushed = () => !!(window.arrive && window.arrive.quiet) && !inMenu(); // the first moments on a new sky (arrive.js): lines wait, none is lost
@@ -188,7 +192,7 @@
     const place = () => { const p = document.getElementById('panel'), ui = document.getElementById('ui'); if (!inMenu() || !p || p.hidden) { if (tBox.style.cssText) tBox.style.cssText = ''; if (tBox.parentNode !== ui) ui.appendChild(tBox); return; }
       const r = p.getBoundingClientRect(); if (r.width < 50) return; const cs = getComputedStyle(ui), fs = parseFloat(cs.fontSize) || 16; if (tBox.parentNode !== document.body) document.body.appendChild(tBox); // #ui is one layer under the panel, so the box steps out of it while a menu is open
       tBox.style.cssText = `position: fixed; z-index: 6; pointer-events: none; font-size: ${fs}px; text-shadow: ${cs.textShadow}; top: ${Math.max(4, Math.round(r.top - fs * .9))}px; right: ${Math.round(innerWidth - r.right + fs * 1.2)}px`; };
-    new MutationObserver(() => { place(); setTimeout(place, 0); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { stepAside(); place(); setTimeout(place, 0); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     const paint = m => { const e = m.el; e.textContent = ''; const s = document.createElement('span'); s.textContent = m.pages[m.i]; e.appendChild(s); if (m.pages.length > 1) { const b = document.createElement('b'); b.className = 'pg'; m.pages.forEach((_, i) => { const d = document.createElement('i'); if (i === m.i) d.className = 'f'; b.appendChild(d); }); e.appendChild(b); } e.className = (m.small ? 'small ' : '') + (e.classList.contains('on') ? 'on' : ''); };
     const arm = m => { clearTimeout(m.tm); m.tm = setTimeout(() => step(m), dur(m)); };
     const show = m => { clearTimeout(pumpT); place(); if (fading) { fading.remove(); fading = null; }
@@ -207,7 +211,8 @@
       const fold = x => { if (!m.K) return; m.K.add(mm, x.data); x.text = m.K.text(x.data); };
       if (cur && cur.el.isConnected && (m.key ? cur.key === m.key : cur.text === m.text)) { if (m.K) { fold(cur); cur.pages = paginate(cur.text); cur.i = 0; seen.set(cur.text, now()); paint(cur); } cur.ms = Math.max(cur.ms, m.ms); cur.t0 = now(); return arm(cur); } // already up: it stays a little longer
       const w = queue.find(x => m.key ? x.key === m.key : x.text === m.text); if (w) return fold(w); // already waiting
-      const reply = !m.small && (inMenu() || !hushed() && pressed());
+      const inside = SOFA && inMenu() && UI.answer && !document.getElementById('panel').hidden; if (inside && !m.small && pressed()) return UI.answer(m.text, m.ms);
+      const reply = !inside && !m.small && (inMenu() || !hushed() && pressed());
       if (!reply && !(m.K && m.K.event) && !FIRST.test(m.text)) { const s = seen.get(m.text); if (s && now() - s < REPEAT) return; }
       if (!reply) { if (FIRST.test(m.text)) { let i = 0; while (i < queue.length && FIRST.test(queue[i].text)) i++; queue.splice(i, 0, m); } else queue.push(m); return pump(); }
       const c = cur && cur.el.isConnected ? cur : null; // an answer to his press takes the box now; what it cuts short goes back to the front of the line
@@ -268,6 +273,10 @@
      Two lines, 16 pixels at least: how far along this climb is and the step; then only what is missing, with the sum for the whole climb. Nothing here writes to the save except the Goal line row in the pause menu, when it is pressed. */
   const canMake = u => { if (S.coin < (u.coin || 0) || (u.bp && !S.bp[u.id])) return false; return !Object.keys(solve(u.mats).lack).length; };
   if (ONE) window.QOL_CANMAKE = canMake;
+  /* sofamenu.js: the step in three lines for the pause menu: what it is, what to do about it, what the climb takes after it. The long version is oneText() */
+  window.QOL_STEP = () => { const f = ONE && facts(); if (!f) return null; const l = whys(f).filter(t => !/ The rest takes | After it: /.test(t)), key1 = f.can || f.w.road ? '' : f.need[0], after = f.rest.filter(k => k !== key1 && (f.can || f.w.road || f.all.lack[k] > (f.one.lack[k] || 0)));
+    const lay = k => f.fell[k] ? ` <i>(${Math.min(f.fell[k], f.all.lack[k])} where you fell)</i>` : '';
+    return { id: f.w.u.id, to: f.c.to || '', step: f.c.step, of: f.c.of, name: f.short, why: l[0] || '', rest: after.slice(0, 2).map(k => `${pic(k)} ${esc(many(k, f.all.lack[k]))}${lay(k)}`).join(', ') + (after.length > 2 ? ' and a little more' : '') }; };
   const SHORT = { g_hoist_boiler: 'Hoist boiler', g_hoist_lamp: 'Hoist guide lamp', g_hoist_drum: 'Hoist winding drum', g_gate1: 'Gate pillars', g_gate_mortar: 'Gate mortar', g_gate_lock: 'Gate lock', g_gate_lintel: 'Gate lintel', g_gate_foot: 'Gate footing', g_gate2: 'Gate ring', g_lens1: 'Lens frame', g_lens_blank: 'Lens blank', g_lens_grind: 'Lens grinding', g_lens_polish: 'Lens polish', g_lens2: 'Sky lens', g_anchor1: 'Engine mainspring', g_anchor2: 'Engine governor', g_anchor3: 'Engine heart' };
   const facts = () => { const w = window.wayOn && wayOn(), c = w && w.climb; if (!c) return null; const mats = c.left.reduce((a, u) => plus(a, u.mats), {}), one = solve(w.u.mats), all = solve(mats), fell = S.bundle?.items || {};
     /* road-end ore he has not reached is told as its road, not as a number to fetch */ const fetch = l => tight(l).filter(k => !waits(k));

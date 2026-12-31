@@ -135,6 +135,8 @@ const NODES = [
   ['lamp', 'crests2', 3, 2.5, 1], ['lamp', 'crests3', -3.5, 2, 1], ['lamp', 'crests3', 3, -3.5, 1], ['prism', 'crests4', 3.6, 2.5, 1.0], ['lamp', 'crests4', -5, -2, 1], ['heart', 'crests5a', 4, 3, 1.0], ['storm', 'crests5b', -3, 2.5, 1.0], ['lamp', 'crests6', 5, 2, 1], ['prism', 'crests6', -5, 3, 1.0], ['lamp', 'crests7', -8.5, -3, 1], ['lamp', 'crests7', 8, 5, 1], ['prism', 'crestsm', -2, 1.5, 1.0],
   ['lode', 'crestn7', 3.5, 1.5, 1.2], ['lode', 'crestn7', -4, 3, 1.1], ['lode', 'crestn7', -2.5, -4.5, 1.1], ['lode', 'crestn7', 5.5, -4, 1.0], ['lode', 'crestn7', 0, 7, 1.1],
   ['star', 'crestn4', 5.6, -2.2, 1.3], ['star', 'crestn2', 3.5, -2, 1.0], ['storm', 'crestn2', -3.5, 2, 1.0], ['prism', 'crestn3', 2.5, 2.5, 1.0], ['heart', 'crestn4', -4, 3.5, 1.0], ['star', 'crestn5', 4.5, 3.5, 1.0], ['prism', 'crestn5', -4.5, -3, 1.0], ['storm', 'crestn5', 1, -5.5, 1.0], ['star', 'crestn7', -8, -2, 1.1], ['prism', 'crestn7', 8, 4.5, 1.0],
+  // two more skyglass rocks at the far rims of the reefs, for the great lens
+  ['skyglass', 'reef3', -5, 9, 1.0], ['skyglass', 'reef2', -6.5, 5, 1.0],
 ];
 
 const RECIPES = [

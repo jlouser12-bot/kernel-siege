@@ -109,7 +109,7 @@ const streams = (() => {
     for (let i = 0; i < p.count; i++) { const v = p.getY(i) / WLEN + .5, side = Math.abs(p.getX(i)) > .1 ? 1 : 0; /* v: 0 at the tail tip, 1 at the head */ const w = Math.pow(v, .7) * (1 - smooth(.86, 1, v)) + .03; p.setX(i, p.getX(i) * w * 1.15 + Math.sin(v * 3.3) * .22 * (1 - v)); p.setZ(i, Math.sin(v * 2.1 + 1) * .3 * (1 - v));
       col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = side ? 0 : smooth(0, .55, v) * (1 - smooth(.9, 1, v) * .8); } g.setAttribute('color', new T.BufferAttribute(col, 4)); return g; })();
   const ribMat = new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, transparent: true, opacity: .72, depthWrite: false, fog: false, side: T.DoubleSide });
-  const ribs = new T.InstancedMesh(ribGeo, ribMat, PER * MAXS); ribs.frustumCulled = false; ribs.count = 0; ribs.renderOrder = 5; scene.add(ribs); const Dd = V3(), Sd = V3(), Nn = V3(), Cc = V3();
+  const ribs = new T.InstancedMesh(ribGeo, ribMat, PER * MAXS); ribs.frustumCulled = false; ribs.count = 0; ribs.renderOrder = 5; ribs.name = 'stream-wisps'; scene.add(ribs); const Dd = V3(), Sd = V3(), Nn = V3(), Cc = V3();
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), A = V3(), B = V3(), ONE = V3(1, 1, 1);
   const at = (r, u, out) => { const f = clamp(u) * N, i = Math.min(N - 1, f | 0), k = f - i, P = r.P; return out.set(lerp(P[i * 3], P[i * 3 + 3], k), lerp(P[i * 3 + 1], P[i * 3 + 4], k), lerp(P[i * 3 + 2], P[i * 3 + 5], k)); };
 
