@@ -18,3 +18,5 @@ Gates on 109 with it on: pe.js madeInPlay [], s70, s45, real graphics process ki
 
 ## Rule for every new box over the picture
 Anything that fades or slides needs its own small sheet: `will-change: opacity` (or `transform`) on the box itself, never on a screen-sized wrapper. Hide it with `display: none` or `visibility: hidden` when it is not in use. No blur, no filter animation, no text changed every frame. Check with `tests/op.js` and `tests/pl.js` (`GR=1 ROOT=<build> node h.js op.js`).
+
+**Second version (01:35 ET):** also covers the new `#arrive` line, which fades and slides. Measured on next/ of 01:23 ET, play now costs 1 to 6 small redraw jobs a second (walking, charging, diving: tests/mn.js).
