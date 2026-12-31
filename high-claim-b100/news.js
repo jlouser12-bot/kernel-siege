@@ -1,20 +1,20 @@
-// news.js: the "new since you last played" card on the title screen.
-//
-// AT EVERY RELEASE add one row at the top of NEWS: [build, 'one plain line'] and nothing else.
-//   - The player reads these. One short sentence, no jargon, at most 90 characters.
-//   - No spoilers: say that there is something new and where to look, never what a surprise does or holds.
-//   - Nothing he would notice (fixes only)? Use an empty line, [84, '']: the build is skipped.
-//   - The third value, 0 to 9, is how pleased he would be to hear it. The card shows the three heaviest, heaviest first, however old they are.
-//     9 to 7: a big new thing to build or a change he asked for. 6 to 4: a clear change. 3 to 1: tidying. Left out: 0.
-//   - A big thing that grew over several builds gets one line, on the build that finished it (the observatory on 87, flying and Skye on 86).
-// Rows above the running build are ignored, so a line may be written before its build goes out.
-//
-// The build he last PLAYED (20 seconds or more) is S.news in the save, so the card stays through reloads and updates that arrive
-// while he is away, and goes once he has played. A save from before this file has no S.news; then the visit records
-// that crash.js keeps (S.runlog and the browser's own copy) say which build it was.
-// That answer is put in S.news at once, because crash.js replaces S.runlog with this browser's own copy after a few seconds. It is
-// not marked for saving here: a fresh save time on the title screen could make an older copy on this device beat the account's.
-// The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 const News = (() => {
   const NEWS = [
     [100, ''],
@@ -42,7 +42,7 @@ const News = (() => {
     [78, 'Your pack opens on a Place and use page, and the wind looks softer.'],
   ];
   const MOST = 3, PLAYED = 20, B = window.BUILD || 0;
-  /* the build this save was last played on, or 0 when nothing says */
+   
   const lastPlayed = s => {
     if (s.news) return s.news;
     const log = typeof RunLog === 'undefined' ? null : RunLog, now = log ? log.cur.t0 : Infinity;
@@ -50,7 +50,7 @@ const News = (() => {
     return all.reduce((a, e) => e.t1 > a.t1 ? e : a, { t1: 0, b: 0 }).b;
   };
   const lines = (s, build = B) => {
-    if (!s || !(s.playtime > 60)) return []; /* a new game has no "last time" */
+    if (!s || !(s.playtime > 60)) return [];  
     const from = lastPlayed(s); if (!from) return [];
     return NEWS.filter(n => n[0] > from && n[0] <= build && n[1]).sort((a, b) => (b[2] || 0) - (a[2] || 0) || b[0] - a[0]).slice(0, MOST).map(n => n[1]);
   };
@@ -64,12 +64,12 @@ const News = (() => {
     document.getElementById('news')?.remove(); const l = lines(S), sub = document.getElementById('titleSub'); if (!l.length || !sub) return;
     const box = document.createElement('div'); box.id = 'news'; const h = document.createElement('b'); h.textContent = 'New since you last played'; box.append(h);
     for (const t of l) { const d = document.createElement('div'); d.textContent = t; box.append(d); }
-    sub.after(box); /* right under the welcome line, so crash.js's restart line follows it whenever that arrives */
+    sub.after(box);  
   };
   let shown = null, played = 0;
   tick.push((t, dt) => { try {
     if (!S) return;
-    if (!state.play) { if (shown !== S) { shown = S; if (!S.news) { const b = lastPlayed(S); if (b) S.news = b; } draw(); } return; } /* drawn again when the account save replaces this device's copy */
+    if (!state.play) { if (shown !== S) { shown = S; if (!S.news) { const b = lastPlayed(S); if (b) S.news = b; } draw(); } return; }  
     if (S.news !== B && B && (played += dt) >= PLAYED) { S.news = B; Save.dirty = true; }
   } catch { } });
   return { NEWS, lastPlayed, lines };

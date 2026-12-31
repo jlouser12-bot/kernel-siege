@@ -125,5 +125,5 @@ span.mi.empty { border-radius: 50%; border: 2px dashed #ffffff40; box-sizing: bo
 
 .head img.gpic { float: right; width: 11em; height: 11em; margin: -.6em 0 .4em 1em; border-radius: 1em; background: radial-gradient(circle at 50% 40%, #ffffff30, #ffffff0a 75%) }
 #panel.k-griffin { width: min(88vw, 58em) }
-/* an owned upgrade opens up again when it is selected, so its description can still be read */
+
 .row.done.sel { padding: .55em .9em } .row.done.sel small { display: block } .k-catalog .row.done.sel img.pv { width: 5.2em; height: 5.2em } .row.done.sel.dim { opacity: 1 }

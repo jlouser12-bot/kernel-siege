@@ -1,8 +1,8 @@
 'use strict';
-// ember-west.js: THE CINDER RAILWAY. The builders ran an ore railway west from the first ember isle: one track, seven
-// islands, and a tub cart that still stands at the railhead. The cart runs as far as the track is sound, and between
-// every pair of islands something different is wrong with it.
-// Save: S.ember.w = { at (stop 1..7, 8 = the spur end), m1..m6 (the six stretches mended), sw (spur switch), fire, done, cache, page, r (rubble broken) }.
+ 
+ 
+ 
+ 
 const emberW = L7.build(() => {
   const Sv = () => L7.bucket('w'), { stone, stoneD, brass, dark, pale, wood } = L6.COLS, { EM, rockFn, ironFn } = L7, P = [];
   const I = [null, 'ember11', 'ember12', 'ember13', 'ember14', 'ember15', 'ember16', 'ember17'].map(k => k && L7.isles[k]), spurI = L7.isles.ember18;
@@ -10,7 +10,7 @@ const emberW = L7.build(() => {
   const done = () => !!Sv().done, reach = () => { const sv = Sv(); let n = 1; for (let k = 1; k <= 6 && sv['m' + k]; k++) n++; return n; };
   let now = 0;
 
-  /* ---------- the line: one curve through all seven islands, and a spur ---------- */
+   
   const rim = (isl, tx, tz, back = .9) => { const a = Math.atan2(tz - isl.z, tx - isl.x), R = isl.outline(a) - back, x = Math.cos(a) * R, z = Math.sin(a) * R; return V3(isl.x + x, isl.y + isl.local(x, z) + .3, isl.z + z); };
   const mid = isl => V3(isl.x, isl.y + isl.local(0, 0) + .3, isl.z);
   const between = (a, b, i, side) => { const p = V3().lerpVectors(a, b, i), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); p.x += -dz / L * side; p.z += dx / L * side; p.y -= 3.2 + Math.abs(side) * .25; return p; };
@@ -21,16 +21,16 @@ const emberW = L7.build(() => {
   const spur = (() => { const a = rim(I[5], spurI.x, spurI.z), b = rim(spurI, I[5].x, I[5].z); return mk([stopP[5].clone(), a, between(a, b, .35, 5), between(a, b, .7, 2), b, mid(spurI)]); })();
   const tmp = V3(), tmp2 = V3();
   const posAt = (L, s, out, tan) => { const f = clamp(s / L.step, 0, L.n - .001), i = Math.floor(f); out.lerpVectors(L.sm[i], L.sm[i + 1], f - i); if (tan) tan.subVectors(L.sm[i + 1], L.sm[i]).normalize(); return out; };
-  // rails and sleepers, a metre at a time; lanterns every eight metres
+   
   const O = new T.Object3D(), lay = (L, s0, s1, out) => { for (let s = s0; s < s1 - .2; s += 1) { posAt(L, s + .5, tmp, tmp2); O.position.copy(tmp); O.lookAt(tmp.x + tmp2.x, tmp.y + tmp2.y, tmp.z + tmp2.z); O.updateMatrix(); const pc = g => g.applyMatrix4(O.matrix); out.push(paint(pc(new T.BoxGeometry(1.5, .1, .24).translate(0, -.12, 0)), (v, c) => c.copy(wood).multiplyScalar(.55)), paint(pc(new T.BoxGeometry(.09, .12, 1.04).translate(-.52, 0, 0)), ironFn), paint(pc(new T.BoxGeometry(.09, .12, 1.04).translate(.52, 0, 0)), ironFn)); if (Math.round(s - s0) % 8 === 4) out.push(paint(pc(new T.BoxGeometry(.06, .9, .06).translate(.95, .3, 0)), ironFn), paint(pc(new T.OctahedronGeometry(.13).translate(.95, .85, 0)), EM.glow, 1.7)); } };
   const GAP3 = [stopS[3] + (stopS[4] - stopS[3]) * .42, stopS[3] + (stopS[4] - stopS[3]) * .42 + 7];
   for (let k = 1; k < 7; k++) { if (k === 3) { lay(main, stopS[3], GAP3[0], P); lay(main, GAP3[1], stopS[4], P); } else lay(main, stopS[k], stopS[k + 1], P); }
   lay(main, stopS[7], main.len, P); lay(spur, 3, spur.len, P);
   const gapM = (() => { const g = []; lay(main, GAP3[0], GAP3[1], g); const m = new T.Mesh(merge(g), MAT.prop); L7.grp.add(m); return m; })();
-  // buffer stops at both ends
+   
   for (const [L, s] of [[main, main.len - .3], [spur, spur.len - .3]]) { posAt(L, s, tmp); P.push(paint(move(new T.BoxGeometry(1.7, .9, .3), tmp.x, tmp.y + .45, tmp.z, 0, Math.atan2(L.sm[L.n].x - L.sm[L.n - 2].x, L.sm[L.n].z - L.sm[L.n - 2].z), 0), (v, c) => c.copy(wood).multiplyScalar(.7))); }
 
-  /* ---------- the cart ---------- */
+   
   const cart = new T.Group(); L7.grp.add(cart); const fireM = (() => { const tub = [paint(move(new T.BoxGeometry(1.7, .14, 2.3), 0, .5, 0), ironFn), ...[-1, 1].map(s => paint(move(new T.BoxGeometry(.12, .8, 2.3), s * .85, .95, 0, 0, 0, s * -.16), ironFn)), ...[-1, 1].map(s => paint(move(new T.BoxGeometry(1.7, .8, .12), 0, .95, s * 1.15, s * .14), ironFn)), ...[[-.52, .8], [.52, .8], [-.52, -.8], [.52, -.8]].map(([x, z]) => paint(move(CYL(.3, .3, .12, 10), x, .3, z, 0, 0, 1.5708), (v, c) => c.copy(EM.soot).lerp(EM.ironL, Math.abs(v.y) > .25 || Math.abs(v.z - z) > .25 ? .6 : 0))), paint(move(TOR(.9, .05, 4, 12), 0, 1.36, 0, 1.5708), brass), paint(move(new T.BoxGeometry(.7, .6, .5), 0, .85, -1.45), ironFn), paint(move(CYL(.1, .14, .9, 6), 0, 1.5, -1.5), ironFn)]; const m = new T.Mesh(merge(tub), MAT.prop); m.castShadow = true; cart.add(m); const f = new T.Mesh(paint(move(new T.BoxGeometry(.5, .36, .06), 0, .85, -1.72), EM.glow, 1.8), MAT.prop); cart.add(f); return f; })();
   const deck = L6.deck({ r: 1.05 }), c = { line: main, s: stopS[1], tgt: 1, v: 0, ride: false, tan: V3(0, 0, 1), from: 1 };
   const placeCart = () => { posAt(c.line, c.s, tmp, c.tan); cart.position.copy(tmp); cart.rotation.set(-Math.asin(clamp(c.tan.y, -1, 1)), Math.atan2(c.tan.x, c.tan.z), 0, 'YXZ'); deck.x = tmp.x; deck.y = tmp.y + .57; deck.z = tmp.z; };
@@ -40,55 +40,55 @@ const emberW = L7.build(() => {
   const backward = () => { const at = Sv().at || 1; if (at === 1) { toast('This is the railhead. The line starts here.', 3000); return; } go(at === 8 ? 5 : at - 1); };
   stations.push({ id: 'wfwd', name: 'Brake lever', x: 0, z: 0, y: 0, r: 1.25, hidden: () => !L7.open() || c.moving, prompt: () => { const sv = Sv(), at = sv.at || 1; return at === 8 ? 'Ride back to the Cutting' : at === 7 ? 'Look down the line' : at === 5 && sv.sw ? 'Ride down the old siding' : 'Ride on to ' + NAME[at + 1]; }, use: () => (Sv().at === 8 ? backward() : ahead()) });
   stations.push({ id: 'wback', name: 'Reversing bar', x: 0, z: 0, y: 0, r: 1.15, hidden: () => !L7.open() || c.moving || (Sv().at || 1) === 1 || Sv().at === 8, prompt: () => 'Ride back to ' + NAME[(Sv().at || 1) - 1], use: () => { if (!L6.onDeck(deck)) { toast('Climb into the cart first.', 2500); return; } backward(); } });
-  // a whistle board at each stop calls the cart
+   
   const board = (k, isl, lx, lz) => { const [x, y, z] = L7.at(isl, lx, lz); P.push(paint(move(CYL(.06, .09, 1.6, 5), x, y + .8, z), ironFn), paint(move(new T.BoxGeometry(.6, .6, .06), x, y + 1.55, z, 0, .6, .785), pale), paint(move(new T.BoxGeometry(.3, .08, .08), x, y + 1.55, z + .02, 0, .6, 0), dark)); stations.push({ id: 'wcall' + k, name: 'A whistle board', x, z, y, r: 1.5, hidden: () => !L7.open() || c.moving || (Sv().at || 1) === k, prompt: () => 'Whistle for the cart', use: () => { const sv = Sv(), at = sv.at || 1; sfx('fanfare', 1.5, .4); if (k === 8) { if (at === 5 && sv.sw) { go(8); toast('The cart comes rattling down the siding.', 3000); } else toast('Nothing comes. The cart can only get here from the Cutting, with the points set for the siding.', 6000); return; } if (at === 8) { go(5); toast('You hear it start back up the siding. Whistle again when it is on the main line.', 5000); return; } if (k > reach()) { toast(`You hear the cart start, a long way east, and stop again. The line is not sound all the way to here yet: it gets as far as ${NAME[reach()]}.`, 7000); go(reach()); return; } go(k); toast('Far off, wheels start to turn.', 3000); } }); };
 
-  /* ---------- 1 the Railhead: the cart needs a wheel ---------- */
+   
   { const isl = I[1]; board(1, isl, 2.6, 2.2); L6.ring(P, isl, -3.5, 3.5);
     stations.push({ id: 'wwheel', name: 'The ore cart', x: stopP[1].x + 1.9, z: stopP[1].z + .4, y: stopP[1].y, r: 1.7, hidden: () => !L7.open() || !!Sv().m1, prompt: () => 'Look under the cart', use: () => { const sv = Sv(); if (have('gear') < 4 || have('sunbrass') < 4) { sfx('deny'); toast(`An iron tub cart on a single track that runs straight off the west edge of the island. One corner is propped on bricks: the wheel is gone, axle box and all. 4 old gears and 4 sunbrass bars would make another. You have ${have('gear')} and ${have('sunbrass')}.`, 10000); return; } take('gear', 4); take('sunbrass', 4); sv.m1 = 1; Save.tick('big'); UI.bump(); sfx('build'); toast('You cast a wheel, press it on, and kick the bricks out. The cart settles onto the rails and creaks forward a hand\'s width, as if it had been waiting. Climb in: the brake lever is at the front.', 10000); } });
     const [bx, by, bz] = L7.at(isl, 3.6, -3.4); P.push(paint(move(CYL(.07, .1, 1.5, 5), bx, by + .75, bz), wood), paint(move(new T.BoxGeometry(1.3, .8, .08), bx, by + 1.5, bz, 0, .5, 0), wood), paint(move(new T.BoxGeometry(.9, .05, .05), bx, by + 1.42, bz + .06, 0, .5, 0), pale), paint(move(new T.BoxGeometry(.9, .05, .05), bx, by + 1.58, bz + .06, 0, .5, 0), pale));
     stations.push({ id: 'wboard', name: 'A painted board', x: bx, z: bz, y: by, r: 1.8, hidden: () => !L7.open(), prompt: () => 'Read the board', use: () => toast('Painted: two rails running off into the sky, and a little tub on them with its hair blown back. Under it: "They did not carry the ore. They sent it. I rode it once and I will not say I enjoyed it, but I got there before my hat did. M."', 11000) });
     for (let i = 0; i < 3; i++) { const a = 2.2 + i * 1.3; L6.column(P, ...L7.at(isl, Math.cos(a) * 6, Math.sin(a) * 6), i % 2 ? 1.8 : 3.6, .4, i % 2 ? .15 : 0, !(i % 2)); } }
 
-  /* ---------- 2 the Points: a lever ---------- */
+   
   const lever = (id, isl, lx, lz, name, prompt, use, state) => { const [x, y, z] = L7.at(isl, lx, lz); P.push(paint(move(new T.BoxGeometry(.5, .2, .8), x, y + .1, z), ironFn)); const m = new T.Mesh(paint(merge([move(CYL(.045, .045, 1.3, 5), 0, .65, 0), move(ICO(.11, 1), 0, 1.3, 0), move(new T.BoxGeometry(.3, .3, .05), 0, .95, 0, 0, 0, .785)]), brass), MAT.prop); m.position.set(x, y + .15, z); L7.grp.add(m); stations.push({ id, name, x, z, y, r: 1.6, hidden: () => !L7.open(), prompt, use }); tick.push((t, dt) => { if (S) m.rotation.x += ((state() ? .7 : -.7) - m.rotation.x) * Math.min(1, dt * 6); }); };
   { const isl = I[2]; board(2, isl, -2.4, 2.4); posAt(main, stopS[2] + 3.5, tmp, tmp2); const sx = tmp.x - tmp2.z * 1.2, sz = tmp.z + tmp2.x * 1.2;
-    // the dead stub: a few sleepers curving off to a buffer
+     
     for (let i = 0; i < 4; i++) P.push(paint(move(new T.BoxGeometry(1.5, .1, .24), tmp.x - tmp2.z * (1.0 + i * .35) + tmp2.x * i * .9, tmp.y - .12, tmp.z + tmp2.x * (1.0 + i * .35) + tmp2.z * i * .9, 0, Math.atan2(tmp2.x, tmp2.z) - .35, 0), (v, cc) => cc.copy(wood).multiplyScalar(.55)));
     lever('wsw2', isl, sx - isl.x - tmp2.z * 1.4, sz - isl.z + tmp2.x * 1.4, 'Points lever', () => Sv().m2 ? 'Look at the points' : 'Throw the points', () => { const sv = Sv(); if (sv.m2) { toast('Set for the main line, and rusted that way now.', 3000); return; } sv.m2 = 1; Save.tick('big'); sfx('build'); sfx('clink', .8); toast('You lean on the lever with everything you have. Two rails as long as a barge slide a hand\'s width sideways and lock. The road west is open.', 7000); }, () => !!Sv().m2); }
 
-  /* ---------- 3 the Rail forge: two lengths of rail ---------- */
+   
   { const isl = I[3]; board(3, isl, 2.6, -2.2); const [x, y, z] = L7.at(isl, -3, 2.8); P.push(paint(move(new T.BoxGeometry(1.2, .5, .6), x, y + .55, z), ironFn), paint(move(new T.BoxGeometry(.5, .35, .4), x, y + .18, z), ironFn), paint(move(new T.ConeGeometry(.3, .7, 6), x + .9, y + .62, z, 0, 0, -1.5708), ironFn), paint(move(CYL(1.0, 1.2, 1.1, 10), x - 2.2, y + .55, z + .4), rockFn), paint(move(CYL(.75, .75, .08, 10), x - 2.2, y + 1.12, z + .4), EM.glow, 1.2)); colliders.push({ x, z, r: .8, y0: y - 1, y1: y + .9 }, { x: x - 2.2, z: z + .4, r: 1.1, y0: y - 1, y1: y + 1.2 });
     stations.push({ id: 'wrails', name: 'The rail forge', x: x + .2, z: z - 1.3, y, r: 2, hidden: () => !L7.open() || !!Sv().m3, prompt: () => 'Look at the anvil', use: () => { const sv = Sv(); if (have('embersteel') < 3) { sfx('deny'); toast(`A long anvil with a rail-shaped groove down it, and a hearth that is still warm. Out over the gap two lengths of rail are missing. 3 embersteel bars would draw out long enough. You have ${have('embersteel')}.`, 9000); return; } take('embersteel', 3); sv.m3 = 1; Save.tick('big'); UI.bump(); sfx('build'); sfx('blast', .9, .5); L7.spark(x, y + 1, z, 14, 1.5); toast('You draw the bars out along the groove, one heat after another, and walk the new rails out along the sleepers on your shoulder. They drop into the chairs as if they remembered them.', 9000); } });
     L6.column(P, ...L7.at(isl, 4, 3.5), 3.2, .4, 0, true); L6.column(P, ...L7.at(isl, -4.5, -3), 1.6, .4, .16, false); }
 
-  /* ---------- 4 the Coaling stage: a fire in the cart ---------- */
+   
   { const isl = I[4]; board(4, isl, -2.4, -2.4); L6.ring(P, isl, 3.2, 3.2); const [x, y, z] = L7.at(isl, 2.6, -3); P.push(paint(move(new T.BoxGeometry(2.2, 1.6, 1.6), x, y + .8, z), rockFn), paint(move(new T.BoxGeometry(2.4, .2, 1.8), x, y + 1.7, z, 0, 0, .12), (v, cc) => cc.copy(wood).multiplyScalar(.6)), ...[0, 1, 2, 3].map(i => paint(move(rough(ICO(.3, 1), .25, 2, 70 + i), x - .7 + i * .45, y + 1.95, z + (i % 2) * .3), EM.soot))); colliders.push({ x, z, r: 1.3, y0: y - 1, y1: y + 1.8 });
     stations.push({ id: 'wfire', name: 'The coaling stage', x: x - 1.9, z: z + .6, y, r: 2, hidden: () => !L7.open() || !!Sv().m4, prompt: () => 'Look at the coaling stage', use: () => { const sv = Sv(); if (have('ember') < 10) { sfx('deny'); toast(`A stone stage built at the height of the cart, with a few black cinders left on it. From here the track climbs like a roof. The cart has a firebox at its back, cold. 10 pieces of ember stone would fill it. You have ${have('ember')}.`, 9000); return; } take('ember', 10); sv.m4 = 1; sv.fire = 1; Save.tick('big'); UI.bump(); sfx('build'); toast('You shovel ember stone into the firebox and shut the door on it. Something under the floor begins to turn over, slow and even. The cart pulls against its brake.', 8000); } }); }
 
-  /* ---------- 5 the Cutting: a rockfall, and the points for the old siding ---------- */
+   
   NODE_TYPES.railrubble = { name: 'Fallen rock', item: 'stone', hp: 260, drops: 6, tier: 8, regrow: 1e9, open: () => L7.open() && !(S && S.ember && S.ember.w && S.ember.w.m5) };
   const rubGeo = [5, 6].map(sd => paint(merge([0, 1, 2].map(i => move(rough(ICO(.7 + (i % 2) * .2, 1), .3, 1.4, sd * 7 + i), (i - 1) * .55, .4 + (i % 2) * .45, (i % 2) * .4 - .2))), rockFn));
   const rub = [5.0, 6.6].map((d, i) => { posAt(main, stopS[5] + d, tmp); return L6.node('railrubble', 'ember15', tmp.x - I[5].x, tmp.z - I[5].z, 1.1, rubGeo[i]); });
   { const isl = I[5]; board(5, isl, 2.2, 2.6); for (const s of [-1, 1]) { posAt(main, stopS[5] + 5.6, tmp, tmp2); P.push(paint(move(rough(new T.BoxGeometry(1.2, 2.6, 4.5, 2, 3, 4), .12, .8, 80 + s), tmp.x - tmp2.z * s * 2.2, tmp.y + 1.0, tmp.z + tmp2.x * s * 2.2, 0, Math.atan2(tmp2.x, tmp2.z), 0), rockFn)); colliders.push({ x: tmp.x - tmp2.z * s * 2.2, z: tmp.z + tmp2.x * s * 2.2, r: 1.1, y0: tmp.y - 1, y1: tmp.y + 2.4 }); }
     posAt(main, stopS[5] - 2.2, tmp, tmp2); lever('wsw5', isl, tmp.x - isl.x + tmp2.z * 1.9, tmp.z - isl.z - tmp2.x * 1.9, 'Siding points', () => Sv().sw ? 'Set the points for the main line' : 'Set the points for the old siding', () => { const sv = Sv(); if (c.moving || sv.at === 8) { toast('Not while the cart is out on the siding.', 3000); return; } sv.sw = sv.sw ? 0 : 1; Save.dirty = true; sfx('clink', .8); toast(sv.sw ? 'The points go over. The cart will take the old siding, south, down to a small rock.' : 'The points go back. The cart will keep to the main line.', 5000); }, () => !!Sv().sw); }
-  // the Old siding
+   
   { board(8, spurI, 1.8, 1.8); const [x, y, z] = L7.at(spurI, -1.6, -.8); P.push(paint(move(new T.BoxGeometry(1.5, .9, 1.9), x, y + .5, z, 0, .5, .1), ironFn), paint(move(CYL(.28, .28, .1, 8), x + .8, y + .28, z + .5, 0, .5, 1.5708), EM.soot)); colliders.push({ x, z, r: 1, y0: y - 1, y1: y + 1 });
     stations.push({ id: 'wsiding', name: 'A cart on its side', x: x + 1.5, z: z + .3, y, r: 2, hidden: () => !L7.open(), prompt: () => Sv().cache ? 'Read the chalk on the cart again' : 'Look in the tipped cart', use: () => { const sv = Sv(); if (!sv.cache) { sv.cache = 1; give(S.stock, 'embersteel', 4); give(S.stock, 'gear', 6); S.coin += 900; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('A second cart, tipped off the end of the siding with its last load still in it: 4 embersteel bars, 6 old gears, 900 coin. Chalked on the tub in a tidy hand: "Brakes are the lever at the FRONT. I know that now. M."', 11000); } }); }
 
-  /* ---------- 6 the Turntable ---------- */
+   
   const table = (() => { const isl = I[6]; board(6, isl, -2.2, -2.6); const p = stopP[6], g = new T.Group(); g.position.set(p.x, p.y - .34, p.z); L7.grp.add(g); const m = new T.Mesh(merge([paint(move(CYL(2.6, 2.6, .14, 16), 0, 0, 0), (v, cc) => cc.copy(wood).multiplyScalar(.5 + .2 * (Math.floor(v.x * 2) % 2 ? 1 : 0))), paint(move(TOR(2.6, .09, 5, 20), 0, .06, 0, 1.5708), ironFn), paint(move(new T.BoxGeometry(.09, .12, 5), -.52, .34, 0), ironFn), paint(move(new T.BoxGeometry(.09, .12, 5), .52, .34, 0), ironFn)]), MAT.prop); m.receiveShadow = true; g.add(m); posAt(main, stopS[6], tmp, tmp2); const yaw = Math.atan2(tmp2.x, tmp2.z); const [x, y, z] = L7.at(isl, 3.4, 2.2); const w = L6.wheel(x, y, z, 0, .7); L6.wheelStand(P, x, y, z); let k = 0;
-    stations.push({ id: 'wturn', name: 'Turntable crank', x, z: z + .7, y, r: 1.8, hidden: () => !L7.open(), prompt: () => Sv().m6 ? 'Look at the turntable' : 'Wind the turntable round', use: () => { const sv = Sv(); if (sv.m6) { toast('Lined up east and west, and pinned.', 3000); return; } if ((sv.at || 1) === 6 && !c.moving) { /* the cart turns with it */ } sv.m6 = 1; Save.tick('big'); sfx('build'); toast('You wind. The whole table, track and all, swings slowly round a quarter turn and drops onto its pin with a sound like a door shutting.', 7000); } });
+    stations.push({ id: 'wturn', name: 'Turntable crank', x, z: z + .7, y, r: 1.8, hidden: () => !L7.open(), prompt: () => Sv().m6 ? 'Look at the turntable' : 'Wind the turntable round', use: () => { const sv = Sv(); if (sv.m6) { toast('Lined up east and west, and pinned.', 3000); return; } if ((sv.at || 1) === 6 && !c.moving) {   } sv.m6 = 1; Save.tick('big'); sfx('build'); toast('You wind. The whole table, track and all, swings slowly round a quarter turn and drops onto its pin with a sound like a door shutting.', 7000); } });
     tick.push((t, dt) => { if (!S) return; const want = Sv().m6 ? 1 : 0; if (k !== want) { k = clamp(k + Math.sign(want - k) * dt / 3); w.rotation.z += dt * 5; } g.rotation.y = yaw + (1 - k * k * (3 - 2 * k)) * 1.5708; }); return g; })();
 
-  /* ---------- 7 the Roundhouse ---------- */
+   
   { const isl = I[7]; board(7, isl, 2.5, 3.4); L6.ring(P, isl, 5, -6); const f = L6.stoneFn(isl.y, 5);
     for (let i = 0; i < 7; i++) { const a = -.3 + i * .52, x = isl.x - 2 + Math.cos(a + 1.9) * 8.6, z = isl.z + Math.sin(a + 1.9) * 8.6, h = isl.local(x - isl.x, z - isl.z); if (h < -100) continue; const y = isl.y + h; P.push(paint(move(new T.BoxGeometry(.8, 4.6, .8), x, y + 2.3, z, 0, -(a + 1.9), 0), f)); colliders.push({ x, z, r: .55, y0: y - 1, y1: y + 4.6 }); if (i < 6) { const a2 = a + .26, x2 = isl.x - 2 + Math.cos(a2 + 1.9) * 8.6, z2 = isl.z + Math.sin(a2 + 1.9) * 8.6; P.push(paint(move(TOR(2.2, .3, 5, 10, Math.PI), x2, y + 4.4, z2, 0, -(a2 + 1.9) + 1.5708, 0), f)); } }
     const [cx, cy, cz] = L7.at(isl, -7, 3); P.push(paint(move(CYL(.7, 1.1, 7, 8), cx, cy + 3.5, cz), f), paint(move(TOR(.72, .12, 5, 10), cx, cy + 7, cz, 1.5708), EM.soot)); colliders.push({ x: cx, z: cz, r: 1, y0: cy - 1, y1: cy + 7 }); let puff = 0;
     tick.push((t, dt) => { if (!S || !L7.open() || !done()) return; if ((puff -= dt) < 0) { puff = .5; if (camera.position.distanceTo(tmp.set(cx, cy, cz)) < 90) L7.spark(cx, cy + 7.2, cz, 2, .6); } });
     stations.push({ id: 'wround', name: 'The Roundhouse', x: isl.x + 2, z: isl.z - 2.5, y: isl.y, r: 2.6, hidden: () => !L7.open(), prompt: () => 'Look round the Roundhouse', use: () => toast(done() ? 'Seven stalls in a half ring, and in every one a seam of dark emery where the carts used to stand: the grit that ground their wheels true.' : 'A half ring of stone stalls round a turntable pit, roofless, with a chimney at the back. The floor of every stall is something dark that glitters. You would need the line open to be sure of getting it home.', 8000) }); }
 
-  /* ---------- data ---------- */
+   
   L6.item('emery', { name: 'Sky emery', price: 1250, color: '#6b6170', natural: true }, merge([new T.DodecahedronGeometry(.17), move(new T.BoxGeometry(.36, .05, .05), 0, 0, 0, 0, .6, .5), move(new T.BoxGeometry(.05, .05, .36), 0, 0, 0, .5, 0, .3)]));
   NODE_TYPES.emery = { name: 'Sky emery', item: 'emery', hp: 320, drops: 4, tier: 9, regrow: 1500, open: () => L7.open() && !!(S && S.ember && S.ember.w && S.ember.w.done) };
   const emGeo = [0, 1].map(i => paint(merge([move(rough(new T.DodecahedronGeometry(.8), .12, 1.2, 90 + i), 0, .55, 0), move(rough(new T.DodecahedronGeometry(.5), .12, 1.4, 92 + i), .7 - i * 1.4, .35, .35), move(new T.BoxGeometry(1.5, .07, .07), 0, .75, .1, 0, .5, .4), move(new T.BoxGeometry(.07, .07, 1.3), .1, .6, 0, .4, 0, .3)]), (v, cc) => cc.set('#3b3440').lerp(C('#a79bb0'), clamp(noise(v.x * 4, v.y * 4, v.z * 4) * .9 + .2))));

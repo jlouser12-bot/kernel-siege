@@ -1,17 +1,17 @@
-/* base.js: the yard he builds himself.
-   Stage one (build 82): conveyor belts between the yard machines, laid with two presses, and bar racks.
-   Stage two, step one: belts he can bend round things (X on open ground between the two presses sets a bend), pot furnaces he sets
-   down and feeds by belt (each makes one alloy from the stockpile for as long as a belt comes in and a belt goes out), and a
-   take-up mode that hands every piece and belt back for its full price.
-   Nothing here changes what the old machines do. Save, additive only:
-   S.base { belts: ['smelter>rack0', 'stock>pot2', 'pot2>rack0'], racks: [{ x, z, ry }], pots: [{ id, x, z, ry, r, n }], bends: { key: [[x, z]] }, seq }.
-   Drawing: every belt frame is one merged mesh, every slat one instanced mesh, every lump and puff another; racks and pots are
-   instanced too. The whole yard is 7 draw calls however much he builds, and none when he is away from home. */
+ 
+
+
+
+
+
+
+
+
 const yard = (() => {
   const RACK = { max: 4, cost: { bronze: 4 } }, BELT = { cost: { steel: 2, gear: 1 }, bends: 4 }, POT = { max: 3, cost: { iron: 40, copper: 20, tin: 20 }, every: 4, keep: 20 };
   const wood = C('#8d583f'), woodD = C('#6d4440'), iron = C('#7d879c'), dark = C('#3a3140'), brass = C('#e0b04e'), stone = C('#8a7482'), stoneD = C('#6b5068');
   const G = g => { if (!g.attributes.glow) g.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return g; };
-  const TWO = !!(window.HELD && window.HELD.yard2); // stage two is held for he: with this off the yard is build 82's, and pots or bends already in a save are left alone
+  const TWO = !!(window.HELD && window.HELD.yard2);  
   const B = () => { const b = (S.base ||= { belts: [], racks: [] }); b.belts ||= []; b.racks ||= []; if (TWO) { b.pots ||= []; b.bends ||= {}; } return b; };
   const pots = () => TWO ? B().pots : [], bends = () => TWO ? B().bends : {};
   const costText = K => Object.keys(K.cost).map(k => `${K.cost[k]} ${ITEMS[k].name.toLowerCase().replace(/ (bar|ingot)$/, '')}`).join(K.cost && Object.keys(K.cost).length > 2 ? ', ' : ' and ');
@@ -21,21 +21,21 @@ const yard = (() => {
   const gy = (x, z) => { const g = groundAt(x, z, main.y + 8); return g > -1000 ? g : main.y; };
   const r2 = n => Math.round(n * 100) / 100, low = k => ITEMS[k].name.toLowerCase();
 
-  /* ---- the things a belt can join ---- */
+   
   const fixed = { drill: { name: 'the deep drill', x: main.x - 9, z: main.z - 12, r: 1.3, on: () => !!ST.drill }, stock: { name: 'the stockpile', x: 3.2, z: -5.6, r: 1.25, on: () => true }, smelter: { name: 'the smelter', x: 10.4, z: -3.3, r: 1.45, on: () => !!ST.smelter } };
-  const more = [], ext = () => Object.assign({}, ...more.map(f => f())), isLand = id => id.startsWith('land'); // landings of the outpost lines (outpost.js)
+  const more = [], ext = () => Object.assign({}, ...more.map(f => f())), isLand = id => id.startsWith('land');  
   const isRack = id => id.startsWith('rack'), isPot = id => id.startsWith('pot');
   const potOf = id => pots().find(p => 'pot' + p.id === id);
   const end = id => fixed[id] || (isRack(id) && B().racks[+id.slice(4)] ? { name: 'the bar rack', x: B().racks[+id.slice(4)].x, z: B().racks[+id.slice(4)].z, r: .95, on: () => true }
     : isPot(id) && potOf(id) ? { name: 'the pot furnace', x: potOf(id).x, z: potOf(id).z, r: 1.15, on: () => true } : isLand(id) && ext()[id] || null);
   const legal = (a, b) => a !== b && ((a === 'drill' && b === 'stock') || (a === 'stock' && b === 'smelter') || (a === 'smelter' && isRack(b)) || (a === 'stock' && isPot(b)) || (isLand(a) && b === 'stock') || (isPot(a) && (b === 'stock' || isRack(b) || isPot(b))));
-  const given = () => ST.hopper ? [...(ST.drill ? ['drill>stock'] : []), ...(ST.smelter ? ['stock>smelter'] : [])] : []; // what the feed chute always was
+  const given = () => ST.hopper ? [...(ST.drill ? ['drill>stock'] : []), ...(ST.smelter ? ['stock>smelter'] : [])] : [];  
   const belts = () => [...given(), ...B().belts.filter(k => !given().includes(k))].filter(k => { const [a, b] = k.split('>'); return end(a) && end(b) && end(a).on() && end(b).on(); });
   const fed = i => belts().some(k => k.endsWith('>rack' + i));
 
-  /* ---- pot furnaces: one alloy each, from the stockpile, while a belt comes in and a belt goes out ---- */
+   
   const potRecipes = () => RECIPES.filter(r => Object.keys(r.in).length > 1 && (!r.needs || ST[r.needs]) && Object.keys(r.in).every(k => have(k) > 0 || have(r.out) > 0));
-  const RT_ = {}, rt = p => (RT_[p.id] ||= { t: 0, run: false, heat: 0, cold: false, cold2: false }); // how a pot looks right now; never saved
+  const RT_ = {}, rt = p => (RT_[p.id] ||= { t: 0, run: false, heat: 0, cold: false, cold2: false });  
   const potIn = p => belts().some(k => k.endsWith('>pot' + p.id)), potOut = p => belts().some(k => k.startsWith('pot' + p.id + '>'));
   const potShort = (p, r) => Object.keys(r.in).find(k => (S.stock[k] || 0) - POT.keep < r.in[k]);
   function potState(p) { const r = RECIPES.find(q => q.id === p.r); if (!r) return { s: 'rest', t: 'resting' }; if (!potIn(p)) return { s: 'wait', t: `set to make ${low(r.out)}s. It waits for a belt in from the stockpile` }; if (!potOut(p)) return { s: 'wait', t: `set to make ${low(r.out)}s. It waits for a belt out, to the stockpile or a rack` };
@@ -44,7 +44,7 @@ const yard = (() => {
     if (!L.length) return toast('Nothing to mix yet: a pot furnace makes the bars that take two things, like bronze.', 5000); const st = potState(p); toast(nx ? `The pot furnace is ${st.t}.` : 'The pot furnace rests. X sets it to work again.', 5500); }
   function potTick(dt) { for (const p of pots()) { const st = potState(p), q = rt(p); q.run = st.s === 'run'; if (!q.run) continue; q.t += dt; if (q.t < POT.every) continue; q.t = 0; for (const k in st.r.in) { S.stock[k] -= st.r.in[k]; if (S.stock[k] <= 0) delete S.stock[k]; } give(S.stock, st.r.out, 1); p.n = (p.n || 0) + 1; S.stats.potBars = (S.stats.potBars || 0) + 1; Save.dirty = true; if (state.panel) UI.bump(); } }
 
-  /* ---- belt routes ---- */
+   
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), SC = V3(1, 1, 1), P = V3(), D = V3(), Z1 = V3(0, 0, 1), col = new T.Color(), E0 = new T.Euler();
   const route = key => { const [a, b] = key.split('>'), A = end(a), Z = end(b), mid = (bends()[key] || []).map(([x, z]) => V3(x, 0, z));
     const edge = (E, to) => { const dx = to.x - E.x, dz = to.z - E.z, L = Math.hypot(dx, dz) || 1; return V3(E.x + dx / L * E.r, 0, E.z + dz / L * E.r); };
@@ -54,18 +54,18 @@ const yard = (() => {
       if (blocked(pts)) for (const off of [1.6, -1.6, 2.6, -2.6, 3.8, -3.8, 5, -5]) { const m = V3((s.x + e.x) / 2 - uz * off, 0, (s.z + e.z) / 2 + ux * off), tryP = [s, m, e]; if (!blocked(tryP)) { pts = tryP; break; } } }
     for (const p of pts) p.y = gy(p.x, p.z) + .5; return pts; };
 
-  /* ---- everything drawn: rebuilt only when what stands in the yard changes ---- */
+   
   const slatG = G(paint(new T.BoxGeometry(.5, .035, .3), C('#ffffff'))), lumpG = G(paint(new T.IcosahedronGeometry(.13, 1), C('#ffffff')));
   const rackG = (() => { const p = []; for (const s of [-1, 1]) { p.push(G(paint(move(new T.BoxGeometry(.09, 1.5, .09), s * .8, .75, -.28), woodD))); p.push(G(paint(move(new T.BoxGeometry(.09, 1.1, .09), s * .8, .55, .28), woodD))); } for (const y of [.28, .72, 1.16]) p.push(G(paint(move(new T.BoxGeometry(1.7, .05, .62), 0, y, 0, y > 1 ? -.12 : 0, 0, 0), wood))); p.push(G(paint(move(new T.BoxGeometry(1.8, .06, .7), 0, 1.52, -.05, -.3, 0, 0), C('#56698c')))); return merge(p); })();
   const barG = G(paint(new T.BoxGeometry(.26, .09, .13), C('#ffffff')));
-  /* the pot: a stone hearth with a fire mouth, an iron bowl with a brass lip, a hood on three legs and a short flue. Front is +z. */
+   
   const potG = (() => { const p = [G(paint(move(CYL(.66, .76, .5, 12), 0, .25, 0), v => v.y > .42 ? stone : stoneD)), G(paint(move(new T.BoxGeometry(.5, .34, .2), 0, .2, .66), dark)), G(paint(move(new T.BoxGeometry(.62, .07, .26), 0, .4, .68), stone)),
       G(paint(move(CYL(.58, .46, .46, 14), 0, .73, 0), iron)), G(paint(move(TOR(.58, .05), 0, .96, 0, Math.PI / 2), brass)), G(paint(move(new T.BoxGeometry(.2, .07, .42), 0, .93, -.72, .28), brass)),
       G(paint(move(CYL(.16, .56, .36, 12, 1, true), 0, 1.62, 0), v => v.y < 1.5 ? brass : C('#59607a'))), G(paint(move(CYL(.13, .16, .42, 10), 0, 1.96, 0), iron)), G(paint(move(TOR(.14, .03), 0, 2.17, 0, Math.PI / 2), brass))];
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; p.push(G(paint(move(CYL(.03, .03, .52, 5), Math.sin(a) * .5, 1.2, Math.cos(a) * .5), dark))); } return merge(p); })();
   const meltG = (() => { const w = C('#ffffff'), p = [paint(move(CYL(.54, .54, .04, 14), 0, .955, 0), w, 1)]; for (const [x, y, z, s] of [[-.12, .12, .68, .09], [.06, .1, .7, .11], [.15, .15, .66, .07], [-.02, .2, .69, .06]]) p.push(paint(move(ICO(s, 0), x, y, z), w, 1)); return merge(p); })();
   const grp = new T.Group(); scene.add(grp); let frame = null, slats = null, lumps = null, rackIM = null, barIM = null, potIM = null, meltIM = null, list = [], extra = [];
-  const built = {}; // key -> { curve, len, ns, off, run, ph, item } (kept for the tests and the main thread)
+  const built = {};  
   const PREVIEW = 44, PUFFS = 3;
   function rebuild() { for (const m of [frame, slats, lumps, rackIM, barIM, potIM, meltIM]) if (m) { grp.remove(m); if (m === frame) m.geometry.dispose(); m.dispose?.(); } frame = slats = lumps = rackIM = barIM = potIM = meltIM = null;
     for (const s of extra) { const i = stations.indexOf(s.st); if (i >= 0) stations.splice(i, 1); const j = colliders.indexOf(s.col); if (j >= 0) colliders.splice(j, 1); } extra = []; for (const k in built) delete built[k];
@@ -94,7 +94,7 @@ const yard = (() => {
       kinds.forEach((k, row) => { const cnt = Math.min(18, Math.ceil(S.stock[k] / 8)); col.set(ITEMS[k].color || '#cccccc'); for (let j = 0; j < cnt; j++) { const c = j % 6, lv = j / 6 | 0, lx = -.68 + c * .27, ly = [.35, .79, 1.2][row] + lv * .095, lz = row === 2 ? -.02 - lv * .012 : (lv % 2 ? .06 : -.06); M4.compose(P.set(r.x + lx * cs + lz * sn, y + ly, r.z - lx * sn + lz * cs), Q, SC); barIM.setMatrixAt(n, M4); barIM.setColorAt(n, col); n++; } }); });
     barIM.count = n; barIM.instanceMatrix.needsUpdate = true; if (barIM.instanceColor) barIM.instanceColor.needsUpdate = true; }
 
-  /* ---- setting pieces down, and taking them up ---- */
+   
   function spot(what) { if (!atHome()) return toast(`${what} belong in the yard at home.`, 4000), null; if (!hero.grounded) return toast('Stand on the ground to set it down.'), null;
     const x = hero.pos.x + Math.sin(hero.yaw) * 1.9, z = hero.pos.z + Math.cos(hero.yaw) * 1.9, g = groundAt(x, z, hero.pos.y + 1.5); if (g < -1000 || Math.abs(g - hero.pos.y) > .8 || colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && c.y1 > g && (c.y0 || 0) < g + 2) || stations.some(s => !(s.hidden && s.hidden()) && Math.hypot(s.x - x, s.z - z) < 1.6 && Math.abs((s.y ?? g) - g) < 3)) { sfx('ui', .6); return toast('No room right there. Try open, level ground a step away from the machines.', 4500), null; } return { x: r2(x), z: r2(z), ry: r2(hero.yaw + Math.PI) }; }
   function setRack() { const R = B(); if (R.racks.length >= RACK.max) return toast(`All ${RACK.max} racks are standing. Take one up first (X at a rack).`, 4500); const s = spot('Bar racks'); if (!s) return;
@@ -108,7 +108,7 @@ const yard = (() => {
     R.racks.splice(i, 1); if (TWO) { const nb = {}; for (const k in R.bends) nb[re(k)] = R.bends[k]; R.bends = nb; } R.belts = R.belts.map(re); refund(RACK); Save.tick(true); sfx('pick', .8); UI.bump(); sync(); if (!quiet) toast(`Rack taken up: ${costText(RACK)} back in your pack${n ? `, and ${n > 1 ? 'its belts' : 'its belt'} with it` : ''}.`, 5000); }
   function liftPot(p) { const R = B(); let n = 0; for (const k of R.belts.filter(k => k.split('>').includes('pot' + p.id))) { dropBelt(k); n++; } pots().splice(pots().indexOf(p), 1); refund(POT); Save.tick(true); sfx('pick', .8); UI.bump(); sync(); toast(`Pot furnace taken up: ${costText(POT)} back in your pack${n ? `, and ${n > 1 ? 'its belts' : 'its belt'} with it` : ''}.`, 5500); }
 
-  /* ---- laying a belt: two presses, and X on open ground between them sets a bend. Taking up: one press beside the thing. ---- */
+   
   let lay = null, pB = true; const hint = document.createElement('div'); hint.id = 'baseHint'; hint.style.cssText = 'position:absolute;right:5vw;bottom:24vh;width:min(27vw,21em);text-align:left;line-height:1.35;font-size:1.1em;background:#2a1f3dd0;border-radius:1.2em;padding:.45em 1.2em;display:none'; document.getElementById('ui').appendChild(hint);
   const say = t => { if (hint.textContent !== t) hint.textContent = t; hint.style.display = t ? '' : 'none'; };
   const ids = () => ['drill', 'stock', 'smelter', ...B().racks.map((r, i) => 'rack' + i), ...pots().map(p => 'pot' + p.id), ...Object.keys(ext())].filter(id => end(id).on());
@@ -133,10 +133,10 @@ const yard = (() => {
     const nowNear = Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 150 && Math.abs(hero.pos.y - main.y) < 90; if (nowNear !== near) { near = nowNear; grp.visible = near; } if (!near) { if (lay) { lay = null; say(''); } return; } sync();
     let dirty = false; for (const b of list) { const item = carrying(b.key), on = !!item; b.run = lerp(b.run, on ? 1 : 0, 1 - Math.exp(-3 * dt)); b.ph = (b.ph + dt * .9 * b.run / b.len) % 1; if (item) b.item = item;
       if (b.run > .01 || !b.drawn) { b.drawn = 1; dirty = true; for (let i = 0; i < b.ns; i++) put(slats, b.off + i, b.curve, (i / b.ns + b.ph) % 1, 0, 1); col.set((ITEMS[b.item] && ITEMS[b.item].color) || '#b9a58f'); const li = list.indexOf(b) * 6; for (let i = 0; i < 6; i++) { const u = (i / 6 + b.ph * Math.max(1, Math.round(b.len / 3))) % 1; put(lumps, li + i, b.curve, u, .13, b.run > .2 && i < Math.max(2, Math.min(6, Math.round(b.len / 1.2))) ? .8 + .3 * Math.sin(i * 2.4) : .001); lumps.setColorAt(li + i, col); } } }
-    /* pots: the melt and the coals glow and flicker while it works, and three puffs climb from the flue. Cold and still otherwise. */
+     
     const R = B(), pi = list.length * 6; flick += dt; pots().forEach((p, i) => { const q = rt(p); q.heat = lerp(q.heat, q.run ? 1 : 0, 1 - Math.exp(-1.5 * dt)); const h = q.heat, f = .82 + .18 * Math.sin(flick * 9 + i * 2) * Math.sin(flick * 5.3 + i); if (meltIM && (h > .01 || !q.cold)) { q.cold = h <= .01; meltIM.setColorAt(i, col.setRGB(.11 + h * f * 1.0, .1 + h * f * .5, .13 + h * f * .08)); meltIM.instanceColor.needsUpdate = true; }
       const y = gy(p.x, p.z) + 2.9; for (let j = 0; j < PUFFS; j++) { const u = (flick * .28 + j / PUFFS + i * .37) % 1, s = h > .05 ? (.45 + u * .9) * Math.min(1, (1 - u) * 2.2) * h : 0; if (s > 0 || !q.cold2) { M4.compose(P.set(p.x + Math.sin(u * 5 + j) * .12 * u + u * .3, y + u * 1.5, p.z + Math.cos(u * 4 + j) * .1 * u), Q.identity(), SC.set(s, s, s)); lumps.setMatrixAt(pi + i * PUFFS + j, M4); lumps.setColorAt(pi + i * PUFFS + j, col.set('#e9e4ee')); dirty = true; } } q.cold2 = h <= .05; });
-    /* laying: a dotted line from the first machine through the bends to him, so he sees the route before he pays for it */
+     
     const v0 = pi + pots().length * PUFFS; let nv = 0; if (lay && lay.a) { const A = end(lay.a), pts = [[A.x, A.z], ...lay.pts, [hero.pos.x, hero.pos.z]]; let carry = 0; for (let s = 0; s < pts.length - 1 && nv < PREVIEW; s++) { const L = Math.hypot(pts[s + 1][0] - pts[s][0], pts[s + 1][1] - pts[s][1]); for (let d = s ? carry : A.r; d < L && nv < PREVIEW; d += .55) { const x = lerp(pts[s][0], pts[s + 1][0], d / L), z = lerp(pts[s][1], pts[s + 1][1], d / L), sc = 1 + .3 * Math.sin(flick * 6 - nv * .7); M4.compose(P.set(x, gy(x, z) + .62, z), Q.identity(), SC.set(sc, sc, sc)); lumps.setMatrixAt(v0 + nv, M4); lumps.setColorAt(v0 + nv, col.set('#ffe9a8')); nv++; carry = d + .55 - L; } }
       for (const [x, z] of lay.pts) if (nv < PREVIEW) { M4.compose(P.set(x, gy(x, z) + .25, z), Q.identity(), SC.set(1.1, 3.6, 1.1)); lumps.setMatrixAt(v0 + nv, M4); lumps.setColorAt(v0 + nv, col.set('#8d583f')); nv++; } }
     if (lumps && lumps.count !== v0 + nv) { lumps.count = v0 + nv; dirty = true; }
@@ -152,6 +152,6 @@ const yard = (() => {
       { img: 'w_hopper', html: 'Set a bar rack down here', sub: `A rack for the yard. A belt from the smelter or a pot furnace fills it with the bars you have. Takes ${costText(RACK)}. ${R.racks.length} of ${RACK.max} standing.`, act: () => { close(); setRack(); } }];
     if (TWO && ST.furnace) rows.push({ img: 'w_blast', html: 'Set a pot furnace down here', sub: `A small furnace of your own that makes one kind of mixed bar, like bronze or steel, by itself. It needs a belt in from the stockpile and a belt out. Takes ${costText(POT)}. ${pots().length} of ${POT.max} standing.`, act: () => { close(); setPot(); } });
     if (TWO && (R.belts.length || R.racks.length || pots().length)) rows.push({ img: 'w_hopper', html: 'Take up a belt or a yard piece', sub: 'Stand beside it and press X. Everything it cost comes back to your pack, so nothing is lost by trying a different layout.', act: () => { close(); beginTake(); } }); return rows; };
-  const dropEnd = id => { for (const k of B().belts.filter(k => k.split('>').includes(id))) dropBelt(k); sync(); }; // an end has gone: its belts come up, paid back
+  const dropEnd = id => { for (const k of B().belts.filter(k => k.split('>').includes(id))) dropBelt(k); sync(); };  
   return { more: f => more.push(f), rows: f => rowsMore.push(f), dropEnd, atHome, packRows, begin, beginTake, pick, cancel, setRack, setPot, belts, sync, potState, get lay() { return lay; }, built, POT, BELT, RACK };
 })();

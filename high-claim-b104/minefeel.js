@@ -1,42 +1,42 @@
 'use strict';
-/* ---------- minefeel.js: how breaking rock looks and feels ----------
-   Own file, loaded right after feats.js (it wraps hitNode, updateMining and spawnChunk from the outside, so every pick ability runs
-   exactly as before underneath it). Held behind window.HELD.minefeel: with the line off this file does nothing at all.
-   It changes what he SEES and HEARS, never what he gets: same blows, same time per rock, same pieces, no new save keys.
+ 
 
-   How it works. Every rock shape has a second version of itself, already cut into 5 to 12 closed solid pieces that fit together exactly
-   (cut the first time he walks up to a rock of that shape, then kept). While a rock is damaged it wears that version: the pieces work loose
-   along dark cracks that spread from where he struck, and at each stage one falls off. On the breaking blow the same pieces come apart
-   and fall. So what falls is the rock itself, with its own colours, seams and ore, and nothing is drawn twice.
-   Each sky cuts and drops its rock in its own way (SKY below). Told apart by shape and movement, never by colour. */
+
+
+
+
+
+
+
+
 const MINEFEEL = {
-  hold: .06,        // seconds the pick stays in the rock on the breaking blow (it catches up inside the same swing, so no time is added)
-  tap: .022,        // the same on an ordinary blow
-  slots: 8,         // damaged or falling rocks shown this way at once; any beyond that look as they always have
-  keep: 16,         // cut shapes kept in memory
-  near: 30, titleMs: 5, // while the title screen is up: rocks within this many metres of where he starts are cut then, at this many milliseconds a frame
-  far: 45,          // beyond this many metres a breaking rock just goes, as before
-  // seeds: how the rock is cut. out/up: how the pieces leave. g: how fast they fall. spin, rest (bounce), slide (0 stops dead, 1 ice), life: seconds before they crumble away. dust: how much. v: pitch of the thud.
+  hold: .06,         
+  tap: .022,         
+  slots: 8,          
+  keep: 16,          
+  near: 30, titleMs: 5,  
+  far: 45,           
+   
   SKY: {
-    1: { cut: 'lumps',   out: 2.5, up: 2.3, g: 19, spin: 3.6, rest: .24, slide: .5, life: .7, dust: 7, v: 1 },     // earthy lumps that tumble
-    2: { cut: 'slabs',   out: 3.8, up: 1.3,  g: 19, spin: 1.5, rest: .10, slide: .95, life: .8, dust: 8, v: .8, flat: 1 },   // layered stone: slabs slide off each other
-    3: { cut: 'staves',  out: 1.3, up: .4,  g: 18, spin: 2.2, rest: .12, slide: .4, life: .95, dust: 6, v: .72, tip: 1 }, // tall staves that topple outward
-    4: { cut: 'splinters', out: 3.2, up: 2.8, g: 19, spin: 6, rest: .4, slide: .65, life: .7, dust: 3, v: 1.7, ring: 1 }, // brittle: many small pieces that skitter
-    5: { cut: 'rind',    out: 2.4, up: 1.1, g: 17, spin: 2.2, rest: .06, slide: .88, life: .85, dust: 9, v: 1.15 },  // an icy rind slides off a core
-    6: { cut: 'blocks',  out: 1.9, up: 1.2, g: 22, spin: 2.1, rest: .12, slide: .3, life: .85, dust: 8, v: .6 },    // cut masonry tumbles down
-    7: { cut: 'halves',  out: 1.7, up: .9, g: 16, spin: 1.8, rest: .05, slide: .35, life: 1.05, dust: 5, v: .5, hot: 1 }, // splits open, the inside cools
-    8: { cut: 'lumps',   out: .8,  up: 1.7, g: 2.6, spin: 1.2, rest: .3, slide: .9, life: 1.2, dust: 5, v: 1.4 },     // hardly any weight up here
+    1: { cut: 'lumps',   out: 2.5, up: 2.3, g: 19, spin: 3.6, rest: .24, slide: .5, life: .7, dust: 7, v: 1 },      
+    2: { cut: 'slabs',   out: 3.8, up: 1.3,  g: 19, spin: 1.5, rest: .10, slide: .95, life: .8, dust: 8, v: .8, flat: 1 },    
+    3: { cut: 'staves',  out: 1.3, up: .4,  g: 18, spin: 2.2, rest: .12, slide: .4, life: .95, dust: 6, v: .72, tip: 1 },  
+    4: { cut: 'splinters', out: 3.2, up: 2.8, g: 19, spin: 6, rest: .4, slide: .65, life: .7, dust: 3, v: 1.7, ring: 1 },  
+    5: { cut: 'rind',    out: 2.4, up: 1.1, g: 17, spin: 2.2, rest: .06, slide: .88, life: .85, dust: 9, v: 1.15 },   
+    6: { cut: 'blocks',  out: 1.9, up: 1.2, g: 22, spin: 2.1, rest: .12, slide: .3, life: .85, dust: 8, v: .6 },     
+    7: { cut: 'halves',  out: 1.7, up: .9, g: 16, spin: 1.8, rest: .05, slide: .35, life: 1.05, dust: 5, v: .5, hot: 1 },  
+    8: { cut: 'lumps',   out: .8,  up: 1.7, g: 2.6, spin: 1.2, rest: .3, slide: .9, life: 1.2, dust: 5, v: 1.4 },      
   },
 };
 const minefeel = (() => {
   if (!(window.HELD && window.HELD.minefeel)) return { on: false };
   const MAXC = 12, q3 = V3(), q4 = V3(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), E3 = new T.Euler();
   const skyOf = n => { const k = n.isle || ''; return k.startsWith('reef') ? 2 : k.startsWith('belt') ? 3 : k.startsWith('crest') ? 4 : k.startsWith('frost') ? 5 : k.startsWith('ruin') ? 6 : k.startsWith('ember') ? 7 : k.startsWith('quiet') ? 8 : k.startsWith('far') ? 4 : 1; };
-  const byHand = n => !!n.d.dig && n.type !== 'vault' && n.type !== 'wreck'; // plants, salt and soft ground: they come apart, but softly
+  const byHand = n => !!n.d.dig && n.type !== 'vault' && n.type !== 'wreck';  
   const heavy = it => { const i = ITEMS[it] || {}; return /ore|iron|lode|lead|brass|cog|stone|gear/.test(it) ? 1 : /wool|silk|moss|cap|pumice/.test(it) ? 0 : i.natural ? .55 : .8; };
 
-  /* ----- cutting a shape into pieces ----- */
-  function seedsFor(cut, bb, seed) { // points in the shape's own space, plus a stretch: a stretch above 1 along an axis makes the cuts cross that axis more often
+   
+  function seedsFor(cut, bb, seed) {  
     const s = [], c = bb.getCenter(V3()), h = bb.getSize(V3()).multiplyScalar(.5), r = (i, k) => hash3(i + seed * 13, k, 7) - .5, add = (x, y, z) => s.push([c.x + x * h.x, c.y + y * h.y, c.z + z * h.z]); let m = [1, 1, 1];
     if (cut === 'lumps') { for (let i = 0; i < 6; i++) { const a = i * 1.047 + r(i, 1) * .7; add(Math.cos(a) * .66, (i % 2 ? .05 : -.25) + r(i, 2) * .25, Math.sin(a) * .66); } for (let i = 0; i < 4; i++) { const a = i * 1.571 + .5 + r(i, 3) * .7; add(Math.cos(a) * .42, .58 + r(i, 4) * .3, Math.sin(a) * .42); } add(r(9, 1) * .3, .05, r(9, 2) * .3); }
     else if (cut === 'slabs') { m = [.45, 1.9, .45]; for (let i = 0; i < 5; i++) { const y = -.72 + i * .36, a = i * 1.9 + seed; add(Math.cos(a) * .5, y + r(i, 1) * .05, Math.sin(a) * .5); if (i > 0) add(-Math.cos(a) * .5, y + .05 + r(i, 2) * .05, -Math.sin(a) * .5); } }
@@ -47,30 +47,30 @@ const minefeel = (() => {
     else if (cut === 'halves') { const a = seed * 1.3; for (let i = 0; i < 3; i++) add(Math.cos(a + i * 2.094) * .5, .05 + r(i, 1) * .2, Math.sin(a + i * 2.094) * .5); for (let i = 0; i < 2; i++) add(Math.cos(a + 1 + i * 3.1) * .55, .62, Math.sin(a + 1 + i * 3.1) * .55); }
     return { s, m };
   }
-  const STR = 11; // numbers per corner: place 3, direction 3, colour 3, glow, spare
-  /* Clusters (crystals, plants, wrecks) are not cut like a boulder: each stem or plank is its own piece, and the big ones snap across. */
+  const STR = 11;  
+   
   function stems(P, ix, cnt, seed) {
     const par = [], root = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }, at = new Map(), vid = new Int32Array(cnt); for (let t = 0; t < cnt; t++) { const i = ix ? ix.getX(t) : t, k = Math.round(P.getX(i) * 1500) + '_' + Math.round(P.getY(i) * 1500) + '_' + Math.round(P.getZ(i) * 1500); let v = at.get(k); if (v === undefined) { at.set(k, v = par.length); par.push(v); } vid[t] = v; if (t % 3) { const a = root(vid[t - 1]), b = root(v); if (a !== b) par[a] = b; } }
     const by = new Map(); for (let t = 0; t < cnt; t++) { const r = root(vid[t]), i = ix ? ix.getX(t) : t; let o = by.get(r); if (!o) by.set(r, o = { r, lo: V3(9, 9, 9), hi: V3(-9, -9, -9), c: V3(), n: 0 }); q3.set(P.getX(i), P.getY(i), P.getZ(i)); o.lo.min(q3); o.hi.max(q3); o.c.add(q3); o.n++; }
     const L = [...by.values()]; for (const o of L) { o.c.divideScalar(o.n); o.size = o.lo.distanceTo(o.hi); } L.sort((a, b) => b.size - a.size); const big = L.slice(0, 7), s = []; let left = MAXC - big.length;
-    big.forEach((o, k) => { o.cells = [s.length]; const cutIn = left > 0 && o.size > .75 ? (left > 1 && (o.size > 1.9 || big.length < 3) ? 3 : 2) : 1; left -= cutIn - 1; // the long way of the stem: from its foot to its farthest corner
+    big.forEach((o, k) => { o.cells = [s.length]; const cutIn = left > 0 && o.size > .75 ? (left > 1 && (o.size > 1.9 || big.length < 3) ? 3 : 2) : 1; left -= cutIn - 1;  
       let far = V3(), bd = -1; for (let t = 0; t < cnt; t += 2) { if (root(vid[t]) !== o.r) continue; const i = ix ? ix.getX(t) : t; q3.set(P.getX(i), P.getY(i), P.getZ(i)); const dd = q3.distanceTo(o.c); if (dd > bd) { bd = dd; far.copy(q3); } } const ax = far.sub(o.c); ax.x += (hash3(k, 1, seed) - .5) * bd * .35; ax.z += (hash3(k, 2, seed) - .5) * bd * .35;
       for (let i = 0; i < cutIn; i++) { const u = cutIn === 1 ? 0 : (i / (cutIn - 1) - .5) * 1.05 + (hash3(k, i, 5) - .5) * .12; if (i) o.cells.push(s.length); s.push([o.c.x + ax.x * u, o.c.y + ax.y * u, o.c.z + ax.z * u]); } });
-    for (const o of L.slice(7)) { let b = 0, bd = 1e9; s.forEach((p, i) => { const e = Math.hypot(p[0] - o.c.x, p[1] - o.c.y, p[2] - o.c.z); if (e < bd) { bd = e; b = i; } }); o.cells = [b]; } // small bits go with the stem they sit on
+    for (const o of L.slice(7)) { let b = 0, bd = 1e9; s.forEach((p, i) => { const e = Math.hypot(p[0] - o.c.x, p[1] - o.c.y, p[2] - o.c.z); if (e < bd) { bd = e; b = i; } }); o.cells = [b]; }  
     return { s, m: [1, 1, 1], cellsAt: t => by.get(root(vid[t])).cells }; }
-  function nuggets(P, ix, cnt) { // on an ore boulder the nuggets are never cut: each stays whole and goes with the piece it sits on. Returns, per triangle, the middle of its nugget (or null for the boulder itself)
+  function nuggets(P, ix, cnt) {  
     const par = [], root = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }, at = new Map(), vid = new Int32Array(cnt); for (let t = 0; t < cnt; t++) { const i = ix ? ix.getX(t) : t, k = Math.round(P.getX(i) * 1500) + '_' + Math.round(P.getY(i) * 1500) + '_' + Math.round(P.getZ(i) * 1500); let v = at.get(k); if (v === undefined) { at.set(k, v = par.length); par.push(v); } vid[t] = v; if (t % 3) { const a = root(vid[t - 1]), b = root(v); if (a !== b) par[a] = b; } }
     const by = new Map(); let top = null; for (let t = 0; t < cnt; t++) { const r = root(vid[t]), i = ix ? ix.getX(t) : t; let o = by.get(r); if (!o) by.set(r, o = { c: V3(), n: 0 }); o.c.x += P.getX(i); o.c.y += P.getY(i); o.c.z += P.getZ(i); o.n++; if (!top || o.n > top.n) top = o; } for (const o of by.values()) { o.c.divideScalar(o.n); o.cell = -1; } return t => { const o = by.get(root(vid[t])); return o === top ? null : o; }; }
   function* fracture(src, d, cut, seed) {
     if (!src.boundingBox) src.computeBoundingBox(); const size = src.boundingBox.getSize(V3()).length(), P = src.attributes.position, NO = src.attributes.normal, CO = src.attributes.color, GL = src.attributes.glow, ix = src.index, cnt = ix ? ix.count : P.count, stem = !d.base, plan = stem ? stems(P, ix, cnt, seed) : seedsFor(cut, src.boundingBox, seed), { s, m } = plan, lone = stem ? null : (yield, nuggets(P, ix, cnt)), N = Math.min(MAXC, s.length); yield;
-    const warp = stem || cut === 'blocks' ? 0 : cut === 'slabs' || cut === 'staves' ? .055 : .1; // stone breaks along wandering lines, crystal and cut stone along flat ones
+    const warp = stem || cut === 'blocks' ? 0 : cut === 'slabs' || cut === 'staves' ? .055 : .1;  
     const F = (x, y, z, out) => { const w = warp ? noise(x * 3.1 + seed, y * 3.1, z * 3.1) * warp : 0, w2 = warp ? noise(y * 3.3, z * 3.3 + seed, x * 3.3) * warp : 0; for (let i = 0; i < N; i++) { const a = (x + w - s[i][0]) * m[0], b = (y + w2 - s[i][1]) * m[1], c = (z - w - s[i][2]) * m[2]; out[i] = a * a + b * b + c * c; } return out; };
     const gap = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) gap[i * N + j] = 2 * Math.hypot((s[i][0] - s[j][0]) * m[0], (s[i][1] - s[j][1]) * m[1], (s[i][2] - s[j][2]) * m[2]) || 1;
     const low = f => { let b = 0; for (let i = 1; i < N; i++) if (f[i] < f[b]) b = i; return b; }, tmp = new Float32Array(N);
     let only = null; const vert = i => { const a = new Float32Array(STR + N); a[0] = P.getX(i); a[1] = P.getY(i); a[2] = P.getZ(i); a[3] = NO.getX(i); a[4] = NO.getY(i); a[5] = NO.getZ(i); a[6] = CO.getX(i); a[7] = CO.getY(i); a[8] = CO.getZ(i); a[9] = GL ? GL.getX(i) : 0; F(a[0], a[1], a[2], tmp); for (let k = 0; k < N; k++) a[STR + k] = only && !only.includes(k) ? 1e3 : tmp[k]; return a; };
     const pos = [], nor = [], col = [], glo = [], crk = [], segs = new Map(), cen = Array.from({ length: N }, () => [0, 0, 0, 0, 9, 0]);
     const put = (a, c, e, cap, nx, ny, nz) => { pos.push(a[0], a[1], a[2]); nor.push(nx ?? a[3], ny ?? a[4], nz ?? a[5]); col.push(a[6], a[7], a[8]); glo.push(a[9]); crk.push(c, e, cap); const o = cen[c]; o[0] += a[0]; o[1] += a[1]; o[2] += a[2]; o[3]++; if (a[1] < o[4]) o[4] = a[1]; };
-    const edge = (a, c) => { let e = 9; if (only && only.length > 2 && c !== only[0] && c !== only[only.length - 1]) return 9; /* the middle of a stem has a cut at both ends and nothing between to measure from: its neighbours carry the line */ for (let j = 0; j < N; j++) if (j !== c) e = Math.min(e, (a[STR + j] - a[STR + c]) / gap[c * N + j] ); return Math.max(0, e); };
+    const edge = (a, c) => { let e = 9; if (only && only.length > 2 && c !== only[0] && c !== only[only.length - 1]) return 9;   for (let j = 0; j < N; j++) if (j !== c) e = Math.min(e, (a[STR + j] - a[STR + c]) / gap[c * N + j] ); return Math.max(0, e); };
     const mix = (a, b, t) => { const o = new Float32Array(STR + N); for (let i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
     const cache = ix && !stem ? new Map() : null, get = i => { if (!cache) return vert(i); let v = cache.get(i); if (!v) cache.set(i, v = vert(i)); return v; };
     for (let t = 0; t < cnt; t += 3) { if (t % 90 === 0) yield; if (stem) only = plan.cellsAt(t);
@@ -79,16 +79,16 @@ const minefeel = (() => {
       if (nug) { for (const v of [A, B, D]) put(v, nug.cell, 9, 0); continue; }
       const long = Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) + Math.hypot(D[0] - B[0], D[1] - B[1], D[2] - B[2]) > .5; if (long) for (const [a, b] of [[A, B], [B, D], [D, A]]) for (const k of [.2, .4, .6, .8]) own.add(low(mix(a, b, k).subarray(STR)));
       if (own.size === 1) { const c = own.values().next().value; for (const v of [A, B, D]) put(v, c, edge(v, c), 0); continue; }
-      if (!stem) for (let i = 0; i < N; i++) own.add(i); // near a cut every piece gets its say, so the corners where three meet are never missed
+      if (!stem) for (let i = 0; i < N; i++) own.add(i);  
       for (const c of own) { let poly = [A, B, D];
         for (let j = 0; j < N && poly.length; j++) { if (j === c) continue; const out = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], fa = a[STR + c] - a[STR + j], fb = b[STR + c] - b[STR + j]; if (fa <= 1e-6) out.push(a); if ((fa < -1e-6 && fb > 1e-6) || (fa > 1e-6 && fb < -1e-6)) out.push(mix(a, b, fa / (fa - fb))); } poly = out; }
         if (poly.length < 3) continue; for (let i = 1; i < poly.length - 1; i++) for (const v of [poly[0], poly[i], poly[i + 1]]) put(v, c, edge(v, c), 0);
         for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; for (let j = 0; j < N; j++) if (j !== c && Math.abs(a[STR + c] - a[STR + j]) < 2e-5 && Math.abs(b[STR + c] - b[STR + j]) < 2e-5) { const k = c * N + j; let l = segs.get(k); if (!l) segs.set(k, l = []); l.push(a, b); } } }
     }
-    // the inside: every cut is closed with fresh stone, and ore shows in the heart of an ore rock
+     
     const lo = d.base ? C(d.base[0]) : null, hi = d.base ? C(d.base[1]) : null, vein = d.vein ? C(d.vein) : null, mean = new T.Color(0, 0, 0); { let k = 0; for (let i = 0; i < col.length; i += 90) { mean.r += col[i]; mean.g += col[i + 1]; mean.b += col[i + 2]; k++; } mean.multiplyScalar(1 / k); }
     const rim = lo ? lo.clone().lerp(hi, .35).multiplyScalar(.8) : d.crystal ? mean.clone().lerp(C('#ffffff'), .22) : mean.clone().multiplyScalar(.62), core = vein ? rim.clone().lerp(vein, .5) : lo ? rim.clone().multiplyScalar(1.18) : d.crystal ? mean.clone().lerp(C('#ffffff'), .3) : rim.clone().multiplyScalar(.85), n = V3(), u = V3(), w = V3();
-    yield; if (!stem) { // where three cuts meet, an edge runs through the inside: from the skin to a corner deep in the rock, or between two such corners
+    yield; if (!stem) {  
       const ends = new Map(), key = v => Math.round(v[0] * 800) + '_' + Math.round(v[1] * 800) + '_' + Math.round(v[2] * 800), corners = new Map(), tri = (a, b, c) => [a, b, c].sort((x, y) => x - y).join();
       for (const [k, l] of segs) { const c = Math.floor(k / N), j = k % N; for (const v of l) for (let i = 0; i < N; i++) if (i !== c && i !== j && Math.abs(v[STR + c] - v[STR + i]) < 4e-5) { const t = tri(c, j, i); let e = ends.get(t); if (!e) ends.set(t, e = new Map()); e.set(key(v), v); } }
       const sq = s.map(p => p[0] * p[0] * m[0] * m[0] + p[1] * p[1] * m[1] * m[1] + p[2] * p[2] * m[2] * m[2]), M3 = new T.Matrix3(), R3 = V3(), at = (p, i) => (p.x - s[i][0]) ** 2 * m[0] * m[0] + (p.y - s[i][1]) ** 2 * m[1] * m[1] + (p.z - s[i][2]) ** 2 * m[2] * m[2];
@@ -99,10 +99,10 @@ const minefeel = (() => {
       for (let go = true, k = 0; go && k < 4; k++) { go = false; for (const [t, cs] of corners) if (!ends.has(t) && cs.length === 2 && !cs.used && (reached.has(cs[0]) || reached.has(cs[1]))) { cs.used = 1; reached.add(cs[0]); reached.add(cs[1]); join(t, cs[0], cs[1]); go = true; } }
       yield;
     }
-    if (!stem) for (const l of segs.values()) { // any outline still open is closed across its two loose ends, so no piece is ever hollow
+    if (!stem) for (const l of segs.values()) {  
       const deg = new Map(), kk = v => Math.round(v[0] * 800) + '_' + Math.round(v[1] * 800) + '_' + Math.round(v[2] * 800); for (const v of l) { const k = kk(v), o = deg.get(k) || [0, v]; o[0]++; deg.set(k, o); } const loose = [...deg.values()].filter(o => o[0] % 2).map(o => o[1]);
       while (loose.length > 1) { const a = loose.pop(); let b = 0, bd = 1e9; loose.forEach((v, i) => { const e = Math.hypot(v[0] - a[0], v[1] - a[1], v[2] - a[2]); if (e < bd) { bd = e; b = i; } }); l.push(a, loose.splice(b, 1)[0]); } }
-    { // separate loops on one cut (a cluster of crystals is cut through several times) are closed one by one
+    {  
       for (const [k, l] of [...segs]) { const par = new Map(), root = x => { while (par.get(x) !== x) x = par.get(x); return x; }; const ks = l.map(key); for (const x of ks) if (!par.has(x)) par.set(x, x); for (let i = 0; i < l.length; i += 2) { const a = root(ks[i]), b = root(ks[i + 1]); if (a !== b) par.set(a, b); } const by = new Map(); for (let i = 0; i < l.length; i += 2) { const r = root(ks[i]); let o = by.get(r); if (!o) by.set(r, o = []); o.push(l[i], l[i + 1]); } segs.set(k, [...by.values()]); }
     }
     const F1 = new Float32Array(STR), F2 = new Float32Array(STR), F3 = new Float32Array(STR), set = (o, a, b, k, cc, g) => { for (let i = 0; i < 3; i++) o[i] = a[i] + (b[i] - a[i]) * k; o[6] = cc.r; o[7] = cc.g; o[8] = cc.b; o[9] = g; return o; };
@@ -111,7 +111,7 @@ const minefeel = (() => {
       for (let i = 0; i < l.length; i += 2) { let a = l[i], b = l[i + 1]; n.set(a[0] - mid[0], a[1] - mid[1], a[2] - mid[2]); w.set(b[0] - mid[0], b[1] - mid[1], b[2] - mid[2]); n.cross(w); const L = n.length(); if (L < 1e-7) continue; n.divideScalar(L); if (n.dot(u) < 0) { [a, b] = [b, a]; n.negate(); }
         n.lerp(u, .8).normalize(); set(F1, a, mid, 0, rim, 0); set(F2, b, mid, 0, rim, 0); set(F3, mid, mid, 0, core, vein ? .05 : d.crystal ? .04 : 0); for (const v of [F1, F2, F3]) put(v, c, 9, 1, n.x, n.y, n.z); } }
     yield;
-    { // last look: any piece that still has a hole (its cut ran deep inside the rock, where nothing on the skin shows it) gets the hole closed, so none is ever hollow
+    {  
       const by = Array.from({ length: N }, () => []), M = pos.length / 3; for (let t = 0; t < M; t += 3) by[crk[t * 3]].push(t);
       for (let c = 0; c < N; c++) { yield; const grid = new Map(), pts = [], E = new Map(), gk = (x, y, z) => x * 73856093 ^ y * 19349663 ^ z * 83492791, S = 250;
         const id = i => { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], X = Math.floor(x * S - .5), Y = Math.floor(y * S - .5), Z = Math.floor(z * S - .5); for (let q = 0; q < 8; q++) { const l = grid.get(gk(X + (q & 1), Y + (q >> 1 & 1), Z + (q >> 2))); if (l) for (const v of l) if (Math.abs(pts[v][0] - x) < .0015 && Math.abs(pts[v][1] - y) < .0015 && Math.abs(pts[v][2] - z) < .0015) return v; }
@@ -130,16 +130,16 @@ const minefeel = (() => {
     for (let i = 0, k = 0; i < pos.length; i += 3, k += 3) { const o = cells[crk[k]], r = Math.hypot(pos[i] - o.c.x, pos[i + 1] - o.c.y, pos[i + 2] - o.c.z); o.r += r / Math.max(1, o.n); o.hx = Math.max(o.hx, Math.abs(pos[i] - o.c.x)); o.hy = Math.max(o.hy, Math.abs(pos[i + 1] - o.c.y)); o.hz = Math.max(o.hz, Math.abs(pos[i + 2] - o.c.z)); }
     yield { g, cells, tris: pos.length / 9 };
   }
-  const cuts = new Map(); let built = 0, ms = 0, prep = null, slice = 0; // src shape + way of cutting -> pieces
+  const cuts = new Map(); let built = 0, ms = 0, prep = null, slice = 0;  
   const keyOf = n => n.mfSrc || n.mesh.geometry;
   function cutOf(n, make) { const src = keyOf(n), way = MINEFEEL.SKY[skyOf(n)].cut, id = src.uuid + way; let f = cuts.get(id); if (f) { cuts.delete(id); cuts.set(id, f); return f; } if (!make) return null;
     const t0 = performance.now(); f = null; if (prep && prep.id === id) { while (!f) f = prep.gen.next().value || null; prep = null; } else { const g = fracture(src, n.d, way, 1 + cuts.size % 5); while (!f) f = g.next().value || null; } f.id = id; f.users = 0; cuts.set(id, f); built++; ms = Math.max(ms, performance.now() - t0);
     for (const [k, o] of cuts) { if (cuts.size <= MINEFEEL.keep) break; if (!o.users && o !== f) { o.g.dispose(); cuts.delete(k); } } return f; }
 
-  /* ----- the look of a cut rock: the game's own rock materials, plus one place and turn per piece and a line along each cut ----- */
+   
   const PARS = `attribute vec3 crk; uniform vec4 uPQ[${MAXC}]; uniform vec4 uPT[${MAXC}]; vec3 mfTurn(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }\n`, PLACE = `int ci = int(crk.x + .5); transformed = mfTurn(uPQ[ci], transformed * uPT[ci].w) + uPT[ci].xyz;`;
   function dress(base, U2, depth) {
-    const m = base.clone(), before = base.onBeforeCompile, key = base.customProgramCacheKey ? base.customProgramCacheKey() : ''; // clone keeps the settings, the patch is put on again below
+    const m = base.clone(), before = base.onBeforeCompile, key = base.customProgramCacheKey ? base.customProgramCacheKey() : '';  
     m.onBeforeCompile = (s, r) => { if (!depth && before) before.call(m, s, r); Object.assign(s.uniforms, U2);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PARS + (depth ? '' : 'varying vec3 vCrk; varying vec3 vRock;')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (depth ? '' : 'vCrk = crk; vRock = position;') + PLACE);
       if (depth) return; s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mfTurn(uPQ[int(crk.x + .5)], objectNormal);');
@@ -169,7 +169,7 @@ const minefeel = (() => {
   function undress(s) { const n = s.n; if (n && n.mf === s) { n.mesh.geometry = n.mfSrc; n.mesh.material = n.mfMat; n.mesh.customDepthMaterial = undefined; n.mesh.rotation.x = n.mesh.rotation.z = 0; n.mesh.position.set(n.x, n.y - .12, n.z); n.mf = null; n.mfSrc = null; } if (s.f) s.f.users--; s.f = null; s.n = null; s.mode = ''; s.ghost.visible = false; }
   function place(s) { const c = s.f.cells, A = s.U.uPQ.value, B = s.U.uPT.value; for (let i = 0; i < c.length; i++) { const p = s.P[i]; q3.copy(c[i].c).multiplyScalar(p.s).applyQuaternion(p.q); A[i].set(p.q.x, p.q.y, p.q.z, p.q.w); B[i].set(c[i].c.x + p.t.x - q3.x, c[i].c.y + p.t.y - q3.y, c[i].c.z + p.t.z - q3.z, p.s); } }
 
-  /* ----- chips and dust: one draw call each, and nothing at all while none are in the air ----- */
+   
   const dm = new T.Object3D();
   function pool(N, geo, spin) { const m = new T.InstancedMesh(geo, new T.MeshLambertMaterial({ color: '#ffffff' }), N); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * 3).fill(1), 3); m.count = 0; m.visible = false; m.frustumCulled = false; m.userData.keep = true; m.castShadow = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); const L = [];
     return { m, L, show() { dm.position.copy(hero.pos); dm.scale.setScalar(0); dm.updateMatrix(); m.setMatrixAt(0, dm.matrix); m.instanceMatrix.needsUpdate = true; m.count = 1; m.visible = true; }, add(x, y, z, s, life, vx, vy, vz, g, c, floor) { if (L.length >= N) L.shift(); L.push({ x, y, z, s, life, t: 0, vx, vy, vz, g, c, floor, r: Math.random() * 6, hop: 0 }); },
@@ -185,30 +185,30 @@ const minefeel = (() => {
   function chip(n, x, y, z, k, dx, dz, sp) { const c = tone(n), g = n.y + .03; for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, v = sp * (.5 + Math.random() * .8), s = .035 + Math.random() * .055; chips.add(x + Math.sin(a) * .1, y + (Math.random() - .3) * .2, z + Math.cos(a) * .1, s, .45 + Math.random() * .35, dx * v + Math.sin(a) * v * .8, 1.8 + Math.random() * 2.6, dz * v + Math.cos(a) * v * .8, 16, i % 3 ? c.rock : c.ore, g); } }
   function puff(n, x, y, z, k, sp, s) { const c = tone(n).dust; k = Math.ceil(k * 1.3); s *= .8; for (let i = 0; i < k; i++) { const a = i / k * 6.283 + Math.random() * .5; dust.add(x + Math.sin(a) * .25, y + .08, z + Math.cos(a) * .25, s * (.7 + Math.random() * .6), .5 + Math.random() * .35, Math.sin(a) * sp, .35 + Math.random() * .4, Math.cos(a) * sp, 0, c, -1e4); } }
 
-  /* ----- a blow ----- */
+   
   const local = (n, wx, wy, wz, k, o) => { const a = -n.mesh.rotation.y, x = wx - n.x, z = wz - n.z, cs = Math.cos(a), sn = Math.sin(a); return o.set((x * cs + z * sn) / k, (wy - (n.y - .12)) / k, (-x * sn + z * cs) / k); };
   const sizeOf = n => n.size * (1 - Math.pow(1 - n.grow, 3));
-  function strike(n, s) { // where the pick meets the rock: on his side, a little above the middle
+  function strike(n, s) {  
     const dx = hero.pos.x - n.x, dz = hero.pos.z - n.z, L = Math.hypot(dx, dz) || 1, r = Math.min(L, n.r * .85); s.sx = dx / L; s.sz = dz / L; const k = Math.max(.05, sizeOf(n)); s.wx = n.x + s.sx * r; s.wy = n.y + .62 * n.size; s.wz = n.z + s.sz * r; local(n, s.wx, s.wy, s.wz, k, s.U.uStruck.value); }
-  // the pieces that have not fallen yet, the next to go first: near the blow and high up, never one that holds the others
+   
   function next(s) { const c = s.f.cells, h = s.U.uStruck.value; let b = -1, bs = 1e9; for (let i = 0; i < c.length; i++) { const p = s.P[i]; if (p.off || p.done || c[i].n < 9 || c[i].c.y < .3) continue; const d = c[i].c.distanceTo(h) - c[i].c.y * (s.n.d.crystal ? 1.1 : .45); if (d < bs) { bs = d; b = i; } } return b; }
-  function release(s, i, n, k, kick) { // one piece lets go of the rock and becomes a falling thing
+  function release(s, i, n, k, kick) {  
     const K = s.K = s.K || MINEFEEL.SKY[skyOf(n)], c = s.f.cells[i], p = s.P[i], a = n.mesh.rotation.y, soft = byHand(n) ? .55 : 1, m = 1 / k; p.off = 1; p.life = 0; p.from = c.c.y;
-    let ox = c.c.x, oz = c.c.z, L = Math.hypot(ox, oz); if (L < .05) { ox = p.rx; oz = p.rz; L = Math.hypot(ox, oz) || 1; } ox /= L; oz /= L; // away from the middle of the rock, and a little away from the blow
+    let ox = c.c.x, oz = c.c.z, L = Math.hypot(ox, oz); if (L < .05) { ox = p.rx; oz = p.rz; L = Math.hypot(ox, oz) || 1; } ox /= L; oz /= L;  
     const aw = V3(-s.sx, 0, -s.sz).applyAxisAngle(V3(0, 1, 0), -a), sp = K.out * kick * soft * (.75 + hash3(i, 3, 8) * .5), high = clamp(c.c.y / 1.1);
     p.v.set((ox * sp + aw.x * .55 * kick) * m, (K.up * kick * soft * (.35 + high * .8)) * m, (oz * sp + aw.z * .55 * kick) * m); const w = K.spin * (K.tip ? 1 : 1.35) * (.6 + hash3(i, 4, 2) * .8) * kick;
-    if (K.tip) p.w.set(oz * w, 0, -ox * w); else p.w.set((oz * .8 + p.rx) * w, p.rz * w, (-ox * .8 + p.rz) * w); // staves topple outward, everything else tumbles
-    p.r = Math.max(.04, K.flat ? c.hy * .7 : K.tip ? Math.min(c.hx, c.hz) * .7 : c.r * .4); // how high its middle rests above the ground
+    if (K.tip) p.w.set(oz * w, 0, -ox * w); else p.w.set((oz * .8 + p.rx) * w, p.rz * w, (-ox * .8 + p.rz) * w);  
+    p.r = Math.max(.04, K.flat ? c.hy * .7 : K.tip ? Math.min(c.hx, c.hz) * .7 : c.r * .4);  
      p.at = 0; p.ang = 0; p.tip = K.tip && c.c.y > .2 ? 1 : 0; p.stay = K.life * (.75 + hash3(i, 6, 1) * .45); }
-  function fall(s, dt) { // every loose piece: fall, meet the ground, settle, crumble. Works for a rock that is still standing and for one that is gone
+  function fall(s, dt) {  
     const o = s.mode === 'rock' ? s.n.mesh : s.ghost, n = s.n, k = Math.max(.05, o.scale.x), K = s.K, g = K ? K.g / k : 0, cs = Math.cos(o.rotation.y), sn = Math.sin(o.rotation.y); let live = 0;
     for (let i = 0; i < s.f.cells.length; i++) { const p = s.P[i], c = s.f.cells[i]; if (!p.off || p.done) continue; live++; p.life += dt;
       p.v.y -= g * dt; p.t.addScaledVector(p.v, dt); if ((p.at -= dt) <= 0) { p.at = .08; const lx = (c.c.x + p.t.x) * k, lz = (c.c.z + p.t.z) * k, wx = o.position.x + lx * cs + lz * sn, wz = o.position.z - lx * sn + lz * cs, G = gy(wx, wz, o.position.y); p.floor = (G - o.position.y) / k + p.r; p.flat = p.floor; if (!p.down) p.floor = Math.min(p.floor, Math.max(p.from, p.r * .5)); p.wx = wx; p.wz = wz; p.gy = G; }
-      if (p.tip === 1) { p.ang += p.w.length() * dt; const lean = Math.min(1, p.ang / 1.4); p.w.multiplyScalar(1 + dt * 5.5 * (.35 + lean)); p.floor = p.flat - p.r * .35 * lean + Math.max(0, p.from - p.r) * Math.cos(lean * 1.57); // a stave stands on its foot, leans, and goes over: its middle comes down along the arc
+      if (p.tip === 1) { p.ang += p.w.length() * dt; const lean = Math.min(1, p.ang / 1.4); p.w.multiplyScalar(1 + dt * 5.5 * (.35 + lean)); p.floor = p.flat - p.r * .35 * lean + Math.max(0, p.from - p.r) * Math.cos(lean * 1.57);  
         if (lean >= 1) { p.tip = 2; p.down = 0; p.v.y = -2.2 / k; p.w.multiplyScalar(.12); } else if (c.c.y + p.t.y < p.floor) { p.t.y = p.floor - c.c.y; p.v.y = 0; } }
       const y = c.c.y + p.t.y; if (p.tip !== 1 && y < p.floor && p.v.y <= 0) { p.t.y += p.floor - y; const hit = -p.v.y * k; if (!p.down) { p.down = 1; if (hit > 1.4 && !s.soft) { if (s.dusty > 0) { s.dusty--; puff(n, p.wx, p.gy, p.wz, 2, .9, .06 + c.r * k * .1); } if (s.thuds > 0) { s.thuds--; sfx('drop', K.v * (.8 + (1 - Math.min(1, c.r)) * .5), .5); } } }
         if (hit > .9) { p.v.y *= -K.rest; p.w.multiplyScalar(.55); } else p.v.y = 0; const fr = Math.pow(K.slide * .5, hit > .9 ? .6 : dt * 9); p.v.x *= fr; p.v.z *= fr; p.w.multiplyScalar(Math.exp(-dt * (hit > .9 ? 0 : 9))); }
-      if (K.flat && p.down) { Q2.set(0, p.q.y, 0, p.q.w || .001).normalize(); p.q.slerp(Q2, 1 - Math.exp(-dt * 11)); } // a slab settles onto its flat side
+      if (K.flat && p.down) { Q2.set(0, p.q.y, 0, p.q.w || .001).normalize(); p.q.slerp(Q2, 1 - Math.exp(-dt * 11)); }  
       const w = p.w.length(); if (w > .01) { Q.setFromAxisAngle(q4.copy(p.w).divideScalar(w), w * dt); p.q.premultiply(Q); }
       const u = (p.life - p.stay) / .36; if (u > 0) { p.s = Math.max(.0001, 1 - u * u); if (!p.gone) { p.gone = 1; if (s.crumbs > 0 && p.wx !== undefined) { s.crumbs--; puff(n, p.wx, p.gy, p.wz, 2, .5, .09); } } p.t.y -= dt * p.r * 1.2; if (u >= 1) { p.done = true; p.s = 0; p.gone = 0; } } }
     return live; }
@@ -218,42 +218,42 @@ const minefeel = (() => {
   hitNode = function (n, mult = 1) {
     if (!n || !n.alive || !n.mesh.visible || !state.play || Math.hypot(n.x - camera.position.x, n.z - camera.position.z) > MINEFEEL.far) return hit0.apply(this, arguments);
     let s = null, k = 1, x = 0, y = 0, z = 0, ry = 0; const mine = inSwing && n === mining.target;
-    const late = !n.mf && n.hp < n.d.hp * .98, k0 = n.mesh.scale.x; try { s = n.mf || (cutOf(n, false) ? wear(n) : null); /* a shape not cut yet is never cut in the middle of a blow: this rock simply looks as it always has */ if (s) { strike(n, s); k = late ? Math.max(.05, k0) : Math.max(.05, sizeOf(n)); x = n.x; y = n.y; z = n.z; ry = n.mesh.rotation.y; } } catch (e) { console.error('minefeel', e); s = null; }
-    const c0 = chunks.length, keep = sfx, held = []; let r; if (s) sfx = function (kind, p, v) { if (kind === 'break') held.push([p, v]); else keep.apply(this, arguments); }; // the crack of the break is heard as the pieces let go
+    const late = !n.mf && n.hp < n.d.hp * .98, k0 = n.mesh.scale.x; try { s = n.mf || (cutOf(n, false) ? wear(n) : null);   if (s) { strike(n, s); k = late ? Math.max(.05, k0) : Math.max(.05, sizeOf(n)); x = n.x; y = n.y; z = n.z; ry = n.mesh.rotation.y; } } catch (e) { console.error('minefeel', e); s = null; }
+    const c0 = chunks.length, keep = sfx, held = []; let r; if (s) sfx = function (kind, p, v) { if (kind === 'break') held.push([p, v]); else keep.apply(this, arguments); };  
     try { r = hit0.apply(this, arguments); } finally { if (s) sfx = keep; }
     if (!s || !S) { for (const h of held) sfx('break', ...h); return r; }
     try { if (n.alive && late) undress(s); else if (n.alive) blow(n, s, mine); else shatter(n, s, x, y, z, k, ry, mine, held.length, c0); } catch (e) { console.error('minefeel', e); if (s.mode) undress(s); }
     return r; };
   function blow(n, s, mine) { const lost = 1 - n.hp / n.d.hp, c = s.f.cells.length; s.jolt = 1; s.jt = 0; s.want = lost; s.ph = 0; s.K = MINEFEEL.SKY[skyOf(n)]; s.soft = byHand(n); s.dusty = 2; s.thuds = 1; s.crumbs = 1;
     const go = Math.min(c - 3, Math.floor(lost * c * .55 + .15)); while (s.fell < go) { const i = next(s); if (i < 0) break; s.fell++; release(s, i, n, Math.max(.05, sizeOf(n)), .62); s.P[i].v.addScaledVector(q3.set(s.sx, .4, s.sz).applyAxisAngle(V3(0, 1, 0), -n.mesh.rotation.y), .9); }
-    chip(n, s.wx, s.wy, s.wz, mine ? 6 : 3, s.sx, s.sz, 1.7); if (mine) hold(MINEFEEL.tap); if (lost > .45 && !s.soft) sfx('drop', s.K.v * .7, .35); } // a tired rock answers lower
+    chip(n, s.wx, s.wy, s.wz, mine ? 6 : 3, s.sx, s.sz, 1.7); if (mine) hold(MINEFEEL.tap); if (lost > .45 && !s.soft) sfx('drop', s.K.v * .7, .35); }  
   function shatter(n, s, x, y, z, k, ry, mine, loud, c0) { const g = s.ghost, f = s.f; const mat = matOf(s, n); f.users++; { const P = s.P.map(p => p.off); undress(s); s.f = f; s.P.forEach((p, i) => p.off = P[i]); } s.mode = 'fall'; s.n = n; s.K = MINEFEEL.SKY[skyOf(n)]; s.soft = byHand(n);
     g.geometry = f.g; g.material = mat; g.position.set(x, y - .12, z); g.rotation.set(0, ry, 0); g.scale.setScalar(k); g.visible = g.castShadow = true; g.updateMatrixWorld(true); s.U.uCrack.value.set(.022, 9, 0, 0); s.t = 0; s.wait = mine ? MINEFEEL.hold : .015; s.let = false; s.loud = loud; s.k = k; s.y = y; s.dusty = 4; s.thuds = 2; s.crumbs = 5; s.hot = s.K.hot && !s.soft ? 1 : 0; s.U.uHeat.value = s.hot; s.x = x; s.z = z;
-    s.hid = []; for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris) { chunks[i].m.visible = false; s.hid.push(chunks[i]); } // they are still inside the rock
+    s.hid = []; for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris) { chunks[i].m.visible = false; s.hid.push(chunks[i]); }  
     if (mine) hold(MINEFEEL.hold); }
-  function letGo(s) { const n = s.n, K = s.K; s.let = true; for (const c of s.hid) c.m.visible = true; s.hid = []; s.ghost.castShadow = false; // low in the grass and gone in a second: their shadows are not worth a second drawing
+  function letGo(s) { const n = s.n, K = s.K; s.let = true; for (const c of s.hid) c.m.visible = true; s.hid = []; s.ghost.castShadow = false;  
     if (s.loud) { sfx('break', s.soft ? 1.35 : K.v > 1.3 ? 1.25 : .75 + K.v * .25, s.soft ? .6 : 1); if (!s.soft) { if (K.ring || n.d.crystal) sfx('clink', .8 + K.v * .3, .8); } }
     for (let i = 0; i < s.f.cells.length; i++) if (!s.P[i].off) release(s, i, n, s.k, 1); chip({ ...n, y: s.y }, s.x, s.y + .6 * n.size, s.z, n.d.crystal ? 12 : 9, 0, 0, 2.2); puff(n, s.x, s.y, s.z, (s.soft ? 5 : K.dust) + 3, 2.6 * n.size, .11 + .07 * n.size); }
-  /* the pick stays in the rock for a moment, then the arm catches up within the same swing: hero.swing itself is untouched */
+   
   function hold(secs) { pose.on = true; pose.at = hero.swing; pose.len = Math.min(secs / ST.swing, (1 - hero.swing) * .6); }
   const mine0 = updateMining;
-  updateMining = function (dt, want) { if (pose.shown) { if (hero.swing === pose.put) hero.swing = pose.real; pose.shown = false; } /* only undone if nothing else has taken the arm since */ inSwing = hero.swing > .3 || want; try { return mine0(dt, want); } finally { inSwing = false; } };
+  updateMining = function (dt, want) { if (pose.shown) { if (hero.swing === pose.put) hero.swing = pose.real; pose.shown = false; }   inSwing = hero.swing > .3 || want; try { return mine0(dt, want); } finally { inSwing = false; } };
   function posing() { if (!pose.on) return; const s = hero.swing; if (s < pose.at - .001 || s >= 1) { pose.on = false; return; } const e = pose.at + pose.len; pose.real = s; hero.swing = s <= e ? .6 : lerp(.6, 1, smooth(0, 1, (s - e) / Math.max(.05, 1 - e))); pose.put = hero.swing; pose.shown = true; }
 
-  /* ----- loose pieces: the little ore crumbs become chips (one draw call for all), and the real pieces land with weight ----- */
+   
   const spawn0 = spawnChunk;
   spawnChunk = function (item, x, y, z, away, debris = false) { if (!debris || !state.play) return spawn0.apply(this, arguments); const c = cols.get('~' + item) || cols.set('~' + item, C((ITEMS[item] || {}).color || '#cccccc').lerp(C('#ffffff'), .12)).get('~' + item), a = away ? Math.atan2(away.x - x, away.z - z) + (Math.random() - .5) * 2.6 : Math.random() * 6.283, v = 1.6 + Math.random() * 2.4; chips.add(x + Math.sin(a) * .45, y, z + Math.cos(a) * .45, .04 + Math.random() * .045, .6 + Math.random() * .25, Math.sin(a) * v, 3 + Math.random() * 2, Math.cos(a) * v, 20, c, y - .6); };
   let lastThud = 0;
   function pieces(dt) { for (const c of chunks) { if (c.debris) continue; const m = c.m; if (c.mfS === undefined) { c.mfS = m.scale.x; c.mfV = c.v.y; c.mfW = heavy(c.item); c.mfQ = 0; c.mfP = 0; }
-      const base = c.mfS; if (c.mfV < -2.2 && (c.v.y > 0 || c.rest) && !c.fly) { const w = c.mfW, hard = clamp(-c.mfV / 8); c.mfP = -(5 + 5 * w) * hard; if (c.v.y > 0) c.v.y *= lerp(1.15, .5, w); // heavy ore hardly bounces, wool and caps do
+      const base = c.mfS; if (c.mfV < -2.2 && (c.v.y > 0 || c.rest) && !c.fly) { const w = c.mfW, hard = clamp(-c.mfV / 8); c.mfP = -(5 + 5 * w) * hard; if (c.v.y > 0) c.v.y *= lerp(1.15, .5, w);  
           if (state.t - lastThud > .05 && Math.abs(m.position.x - hero.pos.x) < 12) { lastThud = state.t; sfx('drop', lerp(1.9, .85, w), .16 + .2 * w * hard); } if (w > .5 && hard > .5) dust.add(m.position.x, m.position.y - .06, m.position.z, .09, .38, 0, .25, 0, 0, DUST, -1e4); }
       c.mfV = c.v.y; if (c.mfP || c.mfQ) { c.mfP += (-c.mfQ * 420 - c.mfP * 22) * dt; c.mfQ += c.mfP * dt; if (Math.abs(c.mfQ) < .004 && Math.abs(c.mfP) < .05) c.mfQ = c.mfP = 0; const q = clamp(c.mfQ, -.4, .3); m.scale.set(base * (1 - q * .5), base * (1 + q), base * (1 - q * .5)); } } }
   const DUST = C('#d8cbc2');
 
-  /* ----- every frame ----- */
+   
   let scan = 0, warm = null, first = 0, extra = [];
-  /* Nothing may be compiled or first handed to the graphics chip in the middle of play: on the console that kind of sudden work has cost the picture.
-     So on the very first frame, before the title screen is shown, all slots are made and every material here is drawn once, shrunk to nothing. */
+   
+
   function makeReady() { const e = new T.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1], ['crk', 3]]) e.setAttribute(k, new T.Float32BufferAttribute(new Float32Array(3 * n), n)); e.boundingSphere = new T.Sphere(V3(), 1);
     while (slots.length < MINEFEEL.slots) newSlot(); for (const s of slots) { const m = new T.Mesh(e, s.crystal); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.keep = true; m.customDepthMaterial = s.depth; scene.add(m); extra.push(m); s.ghost.geometry = e; s.ghost.material = s.prop; s.ghost.visible = true; for (const o of [m, s.ghost]) { o.position.copy(hero.pos); o.updateMatrixWorld(true); } }
     for (const p of [chips, dust]) p.show(); }
@@ -261,18 +261,18 @@ const minefeel = (() => {
   const wants = n => n.alive && !n.mf && n.mesh.visible && n.d.tier <= ST.pickTier && !cuts.has(keyOf(n).uuid + MINEFEEL.SKY[skyOf(n)].cut);
   const begin = b => { const way = MINEFEEL.SKY[skyOf(b)].cut, src = keyOf(b); prep = { n: b, id: src.uuid + way, gen: fracture(src, b.d, way, 1 + cuts.size % 5) }; };
   function carve(ms) { const t0 = performance.now(); let f = null; do f = prep.gen.next().value || null; while (!f && performance.now() - t0 < ms); if (state.play) slice = Math.max(slice, performance.now() - t0); if (!f) return;
-    const n = prep.n; f.id = prep.id; f.users = 0; cuts.set(f.id, f); built++; prep = null; const s = claim(n); if (s) { still(s, f); s.mode = 'warm'; s.n = null; for (const p of s.P) p.s = 0; place(s); const g = s.ghost; g.geometry = f.g; g.material = matOf(s, n); g.position.copy(n.mesh.position); g.scale.setScalar(.01); g.visible = true; warm = { s, n: 0 }; } } // shown to the graphics chip once, shrunk to nothing, so the first blow never stumbles
+    const n = prep.n; f.id = prep.id; f.users = 0; cuts.set(f.id, f); built++; prep = null; const s = claim(n); if (s) { still(s, f); s.mode = 'warm'; s.n = null; for (const p of s.P) p.s = 0; place(s); const g = s.ghost; g.geometry = f.g; g.material = matOf(s, n); g.position.copy(n.mesh.position); g.scale.setScalar(.01); g.visible = true; warm = { s, n: 0 }; } }  
   const cool = () => { if (++warm.n > 2) { const s = warm.s; s.f.users--; s.f = null; s.mode = ''; s.ghost.visible = false; warm = null; } };
   function onTitle() { if (warm) return cool(); if (prep) return carve(MINEFEEL.titleMs); if ((scan -= 1) > 0) return; let b = null, bd = MINEFEEL.near; if (cuts.size < MINEFEEL.keep) for (const n of nodes) { const d = Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z); if (d < bd && Math.abs(n.y - hero.pos.y) < 12 && wants(n)) { bd = d; b = n; } } if (b) begin(b); else scan = 30; }
   tick.push((t, dt) => {
     if (first < 6) { try { if (++first === 1) makeReady(); else if (first === 6) readyDone(); } catch (e) { first = 6; minefeel.err = minefeel.err || String(e && e.stack || e); console.error('minefeel', e); } }
     if (!S) return; if (!state.play) { if (first >= 6) try { onTitle(); } catch (e) { minefeel.err = minefeel.err || String(e && e.stack || e); prep = null; } return; } try {
       posing(); pieces(dt); chips.step(dt); dust.step(dt);
-      if (warm) cool(); else if (prep) carve(1.6); // cut a little per frame while he walks up
+      if (warm) cool(); else if (prep) carve(1.6);  
       else if ((scan -= dt) <= 0) { scan = .1; let b = null, bd = 14; for (const n of nodes) { if (Math.abs(n.y - hero.pos.y) > 6) continue; const d = n === mining.target ? 0 : Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z); if (d < bd && wants(n)) { bd = d; b = n; } } if (b) begin(b); }
       for (const s of slots) { if (!s.mode || s.mode === 'warm') continue; s.t += dt; const n = s.n;
         if (s.mode === 'rock') { if (!n.alive || n.hp >= n.d.hp || n.mf !== s) { undress(s); continue; }
-          // cracks: they run out from the blow, a touch too far, and settle; the pieces work loose along them
+           
           s.ph += dt; const u = Math.min(1, s.ph / .13), pop = u < 1 ? 1 - Math.pow(1 - u, 3) : 1, over = Math.sin(Math.min(1, s.ph / .24) * Math.PI) * .35; s.grip = lerp(s.grip, s.want, 1 - Math.exp(-26 * dt)); const c = s.U.uCrack.value, run = s.want < .3 ? 1.05 : s.want < .6 ? 1.7 : 4;
           s.run = Math.max(s.run, lerp(s.run, run, pop * .5)); c.x = (.008 + .017 * s.grip) * (1 + over * .8); c.y = s.run;
           s.jt = (s.jt || 0) + dt; const j = Math.exp(-s.jt * 17) * Math.sin(s.jt * 52), k = Math.max(.05, sizeOf(n)), J = s.jolt * j * .05 * (1 - .4 * Math.min(1, n.size - .5)); n.mesh.position.set(n.x - s.sx * J, n.y - .12, n.z - s.sz * J); n.mesh.rotation.x = -s.sz * J * .8; n.mesh.rotation.z = s.sx * J * .8; n.mesh.scale.setScalar(k);

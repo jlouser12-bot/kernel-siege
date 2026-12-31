@@ -1,70 +1,70 @@
 'use strict';
-// ember-south.js: THE SLAG RIVER. South-west of the first ember isle the rock is still running. Lava spills off the
-// edge of each island toward the next and falls away into the cloud. Cold stops it: quench a spill and it stands up
-// out of the air as a causeway of six-sided columns, one after another, all the way across. Each island has to find
-// its cold a different way. At the bottom is the Caldera.
-// Save: S.ember.s = { q1..q6, side, sail, plug, done, cache }.
+ 
+ 
+ 
+ 
+ 
 const emberS = L7.build(() => {
   const Sv = () => L7.bucket('s'), { stone, stoneD, brass, dark, pale, wood } = L6.COLS, { EM, rockFn, ironFn } = L7, P = [];
   const I = [null, 'ember31', 'ember32', 'ember33', 'ember34', 'ember35', 'ember36', 'ember37'].map(k => k && L7.isles[k]), sideI = L7.isles.ember38;
   const done = () => !!Sv().done, lava = C('#ff8a2c'), lavaD = C('#c2401a'), basalt = C('#3a3640'), basaltL = C('#6f6a78'); let now = 0;
   const rim = (isl, tx, tz, back) => { const a = Math.atan2(tz - isl.z, tx - isl.x), R = isl.outline(a) - back, x = Math.cos(a) * R, z = Math.sin(a) * R; return V3(isl.x + x, isl.y + isl.local(x, z), isl.z + z); };
 
-  /* ---------- causeways: a line of columns from one rim to the next, standing up one by one ---------- */
+   
   const colGeo = paint(merge([move(CYL(1.2, 1.05, 5, 6), 0, -2.5, 0), move(CYL(1.0, 1.0, .08, 6), 0, .02, 0)]), (v, c) => c.copy(basalt).lerp(basaltL, clamp(v.y > -.05 ? 1 : .35 + noise(v.x * 2, v.y * .4, v.z * 2) * .4)));
   const M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), one = V3(1, 1, 1), tmp = V3();
   const ways = [];
   function causeway(key, a, b, bend) { const A = rim(a, b.x, b.z, .5), B = rim(b, a.x, a.z, .5), len = Math.hypot(B.x - A.x, B.z - A.z), n = Math.ceil(len / 2.05), sx = -(B.z - A.z) / len, sz = (B.x - A.x) / len, cols = [];
     for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(u * Math.PI) * bend, p = V3(lerp(A.x, B.x, u) + sx * w, lerp(A.y, B.y, u) + Math.sin(u * 7 + key.length) * .12 * Math.sin(u * Math.PI), lerp(A.z, B.z, u) + sz * w); cols.push({ p, d: L6.deck({ x: p.x, y: p.y, z: p.z, r: 1.12, on: false }), ry: i * 1.3 }); }
     const m = new T.InstancedMesh(colGeo, MAT.prop, cols.length); m.frustumCulled = false; m.castShadow = false; m.count = 0; L7.grp.add(m); const w = { key, A, B, cols, m, k: 0, len, mid: V3().lerpVectors(A, B, .5) };
-    // the spill itself: a glowing fall off the lip, beside where the columns will stand
+     
     const fx = A.x + sx * 1.9, fz = A.z + sz * 1.9, dx = (B.x - A.x) / len, dz = (B.z - A.z) / len; P.push(paint(move(new T.BoxGeometry(1.1, .12, 2.6), fx - dx * .9, A.y + .05, fz - dz * .9, 0, Math.atan2(dx, dz), 0), lava, 1.5), paint(move(new T.BoxGeometry(.9, 9, .16), fx + dx * .45, A.y - 4.4, fz + dz * .45, 0, Math.atan2(dx, dz), 0), (v, c) => c.copy(lava).lerp(lavaD, clamp((A.y - v.y) / 9)), 1.4)); w.fall = V3(fx + dx * .5, A.y - 1, fz + dz * .5); ways.push(w); return w; }
   const W = [null]; for (let k = 1; k <= 6; k++) W[k] = causeway('q' + k, I[k], I[k + 1], k % 2 ? 3 : -3); const WS = causeway('side', I[5], sideI, 2);
   const quench = (k, text) => { const sv = Sv(); sv['q' + k] = 1; Save.tick('big'); UI.bump(); sfx('build'); sfx('blast', 1.3, .4); toast(text, 8500); };
-  // a quench trough at the lip of each spill: the thing every job ends at
+   
   const trough = (k, w, isl) => { const dx = (w.B.x - w.A.x) / w.len, dz = (w.B.z - w.A.z) / w.len, x = w.A.x - dx * 1.6 - dz * 1.6, z = w.A.z - dz * 1.6 + dx * 1.6, y = isl.y + isl.local(x - isl.x, z - isl.z); P.push(paint(move(new T.BoxGeometry(.9, .5, 2.4), x, y + .7, z, .12, Math.atan2(dx, dz), 0), ironFn), ...[-1, 1].map(s => paint(move(new T.BoxGeometry(.14, .8, .14), x - dx * s * .9, y + .35, z - dz * s * .9), ironFn))); colliders.push({ x, z, r: .7, y0: y - 1, y1: y + 1 }); return [x, y, z]; };
 
-  /* ---------- 1 the Tap: glacier ice ---------- */
+   
   { const isl = I[1], [x, y, z] = trough(1, W[1], isl); L6.ring(P, isl, 3.5, -3.5);
     stations.push({ id: 'sq1', name: 'A quench trough', x, z, y, r: 2, hidden: () => !L7.open() || !!Sv().q1, prompt: () => 'Look at the trough', use: () => { if (have('glacier') < 4) { sfx('deny'); toast(`Lava the colour of a forge mouth runs across this island in a stone channel and pours off the south-west edge toward the next island, which it never reaches. Above the lip hangs an iron trough, tilted to tip into the fall. Something cold goes in it. 4 pieces of glacier ice would do. You have ${have('glacier')}.`, 11000); return; } take('glacier', 4); quench(1, 'You tip the ice in. There is a crack like a tree splitting, a wall of steam, and when it clears a column of black rock is standing in the air beyond the lip. Then another beyond it. Then another.'); } });
     const [bx, by, bz] = L7.at(isl, -3.6, -3); P.push(paint(move(CYL(.07, .1, 1.5, 5), bx, by + .75, bz), wood), paint(move(new T.BoxGeometry(1.3, .8, .08), bx, by + 1.5, bz, 0, .9, 0), wood), ...[0, 1, 2].map(i => paint(move(CYL(.1, .1, .3 + i * .12, 6), bx - .25 + i * .25, by + 1.4 + i * .06, bz + .08, 1.5708 - .9, 0, 0), pale)));
     stations.push({ id: 'sboard', name: 'A painted board', x: bx, z: bz, y: by, r: 1.8, hidden: () => !L7.open(), prompt: () => 'Read the board', use: () => toast('Painted: six-sided stones in a row, like a honeycomb seen from the side, and a bucket. Under it: "It wants to be a road. It only needs cooling down enough to make up its mind. So do most of us. M."', 10000) }); }
 
-  /* ---------- 2 the Cistern: a rain sail ---------- */
+   
   const sail = (() => { const isl = I[2], [x, y, z] = trough(2, W[2], isl), [mx, my, mz] = L7.at(isl, .5, 3.5); P.push(paint(move(CYL(.12, .18, 5, 6), mx, my + 2.5, mz), wood), paint(move(CYL(1.1, .9, 1.0, 10), mx + 1.8, my + .5, mz + .4), L6.stoneFn(my, 1))); colliders.push({ x: mx, z: mz, r: .35, y0: my - 1, y1: my + 5 }, { x: mx + 1.8, z: mz + .4, r: 1.1, y0: my - 1, y1: my + 1.1 });
     const cloth = new T.Mesh(paint(new T.ConeGeometry(2.6, 1.6, 8, 1, true), (v, c) => c.copy(pale).multiplyScalar(.8 + .2 * Math.sin(Math.atan2(v.z, v.x) * 8))), MAT.plant || MAT.prop); cloth.position.set(mx, my + 4.2, mz); cloth.rotation.x = Math.PI; L7.grp.add(cloth); const water = new T.Mesh(paint(new T.CircleGeometry(.95, 12), C('#5fb6d8'), .3), MAT.prop); water.rotation.x = -1.5708; water.position.set(mx + 1.8, my + .2, mz + .4); L7.grp.add(water); const o = { k: 0, fill: 0 };
     stations.push({ id: 'ssail', name: 'A furled rain sail', x: mx - 1.2, z: mz + .8, y: my, r: 1.9, hidden: () => !L7.open() || !!Sv().sail, prompt: () => 'Unfurl the rain sail', use: () => { const sv = Sv(); sv.sail = 1; Save.dirty = true; sfx('build'); toast('The sail opens like an upside-down umbrella, and cloud begins to bead on it and run down the mast into the cistern. Give it a little while.', 7000); } });
     stations.push({ id: 'sq2', name: 'A quench trough', x, z, y, r: 2, hidden: () => !L7.open() || !!Sv().q2, prompt: () => 'Look at the trough', use: () => toast(Sv().sail ? 'A pipe runs from the cistern to this trough. The cistern is filling.' : 'A dry pipe runs from this trough back to a stone cistern, and over the cistern stands a mast with a great furled cloth.', 6500) });
     tick.push((t, dt) => { if (!S) return; const sv = Sv(); o.k = clamp(o.k + (sv.sail ? dt / 2 : -dt)); cloth.scale.set(.15 + o.k * .85, 1, .15 + o.k * .85); if (sv.sail && !sv.q2 && L7.open()) { o.fill += dt / 9; if (o.fill >= 1) quench(2, 'The cistern brims over into the pipe, down the pipe into the trough, and the trough tips. Steam goes up like a flag. The columns start to stand.'); } if (sv.q2) o.fill = 1; water.position.y = my + .2 + clamp(o.fill) * .75; }); return o; })();
 
-  /* ---------- 3 the Rime: break the frost boulders ---------- */
+   
   NODE_TYPES.rimestone = { name: 'Rime boulder', item: 'glacier', hp: 220, drops: 3, tier: 7, regrow: 1e9, crystal: true, open: () => L7.open() && !(S && S.ember && S.ember.s && S.ember.s.q3) };
   const rimeGeo = paint(merge([move(rough(ICO(.9, 1), .2, 1.3, 33), 0, .7, 0), move(rough(ICO(.5, 1), .2, 1.6, 34), .8, .4, .3), move(new T.ConeGeometry(.2, .9, 5), -.3, 1.5, 0, 0, 0, .2), move(new T.ConeGeometry(.16, .7, 5), .3, 1.4, .2, .2, 0, -.3)]), (v, c) => c.set('#9fd0f0').lerp(C('#ffffff'), clamp(v.y / 1.6)), .25);
   const rime = [[-3, 3], [3.2, 2.2]].map(([lx, lz]) => L6.node('rimestone', 'ember33', lx, lz, 1.1, rimeGeo));
   { const isl = I[3], [x, y, z] = trough(3, W[3], isl); stations.push({ id: 'sq3', name: 'A quench trough', x, z, y, r: 2, hidden: () => !L7.open() || !!Sv().q3, prompt: () => 'Look at the trough', use: () => toast('An empty trough over the spill. This island is odd: the side away from the lava has never thawed, and two boulders there are white with rime as thick as your arm. Broken up, they would fill it.', 8000) }); L6.ring(P, isl, -3.2, -3.2); }
 
-  /* ---------- 4 the Dry lip: no lava until the plug is out ---------- */
+   
   NODE_TYPES.slagplug = { name: 'A plug of old slag', item: 'ember', hp: 300, drops: 6, tier: 9, regrow: 1e9, open: () => L7.open() && !(S && S.ember && S.ember.s && S.ember.s.plug) };
   const plug = L6.node('slagplug', 'ember34', .5, .5, 1.3, paint(merge([move(rough(ICO(1.0, 1), .25, 1.2, 44), 0, .7, 0), move(TOR(.9, .12, 4, 10), 0, .3, 0, 1.5708)]), (v, c) => c.copy(EM.soot).lerp(lava, clamp(.4 - v.y * .5)), .5));
   { const isl = I[4], [x, y, z] = trough(4, W[4], isl); stations.push({ id: 'sq4', name: 'A quench trough', x, z, y, r: 2, hidden: () => !L7.open() || !!Sv().q4, prompt: () => 'Look at the trough', use: () => toast('This trough is full of rainwater and has been for a long time, with nothing under it to tip into. The channel across the island is dry and cold. Whatever fed it is stopped up at the spring, in the middle of the island.', 8000) }); }
 
-  /* ---------- 5 the Long pour: a longer spout, and the branch to the side rock ---------- */
+   
   { const isl = I[5], [x, y, z] = trough(5, W[5], isl); L6.ring(P, isl, 3.2, 3.4);
     stations.push({ id: 'sq5', name: 'A quench trough', x, z, y, r: 2, hidden: () => !L7.open() || !!Sv().q5, prompt: () => 'Look at the trough', use: () => { if (have('cloudsteel') < 3 || have('glacier') < 3) { sfx('deny'); toast(`The spill here leaps a long way out before it falls, and the trough's spout stops well short of it. 3 cloudsteel bars would make the spout long enough, and 3 pieces of glacier ice would fill the trough. You have ${have('cloudsteel')} and ${have('glacier')}.`, 9500); return; } take('cloudsteel', 3); take('glacier', 3); quench(5, 'You rivet the new spout on and tip the trough. The cold goes out along it in a white rope and meets the lava in mid-air.'); } });
     const [x2, y2, z2] = trough(7, WS, isl); stations.push({ id: 'sqs', name: 'A small quench trough', x: x2, z: z2, y: y2, r: 2, hidden: () => !L7.open() || !!Sv().side, prompt: () => 'Tip the small trough', use: () => { const sv = Sv(); sv.side = 1; Save.tick('big'); sfx('build'); sfx('blast', 1.3, .4); toast('A second, smaller spill runs off the south edge here, and its trough is still full. You tip it. A narrow causeway stands up toward a rock you had not noticed.', 7500); } }); }
   { const [x, y, z] = L7.at(sideI, -.5, -.8); P.push(paint(move(CYL(.5, .6, .9, 6), x, y + .45, z), (v, c) => c.copy(basalt).lerp(basaltL, .4)), paint(move(new T.BoxGeometry(.7, .5, .5), x + .1, y + 1.1, z, 0, .4, 0), wood)); colliders.push({ x, z, r: .7, y0: y - 1, y1: y + 1.3 });
     stations.push({ id: 'scache', name: 'A box on a column', x: x + 1.3, z: z + .3, y, r: 2, hidden: () => !L7.open(), prompt: () => Sv().cache ? 'Read the lid again' : 'Open the box', use: () => { const sv = Sv(); if (!sv.cache) { sv.cache = 1; give(S.stock, 'embersteel', 4); give(S.stock, 'glacier', 6); S.coin += 900; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('4 embersteel bars, 6 pieces of glacier ice packed in ash to keep, and 900 coin. Burnt into the lid: "Ice for the last trough, in case you came the long way and used yours. You are welcome. M."', 10000); } }); }
 
-  /* ---------- 6 the Brink ---------- */
+   
   { const isl = I[6], [x, y, z] = trough(6, W[6], isl); stations.push({ id: 'sq6', name: 'A quench trough', x, z, y, r: 2, hidden: () => !L7.open() || !!Sv().q6, prompt: () => 'Look at the trough', use: () => { if (have('glacier') < 6) { sfx('deny'); toast(`The last spill, and the widest: it goes over the brink in a sheet. The trough over it is the size of a boat. 6 pieces of glacier ice. You have ${have('glacier')}.`, 8000); return; } take('glacier', 6); quench(6, 'The whole sheet of lava goes grey from the lip outward, as if a shadow were crossing it, and breaks into columns as it goes. Beyond them is a mountain with its top missing.'); } }); }
 
-  /* ---------- 7 the Caldera ---------- */
+   
   const lake = (() => { const isl = I[7], [x, y, z] = L7.at(isl, -1, 0), g = new T.Group(); g.position.set(x, y + .12, z); L7.grp.add(g); L7.bare.push({ x, z, r: 6.5 }); const hot = new T.Mesh(paint(new T.CircleGeometry(6, 20).rotateX(-1.5708), (v, c) => c.copy(lava).lerp(lavaD, clamp(Math.hypot(v.x, v.z) / 6)), 1.5), MAT.prop), crust = new T.Mesh(paint(merge([new T.CircleGeometry(6, 20).rotateX(-1.5708), ...[0, 1, 2, 3, 4, 5, 6].map(i => move(new T.BoxGeometry(.1, .03, 3 + (i % 3)), Math.cos(i * 2.1) * 2.4, .02, Math.sin(i * 2.1) * 2.4, 0, i * 1.7, 0))]), (v, c) => v.y > .01 ? c.copy(lava) : c.copy(basalt).lerp(basaltL, clamp(noise(v.x, 3, v.z) * .5 + .4)), .0), MAT.prop); crust.position.y = .03; g.add(hot, crust); P.push(paint(move(TOR(6.2, .5, 5, 22), x, y + .1, z, 1.5708), rockFn));
     const d = L6.deck({ x, y: y + .16, z, r: 6, on: false }), [sx, sy, sz] = L7.at(isl, 7.5, 5); const w = L6.wheel(sx, sy, sz, 0, .8); L6.wheelStand(P, sx, sy, sz); L6.ring(P, isl, -8.5, -6);
     stations.push({ id: 'scald', name: 'The master sluice', x: sx, z: sz + .7, y: sy, r: 2, hidden: () => !L7.open(), prompt: () => done() ? 'Look over the Caldera' : 'Turn the master sluice', use: () => { const sv = Sv(); if (done()) { toast('A floor of black glassy rock where the lake was, cracked into six-sided plates, and grey pumice heaved up between them, light as bread.', 6000); return; } if (![1, 2, 3, 4, 5, 6].every(k => sv['q' + k])) { sfx('deny'); toast('A lake of lava fills the crater from wall to wall, too hot to stand near. A brass wheel here is marked with six troughs and one great one. It will not turn while any spill upstream still runs hot.', 8500); return; } sv.done = 1; S.stats.slag = 1; Save.tick('big'); sfx('fanfare'); sfx('blast', .5, .8); w.rotation.z += 3; for (const nd of nodes) if (nd.type === 'pumice') setNodeAlive(nd, nd.alive); toast('The wheel turns. Somewhere under the mountain every trough on the river tips at once, and the cold comes down the channels in a wave. The lake goes dark from the edge to the middle, heaves once, and is still. Where it cracked, grey pumice has risen through like bread. You can walk on it.', 14000); } });
     let k = 0; tick.push((t, dt) => { if (!S) return; k = clamp(k + (done() ? dt / 4 : -dt)); crust.visible = k > 0; crust.scale.setScalar(Math.max(.001, 1 - (1 - k) * .0)); crust.material === MAT.prop && (crust.position.y = .03); hot.visible = k < 1; crust.scale.set(k, 1, k); d.on = k >= 1; if (!done() && L7.open() && Math.random() < dt * 2 && camera.position.distanceTo(g.position) < 60) L7.spark(x + (Math.random() - .5) * 8, y + .3, z + (Math.random() - .5) * 8, 1, .6); }); return { d, x, y, z }; })();
 
-  /* ---------- data ---------- */
+   
   L6.item('pumice', { name: 'Sky pumice', price: 1250, color: '#b9b3ad', natural: true }, merge([rough(ICO(.17, 1), .2, 9, 3), move(TOR(.07, .025, 4, 8), .1, .1, .1, .6), move(TOR(.06, .02, 4, 8), -.1, 0, .12, 0, .8)]));
   NODE_TYPES.pumice = { name: 'Sky pumice', item: 'pumice', hp: 280, drops: 4, tier: 9, regrow: 1500, open: () => L7.open() && !!(S && S.ember && S.ember.s && S.ember.s.done) };
   const puGeo = [0, 1].map(i => paint(merge([move(rough(ICO(.8, 1), .22, 2.2, 60 + i), 0, .55, 0), move(rough(ICO(.5, 1), .22, 2.6, 62 + i), .7 - i * 1.4, .35, .3), ...[0, 1, 2, 3].map(j => move(TOR(.14, .04, 4, 8), Math.cos(j * 1.6) * .6, .6 + (j % 2) * .3, Math.sin(j * 1.6) * .6, j, j * .7))]), (v, c) => c.set('#8c8680').lerp(C('#e2dcd4'), clamp(noise(v.x * 3, v.y * 3, v.z * 3) * .6 + .5))));

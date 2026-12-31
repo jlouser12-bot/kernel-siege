@@ -1,6 +1,6 @@
-/* base.js: the yard he builds himself. Stage one: conveyor belts between the yard machines, and bar racks he sets down and feeds by belt.
-   Nothing here changes what the machines do. The feed chute and the drill link he already owns simply become belts he can see running;
-   racks are his to place, and a belt from the smelter fills them with the bars he really has. Save: S.base { belts: ['smelter>rack0'], racks: [{ x, z, ry }] }. */
+ 
+
+
 const yard = (() => {
   const RACK = { max: 4, cost: { bronze: 4 } }, BELT = { cost: { steel: 2, gear: 1 } };
   const wood = C('#8d583f'), woodD = C('#6d4440'), iron = C('#7d879c'), dark = C('#3a3140'), brass = C('#e0b04e');
@@ -11,16 +11,16 @@ const yard = (() => {
   const atHome = () => Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < main.R && Math.abs(hero.pos.y - main.y) < 12;
   const gy = (x, z) => { const g = groundAt(x, z, main.y + 8); return g > -1000 ? g : main.y; };
 
-  /* ---- the things a belt can join ---- */
+   
   const fixed = { drill: { name: 'the deep drill', x: main.x - 9, z: main.z - 12, r: 1.3, on: () => !!ST.drill }, stock: { name: 'the stockpile', x: 3.2, z: -5.6, r: 1.25, on: () => true }, smelter: { name: 'the smelter', x: 10.4, z: -3.3, r: 1.45, on: () => !!ST.smelter } };
   const end = id => fixed[id] || (id.startsWith('rack') && B().racks[+id.slice(4)] ? { name: 'the bar rack', x: B().racks[+id.slice(4)].x, z: B().racks[+id.slice(4)].z, r: .95, on: () => true } : null);
   const legal = (a, b) => (a === 'drill' && b === 'stock') || (a === 'stock' && b === 'smelter') || (a === 'smelter' && b.startsWith('rack'));
-  const given = () => ST.hopper ? [...(ST.drill ? ['drill>stock'] : []), ...(ST.smelter ? ['stock>smelter'] : [])] : []; // what the feed chute always was
+  const given = () => ST.hopper ? [...(ST.drill ? ['drill>stock'] : []), ...(ST.smelter ? ['stock>smelter'] : [])] : [];  
   const belts = () => [...given(), ...B().belts.filter(k => !given().includes(k))].filter(k => { const [a, b] = k.split('>'); return end(a) && end(b) && end(a).on() && end(b).on(); });
 
-  /* ---- belt meshes ---- */
+   
   const slatG = G(paint(new T.BoxGeometry(.5, .035, .3), C('#ffffff'))), lumpG = G(paint(ICO(.13, 0), C('#ffffff'))), M4 = new T.Matrix4(), Q = new T.Quaternion(), UP = V3(0, 1, 0), SC = V3(1, 1, 1), P = V3(), D = V3(), col = new T.Color();
-  const built = {}; // key -> { grp, curve, len, slats, lumps, sig }
+  const built = {};  
   const route = (a, b) => { const A = end(a), Z = end(b), dx = Z.x - A.x, dz = Z.z - A.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, s = V3(A.x + ux * A.r, 0, A.z + uz * A.r), e = V3(Z.x - ux * Z.r, 0, Z.z - uz * Z.r);
     const blocked = pts => { for (let i = 0; i < pts.length - 1; i++) for (let k = 1; k < 8; k++) { const x = lerp(pts[i].x, pts[i + 1].x, k / 8), z = lerp(pts[i].z, pts[i + 1].z, k / 8); for (const c of colliders) { if (Math.hypot(c.x - A.x, c.z - A.z) < .3 || Math.hypot(c.x - Z.x, c.z - Z.z) < .3 || !(c.y1 > main.y) || Math.abs((c.y0 || 0) - main.y) > 6) continue; if (Math.hypot(c.x - x, c.z - z) < c.r + .45) return true; } } return false; };
     let pts = [s, e]; if (blocked(pts)) for (const off of [1.6, -1.6, 2.6, -2.6, 3.8, -3.8, 5, -5]) { const m = V3((s.x + e.x) / 2 - uz * off, 0, (s.z + e.z) / 2 + ux * off), tryP = [s, m, e]; if (!blocked(tryP)) { pts = tryP; break; } }
@@ -36,7 +36,7 @@ const yard = (() => {
   const sig = () => belts().join('|') + '#' + B().racks.map(r => r.x + ',' + r.z).join(';'); let last = '';
   function sync() { const s = sig(); if (s === last) return; last = s; for (const k in built) { scene.remove(built[k].grp); built[k].grp.traverse(o => { if (o.geometry && o.geometry !== slatG && o.geometry !== lumpG) o.geometry.dispose(); }); delete built[k]; } for (const k of belts()) built[k] = make(k); racksSync(); }
 
-  /* ---- bar racks ---- */
+   
   const rackG = (() => { const p = []; for (const s of [-1, 1]) { p.push(G(paint(move(new T.BoxGeometry(.09, 1.5, .09), s * .8, .75, -.28), woodD))); p.push(G(paint(move(new T.BoxGeometry(.09, 1.1, .09), s * .8, .55, .28), woodD))); } for (const y of [.28, .72, 1.16]) p.push(G(paint(move(new T.BoxGeometry(1.7, .05, .62), 0, y, 0, y > 1 ? -.12 : 0, 0, 0), wood))); p.push(G(paint(move(new T.BoxGeometry(1.8, .06, .7), 0, 1.52, -.05, -.3, 0, 0), C('#56698c')))); return merge(p); })();
   const barG = G(paint(new T.BoxGeometry(.26, .09, .13), C('#ffffff'))); let rackMeshes = [];
   function racksSync() { for (const r of rackMeshes) { scene.remove(r.g); stations.splice(stations.indexOf(r.st), 1); colliders.splice(colliders.indexOf(r.col), 1); } rackMeshes = B().racks.map((r, i) => { const g = new T.Group(), y = gy(r.x, r.z); g.position.set(r.x, y, r.z); g.rotation.y = r.ry; const f = new T.Mesh(rackG, MAT.prop); f.castShadow = true; const bars = new T.InstancedMesh(barG, MAT.prop, 54); bars.count = 0; g.add(f, bars); scene.add(g);
@@ -51,7 +51,7 @@ const yard = (() => {
     if (!canPay(RACK)) return skiff.short ? toast(`A bar rack takes ${costText(RACK)}.`, 4000) : 0; for (const k in RACK.cost) take(k, RACK.cost[k]); const r = n => Math.round(n * 100) / 100; R.racks.push({ x: r(x), z: r(z), ry: r(hero.yaw + Math.PI) }); S.stats.racks = (S.stats.racks || 0) + 1; Save.tick(true); sfx('build'); UI.bump(); sync();
     toast(R.racks.length === 1 ? 'The rack stands, empty. Now lay a belt to it from the smelter (pack menu) and your bars will show on it.' : 'Another rack stands. Lay a belt to it from the smelter to fill it.', 7000); }
 
-  /* ---- laying a belt: two presses ---- */
+   
   let lay = null, pB = true; const hint = document.createElement('div'); hint.id = 'baseHint'; hint.style.cssText = 'position:absolute;right:5vw;bottom:24vh;width:min(27vw,21em);text-align:left;line-height:1.35;font-size:1.1em;background:#2a1f3dd0;border-radius:1.2em;padding:.45em 1.2em;display:none'; document.getElementById('ui').appendChild(hint);
   const say = t => { if (hint.textContent !== t) hint.textContent = t; hint.style.display = t ? '' : 'none'; };
   const ids = () => ['drill', 'stock', 'smelter', ...B().racks.map((r, i) => 'rack' + i)].filter(id => end(id).on());

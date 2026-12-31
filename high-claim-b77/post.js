@@ -1,6 +1,6 @@
-// Renderer and picture pipeline: soft contact shading, volumetric clouds, glow, light shafts, film grade.
+ 
 const canvas = document.getElementById('view');
-// Start the 3D view, trying gentler settings if the first ask is refused, and say exactly why if none work.
+ 
 let glWhy = ''; canvas.addEventListener('webglcontextcreationerror', e => { glWhy = e.statusMessage || glWhy; });
 const renderer = (() => {
   const tries = [{ powerPreference: 'high-performance' }, {}, { powerPreference: 'low-power' }, { failIfMajorPerformanceCaveat: false, depth: true }]; let err = '';
@@ -15,10 +15,10 @@ const hemi = new T.HemisphereLight('#fff', '#fff', 1); scene.add(hemi);
 
 const LEVELS = [
   { name: 'Lightest', h: 720, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 },
-  { name: 'Light', h: 1080, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 }, // only sharper than Lightest: the levels above this one lost the 3D view on an Xbox
-  { name: 'Sharp', h: 1440, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 }, // as Light, drawn larger so a 4K screen stretches it less
-  { name: 'Rich', h: 1440, msaa: 0, shadow: 1024, ao: 8, vol: 0, bloom: .35, shaft: 16 }, // adds soft contact shading where things meet
-  { name: 'Rich clouds', h: 1440, msaa: 0, shadow: 1024, ao: 8, vol: 22, volScale: .33, bloom: .35, shaft: 16 }, // adds the drifting cloud layer you can fly through
+  { name: 'Light', h: 1080, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 },  
+  { name: 'Sharp', h: 1440, msaa: 0, shadow: 1024, ao: 0, vol: 0, bloom: .35, shaft: 12 },  
+  { name: 'Rich', h: 1440, msaa: 0, shadow: 1024, ao: 8, vol: 0, bloom: .35, shaft: 16 },  
+  { name: 'Rich clouds', h: 1440, msaa: 0, shadow: 1024, ao: 8, vol: 22, volScale: .33, bloom: .35, shaft: 16 },  
   { name: 'Medium', h: 900, msaa: 2, shadow: 2048, ao: 6, vol: 22, volScale: .33, bloom: .5, shaft: 20 },
   { name: 'High', h: 1080, msaa: 4, shadow: 4096, ao: 10, vol: 40, volScale: .5, bloom: .5, shaft: 32 },
   { name: 'Ultra', h: 1440, msaa: 4, shadow: 4096, ao: 14, vol: 56, volScale: .5, bloom: .5, shaft: 40 },
@@ -87,9 +87,9 @@ let RT = {}, level = -1, resScale = 1; const bloom = new T.UnrealBloomPass(new T
 const deviceMax = renderer.capabilities.maxTextureSize;
 function setLevel(i, scale = resScale) {
   level = clamp(i, 0, LEVELS.length - 1) | 0; resScale = scale; const L = LEVELS[level], asp = innerWidth / Math.max(1, innerHeight); let h = Math.round(L.h * scale), w = Math.round(h * asp); if (asp < 1) { w = Math.round(L.h * .62 * scale); h = Math.round(w / asp); }
-  Object.values(RT).forEach(r => r.dispose()); const oh = Math.max(h, Math.min(Math.round((window.OUT || L.out || 0) * Math.min(scale, 1)), Math.round(innerHeight * devicePixelRatio))), ow = Math.round(w * oh / h); renderer.setSize(ow, oh, false); // `out`: the world is drawn at h lines and the last pass redraws it sharply at up to `out` lines, never more than the screen has
+  Object.values(RT).forEach(r => r.dispose()); const oh = Math.max(h, Math.min(Math.round((window.OUT || L.out || 0) * Math.min(scale, 1)), Math.round(innerHeight * devicePixelRatio))), ow = Math.round(w * oh / h); renderer.setSize(ow, oh, false);  
   P.uUp.value = oh / h; camera.aspect = asp; camera.fov = asp < 1 ? 64 : 50; camera.updateProjectionMatrix();
-  const depth = new T.DepthTexture(w, h, T.UnsignedIntType); RT = { scene: rt(w, h, { depthBuffer: true, depthTexture: depth, samples: L.msaa }), shaft: rt(w / 4, h / 4) }; if (L.ao || L.vol || L.msaa) RT.hdr = rt(w, h); // the light levels work straight on the scene picture
+  const depth = new T.DepthTexture(w, h, T.UnsignedIntType); RT = { scene: rt(w, h, { depthBuffer: true, depthTexture: depth, samples: L.msaa }), shaft: rt(w / 4, h / 4) }; if (L.ao || L.vol || L.msaa) RT.hdr = rt(w, h);  
   P.uRes.value.set(w, h); P.uUseAO.value = L.ao ? 1 : 0; P.uUseVol.value = L.vol ? 1 : 0;
   if (L.ao) { RT.ao = rt(w / 2, h / 2, { type: T.UnsignedByteType }); aoMat.defines.AO = L.ao; aoMat.needsUpdate = true; } if (L.vol) { RT.cloud = rt(w * L.volScale, h * L.volScale); P.uLow.value.set(RT.cloud.width, RT.cloud.height); volMat.defines.VOL = L.vol; volMat.defines.STEPK = (48 / L.vol).toFixed(2); volMat.needsUpdate = true; }
   shaftMat.defines.SH = L.shaft; if (L.ao || L.vol) delete shaftMat.defines.DIRECT; else shaftMat.defines.DIRECT = 1; shaftMat.needsUpdate = true; bloom.setSize(w * L.bloom, h * L.bloom); const sz = Math.min(L.shadow, deviceMax); if (sc.mapSize.x !== sz) { sc.mapSize.set(sz, sz); sc.map?.dispose(); sc.map = null; }
@@ -98,19 +98,19 @@ function setLevel(i, scale = resScale) {
 function blit(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
 const sv = V3();
 function renderFrame() {
-  const L = LEVELS[level]; renderer.info.reset(); lampSync(); cullStep(); renderer.shadowMap.autoUpdate = false; const safe = window.SAFE_RUNG | 0; /* crash.js: after a lost picture one part is switched off for a while, to find which part the console cannot hold. 1 sun shafts, 2 glow, 4 shadows redrawn less often, 8 glow added in the last pass */ if (safe & 4 ? P.uFrame.value % 8 === 0 : (P.uFrame.value % 2 === 0 || L.shadow > 1024)) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels
+  const L = LEVELS[level]; renderer.info.reset(); lampSync(); cullStep(); renderer.shadowMap.autoUpdate = false; const safe = window.SAFE_RUNG | 0;   if (safe & 4 ? P.uFrame.value % 8 === 0 : (P.uFrame.value % 2 === 0 || L.shadow > 1024)) renderer.shadowMap.needsUpdate = true;  
   camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
   renderer.setRenderTarget(RT.scene); renderer.render(scene, camera); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
   if (L.ao) { blit(aoMat, RT.ao); P.tAO.value = RT.ao.texture; } if (L.vol) { blit(volMat, RT.cloud); P.tCloud.value = RT.cloud.texture; }
   const hdr = RT.hdr || RT.scene; if (RT.hdr) blit(compMat, RT.hdr); P.tHDR.value = hdr.texture;
   sv.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const f = camera.getWorldDirection(V3()).dot(U.uSun.value); P.uSunS.value.set(sv.x * .5 + .5, sv.y * .5 + .5, smooth(.1, .5, f) * .62); if (f < .05) P.uSunS.value.set(.5, .5, 0); if (safe & 1) { if (renderFrame.dark !== RT.shaft) { P.uSunS.value.z = 0; blit(shaftMat, RT.shaft); renderFrame.dark = RT.shaft; } } else { blit(shaftMat, RT.shaft); renderFrame.dark = null; } P.tShaft.value = RT.shaft.texture;
-  const inPlace = !(safe & 8) && !window.BLOOM_FIN; /* setting 8: the glow is added in the last pass and nothing is blended back into the scene picture */ bloom.blendMaterial.visible = inPlace; if (!(safe & 2)) bloom.render(renderer, null, hdr, 0, false); P.tBloom.value = bloom.renderTargetsHorizontal[0].texture; P.uBloomK.value = inPlace || safe & 2 ? 0 : 1; blit(finMat, null);
+  const inPlace = !(safe & 8) && !window.BLOOM_FIN;   bloom.blendMaterial.visible = inPlace; if (!(safe & 2)) bloom.render(renderer, null, hdr, 0, false); P.tBloom.value = bloom.renderTargetsHorizontal[0].texture; P.uBloomK.value = inPlace || safe & 2 ? 0 : 1; blit(finMat, null);
   if (probe.q && !probe.busy) probe.step();
 }
 
-/* ---------- small lights ----------
-   Every lamp in the world used to be worked out for every pixel of every surface, lit or not, near or far. Now the
-   lamps are only places and colours; three real lights are moved to whichever lamps matter most where you are. */
+ 
+
+
 const LAMPS = { src: [], pool: [], scan: 0 };
 for (let i = 0; i < 3; i++) { const l = new T.PointLight('#fff', 0, 10, 1.7); l.userData.lampPool = 1; l.k = 0; l.src = null; scene.add(l); LAMPS.pool.push(l); }
 function lampStep(dt) {
@@ -126,23 +126,23 @@ function lampStep(dt) {
 function lampSync() { for (const l of LAMPS.pool) { const s = l.src; if (s) { if (s.parent) s.getWorldPosition(s.wp); l.position.copy(s.wp); l.color.copy(s.color); l.distance = s.distance; l.decay = s.decay; l.intensity = s.intensity * l.k; } else l.intensity = 0; } }
 tick.push((t, dt) => lampStep(dt));
 
-/* ---------- far and tiny things ----------
-   The console is held back by how many separate things are drawn, not by how big the picture is. Anything that would cover
-   only a few pixels (a workbench bar 300 m away, a post on another sky) is skipped until it is big enough to see. */
+ 
+
+
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
 function cullStep() {
-  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; /* see-through two-sided things were drawn twice, with a costly re-setup each time */ CULL.list.push(o); }); }
-  const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1; const jump = !CULL.cp || CULL.cp.distanceToSquared(cp) > 64 || CULL.scan === 90; (CULL.cp || (CULL.cp = new T.Vector3())).copy(cp); /* after a jump (respawn, fast travel, a fresh scan) everything is checked at once, so the world never shows a frame late */
+  if (CULL.scan-- <= 0) { CULL.scan = 90; CULL.list.length = 0; scene.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || o.frustumCulled === false || o.userData.keep) return; const m = o.material; if (m && !Array.isArray(m) && m.transparent && m.side === T.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true;   CULL.list.push(o); }); }
+  const cp = camera.position, k = RT.scene.height / Math.tan(camera.fov * Math.PI / 360), sp = CULL.sp, l = CULL.list; CULL.flip ^= 1; const jump = !CULL.cp || CULL.cp.distanceToSquared(cp) > 64 || CULL.scan === 90; (CULL.cp || (CULL.cp = new T.Vector3())).copy(cp);  
   for (let i = jump ? 0 : CULL.flip; i < l.length; i += jump ? 1 : 2) { const o = l[i], mask = o.layers.mask; if (mask !== 1 && mask !== 32) continue;
     let bs = o.boundingSphere; if (!bs) { if (o.isInstancedMesh) { o.computeBoundingSphere(); bs = o.boundingSphere; } else { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); bs = g.boundingSphere; } } if (!bs) continue;
     sp.copy(bs).applyMatrix4(o.matrixWorld); const d = sp.center.distanceTo(cp), px = sp.radius * k / Math.max(d - sp.radius, .5), m = o.material;
-    const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr); // things half lost in distance can be a little bigger before they are skipped
+    const thr = m && m.transparent ? 14 : 7 + (window.CULLK || 20) * (1 - Math.exp(-Math.pow(d * .0026, 1.35))), hide = px < (mask === 32 ? thr * 1.2 : thr);  
     if (hide !== (mask === 32)) o.layers.mask = hide ? 32 : 1; }
 }
 
-/* ---------- power probe ----------
-   Once per picture level, while you stand still, the game spends about two seconds timing each part of the picture on
-   this very device and keeps the numbers in the save. That shows where the power really goes instead of guessing. */
+ 
+
+
 const PROBE_V = 2;
 const probe = { wait: 0, q: null, res: null, busy: false,
   time(fn, K = 5) { const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
@@ -169,17 +169,17 @@ const probe = { wait: 0, q: null, res: null, busy: false,
     ];
     if (typeof toast === 'function') toast('Measuring the picture for a moment…', 3500);
   },
-  step() { // one part per frame, so the page never hangs for long
+  step() {  
     if (this.busy || !this.q) return; this.busy = true; const [name, fn] = this.q.shift();
     try { this.res.t[name] = fn(); } catch (e) { this.res.t[name] = 'err ' + String(e.message || e).slice(0, 60); }
     renderer.shadowMap.needsUpdate = true; this.busy = false;
     if (!this.q.length) { this.q = null; try { (S.probe ||= {})[this.res.level] = this.res; Save.dirty = true; } catch { } if (typeof fps !== 'undefined') fps.reset(); }
   },
-  watch(dt) { // start only in calm play, once per picture level
-    if (!window.PROBE) { this.wait = 0; return; } /* measuring is off: both console readings are in (S.probe). Set window.PROBE = 1 and raise PROBE_V to measure again */
+  watch(dt) {  
+    if (!window.PROBE) { this.wait = 0; return; }  
     if (this.q || typeof S === 'undefined' || !S || state.freeze || !state.play || state.panel || !hero.grounded || state.falling || state.t < 25 || (S.probe && S.probe[LEVELS[level].name] && S.probe[LEVELS[level].name].v === PROBE_V)) { this.wait = 0; return; }
     this.wait = hero.vel.lengthSq() < .04 ? this.wait + dt : 0; if (this.wait > 4) { this.wait = 0; this.start(); }
   } };
 tick.push((t, dt) => probe.watch(dt));
-/* hand the graphics context back the moment the page goes away (an update reloads it), so the next page is not asked to make a second one while this one is still alive */
-addEventListener('pagehide', e => { if (e.persisted) return; window.LEAVING = true; try { canvas.addEventListener('webglcontextlost', ev => { ev.stopImmediatePropagation(); }, true); /* this loss is ours, not a crash: keep it away from the crash guard and the crash log */ Object.values(RT).forEach(r => r.dispose()); renderer.dispose(); renderer.forceContextLoss(); } catch { } });
+ 
+addEventListener('pagehide', e => { if (e.persisted) return; window.LEAVING = true; try { canvas.addEventListener('webglcontextlost', ev => { ev.stopImmediatePropagation(); }, true);   Object.values(RT).forEach(r => r.dispose()); renderer.dispose(); renderer.forceContextLoss(); } catch { } });

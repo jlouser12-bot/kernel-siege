@@ -1,45 +1,45 @@
-/* ---------- old maps: a scrap in a rock now and then, a buried chest on another island ----------
-   Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   his standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
-   button, nothing that hauls for him, modest reward, calm soft effects, next to nothing extra to draw.
-   What it is: with the map case, a rock he breaks with his own pick in the crystal heights or higher now and then has a
-   scrap of an old map folded into it. The scrap shows a place on another island of a sky he has already stood in. A small
-   line on screen points the way and counts the metres. At the place there is a ring of five stones around a stick: press
-   X, he digs, a small chest comes up and opens. Coins inside, more the higher the sky, and every fifth chest is a
-   captain's chest with three times as much. One map at a time; the next scrap turns up only after the chest is dug.
-   It never points at a sky he has not stood in, hands out no ore, and never asks for a trick to reach.
-   Draws: one small mesh for the stone ring and one for the chest (with its lid), only while a map is open.
-   The pointer is read by its shape and the number beside it, never by colour. No flash, no shake. */
+ 
+
+
+
+
+
+
+
+
+
+
+
 const MAPS = {
   upgrade: { id: 't_maps', track: 'tools', name: 'Map case', desc: 'A waxed leather tube for old maps. Now and then a rock in the high skies has a scrap folded into it, showing where a chest lies buried on another island. Follow the pointer, find the ring of stones, and dig.', mats: { cloudsteel: 3, skyglass: 2, glacier: 2 }, fx: { maps: 1 } },
   after: 't_starnet',
-  from: 3,            // lowest sky band whose rocks hold scraps, and whose islands hold chests
-  chance: 1 / 28,     // per rock broken by his own pick, while no map is open
-  pity: 44,           // a scrap at the latest after this many rocks
-  first: 6,           // the very first scrap comes after this many rocks, so the upgrade shows itself soon
-  near: 50, far: 420, // the chest lies on an island this far away
+  from: 3,             
+  chance: 1 / 28,      
+  pity: 44,            
+  first: 6,            
+  near: 50, far: 420,  
   minR: 6,
-  coin: [50, 90],     // coins in a chest, times (band - 1); a captain's chest holds three times that
+  coin: [50, 90],      
   captain: 5,
-  dig: 2.6,           // seconds of digging
+  dig: 2.6,            
 };
 { const u = MAPS.upgrade; if (!UPGRADES.some(x => x.id === u.id)) { let at = UPGRADES.findIndex(x => x.id === MAPS.after); if (at < 0) at = UPGRADES.findIndex(x => x.id === 't_cairn'); if (at < 0) at = UPGRADES.findIndex(x => x.id === 't_line2'); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); } }
 
 const maps = (() => {
   const on = () => (ST.maps || 0) > 0, store = () => S.maps || (S.maps = { n: 0, rocks: 0, cur: null }), K = () => (typeof gkit !== 'undefined' ? gkit : null);
   const wood = C('#6d4440'), woodL = C('#8a5a4c'), dark = C('#3d3346'), brass = C('#d9a441'), cream = C('#f6ecd8'), rockA = C('#8f8791'), rockB = C('#a59ca6');
-  /* the place: five stones in a ring around a leaning stick with a rag */
+   
   const ringGeo = merge([...[0, 1, 2, 3, 4].map(i => paint(move(rough(ICO(.3, 0), .22, 2, i), Math.sin(i * 1.2566) * .85, .14, Math.cos(i * 1.2566) * .85, 0, i, 0, 1, .7, 1), i % 2 ? rockA : rockB)), paint(move(CYL(.03, .045, 1.6, 5), .08, .78, 0, 0, 0, -.12), wood), paint(move(new T.ConeGeometry(.17, .46, 3), .4, 1.38, 0, 0, 0, -1.5708, 1, 1, .12), cream, .15)]);
   const chestGeo = merge([paint(move(new T.BoxGeometry(.62, .34, .42), 0, .17, 0), woodL), paint(move(new T.BoxGeometry(.64, .05, .44), 0, .03, 0), dark), paint(move(new T.BoxGeometry(.07, .36, .44), -.2, .17, 0), brass, .2), paint(move(new T.BoxGeometry(.07, .36, .44), .2, .17, 0), brass, .2)]);
   const lidGeo = merge([paint(move(CYL(.21, .21, .62, 10, 1, false, 0, 3.1416), 0, 0, .21, 0, 0, 1.5708), wood), paint(move(new T.BoxGeometry(.07, .05, .46), -.2, .19, .21), brass, .2), paint(move(new T.BoxGeometry(.07, .05, .46), .2, .19, .21), brass, .2), paint(move(new T.BoxGeometry(.1, .12, .04), 0, .02, .43), brass, .4)]);
   const G = new T.Group(); G.visible = false; scene.add(G); const ring = new T.Mesh(ringGeo, MAT.prop); G.add(ring);
   const chest = new T.Group(); chest.visible = false; G.add(chest); { const b = new T.Mesh(chestGeo, MAT.prop); chest.add(b); } const lid = new T.Mesh(lidGeo, MAT.prop); lid.position.set(0, .34, -.21); chest.add(lid);
 
-  /* the pointer on screen: an arrowhead that turns, and the metres */
+   
   let el = null, elArrow = null, elTxt = null;
   function hud() { if (el) return; el = document.createElement('div'); el.style.cssText = 'display:none;font-weight:500;padding:.3em .8em'; el.innerHTML = '<span class="hh">Old map</span> <span style="display:inline-block;width:1.1em;text-align:center;font-size:1.1em">&#9650;</span> <span></span>'; document.getElementById('hud').appendChild(el); elArrow = el.children[1]; elTxt = el.children[2]; }
 
-  function choose() { /* a level spot on another island of a sky he has stood in */
+  function choose() {  
     const k = K(), top = k ? Math.max(k.top(), k.bandOf(hero.pos.y)) : 9, band = y => (k ? k.bandOf(y) : MAPS.from), cand = [];
     for (const key in ISLES) { const I = ISLES[key]; if (!I || I.solo || !I.group || I.R < MAPS.minR) continue; const b = band(I.y); if (b < MAPS.from || b > top) continue; const d = Math.hypot(I.x - hero.pos.x, I.z - hero.pos.z); if (d < MAPS.near || d > MAPS.far) continue; cand.push([key, I, b]); }
     for (let tries = 0; tries < 30 && cand.length; tries++) { const [key, I, b] = cand[Math.random() * cand.length | 0];
@@ -62,7 +62,7 @@ const maps = (() => {
     const o = on(), s = o ? store() : null, c = s && s.cur;
     if (el) el.style.display = c && !state.panel ? '' : 'none';
     if (!o) { G.visible = false; pt = null; return; }
-    /* a rock broken by his own pick */
+     
     if (pt && !pt.alive) { const n = pt; pt = null; if (!c && hero.mine > .3 && !n.geode && K() && K().bandOf(ISLES[n.isle] ? ISLES[n.isle].y : 0) >= MAPS.from) { s.rocks++; if (s.rocks >= (s.n || S.seen.mapFirst ? MAPS.pity : MAPS.first) || (s.rocks > 3 && (s.n || S.seen.mapFirst) && Math.random() < MAPS.chance)) { if (!found()) s.rocks = Math.max(0, s.rocks - 8); } } }
     const mt = typeof mining !== 'undefined' ? mining.target : null; if (mt && mt.alive && hero.mine > .3) pt = mt; else if (pt && pt.alive && !(hero.mine > .3)) pt = null;
     if (!c) { G.visible = false; return; }
@@ -70,7 +70,7 @@ const maps = (() => {
     st.x = c.x; st.z = c.z; st.y = c.y; const dx = c.x - hero.pos.x, dz = c.z - hero.pos.z, d = Math.hypot(dx, dz), dy = c.y - hero.pos.y;
     G.visible = d < 220 && I.group.visible !== false; if (G.visible) G.position.set(c.x, c.y, c.z);
     hud(); if (el.style.display !== 'none') { const rel = Math.atan2(dx, dz) - Math.atan2(-Math.sin(state.camYaw), -Math.cos(state.camYaw)); elArrow.style.transform = `rotate(${(-rel).toFixed(2)}rad)`; elArrow.style.visibility = d < 4 ? 'hidden' : ''; elTxt.textContent = digT >= 0 || openT >= 0 ? 'digging' : d < 4 && Math.abs(dy) < 4 ? 'here: dig' : `${Math.round(d)} m${dy > 12 ? ', above you' : dy < -12 ? ', below you' : ''}`; }
-    /* digging, then the chest */
+     
     armK = lerp(armK, digT >= 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
     if (digT >= 0) { if (d > 3.2) { digT = -1; return; } digT += dt; hero.yaw = Math.atan2(dx, dz); const k = K(); if (k && (st.puff = (st.puff || 0) - dt) <= 0) { st.puff = .32; sfx('step', .8, .5); k.puff(c.x + (Math.random() - .5) * .5, c.y + .15, c.z + (Math.random() - .5) * .5, .5, .9, (Math.random() - .5) * .8, .9, (Math.random() - .5) * .8); k.burst(c.x, c.y + .1, c.z, rockA, 3, 1.1, .05, 1.8); }
       if (digT >= MAPS.dig) { digT = -1; openT = 0; chest.visible = true; chest.rotation.y = Math.atan2(-dx, -dz); sfx('build', 1.2, .5); } }

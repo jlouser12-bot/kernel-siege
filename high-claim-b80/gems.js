@@ -1,40 +1,40 @@
-/* ---------- gem wheel: cut one fine gem from each kind of ore, for a case in the yard ----------
-   Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   his standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, nothing that
-   hauls for him, no movement button, modest reward, calm soft effects. And since he asked for a little grinding (18:03 ET),
-   this one spends ore instead of handing it out.
-   What it is: a treadle grinding wheel and a glass-fronted case in the yard. At the wheel he gives up five pieces of one
-   kind of ore and cuts a gem from them in three facets: a brass tick slides along a gauge, and he presses X when it is on
-   the mark. Three good facets make a flawless gem, fewer make a fine, fair or rough one. The best gem of each kind sits in
-   the case, bigger the better it is cut, and he can cut a kind again to better it. Every new sky brings new kinds, so the
-   case keeps having empty places to fill up to the top of the game. A first gem of a kind pays a small fee from a collector,
-   and every fifth flawless gem pays a gift. It never takes the rare road-end ores.
-   Draws: the wheel (two meshes), the case (one mesh) and one instanced mesh for the gems. A gem's cut is read by its size and
-   by the words at the case, never by colour. No flash, no shake. */
+ 
+
+
+
+
+
+
+
+
+
+
+
+
 const GEMS = {
   upgrade: { id: 'w_gems', track: 'workshop', name: 'Gem wheel', desc: 'A treadle grinding wheel and a glass case for the yard. Give the wheel five pieces of an ore and cut a gem from them, three facets, each on the mark. The best gem of every kind you find goes in the case.', mats: { cloudsteel: 4, gear: 2, glacier: 2 }, fx: { gems: 1 } },
   after: 'w_orders2',
-  need: 5,                 // pieces of ore per gem
-  mark: [.2, .16, .13],    // width of the mark on the gauge for facet 1, 2, 3 (of 1)
-  speed: [.75, .95, 1.15], // sweeps of the tick per second for facet 1, 2, 3
-  fee: 2, feeMin: 30, feeMax: 150, // coins for a first gem of a kind: fee x the ore's price, within these bounds
-  better: 20,              // coins for each step a recut betters the gem in the case
-  giftEvery: 5, gift: 200, // every fifth flawless gem: gift x (1, 2, 3...)
-  skip: ['stone', 'relic', 'frostwool', 'lampcap', 'gear', 'heart', 'glowsilk'], // not stones to cut
-  yard: [[-8, 8], [-10, 4], [12, 8], [-12, 10]], // preferred spots (main island local); a search follows
+  need: 5,                  
+  mark: [.2, .16, .13],     
+  speed: [.75, .95, 1.15],  
+  fee: 2, feeMin: 30, feeMax: 150,  
+  better: 20,               
+  giftEvery: 5, gift: 200,  
+  skip: ['stone', 'relic', 'frostwool', 'lampcap', 'gear', 'heart', 'glowsilk'],  
+  yard: [[-8, 8], [-10, 4], [12, 8], [-12, 10]],  
 };
 { const u = GEMS.upgrade; if (!UPGRADES.some(x => x.id === u.id)) { let at = UPGRADES.findIndex(x => x.id === GEMS.after); if (at < 0) at = UPGRADES.findIndex(x => x.id === 'w_orders1'); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); } }
 
 const gems = (() => {
   const on = () => (ST.gems || 0) > 0, store = () => S.gems || (S.gems = {}), K = () => (typeof gkit !== 'undefined' ? gkit : null);
   const wood = C('#6d4440'), woodL = C('#8a5a4c'), dark = C('#3d3346'), brass = C('#d9a441'), stoneC = C('#b9b3bd'), cream = C('#f6ecd8');
-  const CUT = ['', 'rough', 'fair', 'fine', 'flawless']; /* S.gems[item] = 1..4 */
+  const CUT = ['', 'rough', 'fair', 'fine', 'flawless'];  
   let kinds = [];
   const scarce = it => (K() && K().scarce ? K().scarce(it) : typeof SCARCE !== 'undefined' && SCARCE.has(it));
-  /* the wheel: a bench with a treadle and a splash guard; the stone turns by itself as its own mesh */
+   
   const benchGeo = merge([paint(move(new T.BoxGeometry(1.5, .1, .7), 0, .78, 0), woodL), ...[[-.65, -.28], [.65, -.28], [-.65, .28], [.65, .28]].map(([x, z]) => paint(move(new T.BoxGeometry(.09, .78, .09), x, .39, z), wood)), paint(move(new T.BoxGeometry(1.3, .06, .08), 0, .25, .28), wood), paint(move(new T.BoxGeometry(.5, .04, .3), 0, .1, .52, .25), dark), paint(move(new T.BoxGeometry(.06, .5, .06), -.24, 1.05, 0), wood), paint(move(new T.BoxGeometry(.06, .5, .06), .24, 1.05, 0), wood), paint(move(CYL(.03, .03, .6, 6), 0, 1.22, 0, 0, 0, 1.5708), brass, .2), paint(move(new T.BoxGeometry(.3, .05, .22), .5, .86, .1), dark), paint(move(ICO(.06, 0), .5, .92, .1), cream, .3)]);
   const stoneGeo = merge([paint(move(CYL(.36, .36, .12, 18), 0, 0, 0, 0, 0, 1.5708), stoneC), paint(move(CYL(.07, .07, .14, 8), 0, 0, 0, 0, 0, 1.5708), brass, .2), ...[0, 1, 2].map(i => paint(move(new T.BoxGeometry(.13, .05, .05), 0, Math.sin(i * 2.094) * .22, Math.cos(i * 2.094) * .22), dark))]);
-  /* the case: three shelves in a frame with a little roof */
+   
   const COLS = 8, ROWS = 3, caseGeo = merge([paint(move(new T.BoxGeometry(2.3, .08, .34), 0, .5, 0), wood), ...[0, 1, 2].map(r => paint(move(new T.BoxGeometry(2.2, .05, .3), 0, .82 + r * .42, 0), woodL)), paint(move(new T.BoxGeometry(.08, 1.7, .34), -1.12, 1.1, 0), wood), paint(move(new T.BoxGeometry(.08, 1.7, .34), 1.12, 1.1, 0), wood), paint(move(new T.BoxGeometry(2.24, 1.5, .04), 0, 1.25, -.15), dark), paint(move(new T.BoxGeometry(2.5, .07, .5), 0, 2.02, .02, .12), wood), paint(move(new T.BoxGeometry(.1, .5, .1), -1, .25, 0), wood), paint(move(new T.BoxGeometry(.1, .5, .1), 1, .25, 0), wood), paint(move(ICO(.07, 0), 0, 2.12, .1), brass, .4)]);
   const gemGeo = (() => { const g = new T.OctahedronGeometry(.1, 0); g.scale(.8, 1.15, .8); return g; })();
   const wheel = { x: 0, y: 0, z: 0, yaw: 0 }, box = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -46,13 +46,13 @@ const gems = (() => {
   function fill() { if (!inst) return; let n = 0; const s = store(); kinds.forEach((it, i) => { const v = s[it] || 0; if (!v) return; const cx = i % COLS, r = Math.floor(i / COLS) % ROWS; dm.position.set(-.96 + cx * .274, .93 + (ROWS - 1 - r) * .42 + v * .012, .02); dm.rotation.set(0, i * .9, 0); dm.scale.setScalar(.55 + v * .2); dm.updateMatrix(); inst.setMatrixAt(n, dm.matrix); inst.setColorAt(n, col.set(ITEMS[it].color)); n++; }); inst.count = n; inst.instanceMatrix.needsUpdate = true; if (inst.instanceColor) inst.instanceColor.needsUpdate = true; }
   const count = () => { const s = store(); let n = 0, f = 0; for (const it of kinds) { if (s[it]) n++; if (s[it] === 4) f++; } return [n, f]; };
 
-  /* the gauge on screen: a bar, a mark, a tick */
+   
   let el = null, elMark = null, elTick = null, elTxt = null;
   function gauge() { if (el) return; const host = document.getElementById('toast').parentElement; el = document.createElement('div'); el.style.cssText = 'position:absolute;left:50%;top:33vh;transform:translateX(-50%);width:min(46vw,30em);text-align:center;font-size:1.05em;display:none;pointer-events:none';
     el.innerHTML = '<div style="background:#2a1f3db0;border-radius:1em;padding:.3em 1em;display:inline-block;margin-bottom:.5em"></div><div style="position:relative;height:1.5em;background:#2a1f3dd0;border-radius:.75em;border:.14em solid #f6ecd8"><div style="position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#f6ecd8 0 .28em,#d9a441 .28em .56em);border-left:.16em solid #fff;border-right:.16em solid #fff"></div><div style="position:absolute;top:-.45em;bottom:-.45em;width:.36em;margin-left:-.18em;background:#fff;border-radius:.2em;box-shadow:0 0 0 .1em #2a1f3d"></div></div>';
     host.appendChild(el); elTxt = el.children[0]; elMark = el.children[1].children[0]; elTick = el.children[1].children[1]; }
 
-  /* a cut in progress: { item, f (facet 0..2), good, x (tick 0..1), dir, at (mark start), w, pause, done } */
+   
   let cut = null; const hp = V3();
   const pick = () => { const s = store(); let best = null, bs = -1; for (const it of kinds) { if (have(it) < GEMS.need || (s[it] || 0) >= 4) continue; const sc = (4 - (s[it] || 0)) * 1e5 + (ITEMS[it].price || 0); if (sc > bs) { bs = sc; best = it; } } return best; };
   function facet() { const f = cut.f; cut.w = GEMS.mark[f]; cut.at = .12 + Math.random() * (.76 - cut.w); cut.x = Math.random() < .5 ? 0 : 1; cut.dir = cut.x ? -1 : 1; cut.pause = .35; gauge(); el.style.display = 'block'; elMark.style.left = (cut.at * 100) + '%'; elMark.style.width = (cut.w * 100) + '%'; elTxt.textContent = `${ITEMS[cut.item].name}: facet ${f + 1} of 3. Press X when the tick is on the mark.`; }
@@ -73,7 +73,7 @@ const gems = (() => {
       Object.assign(o, { x, y, z, yaw }); return; }
     const [lx, lz] = pref[0]; Object.assign(o, { x: main.x + lx, z: main.z + lz, y: main.at(main.x + lx, main.z + lz), yaw: 0 }); }
   const cols = []; let colOn = false; const solid = v => { if (v === colOn) return; colOn = v; for (const c of cols) { const i = colliders.indexOf(c); if (v && i < 0) colliders.push(c); else if (!v && i >= 0) colliders.splice(i, 1); } };
-  function init() { /* on the first frame of play: every ore of the later sky files is known, and every other yard piece stands */
+  function init() {  
     kinds = Object.keys(ITEMS).filter(it => ITEMS[it].natural && !GEMS.skip.includes(it) && !scarce(it) && nodes.some(n => n.d && n.d.item === it && !n.geode)).slice(0, COLS * ROWS);
     place(wheel, GEMS.yard, .8, null); place(box, GEMS.yard.map(([a, b]) => [a + 4, b + 2]), 1.2, wheel);
     GW.position.set(wheel.x, wheel.y, wheel.z); GW.rotation.y = wheel.yaw; GC.position.set(box.x, box.y, box.z); GC.rotation.y = box.yaw;
