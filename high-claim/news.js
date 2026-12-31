@@ -17,6 +17,8 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [106, 'You and Skye have a new look, and so do the skies above the storm', 8],
+    [105, 'New in the Air tab: wingbeats. And Skye has found the fireflies after dark', 8],
     [104, 'Steadier frames at home: shadows now take far fewer drawing steps', 4],
     [103, ''],
     [102, ''],

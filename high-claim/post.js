@@ -99,7 +99,7 @@ function setLevel(i, scale) {
 function blit(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
 const sv = V3();
 function renderFrame() {
-  const L = LEVELS[level]; renderer.info.reset(); lampSync(); cullStep(); renderer.shadowMap.autoUpdate = false; const safe = window.SAFE_RUNG | 0; /* crash.js: after a lost picture one part is switched off for a while, to find which part the console cannot hold. 1 sun shafts, 2 glow, 4 shadows redrawn less often, 8 glow added in the last pass */ if (safe & 4 ? P.uFrame.value % 8 === 0 : (P.uFrame.value % 2 === 0 || L.shadow > 1024)) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels
+  const L = LEVELS[level]; renderer.info.reset(); lampSync(); shadeAim(); cullStep(); renderer.shadowMap.autoUpdate = false; const safe = window.SAFE_RUNG | 0; /* crash.js: after a lost picture one part is switched off for a while, to find which part the console cannot hold. 1 sun shafts, 2 glow, 4 shadows redrawn less often, 8 glow added in the last pass */ if (safe & 4 ? P.uFrame.value % 8 === 0 : (P.uFrame.value % 2 === 0 || L.shadow > 1024)) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels
   camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
   renderer.setRenderTarget(RT.scene); shjEnd(); try { renderer.render(scene, camera); } finally { shjEnd(); } shjStep(); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
   if (L.ao) { blit(aoMat, RT.ao); P.tAO.value = RT.ao.texture; } if (L.vol) { blit(volMat, RT.cloud); P.tCloud.value = RT.cloud.texture; }
@@ -171,6 +171,16 @@ function weldScene() { cutLong(); if (window.NO_WELD) return; const t0 = perform
     /* pools of sparks and puffs: drawn in full every frame even with nothing alive in them. They are skipped while every piece is shrunk to nothing */
     if (o.isInstancedMesh && o.frustumCulled === false && !o.userData.keep && o.instanceMatrix.usage === T.DynamicDrawUsage && o.count >= 32) POOLS.push(o); }); WELD.ms += performance.now() - t0; }
 const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
+/* ---------- his shadow on the upper skies (held: HELD.heroshade) ----------
+   main.js aims the shadow square a quarter of the way back toward home and at half his height. On the home island that
+   keeps the yard in the square. Away from home it slides the square off him: from the crystal heights up he stood at its
+   edge or outside it, so he, Skye and the things beside him cast no sun shadow while the square was still being drawn
+   somewhere he could not see. With the switch on the square is centred on him once he is away from the home island; on
+   the home island it is aimed exactly as before (the change comes in between 38 and 70 m from the middle of the yard).
+   Same square, same size, same shadow picture, nothing new to draw with. */
+const SHADE = !!(window.HELD && HELD.heroshade);
+function shadeAim() { if (!SHADE || window.NO_SHADE || typeof state === 'undefined' || !state.play) return; const h = U.uHero.value, d = Math.hypot(h.x - 2, h.y, h.z + 4); if (d <= 38) return; let k = Math.min(1, (d - 38) / 32); k = k * k * (3 - 2 * k);
+  const s = 68 / sc.mapSize.x * 4, a = .75 + .25 * k, tp = sunLight.target.position; tp.set(Math.round((2 + (h.x - 2) * a) / s) * s, Math.round(h.y * (.5 + .5 * k) / s) * s, Math.round((-4 + (h.z + 4) * a) / s) * s); sunLight.position.copy(tp).addScaledVector(U.uSun.value, 120); }
 /* ---------- still things joined for the shadow ----------
    The shadow picture is drawn again on every second frame, one draw for every piece near him: in the yard about 220
    on top of the 290 of the view. A draw costs the console the same however small the piece is, and in the shadow
