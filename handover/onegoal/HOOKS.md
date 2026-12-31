@@ -1,11 +1,11 @@
 # One clear goal (brief 4), switch HELD.onegoal, LIVE item: hand over at 1
 
-Built on build 106 (qol.js, ember-end.js and game.js there are the same as in 105).
+Second hand-over (looks check fix), checked on build 107. Built on build 106 (qol.js, ember-end.js and game.js there are the same as in 105).
 1. Replace **qol.js** and **ember-end.js** TOGETHER. Script tags unchanged.
 2. Apply **game.js.patch** (one block, lowHint: which rocks are marked and what the short-of line says).
 3. index.html: add `onegoal: 1` to the HELD line. 0 or missing = build 106 as it was (goal line, menus and markers read the same).
 
-md5: qol.js 83ec72018df831f400b3a7326a453b4e, ember-end.js 20220c5121d9b6b2a773492a8e045a6b, game.js.patch bb715e8a406c769b91fe1f9e20749a5a
+md5: qol.js 1cc1841c026c805ae9815426c33bda28, ember-end.js 20220c5121d9b6b2a773492a8e045a6b, game.js.patch bb715e8a406c769b91fe1f9e20749a5a
 
 ## What he sees
 - Bottom left, 16 px at 1280 x 720 (was 10), the step's name 19 px, two lines, at most 38vw (was 34vw): "To the ruins, step 2 of 6: Hoist winding drum" / "You can make it at home. After it: 59 glacier ice".
@@ -36,3 +36,6 @@ The Xbox. How it reads from his sofa. A real player's walk (the bot stands on ch
 
 ## Pictures
 pending/onegoal-line.jpg (his console's picture size; below: three more steps). Singles in onegoal/pictures/.
+
+## Second hand-over
+"For what is next" counts what the missing bars will still take: 11 of 22 glacier ice, where it said 11 with a tick. The blank symbols in the first picture were late loading: previews.js fills them in by itself.
