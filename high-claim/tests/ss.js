@@ -1,0 +1,1 @@
+tap(0);run(.3);tap(0);run(2);const s=QOL_STEP();const u=UPGRADES.find(q=>q.id===s.id);return [s.id,u.track,trackView(u.track).filter(v=>v.state!=='owned').map(v=>v.u.id+':'+v.state), ['tools','network'].map(k=>trackView(k).filter(v=>v.state!=='owned').map(v=>v.u&&v.u.id))]

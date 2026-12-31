@@ -116,11 +116,13 @@ const MAT = {
 const depthFor = o => patch(new T.MeshDepthMaterial(), o);
 const DEPTH = { leaf: depthFor({ sway: .16, bendH: 5 }), plant: depthFor({ sway: .22, bendH: 1.2, push: .8 }) };
 
+const SCATTER = []; // every scattered patch, for meadow.js, which draws all patches of one kind together
+const tidyCells = l => l.map(o => [Math.floor(o.x / 5) * 4096 + Math.floor(o.z / 5), o]).sort((a, b) => a[0] - b[0]).map(p => p[1]); // the places in a patch in order of 5 m squares of ground, so meadow.js can leave out a square at a time
 const farPatches = []; // patches of small things that are hidden once they are too far away to see
 function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, thin = 0 } = {}) {
   if (!list.length) return;
   // big sets are split into patches of ground, so patches off screen are skipped instead of drawn
-  if (list.length > 5) { const cells = {}; for (const o of list) (cells[far ? patchKey(o) : o.gi ? 'i' + o.gi : Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); /* trees and rocks of a small island go out as one batch per kind; grass keeps small patches so far patches can be dropped */ const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { const keep = l.filter((o, i) => i % 2); last = scatterOne(geo, mat, keep.concat(l.filter((o, i) => !(i % 2))), cast, depth, parent, far); patchStep(last, keep.length, thin + (islands[l[0].ii] === spire ? 40 : 0)); /* the spire is looked at from the yard all day, so it keeps its full cover from there */ } else last = scatterOne(geo, mat, l, cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
+  if (list.length > 5) { const cells = {}; for (const o of list) (cells[far ? patchKey(o) : o.gi ? 'i' + o.gi : Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18)] ||= []).push(o); /* trees and rocks of a small island go out as one batch per kind; grass keeps small patches so far patches can be dropped */ const keys = Object.keys(cells); if (keys.length > 1) { let last; for (const k of keys) { const l = cells[k]; if (thin && l.length > 8) { const keep = l.filter((o, i) => i % 2); last = scatterOne(geo, mat, tidyCells(keep).concat(tidyCells(l.filter((o, i) => !(i % 2)))), cast, depth, parent, far); patchStep(last, keep.length, thin + (islands[l[0].ii] === spire ? 40 : 0)); /* the spire is looked at from the yard all day, so it keeps its full cover from there */ } else last = scatterOne(geo, mat, tidyCells(l), cast, depth, parent, far); } return last; } } // `thin`: half of each patch disappears sooner, so far ground carries half the blades
   return scatterOne(geo, mat, list, cast, depth, parent, far);
 }
 /* Which patch a small plant belongs to. It used to be an 18 m square of the map whatever the height, so grass on one island was tied to grass on another a hundred metres above it: the pair counted as one huge patch that was always near and always drawn. Now a patch never reaches past its own island, and a small island is one patch. */
@@ -129,7 +131,7 @@ function patchKey(o) {
   const s = islands[n]; return n + (s.R <= 10 ? '' : s.R <= 16 ? (o.x > s.x ? 'e' : 'w') + (o.z > s.z ? 's' : 'n') : '_' + Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18));
 }
 /* One draw per patch instead of two: the half that disappears sooner sits at the end of the list and is simply not counted from further off. Far enough away for a blade to be a pixel or two wide, the patch also wears a simpler shape of the same plant. */
-function patchStep(m, keep, thin) {
+function patchStep(m, keep, thin) { if (m.userData.scat) Object.assign(m.userData.scat, { keep, thin });
   const all = m.count, bs = m.boundingSphere, near = m.geometry, lite = near.userData.lite, at = near.userData.liteAt, run = m.onBeforeRender;
   m.onBeforeRender = (r, sc, cam) => { const d = bs.center.distanceTo(cam.position) - bs.radius; m.count = d < thin ? all : keep; if (!lite) return; const on = m.geometry === lite; if (on ? d < at - 1.5 : d > at) { m.geometry = on ? near : lite; if (typeof ADMIT !== 'undefined') ADMIT.ok.add(m.geometry); } };
 }
@@ -137,7 +139,7 @@ function scatterOne(geo, mat, list, cast, depth, parent, far) {
   if (typeof FLORA !== 'undefined' && FLORA) geo = FLORA.dress(geo, list); // from sky 4 up the same spots carry that sky's own plants (flora.js)
   const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
   list.forEach((o, i) => { e.set(o.rx || 0, o.ry || 0, o.rz || 0); M.compose(V3(o.x, o.y, o.z), q.setFromEuler(e), V3(o.s, o.s * (o.sy || 1), o.s)); m.setMatrixAt(i, M); m.setColorAt(i, o.c || C('#fff')); });
-  m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; parent.add(m); if (far) farPatches.push({ m, c: m.boundingSphere.center.clone(), d: far + m.boundingSphere.radius }); if (m.boundingSphere.center.y > 212) hiPatches[m.boundingSphere.center.y > 290 ? 'quiet' : m.boundingSphere.center.y > 250 ? 'ember' : 'ruin'].push({ m, far: !!far }); else if (m.boundingSphere.center.y > 170) frostPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 120) crestPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 75) beltPatches.push({ m, far }); return m;
+  m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; parent.add(m); if (parent === scene) SCATTER.push(m.userData.scat = { m, mat, keep: list.length, thin: 0 }); if (far) farPatches.push({ m, c: m.boundingSphere.center.clone(), d: far + m.boundingSphere.radius }); if (m.boundingSphere.center.y > 212) hiPatches[m.boundingSphere.center.y > 290 ? 'quiet' : m.boundingSphere.center.y > 250 ? 'ember' : 'ruin'].push({ m, far: !!far }); else if (m.boundingSphere.center.y > 170) frostPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 120) crestPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 75) beltPatches.push({ m, far }); return m;
 }
 
 /* ---------- plant and rock shapes ---------- */

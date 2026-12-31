@@ -26,7 +26,7 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
   const sea = (x, z) => { const r = Math.hypot(x, z); if (r < 5 || r > 2190) return seaF(x, z); let th = Math.atan2(z, x); if (th < 0) th += 6.28318; const i = Math.min(RINGS - 1, Math.floor(RINGS * Math.cbrt((r - 4) / 2200))), j = Math.min(SEG - 1, Math.floor(th / 6.28318 * SEG));
     for (let k = 0; k < 4; k++) { const rr = ringR(i + (k >> 1)), a = (j + (k & 1)) / SEG * 6.28318; vx[k] = Math.cos(a) * rr; vz[k] = Math.sin(a) * rr; vy[k] = seaF(vx[k], vz[k]); }
     let w = tri(x, z, 0, 1, 2); if (w[0] >= -1e-4 && w[1] >= -1e-4 && w[2] >= -1e-4) return w[0] * vy[0] + w[1] * vy[1] + w[2] * vy[2]; w = tri(x, z, 1, 3, 2); return w[0] * vy[1] + w[1] * vy[3] + w[2] * vy[2]; };
-  const inZone = (x, z) => x > 80 && x < 570 && z > -160 && z < 410;
+  const inZone = (x, z) => x > 66 && x < 570 && z > -160 && z < 410;
 
   /* ---------- islands ---------- */
   const COL = { hub: C('#8fd6b4'), e: C('#a9bdf0'), s: C('#e6c46e'), a: C('#c2dc78'), v: C('#86d890') };   // strong enough to still read as colour from the air
