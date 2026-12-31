@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""gates.py <build folder> [folder to compare with] [--fast]
+"""gates.py <build folder> [folder to compare with] [--fast] [--held '{"flora":1}']
 Runs the night's tests on a copy-safe build folder, four pages at a time, and prints about a dozen lines: ok, LOOK or FAULT.
 The folder to compare with (normally what is live now) is measured once and remembered, so later runs are quicker.
 Needs node with playwright, python3 with Pillow. Nothing is written into either folder."""
 import sys,os,json,subprocess,hashlib,time,re,glob
 from concurrent.futures import ThreadPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__));W=os.environ.get('GATES_OUT','/tmp/gates');os.makedirs(W,exist_ok=True)
-a=[x for x in sys.argv[1:] if not x.startswith('--')];fast='--fast' in sys.argv
+av=sys.argv[1:];sw=json.loads(av.pop(av.index('--held')+1)) if '--held' in av else {}   # switches for the new folder only
+a=[x for x in av if not x.startswith('--')];fast='--fast' in sys.argv
 if not a: sys.exit(__doc__)
 new=os.path.abspath(a[0]);old=os.path.abspath(a[1]) if len(a)>1 else None
 def tag(d):
@@ -18,6 +19,7 @@ def tag(d):
     return h.hexdigest()[:8]
 def page(d,name,script,save,held='{}',size=(1280,672),lim=420,pre=''):
     """one page; returns (text, seconds). A finished one is kept under its build's own mark."""
+    if sw and d==new: held=json.dumps({**json.loads(held),**sw})
     t=tag_of[d];out=f'{W}/{t}-{name}.txt'
     if os.path.exists(out): return open(out).read(),0
     src=f'{HERE}/{script}'
@@ -34,6 +36,7 @@ def J(s):
         except Exception: pass
     return None
 tag_of={d:tag(d) for d in (new,old) if d}
+if sw: tag_of[new]+=hashlib.md5(json.dumps(sw).encode()).hexdigest()[:3]
 SAVES=['joshsave13'] if fast else ['joshsave8','joshsave12','joshsave13','new','morn-j2','late','lateB']
 KINDS=[('menus1',["catalog"]),('menus2',["trade","pack","griffin","map"]),('menus3',["smelter","pause","drill","letter","maren"])]
 def plan(d):
