@@ -161,7 +161,7 @@ const look = V3(5, 3, 18), want = V3(), aim = V3(), cA = V3(), sv2 = V3();
 let camD = 6.2;
 function clearDist(D, cp, dt) { // pull the camera in when a tree, wall or hill is in the way
   const dx = Math.sin(state.camYaw) * cp, dzz = Math.cos(state.camYaw) * cp, dy = Math.sin(camPit()); let ok = D;
-  scan: for (let d = 1; d <= D; d += .35) { const x = look.x + dx * d, y = look.y + 1.55 + dy * d, z = look.z + dzz * d; for (const c of colliders) if (c.r > .9 && y > c.y0 && y < c.y1 && Math.hypot(x - c.x, z - c.z) < c.r + .3) { ok = d - .4; break scan; } for (const c of canopies) if (Math.hypot(x - c.x, y - c.y, z - c.z) < c.r) { ok = d - .4; break scan; } }
+  scan: for (let d = 1; d <= D; d += .35) { const x = look.x + dx * d, y = look.y + 1.55 + dy * d, z = look.z + dzz * d; for (const c of colliders) if (c.r > .9 && y > c.y0 && y < c.y1 && Math.hypot(x - c.x, z - c.z) < c.r + .3) { ok = d - .4; break scan; } for (const c of canopies) if (Math.hypot(x - c.x, y - c.y, z - c.z) < c.r && !(typeof SeeThru !== 'undefined' && SeeThru && SeeThru.leaf(c))) { ok = d - .4; break scan; } }
   ok = Math.max(ok, 1.6); camD = lerp(camD, ok, 1 - Math.exp(-(ok < camD ? 14 : 3) * dt)); return camD;
 }
 function moveCamera(dt, t) {
