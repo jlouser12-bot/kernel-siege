@@ -181,7 +181,7 @@ const UI = {
     if (tabbed && dt) { this.tab = (this.tab + dt + TRACKS.length) % TRACKS.length; this.sel = 0; this.jump = true; sfx('ui'); }
     if (i.left && r?.left) { r.left(); Save.dirty = true; } if (i.right && r?.rightAct) { r.rightAct(); Save.dirty = true; }
     if (i.a && r && !r.disabled) r.act(); if (i.x && r?.alt) r.alt();
-    if (i.b && state.panel !== 'letter' && state.panel !== 'cloud') { this.close(); return; }
+    if (i.b && (state.panel !== 'letter' || S.seen.letter) && state.panel !== 'cloud') { this.close(); return; }
     if (state.panel) this.render();
   },
   hudKey: '', guideText: null, guideAt: 0,
