@@ -60,7 +60,7 @@ const hoops = (() => {
     if (store()[s.k] !== 'clean' && r.got > (store()[s.k] || 0)) store()[s.k] = r.got; if (landed) toast(r.got >= n ? `All ${n} rings, but the run ends on the island they lead to. Sound the horn to fly it again.` : `${r.got} of ${n} rings. Sound the horn to fly it again.`, 4500); }
 
   tick.push((t, dt) => {
-    if (!S || !state.play) return; if (!inited) { inited = true; init(); } if (!posts) return;
+    if (!S || !playing()) return; if (!inited) { inited = true; init(); } if (!posts) return;
     const o = on(); if (!o) { if (posts.count || dones.count) posts.count = dones.count = 0; if (run) { run = null; rings.count = 0; } return; }
     if ((scan -= dt) <= 0) { scan = .7; let a = 0, b = 0; for (const s of sites) { const I = ISLES[s.k]; if (!I.group.visible || Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z) > 260) continue; dm.position.set(s.x, s.y, s.z); dm.rotation.set(0, s.yaw, 0); dm.scale.setScalar(1); dm.updateMatrix(); if (store()[s.k] === 'clean') dones.setMatrixAt(b++, dm.matrix); else posts.setMatrixAt(a++, dm.matrix); } posts.count = a; dones.count = b; posts.instanceMatrix.needsUpdate = dones.instanceMatrix.needsUpdate = true; }
     if (!run) return; const r = run, s = r.s; r.t += dt;

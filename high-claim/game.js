@@ -95,13 +95,14 @@ function placeNode(n, dx = 0, dz = 0) {
   n.x = n.isl.x + lx; n.z = n.isl.z + lz; n.y = n.isl.y + h; n.mesh.position.set(n.x, n.y - .12, n.z);
   n.col.x = n.x; n.col.z = n.z; n.col.y0 = n.y - 1; n.col.y1 = n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; return true;
 }
+const wetRock = (n, x, z, pad) => n.isl === main && Math.hypot(x - POND.x, z - POND.z) < POND.r + pad;
 // When a rock is broken, the next one grows a short walk away instead of on the same spot.
 function moveNode(n) {
   const h0 = n.isl.local(n.lx, n.lz);
   for (let t = 0; t < 30; t++) {
     const a = Math.random() * 6.28, d = 3 + Math.random() * 5, dx = Math.cos(a) * d, dz = Math.sin(a) * d, lx = n.lx + dx, lz = n.lz + dz, h = n.isl.local(lx, lz);
     if (h < -100 || Math.abs(h - h0) > 2.5 || [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([u, v]) => Math.abs(n.isl.local(lx + u, lz + v) - h) > 1)) continue;
-    const wx = n.isl.x + lx, wz = n.isl.z + lz;
+    const wx = n.isl.x + lx, wz = n.isl.z + lz; if (wetRock(n, wx, wz, .3) || stations.some(o => Math.abs((o.y ?? h + n.isl.y) - h - n.isl.y) < 3 && Math.hypot(o.x - wx, o.z - wz) < n.r + 1 && !(o.hidden && o.hidden()))) continue;
     if (colliders.some(c => c !== n.col && Math.hypot(c.x - wx, c.z - wz) < c.r + n.r + 1.6) || nodes.some(o => o !== n && Math.hypot(o.x - wx, o.z - wz) < 3) || Math.hypot(HOME.x - wx, HOME.z - wz) < 4) continue;
     S.nodePos[n.id] = [+dx.toFixed(2), +dz.toFixed(2)]; placeNode(n, dx, dz); return;
   }
@@ -459,7 +460,7 @@ const skiff = (() => {
       if (!hero.grounded) return toast('Stand on solid ground to call the barge.');
       go(b, 'out', V3(p.x + Math.cos(hero.yaw) * 2.4, p.y + 1.1, p.z - Math.sin(hero.yaw) * 2.4)); sfx('wake'); toast(`You call the barge. It is slow: about ${left(b)} s to reach you.`, 5000); } };
   let shown = '';
-  tick.push((t, dt) => { const el = document.getElementById('gull'); grp.visible = !!(S && ST.skiff); if (!grp.visible || !state.play) { if (el && !el.hidden) { el.hidden = true; shown = ''; } return; } const b = B();
+  tick.push((t, dt) => { const el = document.getElementById('gull'); grp.visible = !!(S && ST.skiff); if (!grp.visible || !playing()) { if (el && !el.hidden) { el.hidden = true; shown = ''; } return; } const b = B();
     if (b.mode === 'out' || b.mode === 'back') { if (b.hold > 0) b.hold = Math.max(0, b.hold - dt); else b.k = Math.min(1, b.k + SPEED() * dt / dist(b)); Save.dirty = true;
       if (b.k >= 1) { if (b.mode === 'out') { b.mode = 'wait'; sfx('ding'); toast(b.order ? `The barge is here with enough for ${NUM[b.order.n]} ${b.order.name}. Press X beside it to take it.` : 'The barge is here. Press X beside it to load your pack.', 6000); } else { const n = aboard(); for (const k in b.items) give(S.stock, k, b.items[k]); b.items = {}; delete b.order; b.mode = 'home'; if (n) { S.stats.barge = (S.stats.barge || 0) + n; toast(`The barge is home. ${n} piece${n > 1 ? 's are' : ' is'} in the stockpile.`, 5000); UI.bump(); } } Save.tick(true); } }
     const k = b.mode === 'out' || b.mode === 'back' ? b.k : 1, e = k * k * (3 - 2 * k), flying = k < 1, arc = flying ? Math.sin(k * Math.PI) * Math.min(14, dist(b) * .12) : 0, px = grp.position.x, pz = grp.position.z;
@@ -612,8 +613,9 @@ const drone = (() => {
 { const open = () => ST.beacon >= 2, grp = new T.Group(); scene.add(grp); const P = [], at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
   const teal = C('#5fd6c4'), pale = C('#e9fffb'), stone = C('#5b4a63'), dark = C('#2a2c3a'), wood = C('#8d583f');
   // crest3, the Chime reach: a ring of tall singing stones round a hanging chime
-  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .3, [x, y, z] = at(crest3, Math.cos(a) * 3.1, Math.sin(a) * 3.1), h = 3.4 + (i % 3) * .9; P.push(paint(move(CYL(.16, .34, h, 6), x, y + h / 2 - .2, z, Math.cos(a) * .07, a, Math.sin(a) * .07), (v, c) => c.copy(teal).multiplyScalar(.55).lerp(pale, clamp((v.y - y) / h)), .5)); colliders.push({ x, z, r: .4, y0: y - 1, y1: y + h }); }
-  { const [x, y, z] = at(crest3, 0, 0); P.push(paint(move(TOR(1.5, .09, 6, 18), x, y + 3.5, z, 0, 0, 0), stone), paint(move(CYL(.08, .08, 3.6, 6), x - 1.5, y + 1.75, z), stone), paint(move(CYL(.08, .08, 3.6, 6), x + 1.5, y + 1.75, z), stone), paint(move(CYL(.22, .3, 1.1, 8), x, y + 2.5, z), (v, c) => c.copy(teal).lerp(pale, .4), 1.1), paint(move(CYL(.02, .02, .8, 4), x, y + 3.4, z), stone));
+  const NC = !!(window.HELD && HELD.nightcalm); /* the stones burnt flat white at night: now they are stone, with three bright rings that sing */
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .3, [x, y, z] = at(crest3, Math.cos(a) * 3.1, Math.sin(a) * 3.1), h = 3.4 + (i % 3) * .9; P.push(paint(move(CYL(.16, .34, h, 6), x, y + h / 2 - .2, z, Math.cos(a) * .07, a, Math.sin(a) * .07), (v, c) => c.copy(teal).multiplyScalar(.55).lerp(pale, clamp((v.y - y) / h) * (NC ? .6 : 1)), NC ? .07 : .5)); if (NC) for (const f of [.42, .62, .8]) { const r = lerp(.34, .16, f) + .012, b = CYL(r - .006, r + .006, .07, 6); b.translate(0, h * (f - .5), 0); P.push(paint(move(b, x, y + h / 2 - .2, z, Math.cos(a) * .07, a, Math.sin(a) * .07), teal, .42)); } colliders.push({ x, z, r: .4, y0: y - 1, y1: y + h }); }
+  { const [x, y, z] = at(crest3, 0, 0); P.push(paint(move(TOR(1.5, .09, 6, 18), x, y + 3.5, z, 0, 0, 0), stone), paint(move(CYL(.08, .08, 3.6, 6), x - 1.5, y + 1.75, z), stone), paint(move(CYL(.08, .08, 3.6, 6), x + 1.5, y + 1.75, z), stone), paint(move(CYL(.22, .3, 1.1, 8), x, y + 2.5, z), (v, c) => c.copy(teal).lerp(pale, .4), NC ? .5 : 1.1), paint(move(CYL(.02, .02, .8, 4), x, y + 3.4, z), stone));
     stations.push({ id: 'find3', name: 'The great chime', x, z, y, r: 2.2, hidden: () => !open(), prompt: () => S.seen.find3 ? 'Strike the great chime again' : 'Strike the great chime', use: () => { sfx('ding', .5); sfx('ding', .75, .6); if (S.seen.find3) { toast('It rings a long while. The stones round you answer, each a little late.', 4500); return; } S.seen.find3 = 1; give(S.stock, 'gear', 3); give(S.stock, 'relic', 4); Save.tick('big'); UI.bump(); toast('The note shakes something loose under the ring: an old cache. 3 old gears and 4 relics, sent home to your stockpile.', 8000); } }); }
   // crest4, the Lantern shelf: giant lantern caps and a keeper's hut
   for (let i = 0; i < 6; i++) { const a = i * 1.9 + .4, r = 4.2 + (i % 3) * 1.3, [x, y, z] = at(crest4, Math.cos(a) * r, Math.sin(a) * r), h = 2.6 + (i % 4) * .8, cap = new T.SphereGeometry(1.1 + (i % 2) * .35, 12, 6, 0, 6.283, 0, 1.7); cap.scale(1, .55, 1); if (y < crest4.y - 50) continue;
@@ -635,7 +637,7 @@ const drone = (() => {
     if (typeof STEAM !== 'undefined' && STEAM) STEAM.spring(grp, x, y, z); else { const steam = new T.Mesh(merge([0, 1, 2, 3, 4, 5].map(i => move(new T.SphereGeometry(.34 + (i % 3) * .14, 7, 5), Math.cos(i * 2.2) * 1.2, i * .55, Math.sin(i * 2.2) * 1.2))), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .16, depthWrite: false })); steam.position.set(x, y + .3, z); grp.add(steam); tick.push(t => { const k = (t * .22) % 1; steam.position.y = y + .3 + k * 1.6; steam.material.opacity = .2 * Math.sin(k * Math.PI); steam.rotation.y = t * .3; }); }
     stations.push({ id: 'find6', name: 'The hot spring', x, z, y, r: 3.4, hidden: () => !open(), prompt: () => S.seen.find6 ? 'Warm up in the spring' : 'Step into the spring', use: () => { cold.w = 1; sfx('clink', .6); if (S.seen.find6) { toast('Warm right through. The cold will take a while to find you again.', 4000); return; } S.seen.find6 = 1; give(S.stock, 'salt', 6); give(S.stock, 'sunstone', 3); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Warm right through. Your boot finds something on the bottom: a salt-crusted satchel. 6 spring salt and 3 sunstone, sent home to your stockpile.', 8000); } }); }
   /* frost4, the aurora ledge: an arch of old ice with the sky lights hanging over it, and a brass telescope somebody left pointing east */
-  { const [x, y, z] = at(frost4, 0, 0); for (const s of [-1, 1]) { P.push(paint(move(CYL(.3, .62, 5.2, 7), x + s * 2.3, y + 2.4, z, 0, 0, s * .2), (v, c) => c.copy(ice).multiplyScalar(.7).lerp(snow, clamp((v.y - y) / 5)), .25)); colliders.push({ x: x + s * 2.5, z, r: .6, y0: y - 1, y1: y + 5 }); }
+  { const [x, y, z] = at(frost4, 0, 0); for (const s of [-1, 1]) { P.push(paint(move(CYL(.3, .62, 5.2, 7), x + s * 2.3, y + 2.4, z, 0, 0, s * .2), (v, c) => c.copy(ice).multiplyScalar(.7).lerp(snow, clamp((v.y - y) / 5) * (window.HELD && HELD.nightcalm ? .55 : 1)), window.HELD && HELD.nightcalm ? .04 : .25)); colliders.push({ x: x + s * 2.5, z, r: .6, y0: y - 1, y1: y + 5 }); }
     P.push(paint(move(new T.TorusGeometry(1.95, .3, 6, 14, Math.PI), x, y + 4.7, z), (v, c) => c.copy(ice).lerp(snow, clamp((v.y - y - 4.7) / 2)), .25));
     for (let i = 0; i < 5; i++) P.push(paint(move(new T.ConeGeometry(.09, .5 + (i % 2) * .3, 5), x - 1.4 + i * .7, y + 6.2 - Math.abs(i - 2) * .32 - (.25 + (i % 2) * .15), z, Math.PI, 0, 0), snow, .2)); }
   { const [x, y, z] = at(frost4, -3.2, -3.4); for (let i = 0; i < 3; i++) P.push(paint(move(CYL(.035, .035, 1.5, 4), x + Math.cos(i * 2.1) * .3, y + .7, z + Math.sin(i * 2.1) * .3, Math.sin(i * 2.1) * .4, 0, -Math.cos(i * 2.1) * .4), dark)); P.push(paint(move(CYL(.1, .15, 1.3, 8), x, y + 1.55, z, 0, 0, -1.1), brass), paint(move(CYL(.16, .16, .08, 8), x + .58, y + 1.85, z, 0, 0, -1.1), dark)); colliders.push({ x, z, r: .45, y0: y - 1, y1: y + 2 });
@@ -643,9 +645,9 @@ const drone = (() => {
   { const g = new T.PlaneGeometry(46, 7, 40, 1), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / 46 + .5, top = p.getY(i) > 0; p.setZ(i, Math.sin(u * 9) * 3 + Math.sin(u * 23) * .8); const c = C('#3fcf9a').lerp(C('#8f7cf0'), top ? .75 : .1).multiplyScalar(top ? .15 : 1); col.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const rib = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false })); rib.position.set(frost4.x - 4, frost4.y + 22, frost4.z + 6); rib.rotation.y = .5; grp.add(rib); tick.push(t => { rib.position.y = frost4.y + 22 + Math.sin(t * .2) * 1.2; rib.rotation.y = .5 + Math.sin(t * .07) * .12; rib.material.opacity = .08 + .2 * U.uNight.value + .03 * Math.sin(t * .6); }); }
   /* frost5, the whale fall: the ribs of something very large that came down here a long time ago */
-  for (let i = 0; i < 6; i++) { const lx = -3.6 + i * 1.45, r = 2.3 - Math.abs(i - 2) * .22, [x, y, z] = at(frost5, lx, 0); P.push(paint(move(new T.TorusGeometry(r, .13 - i * .008, 5, 12, Math.PI), x, y - .15, z, 0, Math.PI / 2, 0, 1, 1.25, 1), (v, c) => c.copy(bone).multiplyScalar(.75).lerp(snow, clamp((v.y - y) / 3)))); for (const s of [-1, 1]) colliders.push({ x, z: z + s * r, r: .3, y0: y - 1, y1: y + 1.6 }); }
-  { const [x, y, z] = at(frost5, -3.6, 0), [x2, y2, z2] = at(frost5, 5.4, 0); P.push(paint(move(CYL(.16, .16, 8.2, 6), (x + x2) / 2 - .4, Math.max(y, y2) + 2.55, z, 0, 0, Math.PI / 2), bone));
-    P.push(paint(move(rough(ICO(1.25, 2), .1, 1.6, 31), x2 + .3, y2 + .75, z2, 0, 0, 0, 1.5, .8, 1), (v, c) => c.copy(bone).multiplyScalar(.8).lerp(snow, clamp((v.y - y2 - .6) * 1.5))), paint(move(ICO(.3, 1), x2 + .9, y2 + .95, z2 + .9), dark), paint(move(ICO(.3, 1), x2 + .9, y2 + .95, z2 - .9), dark)); colliders.push({ x: x2 + .3, z: z2, r: 1.35, y0: y2 - 1, y1: y2 + 1.7 });
+  for (let i = 0; i < 6; i++) { const lx = -3.6 + i * 1.45, r = 2.3 - Math.abs(i - 2) * .22, [x, y, z] = at(frost5, lx, 0); if (!window.FROSTLOOK) P.push(paint(move(new T.TorusGeometry(r, .13 - i * .008, 5, 12, Math.PI), x, y - .15, z, 0, Math.PI / 2, 0, 1, 1.25, 1), (v, c) => c.copy(bone).multiplyScalar(.75).lerp(snow, clamp((v.y - y) / 3)))); for (const s of [-1, 1]) colliders.push({ x, z: z + s * r, r: .3, y0: y - 1, y1: y + 1.6 }); }
+  { const [x, y, z] = at(frost5, -3.6, 0), [x2, y2, z2] = at(frost5, 5.4, 0); if (window.FROSTLOOK) P.push(...FROSTLOOK.whaleFall(frost5)); else P.push(paint(move(CYL(.16, .16, 8.2, 6), (x + x2) / 2 - .4, Math.max(y, y2) + 2.55, z, 0, 0, Math.PI / 2), bone));
+    if (!window.FROSTLOOK) P.push(paint(move(rough(ICO(1.25, 2), .1, 1.6, 31), x2 + .3, y2 + .75, z2, 0, 0, 0, 1.5, .8, 1), (v, c) => c.copy(bone).multiplyScalar(.8).lerp(snow, clamp((v.y - y2 - .6) * 1.5))), paint(move(ICO(.3, 1), x2 + .9, y2 + .95, z2 + .9), dark), paint(move(ICO(.3, 1), x2 + .9, y2 + .95, z2 - .9), dark)); colliders.push({ x: x2 + .3, z: z2, r: 1.35, y0: y2 - 1, y1: y2 + 1.7 });
     stations.push({ id: 'find8', name: 'The sky whale', x: x2 + .3, z: z2, y: y2, r: 2.9, hidden: () => !open(), prompt: () => S.seen.find8 ? 'Rest a hand on the old skull' : 'Look inside the skull', use: () => { sfx('clink', .7); if (S.seen.find8) { toast('It must have sung, once. The ribs still hum a little when the wind is right.', 4500); return; } S.seen.find8 = 1; give(S.stock, 'pearl', 6); give(S.stock, 'relic', 5); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Behind the jaw, where the ice never reached: 6 ice pearls and 5 relics some earlier climber tucked away. Sent home to your stockpile.', 8000); } }); }
   const m = new T.Mesh(merge(P), MAT.prop); m.castShadow = true; grp.add(m);
   tick.push(() => { grp.visible = open(); if (!S || !state.play || !hero.grounded) return; for (const [k, isl] of [['c6', frost3], ['c7', frost4], ['c8', frost5]]) if (!S.seen[k] && Math.hypot(hero.pos.x - isl.x, hero.pos.z - isl.z) < isl.R && Math.abs(hero.pos.y - isl.y) < 8) { S.seen[k] = 1; Save.dirty = true; toast(k === 'c6' ? 'A hot spring. The only warm ground on the frost crown.' : k === 'c7' ? 'The aurora ledge. The sky lights hang right overhead.' : 'The whale fall. Something very large came down here, long ago.', 6000); } }); }
@@ -677,7 +679,7 @@ const kit = (() => {
 // Scenery only: a small flock of sky birds wheeling above wherever you are. Five tiny meshes, no shadows.
 { const geo = merge([paint(move(new T.BoxGeometry(.7, .03, .22), -.33, .1, 0, 0, 0, -.32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.7, .03, .22), .33, .1, 0, 0, 0, .32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.14, .1, .5), 0, 0, 0), C('#c9d3e6'))]);
   const birds = [0, 1, 2, 3, 4].map(i => { const m = new T.Mesh(geo, MAT.prop); m.frustumCulled = true; scene.add(m); return m; }), c = V3(0, 0, 0); let init = false;
-  tick.push((t, dt) => { if (!state.play) { for (const b of birds) b.visible = false; return; } const p = hero.pos; if (!init || c.distanceTo(p) > 140) { c.copy(p); init = true; } c.lerp(p, 1 - Math.exp(-.12 * dt));
+  tick.push((t, dt) => { const p = hero.pos; if (!init || c.distanceTo(p) > 140) { c.copy(p); init = true; } c.lerp(p, 1 - Math.exp(-.12 * dt));
     for (let i = 0; i < 5; i++) { const b = birds[i], a = t * (.16 + i * .012) + i * 1.3, R = 34 + i * 4 + Math.sin(t * .11 + i) * 6; b.visible = true; b.position.set(c.x + Math.cos(a) * R, c.y + 17 + i * 1.6 + Math.sin(t * .3 + i * 2) * 2.5, c.z + Math.sin(a) * R * .8); b.rotation.y = -a; b.scale.set(2.2, .3 + Math.abs(Math.sin(t * 3.2 + i * 1.7)) * 2, 2.2); } }); }
 // A streak of wind: a ribbon curling a third of the way round and rising, thin and clear at both ends (alpha is in the vertex colour).
 const streak = (turn, rise, wide, a) => { const g = new T.BufferGeometry(), P = [], Cc = [], n = 14; for (let i = 0; i <= n; i++) { const u = i / n, an = u * turn, w = wide * Math.sin(u * Math.PI), al = a * Math.pow(Math.sin(u * Math.PI), 1.5); for (const s of [-1, 1]) { P.push(Math.cos(an), u * rise + s * w, Math.sin(an)); Cc.push(1, 1, 1, al); } }
@@ -721,8 +723,9 @@ const engineFx = (() => {
 })();
 function nearestStation() {
   if (typeof yard !== 'undefined' && yard.lay) return null; // no other prompt over a belt being laid
+  if (BESTX) return BESTX.pick();
   let best = null, bd = 1e9;
-  for (const s of stations) { if (s.hidden?.()) continue; const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (d < s.r && d < bd && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3) { bd = d; best = s; } }
+  for (const s of stations) { if (s.hidden?.()) continue; const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (d < s.r && d < bd && Math.abs((s.y ?? (hero.grounded ? hero.pos.y : groundAt(hero.pos.x, hero.pos.z, hero.pos.y + .5))) - hero.pos.y) < 3) { bd = d; best = s; } } /* stations with no height of their own no longer answer from far above */
   return best;
 }
 
@@ -903,7 +906,7 @@ function sfx(kind, pitch = 1, vol = 1) {
 /* ---------- start-up and the per-frame update ---------- */
 function startGame(save) {
   S = save; Save.data = save;
-  for (const n of nodes) { const o = S.nodePos[n.id]; if (!o || !placeNode(n, o[0], o[1])) placeNode(n); }
+  for (const n of nodes) { const o = S.nodePos[n.id]; if (!o || !placeNode(n, o[0], o[1])) placeNode(n); } for (const n of nodes) if (S.nodePos[n.id] && wetRock(n, n.x, n.z, -1)) moveNode(n);
   for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
   for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
   if (!S.seen.autoPic) { S.seen.autoPic = 1; S.settings.quality = -1; } // once: back to Automatic, which now steps the picture up and down by itself

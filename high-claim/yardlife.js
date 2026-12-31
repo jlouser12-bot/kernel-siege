@@ -112,7 +112,7 @@ const yardLife = (() => {
 
   const drillBar = drill.children[drill.children.length - 1]; // the bar over the deep drill: the post tells it now
   let on = false;
-  tick.push((t, dt) => { if (!S || !state.play) return; const near = Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 110 && Math.abs(hero.pos.y - main.y) < 90; if (near !== on) { on = near; if (mesh) mesh.visible = on; } drillBar.visible = !posts.drill; if (!near) return;
+  tick.push((t, dt) => { if (!S || !playing()) return; const near = Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 110 && Math.abs(hero.pos.y - main.y) < 90; if (near !== on) { on = near; if (mesh) mesh.visible = on; } drillBar.visible = !posts.drill; if (!near) return;
     const want = order.map(p => p.id).join() + '|' + extras.map(x => x.on() ? 1 : 0).join('') + '|' + ST.furnace; if (want !== built) { make(); built = want; for (const p of order) read(p, !p.st); }
     if (!mesh) return; dt = Math.min(dt, .05); if ((wait -= dt) < 0) { wait = CHECK; for (const p of order) read(p); } else for (const p of order) if (p.st.s === 'run') { const n = says[kind(p.id)](p.id); if (n.s === 'run' && n.item === p.st.item) p.st = n; }
     for (const p of order) pose(p, t, dt); for (const x of extras) if (x.bone >= 0) x.set(x.bone, t, dt); skel.boneTexture.needsUpdate = true; sift(); });

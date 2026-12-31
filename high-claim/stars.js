@@ -74,7 +74,7 @@ const stars = (() => {
 
   let inited = false;
   tick.push((t, dt) => {
-    if (!S || !state.play) return; if (!inited) { inited = true; place(); }
+    if (!S || !playing()) return; if (!inited) { inited = true; place(); }
     const o = on(); if (G.visible !== o) { G.visible = o; jar.col(o); }
     if (o && G.visible) { const n = Math.min(MOTES, store().n); motes.count = n; if (n && Math.hypot(hero.pos.x - jar.x, hero.pos.z - jar.z) < 140) { for (let i = 0; i < n; i++) { const a = i * 2.399 + t * (.25 + (i % 5) * .05), r = .05 + (i % 4) * .055; dm.position.set(Math.sin(a) * r, 1.22 + ((i * .37 + t * .05 * (1 + i % 3)) % 1) * .62, Math.cos(a) * r); dm.rotation.set(t + i, t * .7 + i, 0); dm.scale.setScalar(.8 + .3 * Math.sin(t * 1.3 + i)); dm.updateMatrix(); motes.setMatrixAt(i, dm.matrix); } motes.instanceMatrix.needsUpdate = true; } }
     if (!o) { if (cur) { cur = null; star.visible = false; if (tail) tail.hide(); } return; }

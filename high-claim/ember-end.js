@@ -46,17 +46,20 @@ window.wayOn = (() => {
   let at = -9, last = null;
   /* HELD.onegoal: the climb in stages, one stage per sky. Inside a stage a step he can make this minute (qol.js knows, melting included) is named before one he still has to dig for. */
   const ONE = !!(window.HELD && window.HELD.onegoal), STAGE = [['n_cable7', 'the frost crown'], ['n_cable9', 'the ruins'], ['n_cable11', 'the ember isles'], ['n_cable13', 'the next sky'], ['g_anchor3', '']]; let kept = '';
+  /* HELD.journey: a line to a new sky that is strung but not ridden yet is the goal, not the first ore of the sky beyond */
+  const JOURNEY = !!(window.HELD && window.HELD.journey), RIDE = [['n_cable9', 'ruin1', 'cable9', 'the ruins', 'n_cable10', 'arrive6', /^ruin\d/], ['n_cable11', 'ember1', 'cable11', 'the ember isles', 'n_cable12', 'arrive7', /^ember\d/], ['n_cable13', 'quiet1', 'cable13', 'the next sky', 'g_anchor1', 'quiet1', /^quiet\d/]];
+  const toRide = () => { const r = RIDE.filter(r => S.up[r[0]]).pop(); if (!r || (S.proj && S.proj.been && S.proj.been[r[1]]) || S.up[r[4]] || S.seen[r[5]] || Object.keys(S.seen).some(k => r[6].test(k))) return null; const c = cables.find(c => c.stat === r[2]), u = UPGRADES.find(x => x.id === r[0]); return c && u ? { id: u.id, name: u.name, stat: r[2], to: r[3], x: c.A.x, y: c.A.y, z: c.A.z } : null; };
   const stage = id => { let from = 0; for (const [end, to] of STAGE) { const e = SPINE.indexOf(end) + 1; if (SPINE.indexOf(id) < e) { const all = SPINE.slice(from, e).map(q => UPGRADES.find(x => x.id === q)).filter(Boolean), left = all.filter(u => !S.up[u.id]); return { to, all, left, step: all.length - left.length + 1, of: all.length }; } from = e; } return null; };
-  const way = () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S) return last.v; at = S.playtime; let v = null;
+  const way = () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S && !(JOURNEY && last.n !== Object.keys(S.up).length)) return last.v; at = S.playtime; let v = null;
     let id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; }); const climb = ONE && id ? stage(id) : null;
-    if (climb && window.QOL_CANMAKE) { const c = climb.left.filter(u => !blockerOf(u) && QOL_CANMAKE(u)); if (c.length) id = (c.find(u => u.id === kept) || c[0]).id; kept = id; }
+    if (climb && window.QOL_CANMAKE) { const cur = JOURNEY && climb.left.find(u => u.id === (last && last.S === S && last.v && last.v.id || id)), c = climb.left.filter(u => !blockerOf(u) && QOL_CANMAKE(u) && !(cur && cur !== u && !QOL_CANMAKE(cur) && window.QOL_EATS && QOL_EATS(u, cur))); if (JOURNEY && !c.length && cur && !blockerOf(cur)) id = cur.id; if (c.length) id = (c.find(u => u.id === kept) || c[0]).id; kept = id; }
     if (id) { const u = UPGRADES.find(x => x.id === id), miss = Object.keys(u.mats || {}).filter(k => have(k) < u.mats[k]), road = miss.find(k => ROAD[k] && !ROAD[k][0]());
       let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}` + (road === 'northlight' ? lightBring() : '');
       else if (miss.length) { const k = miss[0], r = RECIPES.find(q => q.out === k); text = `The way on: ${u.name}. Still short of ${miss.map(m => u.mats[m] - have(m) + ' ' + nm(m, u.mats[m] - have(m))).join(', ')}` + (r ? ` (${nm(k)} is smelted from ${Object.keys(r.in).map(q => nm(q)).join(' and ')})` : ''); }
       else text = `The way on: ${u.name}. You have everything for it (${(TRACKS.find(t => t.id === u.track) || {}).name || 'workbench'})`;
       v = { id, u, text, ready: !miss.length, road: road || null };
       /* the gate after this one, so one trip can fetch for both */ const n = (climb ? SPINE : SPINE.slice(SPINE.indexOf(id) + 1)).filter(q => q !== id).map(q => UPGRADES.find(x => x.id === q)).find(x => x && !S.up[x.id] && !x.locked); v.next = n || null; if (climb) { v.climb = climb; v.at = road ? ROAD[road][1] : ''; } }
-    last = { S, v }; return v; };
+    if (JOURNEY && v && climb) v.ride = toRide(); last = { S, v, n: Object.keys(S.up).length }; return v; };
   /* is there a road he can walk right now and has not finished? */
   const IN = { geyserite: () => ST.cable7, northlight: () => ST.cable7, ivory: () => ST.cable7, skycoral: () => L6.open(), cogstone: () => ST.cable10, runeslate: () => L6.open(), anchorlead: () => L6.open(), sunglass: () => ST.cable12, emery: () => L7.open(), pumice: () => L7.open() };
   way.roadOpen = k => !!S && (k ? [k] : Object.keys(IN)).some(q => IN[q] && IN[q]() && !ROAD[q][0]()); way.waits = k => !!ROAD[k] && !ROAD[k][0](); /* grows at the end of a road he has not finished */

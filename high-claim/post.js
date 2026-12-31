@@ -102,8 +102,8 @@ function blit(m, target) { fsQuad.material = m; renderer.setRenderTarget(target)
 const sv = V3();
 function renderFrame() {
   const L = LEVELS[level]; renderer.info.reset(); lampSync(); shadeAim(); cullStep(); renderer.shadowMap.autoUpdate = false; const safe = window.SAFE_RUNG | 0; /* crash.js: after a lost picture one part is switched off for a while, to find which part the console cannot hold. 1 sun shafts, 2 glow, 4 shadows redrawn less often, 8 glow added in the last pass */ if (safe & 4 ? P.uFrame.value % 8 === 0 : (P.uFrame.value % 2 === 0 || L.shadow > 1024)) renderer.shadowMap.needsUpdate = true; // shadows redrawn every other frame on the light levels
-  camera.updateMatrixWorld(); P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
-  renderer.setRenderTarget(RT.scene); shjEnd(); try { renderer.render(scene, camera); } finally { shjEnd(); } shjStep(); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
+  camera.updateMatrixWorld(); if (!renderer.shadowMap.needsUpdate && shvJump()) renderer.shadowMap.needsUpdate = true; P.uInvP.value.copy(camera.projectionMatrixInverse); P.uProj.value.copy(camera.projectionMatrix); P.uCamW.value.copy(camera.matrixWorld); P.uCam.value.copy(camera.position); P.uFrame.value = (P.uFrame.value + 1) % 64;
+  renderer.setRenderTarget(RT.scene); shjEnd(); SHV.game = true; try { renderer.render(scene, camera); } finally { SHV.game = false; shjEnd(); } shjStep(); P.tScene.value = RT.scene.texture; P.tDepth.value = RT.scene.depthTexture;
   if (L.ao) { blit(aoMat, RT.ao); P.tAO.value = RT.ao.texture; } if (L.vol) { blit(volMat, RT.cloud); P.tCloud.value = RT.cloud.texture; }
   const hdr = RT.hdr || RT.scene; if (RT.hdr) blit(compMat, RT.hdr); P.tHDR.value = hdr.texture;
   sv.copy(U.uSun.value).multiplyScalar(1000).add(camera.position).project(camera); const f = camera.getWorldDirection(V3()).dot(U.uSun.value); P.uSunS.value.set(sv.x * .5 + .5, sv.y * .5 + .5, smooth(.1, .5, f) * .62); if (f < .05) P.uSunS.value.set(.5, .5, 0); if (safe & 1) { if (renderFrame.dark !== RT.shaft) { P.uSunS.value.z = 0; blit(shaftMat, RT.shaft); renderFrame.dark = RT.shaft; } } else { blit(shaftMat, RT.shaft); renderFrame.dark = null; } P.tShaft.value = RT.shaft.texture;
@@ -238,13 +238,31 @@ function shjBegin() { /* at the start of every shadow picture: check every joine
   const R = SHJ.root, ch = R.children, k = ch.indexOf(SHJ.end); if (k !== ch.length - 1) { ch.splice(k, 1); ch.push(SHJ.end); } /* the marker stays last: when the shadow reaches it, all joined shapes have been drawn */
   if (R.parent !== scene) { scene.children.push(R); R.parent = scene; } R.visible = true; }
 function shjEnd() { const R = SHJ.root; R.visible = false; if (R.parent === null) return; const ch = R.parent.children, i = ch.lastIndexOf(R); if (i >= 0) ch.splice(i, 1); R.parent = null; }
+/* ---------- only shadows he can see ----------
+   A piece throws its shadow along the sunlight. Slide the ball round a piece from where it stands to the end of the shadow
+   square: when that whole path stays outside the picture, no shadow of it can be seen, so it is left out of this shadow
+   picture. The picture on the screen is the same dot for dot. The view is taken a little wider (6 degrees and 1.5 m) because a shadow
+   picture serves two frames; if the camera jumps further than that in between, the shadow is drawn again at once.
+   Pieces left out are still followed, so the joined shapes are made and kept as before. window.NO_SHV = 1 switches it off. */
+const SHV = { on: false, p: new Float64Array(15), c: new T.Vector3(), q: new T.Vector3(), l: new T.Vector3(), d: new T.Vector3(), r: new T.Vector3(), u: new T.Vector3(), f: new T.Vector3(), f0: new T.Vector3(), c0: new T.Vector3(), has: false, out: 0, kept: 0 };
+function shvAim() { /* at the start of a shadow picture: the five sides of the view, all through the camera */
+  const V = SHV, e = camera.matrixWorld.elements; V.out = V.kept = 0; V.on = false; if (window.NO_SHV || !SHV.game || !camera.isPerspectiveCamera || camera.view && camera.view.enabled) return;
+  V.r.set(e[0], e[1], e[2]).normalize(); V.u.set(e[4], e[5], e[6]).normalize(); V.f.set(-e[8], -e[9], -e[10]).normalize(); V.c.set(e[12], e[13], e[14]); V.f0.copy(V.f); V.c0.copy(V.c); V.has = true;
+  const t = 1 / camera.projectionMatrix.elements[5], h = Math.atan(1 / camera.projectionMatrix.elements[0]) + .105, v = Math.atan(t) + .105, sh = Math.sin(h), ch = Math.cos(h), sv = Math.sin(v), cv = Math.cos(v), P = V.p; let i = 0;
+  for (const [a, w, b] of [[sh, V.r, -ch], [sh, V.r, ch], [sv, V.u, -cv], [sv, V.u, cv], [1, V.r, 0]]) { P[i++] = V.f.x * a + w.x * b; P[i++] = V.f.y * a + w.y * b; P[i++] = V.f.z * a + w.z * b; }
+  V.l.setFromMatrixPosition(sunLight.matrixWorld); V.d.setFromMatrixPosition(sunLight.target.matrixWorld).sub(V.l).normalize(); V.on = true; }
+function shvSees(o) { const V = SHV; if (!V.on) return true; const bs = o.boundingSphere || o.geometry.boundingSphere; if (!bs) return true; const q = V.q.copy(bs.center).applyMatrix4(o.matrixWorld), r = bs.radius * o.matrixWorld.getMaxScaleOnAxis() + (o.isSkinnedMesh ? 5.5 : 1.5), d = V.d, P = V.p;
+  const L = Math.max(0, sc.camera.far - ((q.x - V.l.x) * d.x + (q.y - V.l.y) * d.y + (q.z - V.l.z) * d.z)) + r; q.sub(V.c);
+  for (let i = 0; i < 15; i += 3) { const a = P[i] * q.x + P[i + 1] * q.y + P[i + 2] * q.z, b = (P[i] * d.x + P[i + 1] * d.y + P[i + 2] * d.z) * L; if (a + (b > 0 ? b : 0) < -r) { V.out++; return false; } }
+  V.kept++; return true; }
+function shvJump() { /* has the camera left what the last shadow picture was made for */ const V = SHV; if (!V.has || !V.on) return false; const e = camera.matrixWorld.elements; return Math.hypot(e[12] - V.c0.x, e[13] - V.c0.y, e[14] - V.c0.z) > 1.4 || -(e[8] * V.f0.x + e[9] * V.f0.y + e[10] * V.f0.z) < .9952; }
 SHJ.fr = { /* stands in for the shadow's own in-or-out test: the same test, but a joined piece is left to its joined shape */
   intersectsSprite(o) { return sc._frustum.intersectsSprite(o); },
-  intersectsObject(o) { if (o === SHJ.end) { SHJ.root.visible = false; return false; } let r = SHJ.rec.get(o); if (r === undefined) r = shjNew(o); if (r === 0) return sc._frustum.intersectsObject(o); if (r.chunk !== null) return false; if (!sc._frustum.intersectsObject(o)) return false;
+  intersectsObject(o) { if (o === SHJ.end) { SHJ.root.visible = false; return false; } let r = SHJ.rec.get(o); if (r === undefined) r = shjNew(o); if (r === 0) return o.count !== 0 && sc._frustum.intersectsObject(o) && shvSees(o); if (r.chunk !== null) return false; if (!sc._frustum.intersectsObject(o)) return false;
     const P_ = SHJ.pass; if (r.seen !== P_ - 1 || !shjSame(r)) { shjSnap(r); r.since = P_; } r.seen = P_;
     if (r.q === 0 && P_ - r.since >= SHJ.STILL << Math.min(r.strikes * 2 + r.flick, 6) && shjFit(r)) { const bs = o.boundingSphere || o.geometry.boundingSphere, e = o.matrixWorld.elements, c = bs.center, C = SHJ.CELL, x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], y = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13], z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14]; r.key = (r.inst ? 'i' + r.geo.id + ':' + r.mat.id + ':' + (r.cdm ? r.cdm.id : 0) + ':' + (o.instanceColor ? 1 : 0) : 'm' + r.side) + ':' + Math.floor(x / C) + ':' + Math.floor(y / C) + ':' + Math.floor(z / C); r.q = 1; let l = SHJ.wait.get(r.key); if (l === undefined) SHJ.wait.set(r.key, l = []); l.push(r); if (l.length === 2) SHJ.hot.push(r.key); }
-    return true; } };
-sc.getFrustum = function () { if (window.NO_SHJ) { if (SHJ.chunks.length || SHJ.job || SHJ.wait.size) shjOff(); return this._frustum; } shjBegin(); return SHJ.fr; };
+    return shvSees(o); } };
+sc.getFrustum = function () { if (window.NO_SHJ) { if (SHJ.chunks.length || SHJ.job || SHJ.wait.size) shjOff(); return this._frustum; } shjBegin(); shvAim(); return SHJ.fr; };
 function shjAdd(J, r) { /* copy one piece into the joined shape, in its place; corners at the same spot are stored once */
   const o = r.o, g = o.geometry, A = g.attributes.position.array, n = g.attributes.position.count, ix = g.index ? g.index.array : null, ni = ix ? ix.length - ix.length % 3 : n - n % 3, e = o.matrixWorld.elements, flip = o.matrixWorld.determinant() < 0, tab = SHJ.tab, f = SHJ.f32, u = SHJ.u32, pos = J.pos, nv0 = J.nv; if (J.ni + ni > J.idx.length) return false; if (SHJ.map.length < n) SHJ.map = new Uint32Array(n * 2); const map = SHJ.map; let nv = J.nv;
   for (let i = 0, k = 0; i < n; i++, k += 3) { const x = A[k], y = A[k + 1], z = A[k + 2]; f[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; f[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; f[2] = e[2] * x + e[6] * y + e[10] * z + e[14]; let h = (Math.imul(u[0], 73856093) ^ Math.imul(u[1], 19349663) ^ Math.imul(u[2], 83492791)) & 131071, j;

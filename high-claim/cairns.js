@@ -48,7 +48,7 @@ const cairns = (() => {
       else toast(`Cairn raised: ${fee} coins from the guild. ${l} of ${inSky(s.band).length} islands in ${skyName(s.band)} still to mark.`, 5000); Save.dirty = true; Save.tick && Save.tick(true); } }; stations.push(s.st); });
 
   tick.push((t, dt) => {
-    if (!S || !state.play) return; if (!ready) init(); if (!on()) { stakes.count = piles.count = 0; return; } const got = store(); let a = 0, b = 0, p = hero.pos;
+    if (!S || !playing()) return; if (!ready) init(); if (!on()) { stakes.count = piles.count = 0; return; } const got = store(); let a = 0, b = 0, p = hero.pos;
     if (rise) { rise.t += dt; const s = rise.s, step = Math.min(5, Math.floor(rise.t / .22)); while (rise.n < step) { rise.n++; sfx('clink', .7 + rise.n * .12, .5); gkit.puff(s.x, s.y + rise.n * .2, s.z, .35, .6, (Math.random() - .5) * 1.2, .3, (Math.random() - .5) * 1.2); }
       if (rise.t > 1.25 && !rise.done) { rise.done = 1; sfx('ding', 1.3, .5); if (rise.sky) sfx('fanfare'); gkit.burst(s.x, s.y + 2, s.z, brass, rise.sky ? 20 : 10, rise.sky ? 2.6 : 1.6, .08, 3); } if (rise.t > 2) rise = null; }
     for (const s of sites) { if (!ISLES[s.k].group.visible || Math.abs(s.x - p.x) > 260 || Math.abs(s.z - p.z) > 260) continue; D.position.set(s.x, s.y, s.z); D.rotation.set(0, 0, 0); D.scale.set(1, 1, 1);

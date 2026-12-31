@@ -53,6 +53,9 @@ vec3 skyCalm(vec3 d){
   vec3 c = mix(h, uMid, smoothstep(-.02, .26, y));
   return mix(c, uTop, smoothstep(.12, .85, y));
 }`;
+/* A plant that was cleared away is one scaled to nothing. It still swayed a little, and its surface direction was 0 / 0: one such pixel, spread by the glow, turned the whole picture black for a frame. Now it is put outside the picture. */
+const NOTHING_ = '\n#ifdef USE_INSTANCING\n  if (dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz) < 1e-12) gl_Position = vec4(2., 2., 2., 1.);\n#endif\n';
+T.ShaderChunk.project_vertex += NOTHING_;
 /* fog melts everything into the sky colour behind it */
 T.ShaderChunk.fog_pars_vertex = 'varying vec3 vFogRel;';
 T.ShaderChunk.fog_vertex = 'vFogRel = (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;';
@@ -92,7 +95,7 @@ const SWAY = /* glsl */`
   wp.xz += away2 / max(hd2, .05) * push2 * bk * .8; wp.y -= push2 * bk * .55;
 ${BLOW ? `if (uBlowK > 0.) { vec2 aw3 = wo.xz - uBlow.xz; float hd3 = length(aw3), p3 = smoothstep(uBlow.w + .35, uBlow.w - .15, hd3) * smoothstep(uBlow.w - 3.4, uBlow.w - .4, hd3) * smoothstep(3., 1., abs(wo.y - uBlow.y)) * uBlowK * uPush; wp.xz += aw3 / max(hd3, .05) * p3 * bk * .8; wp.y -= p3 * bk * .42; }
 ` : ''}  vec4 mvPosition = viewMatrix * wp;
-  gl_Position = projectionMatrix * mvPosition;`;
+  gl_Position = projectionMatrix * mvPosition;${NOTHING_}`;
 // opts: sway, bendH, push, leaf (light glowing through), glow (night emissive multiplier), rim
 function patch(m, o = {}) {
   const key = JSON.stringify(o);
@@ -175,3 +178,6 @@ function groundShade(lists, extra = []) {
     for (const o of l) { if (Math.abs(g.y - o.y) > 3.5) continue; const d = Math.hypot(g.x - o.x, g.z - o.z); if (d < o.r) { const t = 1 - d / o.r; lit *= 1 - o.a * t * t * (3 - 2 * t); } }
     if (lit < .995) { const a = (1 - lit) * (k === 'grass' ? 1 : .6); (g.c ||= C('#fff')); g.c.r *= 1 - a * 1.0; g.c.g *= 1 - a * .86; g.c.b *= 1 - a * .62; } }
 }
+
+/* playing(): true while he plays, and for one short pass on the title in which every piece that waits for play takes its place (settle, main.js) */
+let settling = 0; const playing = () => settling > 0 || state.play;

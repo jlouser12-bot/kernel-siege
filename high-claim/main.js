@@ -69,7 +69,7 @@ function readPad(dt) {
   if (b.some((v, i) => v && !prev[i])) sfx('wake');
   if (state.aStart) { if (b[0]) o.jump = false; else state.aStart = false; } /* the press that starts the game does not also make him jump: A counts again once it is let go */
   if (!state.play) { if (hit(0)) { start(); state.aStart = typeof TitleView !== 'undefined' && !!TitleView; o.jump = false; prev = b; return o; } }
-  else if (state.panel) {
+  else if (state.panel) { if (b[0]) state.aStart = true; /* the A that picks a line in a menu, or ends a scene, does not also make him jump when it closes: A counts again once it is let go */
     // stick or D-pad moves the selection, with a gentle repeat when held
     const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dir = b[12] || ay < -.6 ? 'up' : b[13] || ay > .6 ? 'down' : b[14] || ax < -.6 ? 'left' : b[15] || ax > .6 ? 'right' : '';
     const i = { a: hit(0), b: hit(1) || hit(11) || (hit(3) && state.panel === 'pack'), x: hit(2), lb: hit(4), rb: hit(5) };
@@ -86,6 +86,7 @@ function readPad(dt) {
 
 /* ---------- movement ---------- */
 let jumpBuf = 0, coyote = 0, jumpHeld = false, airJumps = 0, liftLeft = 0, glideS = 0, wasGliding = false, glideTop = 0, wasStoop = false, diveY = 0, diveT = 0, pullUp = 0, landRun = 0, airGlide = 0; const safe = V3(5, 3, 18);
+const flareOn = typeof flare !== 'undefined' && !!flare;
 function step(dt, pad, mining) {
   const free = state.play && !state.panel && !state.falling;
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.mx + (pad?.x || 0), mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.my + (pad?.y || 0);
@@ -97,9 +98,9 @@ function step(dt, pad, mining) {
   state.camYaw -= camV.x * dt + (fp ? touch.lx * .0042 * sens : 0); state.camPitch = clamp(state.camPitch + camV.y * dt + (fp ? touch.ly * .0034 * sens * (S.settings.invertY ? -1 : 1) : 0), -1.05, 1.3); touch.lx = touch.ly = 0;
   const v = hero.vel, p = hero.pos;
   if (state.zip) { // riding the cable
-    const z = state.zip, zc = z.c || zip, len = zc.A.distanceTo(zc.B); z.t += z.dir * dt * Math.max(15, len / 6) / len; if (ST.trolley && frostRoad.zip(z, zc, len, dt, held)) return; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p, zc); p.y -= 2.25;
+    const z = state.zip, zc = z.c || zip, len = zc.A.distanceTo(zc.B); z.t += z.dir * dt * Math.max(15, len / 6) / len * (typeof Journey !== 'undefined' && Journey ? Journey.pace(z, zc, len, dt, mz) : 1); if (ST.trolley && frostRoad.zip(z, zc, len, dt, held)) return; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p, zc); p.y -= 2.25;
     hero.yaw = Math.atan2((zc.B.x - zc.A.x) * z.dir, (zc.B.z - zc.A.z) * z.dir); v.set(Math.sin(hero.yaw) * 9, 0, Math.cos(hero.yaw) * 9); hero.grounded = false; hero.glide = 0;
-    if (done) { const e = z.dir > 0 ? zc.B : zc.A; p.set(e.x - Math.sin(hero.yaw) * -1.2, 0, e.z - Math.cos(hero.yaw) * -1.2); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); lastCamp = p.clone(); if (z.dir > 0) S.stats.spire = 1; }
+    if (done) { const e = z.dir > 0 ? zc.B : zc.A; const sd = typeof Journey !== 'undefined' && Journey ? Journey.step(e) : 1.2; p.set(e.x + Math.sin(hero.yaw) * sd, 0, e.z + Math.cos(hero.yaw) * sd); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); lastCamp = p.clone(); if (z.dir > 0) S.stats.spire = 1; }
     return;
   }
   if (state.rayRide) return roadN.ride(dt); if (state.launch) return launchers.fly(dt, held); if (state.frostMove) return frostRoad.move(dt, held, mx, mz); /* climbing ice or sliding a chute (frost.js) */ if (state.grapple && grapple.fly(dt, held, mx, mz)) return; /* on the grapple line (grapple.js) */ /* thrown by a bounce drum (launch.js) */
@@ -119,14 +120,15 @@ function step(dt, pad, mining) {
   const dA = clamp(.52 + (state.camPitch - .2) * 1.15, .16, 1.36), dR = clamp(diveT / (2.6 - dA * .8), 0, 1), dK = .28 + .72 * dR * dR * (3 - 2 * dR), dH = Math.cos(dA) / .868, dV = Math.sin(dA) / .497; /* dK: a dive starts gently and builds to full speed over about two seconds, sooner when it is steep */
   hero.dive += ((stoop ? 1 : 0) - hero.dive) * eg; hero.flare += ((gliding && !stoop && glideS > ST.glideSpeed * 1.15 ? 1 : 0) - hero.flare) * eg;
   if (gliding) { if (!wasGliding) glideS = ST.glideSpeed; const tS = ST.glideSpeed * (stoop ? 1 + (2.1 * dH - 1) * (dH < .48 ? 1 : dK) : 1); glideS += (tS - glideS) * (1 - Math.exp(-(tS > glideS ? 1.25 : stoop ? 2 : .3) * dt)); } wasGliding = gliding;
-  const gh = gliding ? p.y - groundAt(p.x, p.z, p.y + .5) : 99; hero.landing = lerp(hero.landing || 0, gliding && !stoop && gh < 3.4 && v.y < 0 ? 1 : 0, 1 - Math.exp(-7 * dt)); hero.pulling = lerp(hero.pulling || 0, pullUp > 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
+  const FL = flareOn ? flare.step(dt, m, wx, wz, v, gliding, stoop || pullUp > 0 || (hero.vent || 0) > .2 || (typeof flaps !== 'undefined' && flaps.rising()) || (typeof roadN !== 'undefined' && !!roadN.lane(p))) : null; /* flare.js (HELD.flare): the stick pulled back low over ground */ if (FL) { wx = FL.x; wz = FL.z; glideS = Math.min(glideS, Math.max(ST.glideSpeed, glideS - 14 * dt)); }
+  const gh = gliding ? p.y - groundAt(p.x, p.z, p.y + .5) : 99; hero.landing = lerp(hero.landing || 0, gliding && !stoop && (FL || gh < 3.4) && v.y < 0 ? 1 : 0, 1 - Math.exp(-7 * dt)); hero.pulling = lerp(hero.pulling || 0, pullUp > 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
   if (!hero.grounded) airGlide = hero.glide; else if (airGlide > .4) { const hs = Math.hypot(v.x, v.z); airGlide = 0; if (hs > 7) { landRun = clamp(hs / 40, .2, .45); const c = Math.min(1, 11 / hs); v.x *= c; v.z *= c; } } else airGlide = 0; landRun = Math.max(0, landRun - dt); if (m > .3 && wx * v.x + wz * v.z < 0) landRun = 0;
   { const el = document.getElementById('ballo'), nb = typeof feats !== 'undefined' ? feats.balloons || 0 : 0, tx = nb ? `🎈 ${nb} balloon${nb > 1 ? 's' : ''} in tow: ${nb * 6}% slower. Unload to go faster.` : ''; if (el && el.textContent !== tx) { el.textContent = tx; el.hidden = !tx; } }
   const drag = typeof feats !== 'undefined' ? 1 - .06 * (feats.balloons || 0) : 1; /* each float-line balloon in tow costs 6% of his pace, on foot and in the air (Josh: carrying them is allowed, but he should want to unload) */
-  const sp = (gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1) * drag, acc = hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
+  const sp = (FL ? FL.v : gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1) * drag * (flareOn ? flare.settle(dt, m, hero.grounded) : 1), acc = FL ? FL.k : hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
   if (stoop && m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } // a stoop keeps going the way you face
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;
-  if ((m > .05 || (gliding && Math.hypot(v.x, v.z) > 1.2)) && !mining) { const want = Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; if (gliding) glideS = Math.max(Math.min(glideS, ST.glideSpeed * .88), glideS - Math.abs(tr) * 1.4); hero.lean = gliding ? lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .12, -.3, .3), 1 - Math.exp(-5 * dt)) : lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
+  if ((m > .05 || (gliding && Math.hypot(v.x, v.z) > 1.2)) && !mining) { const want = FL ? FL.h : Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; if (gliding) glideS = Math.max(Math.min(glideS, ST.glideSpeed * .88), glideS - Math.abs(tr) * 1.4); hero.lean = gliding ? lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .12, -.3, .3), 1 - Math.exp(-5 * dt)) : lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
   const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
   if (hero.grounded) { airJumps = Math.min(ST.airJumps, 1); /* one jump in the air at most; boots beyond the first make that jump stronger */ liftLeft = 1 + (ST.glideLift || 1); }
   if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; }
@@ -135,9 +137,9 @@ function step(dt, pad, mining) {
   const vent = hero.wantGlide && ST.glide ? vents.find(vn => (!vn.gate || vn.gate()) && p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
   hero.vent = lerp(hero.vent || 0, vent ? 1 : 0, 1 - Math.exp(-4 * dt)); const gl = hero.wantGlide && (v.y < 3 || vent || pullUp > 0 || (typeof flaps !== 'undefined' && flaps.rising())); hero.glide = lerp(hero.glide, gl ? 1 : 0, 1 - Math.exp(-dt * 9)); v.y -= (v.y > 0 && held ? 19 : 27) * dt; const lane = !vent && !hero.grounded && typeof roadN !== 'undefined' && roadN.lane(p); if (lane) { v.y -= 24 * dt; liftLeft = 0; pullUp = 0; const dr = Math.exp(-1.5 * dt); v.x *= dr; v.z *= dr; glideS = Math.min(glideS, ST.glideSpeed * .5); } /* sinking air on the north road: wings do not hold, jumps are pushed down */
   if (typeof flaps !== 'undefined') flaps.step(dt, pad, gl, stoop, vent, lane, free); /* wingbeats on RT with the wings out, and the fire wings' launch (flaps.js, HELD.flaps) */
-  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), vyT = lane ? -Math.max(13, ST.glideSink * 10) : stoop ? -Math.min(31, (ST.glideSink + 17) * dV) * dK : -ST.glideSink * Math.max(.55, 1 - over / ST.glideSpeed); // spare speed flattens the glide; it never climbs
+  if (gl) { const over = Math.max(0, glideS - ST.glideSpeed), vyT = lane ? -Math.max(13, ST.glideSink * 10) : stoop ? -Math.min(31, (ST.glideSink + 17) * dV) * dK : -Math.max(FL ? FL.sink : 0, ST.glideSink * Math.max(.55, 1 - over / ST.glideSpeed)); // spare speed flattens the glide; it never climbs
     if (v.y <= vyT + .05) { v.y += 27 * dt; v.y += (vyT - v.y) * (1 - Math.exp(-(stoop ? 3.4 : 7) * dt)); } // a short moment while the wings catch the air
-    if (!S.seen.wings && hero.glide > .9) { S.seen.wings = 1; Save.dirty = true; toast(state.pad ? 'Wings out. Steer with the stick, let go to hang in place. Hold LT to tuck in and dive; the speed carries you further afterwards.' : 'Wings out. Steer as before, let go to hang in place. Hold E to tuck in and dive; the speed carries you further afterwards.', 9000); } if (pullUp > 0 && !stoop && !vent) { if (v.y > vyT + .05) v.y += 27 * dt; v.y += (5.5 - v.y) * (1 - Math.exp(-4 * dt)); pullUp -= Math.max(v.y, 1.2) * dt; } if (vent) { v.y = lerp(v.y, clamp((vent.y1 + .8 - p.y) * 4, 3, 15), 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep your wings open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0 && !stoop && !vent) { liftLeft -= dt; v.y = Math.max(v.y, -.05); } // pulling back holds you level for a while; it does not climb
+    if (!S.seen.wings && hero.glide > .9) { S.seen.wings = 1; Save.dirty = true; toast(state.pad ? 'Wings out. Steer with the stick, let go to hang in place. Hold LT to tuck in and dive; the speed carries you further afterwards.' : 'Wings out. Steer as before, let go to hang in place. Hold E to tuck in and dive; the speed carries you further afterwards.', 9000); } if (pullUp > 0 && !stoop && !vent) { if (v.y > vyT + .05) v.y += 27 * dt; v.y += (5.5 - v.y) * (1 - Math.exp(-4 * dt)); pullUp -= Math.max(v.y, 1.2) * dt; } if (vent) { v.y = lerp(v.y, clamp((vent.y1 + .8 - p.y) * 4, 3, 15), 1 - Math.exp(-4 * dt)); if (!vent.seen) { vent.seen = 1; toast('An updraft. Keep your wings open and it carries you up.', 5000); } } if (ST.glideLift && mz > .5 && liftLeft > 0 && !stoop && !vent && !(FL && FL.sink)) { liftLeft -= dt; v.y = Math.max(v.y, -.05); } // pulling back holds you level for a while; it does not climb
     if (vent) glideTop = Math.max(glideTop, p.y + v.y * dt + .5); else if (p.y >= glideTop && v.y > 0) { v.y = 0; pullUp = 0; } } else glideTop = p.y; // the hard rule: only an updraft ever carries a glide above the height it began at v.y = Math.max(v.y, -32);
   if (ST.climb && !hero.grounded && !gl && v.y < 2 && v.y > -22) { // climbing spikes: catch a ledge just above and ahead
     const wl = Math.hypot(wx, wz), now = performance.now() / 1000, fx = wl > .05 ? wx / wl : Math.sin(hero.yaw), fz = wl > .05 ? wz / wl : Math.cos(hero.yaw), g2 = groundAt(p.x + fx * .9, p.z + fz * .9, p.y + 2.5);
@@ -146,7 +148,7 @@ function step(dt, pad, mining) {
   for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .3, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
   if (hero.grounded) { const g = groundAt(p.x, p.z, p.y + 1.2); const run2 = Math.hypot(p.x - ox, p.z - oz); if (g > p.y + .02 && (g - p.y) / Math.max(run2, .004) > 2.1) { p.x = ox; p.z = oz; v.x *= .5; v.z *= .5; } } else { const g = groundAt(p.x, p.z, p.y + 3); if (g > p.y + .55 && groundAt(ox, oz, p.y + 3) <= p.y + .55) { p.x = ox; p.z = oz; v.x = v.z = 0; } }
   if (!hero.grounded && !(state.climbed && performance.now() / 1000 - state.climbed < .5) && groundAt(p.x, p.z, p.y + .6) < -1e3) for (const i of islands) { const dx = p.x - i.x, dzz = p.z - i.z, r = Math.hypot(dx, dzz), o = i.R * 1.35; if (r > o || p.y > i.y + 1 || p.y < i.y - i.R * .9) continue; const lim = i.outline(Math.atan2(dzz, dx)) * (1.16 + .02 * (p.y - i.y) / i.R) + .5; if (r < lim) { const q = Math.min(lim - r, 9 * dt) / Math.max(r, .01); p.x += dx * q; p.z += dzz * q; } } // slide out from under an overhang
-  p.y += v.y * dt; const g = groundAt(p.x, p.z, p.y + (hero.grounded ? .75 : .6));
+  p.y += v.y * dt; const g = groundAt(p.x, p.z, p.y + (hero.grounded ? .75 : Math.max(.6, .05 - v.y * dt))); /* all the way back to where he was a frame ago: falling fast he went through whole islands, fell past it */
   if (v.y <= 0 && (p.y <= g || hero.grounded && p.y - g < .45)) {
     if (!hero.grounded && v.y < -4) { hero.squashV = clamp(v.y * .33, -7, -1.5); sfx('drop', .7); } p.y = g; v.y = 0; hero.grounded = true;
     if (Math.hypot(v.x, v.z) > 1 && [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) safe.copy(p);
@@ -202,15 +204,24 @@ let menuF = 0;
 function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); /* while a menu is open the world behind it is paused and mostly covered, so it is redrawn only every fourth frame, and not at all for the first few frames while the browser lays the menu out: the picture has dropped half a second after a menu opened */ menuF = state.panel && state.panel !== 'still' && state.panel !== 'reward' && state.panel !== 'ending' ? menuF + 1 : 0; if (!menuF || (menuF > 8 && menuF % 4 === 0)) renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
 function advance(dt) {
   state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
-  const paused = state.panel === 'pause' || ((state.panel === 'more' || state.panel === 'controls') && window.HELD && window.HELD.sofamenu) || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';
+  const paused = state.panel === 'pause' || (state.panel === 'pack' && (!hero.grounded || !!state.frostMove || !!state.launch || !!state.rayRide || !!state.ride)) /* the pack opened in the air, on the ice or on Skye: the game waits, so looking in it never drops him */ || ((state.panel === 'more' || state.panel === 'controls') && window.HELD && window.HELD.sofamenu) || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';
   const wantMine = state.play && !state.panel && (pad?.mine || keys.has('KeyE') || touch.mine) && !(typeof flaps !== 'undefined' && flaps.hold()); /* with the wings out RT beats them (flaps.js), so the pick rests */
   const mining = paused ? false : updateGame(dt, wantMine && !state.ride);
   applyLook();
   for (const f of tick) f(t, dt);
   if (!paused) { let left = dt; if (dt > .025) { step(dt / 2, pad, mining); left = dt / 2; } step(left, pad, mining); }
-  hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); trails.step(); UI.hud();
+  hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); trails.step(); UI.hud(); if (!state.play && !settled && Save.cloudState !== 'connecting') settle(t);
   const c = state.play || (typeof TitleView !== 'undefined' && TitleView && TitleView.here()) ? hero.pos : V3(3, 0, -4), s = 68 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
 }
+
+/* Nothing pops in when he presses A: a good many pieces (belts, dials, the barge, outposts, posts and jars) take their place on the first
+   frame of play. One pass on the title, a thousandth of a second long, lets them do it there. It waits until the account has answered, because
+   where some of them stand is in the save. Nothing is written and nothing is said in that pass: a message waits for the first moment of play. */
+let settled = false; const heldBack = []; let heldAt = 0;
+{ const toast0 = toast; toast = function (...a) { if (settling) { heldBack.push(a); return; } return toast0.apply(this, a); }; const sfx0 = sfx; sfx = function (...a) { if (settling) return; return sfx0.apply(this, a); };
+  tick.push(t => { if (heldBack.length && state.play && !state.panel && t > heldAt) { heldAt = t + 6; toast(...heldBack.shift()); } }); }
+function settle(t) { settled = true; const dirty = Save.dirty, st = Save.tick; settling = 1; Save.tick = () => { }; /* twice: what one piece puts down, another makes room for */
+  try { for (let i = 0; i < 2; i++) for (const f of [...tick]) try { f(t, .001); } catch (e) { console.warn('settle', e); } } finally { settling = 0; Save.tick = st; Save.dirty = dirty; } }
 
 /* ---------- start ---------- */
 if (onXbox) document.body.classList.add('xbox');

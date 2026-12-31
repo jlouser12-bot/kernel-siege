@@ -98,8 +98,9 @@ const Sound = (() => {
   const st = () => (typeof S !== 'undefined' && S) ? S.settings : null;
   const vol = () => { const s = st(); return hidden || !s || s.sound === false ? 0 : s.vol === undefined ? VOL0 : s.vol; };
   const musVol = () => { const s = st(); return !s || s.music === false ? 0 : s.musicVol === undefined ? MUS0 : s.musicVol; };
+  let setTo = ''; const wanted = () => vol() + '/' + musVol();
   function applyVolume(fast) {
-    if (!ctx) return; const t = ctx.currentTime, k = fast ? .03 : .25;
+    if (!ctx) return; const t = ctx.currentTime, k = fast ? .03 : .25; setTo = wanted();
     sfxBus.gain.setTargetAtTime(curve(vol(), VOL0), t, k); musBus.gain.setTargetAtTime(vol() > 0 ? curve(vol(), VOL0) * curve(musVol(), MUS0) : 0, t, k);
   }
   function make() {
@@ -393,7 +394,7 @@ const Sound = (() => {
   }
 
   // Runs every frame but does almost nothing: a few number compares, real work about eight times a second and once per chord.
-  function frame(tm, dt) {
+  function frame(tm, dt) { if (ctx && started && wanted() !== setTo) applyVolume(true); /* the browser may let sound begin before his save is there: the volume was then set to nothing and stayed so */
     if (!ctx) return; if (ctx.state !== 'running') { slow += dt; if (slow > 1.5) { slow = 0; wake(); } return; } if (!started) begin();
     const now = ctx.currentTime;
     if (typeof hero !== 'undefined') { const gl = hero.glide > .5; if (gl && !wasGlide && state.play) play('wings'); wasGlide = gl; }
@@ -410,8 +411,8 @@ const Sound = (() => {
     slow += dt; if (slow < .125) return; slow = 0;
     if (typeof hero !== 'undefined' && wind) {
       const air = hero.grounded ? 0 : Math.min(1, Math.max(0, (hero.vel.length() - 5) / 22)), high = Math.min(1, Math.max(0, hero.pos.y / 300)), menu = state.play ? 1 : .5, still = 1 - .4 * nightAmt(); // nights are quieter
-      wind.g.gain.setTargetAtTime((.055 + high * .03 + air * .05) * menu * still, now, .6); wind.lo.frequency.setTargetAtTime(480 + high * 260 + air * 500, now, .5);
-      wind.hg.gain.setTargetAtTime(air * air * .2, now, .25); wind.hi.frequency.setTargetAtTime(700 + air * 1300, now, .3);
+      const sw = hero.airSwell || 0; /* airfeel.js: moving air round him */ wind.g.gain.setTargetAtTime((.055 + high * .03 + air * .05 + sw * .045) * menu * still, now, .6); wind.lo.frequency.setTargetAtTime(480 + high * 260 + air * 500 + sw * 240, now, .5);
+      wind.hg.gain.setTargetAtTime(air * air * .2 + sw * .03, now, .25); wind.hi.frequency.setTargetAtTime(700 + air * 1300, now, .3);
     }
     if (wind && typeof hero !== 'undefined' && typeof S !== 'undefined' && S) { machineLevels(now); engineTicks(now); if (NEW) heardTick(now); ends = roadEnds(); if (VOX && !asks) remember(); }
   }

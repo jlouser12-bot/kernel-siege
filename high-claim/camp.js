@@ -119,8 +119,13 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   /* He may still be holding the stick from before the fall. It rests until he lets go of it once, or for a second and a half.
      If he is still holding that same push after that, he walks, but it stops short of an edge until he lets go or steers anew. (Called from step in main.js, x and z are the way he would go.) */
   const REST = 1.5; let stickT = 0, held = null;
+  /* a bounce drum within three metres that way: stepping on it would throw him off the island he just woke on */
+  const drumAhead = (p, a, b) => typeof launchers !== 'undefined' && launchers.drums().concat(launchers.fixed || []).some(d => { const x = d.x - p.x, z = d.z - p.z, f = x * a + z * b; return Math.abs(d.y - p.y) < 3 && f > 0 && f < 4.2 && Math.abs(x * b - z * a) < 1.9; });
   const hold = (x, z, dt) => { if (stickT <= 0 && !held) return false; const m = Math.hypot(x, z); if (m < .15) { stickT = 0; held = null; return false; }
     if (!held) held = { x, z, c: state.camYaw, t: 0 }; if (Math.hypot(x - held.x, z - held.z) > .5 || Math.abs(state.camYaw - held.c) > .6 || hero.vel.y > 2.5 || held.t > 10) { if (stickT > 0) { stickT -= dt; return true; } held = null; return false; } /* he steers, looks round, jumps or has walked on for ten seconds: he means it */
-    if (stickT > 0) { stickT -= dt; return true; } const p = hero.pos, c = Math.cos(state.camYaw), s = Math.sin(state.camYaw); if (hero.grounded && reach(p.x, p.y, p.z, (x * c + z * s) / m, (z * c - x * s) / m, 3) < 3) return true; held.t += dt; return false; };
+    if (stickT > 0) { stickT -= dt; return true; } const p = hero.pos, c = Math.cos(state.camYaw), s = Math.sin(state.camYaw); { const a = (x * c + z * s) / m, b = (z * c - x * s) / m; if (hero.grounded && (reach(p.x, p.y, p.z, a, b, 3) < 3 || drumAhead(p, a, b))) return true; } held.t += dt; return false; };
+  /* Skye set him down, or the safety line pulled him back, right by the edge he left: the stick he still holds rests here too */
+  tick.push(() => { if (typeof griffin !== 'undefined' && griffin && griffin.carry && griffin.carry.kind === 'catch') { stickT = REST; held = null; } });
+  if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const x = hero.pos.x, h = hero.pos.y, z = hero.pos.z, y = r0.apply(this, arguments); /* only when it really moved him: low down in the cloud sea it is asked every frame and just says yes */ if (y && Math.hypot(hero.pos.x - x, hero.pos.y - h, hero.pos.z - z) > 3) { stickT = REST; held = null; } return y; }; }
   return { wake, choose, places, restore, hold, room, inland, face, covered, gather, plan };
 })() : null;

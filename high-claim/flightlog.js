@@ -69,7 +69,7 @@ const flightlog = (() => {
   let inited = false, air = null, last = V3(), hadGround = false, dv = null;
   const tainted = () => state.ride || state.zip || state.skiff || state.launch || (typeof streams !== 'undefined' && streams.inside);
   tick.push((t, dt) => {
-    if (!S || !state.play) return; if (!inited) { inited = true; init(); }
+    if (!S || !playing()) return; if (!inited) { inited = true; init(); }
     const o = on(); if (GS.visible !== o) { GS.visible = GM.visible = o; solid(o); if (o) hang(); } if (!o) { air = null; return; }
     const p = hero.pos;
     if (state.falling) { air = null; hadGround = false; return; }

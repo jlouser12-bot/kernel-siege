@@ -111,7 +111,7 @@ const cloudline = (() => {
     for (let a = 0; a < 8; a++) { const dx = Math.sin(a * .7854), dz = Math.cos(a * .7854); if (dx * f[0] + dz * f[1] > .3 && open(dx, dz)) { spot.ok = true; spot.dx = dx; spot.dz = dz; spot.k = k; return; } }
   }
   let asking = false; // other stations may ask about this one from their own hidden(): never answer by asking them back
-  const crowded = () => { if (asking) return false; asking = true; try { return near(); } finally { asking = false; } }, near = () => stations.some(s => s !== st && !(s.hidden && s.hidden()) && Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z) < (s.r || 2) + .4 && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3);
+  const crowded = () => { if (asking) return false; asking = true; try { return near(); } finally { asking = false; } }, near = () => stations.some(s => s !== st && !(window.BESTX && s.id === 'gpet') && !(s.hidden && s.hidden()) && Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z) < (s.r || 2) + .4 && Math.abs((s.y ?? hero.pos.y) - hero.pos.y) < 3);
 
   /* ----- fishing ----- */
   let fish = null; const rnd = (a, b) => a + Math.random() * (b - a);

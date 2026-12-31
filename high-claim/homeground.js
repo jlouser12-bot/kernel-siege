@@ -208,7 +208,7 @@ const homeGround = (() => {
   const mown = (x, z, tall) => Math.max(read(goal, x, z, D), read(goal, x, z, P)) > (tall ? .42 : .5) || lamps.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < .1);
 
   addEventListener('DOMContentLoaded', () => { if (typeof yard === 'undefined' || !yard.refresh) return; yard.mow = mown; yard.dress(lay); let wait = 0, sig = '', step = 0;
-    tick.push((t, dt) => { if (typeof S === 'undefined' || !S || !state.play || Math.abs(hero.pos.y - main.y) > 90 || Math.hypot(hero.pos.x, hero.pos.z) > 110) return;
+    tick.push((t, dt) => { if (typeof S === 'undefined' || !S || !playing() || Math.abs(hero.pos.y - main.y) > 90 || Math.hypot(hero.pos.x, hero.pos.z) > 110) return;
       if (moving > 0 && (step -= dt) < 0) { step = .1; let d = 0; for (let i = 0; i < now.length; i++) { const e = goal[i] - now[i]; if (e) { now[i] = Math.abs(e) < .01 ? goal[i] : now[i] + e * .16; d = 1; } } send(); moving = d; } // new ground wears in over a few seconds
       if ((wait -= dt) < 0) { wait = 1.5; if (yard.lay) return; const pl = places(); for (const q of pl) { const o = was.get(q.s); if (o && !/^(stock|bench|smelter)$/.test(q.id) && Math.hypot(o[0] - q.x, o[1] - q.z) > .05) roams.add(q.s); was.set(q.s, [q.x, q.z]); } const s = pl.filter(q => !roams.has(q.s)).map(q => q.id + q.x.toFixed(1) + q.z.toFixed(1)).join(); if (s !== sig) { sig = s; yard.refresh(); } } }); });
   const api = { prep, bare, mown, get mat() { return mat; }, get lamps() { return lamps; }, get rocks() { return rocks; }, now, goal, read, COURT, tex, bank };

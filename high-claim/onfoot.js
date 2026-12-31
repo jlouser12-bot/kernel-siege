@@ -49,7 +49,7 @@
 
   let wasG = true, wasGlide = 0, wasDive = 0, wasVy = 0, side = 0, noseat = 0, stepT = 0;
   hero.foot = (t, dt) => { const p = hero.pos, sp = Math.hypot(hero.vel.x, hero.vel.z), g = hero.grounded, A = hero.air, GL = hero.glide, Mn = hero.mine, run = hero.run, ph = hero.phase, idle = Math.sin(t * 2.1); let W = hero.w; if (dt > .1) dt = .1;
-    const other = state.zip || state.ride || state.skiff || state.grapple || state.launch || state.frostMove || state.rayRide || (typeof griffin !== 'undefined' && (griffin.sad || griffin.sadWant)) || (typeof madeit !== 'undefined' && madeit.on) || state.panel === 'reward' || state.panel === 'ending';
+    const other = state.zip || state.ride || state.skiff || state.grapple || state.launch || state.frostMove || state.rayRide || (typeof griffin !== 'undefined' && (griffin.sad || griffin.sadWant)) || (typeof madeit !== 'undefined' && madeit && madeit.on) || state.panel === 'reward' || state.panel === 'ending';
     F.k = other ? Math.max(0, F.k - dt * 8) : Math.min(1, F.k + dt * 5); const own = F.k * (1 - clamp(GL * 1.6)) * (1 - clamp((hero.soar || 0) * 3)), kF = own * (1 - A);
 
     /* ---- what just happened ---- */
