@@ -1,0 +1,4 @@
+// the far copy beside the near shape at the size it has when it swaps (each pair: near, far)
+const sc=new T.Scene();sc.background=C('#8fb0d0');sc.add(new T.HemisphereLight('#cfe0ff','#807868',1.6));const L=new T.DirectionalLight('#fff0dd',2.6);L.position.set(6,9,8);sc.add(L);const m=new T.MeshLambertMaterial({vertexColors:true});
+[4,5,6,7].forEach((s,j)=>['t0','t1','t2'].forEach((k,i)=>{const g=(FLORA.KITS[s]||FLORA.MAKE[s]())[k];[g,g.userData.far].forEach((q,n)=>{const o=new T.Mesh(q,m);o.position.set((j%2)*46-44+i*14+n*6.5,j<2?5:-6,0);sc.add(o)})}));
+const cam=new T.PerspectiveCamera(30,1280/720,1,500);cam.position.set(1,2,96);cam.lookAt(0,2,0);renderer.setRenderTarget(null);renderer.autoClear=true;renderer.render(sc,cam);const im=new Image();im.src=renderer.domElement.toDataURL();im.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99999';document.body.append(im);await im.decode();await shotRaw('lod')

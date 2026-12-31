@@ -1,0 +1,23 @@
+diff --git a/dress.js b/dress.js
+--- a/dress.js
++++ b/dress.js
+@@ -213,7 +213,7 @@
+   const landOf = isl => isl.group.children.find(o => o.isMesh && o.material === MAT.land && !o.userData.dress);
+   function scan(now) {
+     if (now - scanAt < 4 && now < 1e9) return; scanAt = now; cand.length = 0; grassM.length = 0;
+-    const lands = new Set(islands.map(landOf)), tuft = [tuftGeo, tuftGeo.userData.lite, flowerGeo, flowerGeo.userData.lite], skipRoot = new Set([typeof hero !== 'undefined' && hero.root]);
++    const lands = new Set(islands.map(landOf)), tuft = [tuftGeo, tuftGeo.userData.lite, flowerGeo, flowerGeo.userData.lite, ...(typeof FLORA !== 'undefined' && FLORA ? FLORA.small() : [])], skipRoot = new Set([typeof hero !== 'undefined' && hero.root]);
+     const walk = o => {
+       if (skipRoot.has(o) || o.userData.dress) return;
+       if (o.isMesh && o.geometry && !o.isSkinnedMesh && !lands.has(o) && o.geometry.attributes.position) {
+diff --git a/world.js b/world.js
+--- a/world.js
++++ b/world.js
+@@ -124,6 +124,7 @@ function patchStep(m, keep, thin) {
+   m.onBeforeRender = (r, sc, cam) => { const d = bs.center.distanceTo(cam.position) - bs.radius; m.count = d < thin ? all : keep; if (!lite) return; const on = m.geometry === lite; if (on ? d < at - 1.5 : d > at) { m.geometry = on ? near : lite; if (typeof ADMIT !== 'undefined') ADMIT.ok.add(m.geometry); } };
+ }
+ function scatterOne(geo, mat, list, cast, depth, parent, far) {
++  if (typeof FLORA !== 'undefined' && FLORA) geo = FLORA.dress(geo, list); // from sky 4 up the same spots carry that sky's own plants (flora.js)
+   const m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
+   list.forEach((o, i) => { e.set(o.rx || 0, o.ry || 0, o.rz || 0); M.compose(V3(o.x, o.y, o.z), q.setFromEuler(e), V3(o.s, o.s * (o.sy || 1), o.s)); m.setMatrixAt(i, M); m.setColorAt(i, o.c || C('#fff')); });
+   m.castShadow = cast; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; parent.add(m); if (far) farPatches.push({ m, c: m.boundingSphere.center.clone(), d: far + m.boundingSphere.radius }); if (m.boundingSphere.center.y > 212) hiPatches[m.boundingSphere.center.y > 290 ? 'quiet' : m.boundingSphere.center.y > 250 ? 'ember' : 'ruin'].push({ m, far: !!far }); else if (m.boundingSphere.center.y > 170) frostPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 120) crestPatches.push({ m, far: !!far }); else if (m.boundingSphere.center.y > 75) beltPatches.push({ m, far }); return m;

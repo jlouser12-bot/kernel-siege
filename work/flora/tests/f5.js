@@ -1,0 +1,2 @@
+setLevel(0,1);tap(0);run(.5);tap(0);run(3);const out=[],I=ISLES.frost1;for(let r=0;r<5;r++){S.clock=.93;hero.pos.set(I.x-4,0,I.z+7);hero.pos.y=groundAt(hero.pos.x,hero.pos.z,I.y+14)+.02;hero.vel.set(0,0,0);look.copy(hero.pos);state.camYaw=-.5;state.camPitch=.12;run(1.6);S.clock=.93;let l=[];for(let i=0;i<8;i++){run(.02);renderFrame();l.push(Math.round(renderer.info.render.triangles/1e3)+'k/'+renderer.info.render.calls)}out.push(l.join(' '))}
+return out
