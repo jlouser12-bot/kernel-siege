@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """whole.py <build folder> [older build folder]: 1 second. Every script tag has its file, every file its tag, none lost against the older build, one version number, every file parses."""
 import sys,re,os,subprocess
-def tags(d): return re.findall(r'<script src="([^"?]+)(\?v=\d+)?"',open(d+'/index.html').read())
+def tags(d): return re.findall(r'<script src="([^"?]+)(\?v=\w+)?"',open(d+'/index.html').read())
 d=sys.argv[1];t=tags(d);n=[a for a,_ in t];bad=[]
 files={f for f in os.listdir(d) if f.endswith('.js')}
 for a in n:

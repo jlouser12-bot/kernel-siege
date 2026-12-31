@@ -12,7 +12,7 @@ It prints one line per gate: `ok`, `LOOK` (different from the other folder, some
 
 | Line | What it does |
 |---|---|
-| files | every script has its tag and its file, one version, all readable |
+| files | FAULT: a tag without its file, or a file that cannot be read. LOOK: tags lost against the other folder, unused files, different version numbers |
 | did not finish | only shown when a page broke off or took too long |
 | page errors | any error in any of the pages below |
 | menu pages s70 | opens every menu page and row |
@@ -39,3 +39,8 @@ NOT COVERED: Xbox, controller, sound, real frame rate, saving to his account, up
 - 131 with flora, cloudsea and cabin on, against 131: no fault, save chain clean on seven saves. Six views differ, five of them by the new plants and clouds as meant (skies 4 and 5), the sixth is home with the birds and belt pieces elsewhere. Heavier: crest1 by 12 draws and 55,000 triangles, sky 5 from the air at evening by 21 draws and 86,000 triangles (348,000 in all; the busiest home view has 704,000 to 745,000).
 - These views do not go into the cabin; its own tests are in pending/READY-ON-YES.md.
 - The corrected ride test was run on 131 with the three switches off, not with them on.
+
+## The for-132 pieces joined (06:53 to 07:03 ET)
+On a copy of 131: every folder with an apply.py except benchfirst and benchquick, plus `threesounds: 1`. No fault, 74 of 74 rides, save chain clean on seven saves, fifteen views alike, no view heavier (+4 draws in all).
+- LOOK at files: camplast gives camp.js the version `131c`, the other scripts have another number. Harmless, give all the same number when it is built.
+- Until 07:03 the files line said ok whatever it found. Corrected. By that corrected line 129 has one unused file (loosepile.js, no tag), nothing broken.

@@ -54,7 +54,7 @@ def run(d,only=None):
 L=[]
 def line(ok,name,text): L.append((ok,name,text));print(f"{ {1:'ok   ',0:'LOOK ',-1:'FAULT'}[ok]} {name:<22}{text}",flush=True)
 t0=time.time()
-w=subprocess.run(['python3',f'{HERE}/whole.py',new]+([old] if old else []),capture_output=True,text=True);txt=(w.stdout+w.stderr).strip().replace('\n','; ');line(1 if w.returncode==0 else -1,'files',txt[:200])
+w=subprocess.run(['python3',f'{HERE}/whole.py',new]+([old] if old else []),capture_output=True,text=True);txt=(w.stdout+w.stderr).strip().replace('\n','; ');line(-1 if w.returncode or 'tag without file' in txt or 'does not parse' in txt else 0 if 'NOT WHOLE' in txt else 1,'files',txt[:200])
 N=run(new);O=run(old,{'s33','s38','s4','views','pe'}) if old else {}
 errs=lambda s:[l for l in s.split('\n') if l.startswith(('ERR','console:')) and '404' not in l]
 bad=[k for k in N if J(N[k][0]) is None]
