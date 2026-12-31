@@ -25,7 +25,9 @@ const LEVELS = [
   { name: 'Max 4K', h: 2160, msaa: 4, shadow: 4096, ao: 14, vol: 60, volScale: .4, bloom: .35, shaft: 40 },
 ];
 const noise3 = (() => { const S = 48, d = new Uint8Array(S * S * S), h = new Float32Array(S * S * S); let mn = 9, mx = -9;
-  [[4, .62], [9, .28], [16, .1]].forEach(([n, a], o) => { const P = new Float32Array(n * n * n * 3); for (let i = 0; i < P.length; i++) P[i] = hash3(i, o, 5); let k = 0; for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, k++) { const u = x / S * n, v = y / S * n, w = z / S * n, I = u | 0, J = v | 0, K = w | 0; let m = 9; for (let c = -1; c < 2; c++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) { const q = (((K + c + n) % n * n + (J + b + n) % n) * n + (I + e + n) % n) * 3, X = I + e + P[q] - u, Y = J + b + P[q + 1] - v, Z = K + c + P[q + 2] - w, D = X * X + Y * Y + Z * Z; if (D < m) m = D; } h[k] += a * (1 - Math.sqrt(m)); } });
+  [[4, .62], [9, .28], [16, .1]].forEach(([n, a], o) => { const P = new Float32Array(n * n * n * 3); for (let i = 0; i < P.length; i++) P[i] = hash3(i, o, 5); let k = 0; for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, k++) { const u = x / S * n, v = y / S * n, w = z / S * n, I = u | 0, J = v | 0, K = w | 0; let m = 9;
+    for (let c = -1; c < 2; c++) { const Kc = K + c, fz = Kc - w, far = c < 0 ? -fz - 1 : c > 0 ? fz : 0; if (far > 0 && far * far > m) continue; /* a whole row of spots further off than the nearest one so far cannot win */ const kq = (Kc < 0 ? Kc + n : Kc >= n ? Kc - n : Kc) * n;
+      for (let b = -1; b < 2; b++) { const Jb = J + b, jq = (kq + (Jb < 0 ? Jb + n : Jb >= n ? Jb - n : Jb)) * n; for (let e = -1; e < 2; e++) { const Ie = I + e, q = (jq + (Ie < 0 ? Ie + n : Ie >= n ? Ie - n : Ie)) * 3, X = Ie + P[q] - u, Y = Jb + P[q + 1] - v, Z = Kc + P[q + 2] - w, D = X * X + Y * Y + Z * Z; if (D < m) m = D; } } } h[k] += a * (1 - Math.sqrt(m)); } });
   for (const v of h) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < h.length; i++) d[i] = (h[i] - mn) / (mx - mn) * 255;
   const t = new T.Data3DTexture(d, S, S, S); t.format = T.RedFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
 
@@ -141,11 +143,12 @@ function weld(g) {
   const names = Object.keys(g.attributes), at = names.map(k => g.attributes[k]), n = at[0].count; if (n < 96 || n % 3) return 0;
   for (const a of at) if (!(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute || a.version > 0 || a.usage !== T.StaticDrawUsage || a.count !== n) return 0; /* anything already rewritten once is being animated: leave it alone */
   const views = at.map(a => new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)), sizes = at.map(a => a.itemSize), na = at.length;
-  let cap = 1024; while (cap < n * 2) cap <<= 1; const mask = cap - 1, table = new Int32Array(cap).fill(-1), first = new Uint32Array(n), idx = new Uint32Array(n); let u = 0;
+  let cap = 1024; while (cap < n * 2) cap <<= 1; const mask = cap - 1, table = new Int32Array(cap).fill(-1), first = new Uint32Array(n), idx = new Uint32Array(n); let u = 0, W = 0; for (const z of sizes) W += z;
+  const all = new Uint32Array(n * W); { let q = 0; for (let k = 0; k < na; k++) { const v = views[k], sz = sizes[k]; for (let i = 0, o = q, r = 0; i < n; i++, o += W) for (let c = 0; c < sz; c++) all[o + c] = v[r++]; q += sz; } } /* a corner's numbers side by side: quicker to compare than hopping between four lists */
   for (let i = 0; i < n; i++) {
-    let h = 2166136261; for (let k = 0; k < na; k++) { const v = views[k], sz = sizes[k], o = i * sz; for (let c = 0; c < sz; c++) h = Math.imul(h ^ v[o + c], 16777619); }
+    const o = i * W; let h = 2166136261; for (let c = 0; c < W; c++) h = Math.imul(h ^ all[o + c], 16777619);
     let s = (h ^ (h >>> 15)) & mask, hit = -1;
-    for (;;) { const t = table[s]; if (t < 0) break; const j = first[t]; let same = true; for (let k = 0; k < na && same; k++) { const v = views[k], sz = sizes[k], oi = i * sz, oj = j * sz; for (let c = 0; c < sz; c++) if (v[oi + c] !== v[oj + c]) { same = false; break; } } if (same) { hit = t; break; } s = (s + 1) & mask; }
+    for (;;) { const t = table[s]; if (t < 0) break; const p = first[t] * W; let c = 0; while (c < W && all[o + c] === all[p + c]) c++; if (c === W) { hit = t; break; } s = (s + 1) & mask; }
     if (hit < 0) { table[s] = u; first[u] = i; hit = u++; } idx[i] = hit;
   }
   if (u > n * .8) return 0; let b0 = 0, b1 = 0;
@@ -179,7 +182,12 @@ const CULL = { list: [], scan: 0, sp: new T.Sphere(), flip: 0 };
    the home island it is aimed exactly as before (the change comes in between 38 and 70 m from the middle of the yard).
    Same square, same size, same shadow picture, nothing new to draw with. */
 const SHADE = !!(window.HELD && HELD.heroshade);
-function shadeAim() { if (!SHADE || window.NO_SHADE || typeof state === 'undefined' || !state.play) return; const h = U.uHero.value, d = Math.hypot(h.x - 2, h.y, h.z + 4); if (d <= 38) return; let k = Math.min(1, (d - 38) / 32); k = k * k * (3 - 2 * k);
+/* Up high the square looked 120 m past him down the sun's line, so whole islands of the sky below were drawn into the
+   shadow picture, though a thing below him can only shade what lies lower still. Away from home it
+   looks SHADE_REACH m past him instead. Only the list of what is drawn gets shorter; the picture's own depth scale stays. */
+const SHADE_REACH = 40; let shadeK = 0;
+function shadeReach(fr) { if (!shadeK || window.NO_REACH) return; const s = U.uSun.value; for (const p of fr.planes) if (p.normal.dot(s) > .99) p.constant -= (120 - (window.REACH || SHADE_REACH)) * shadeK; }
+function shadeAim() { if (!SHADE || window.NO_SHADE || typeof state === 'undefined' || !state.play) return; const h = U.uHero.value, d = Math.hypot(h.x - 2, h.y, h.z + 4); shadeK = 0; if (d <= 38) return; let k = Math.min(1, (d - 38) / 32); k = k * k * (3 - 2 * k); shadeK = k;
   const s = 68 / sc.mapSize.x * 4, a = .75 + .25 * k, tp = sunLight.target.position; tp.set(Math.round((2 + (h.x - 2) * a) / s) * s, Math.round(h.y * (.5 + .5 * k) / s) * s, Math.round((-4 + (h.z + 4) * a) / s) * s); sunLight.position.copy(tp).addScaledVector(U.uSun.value, 120); }
 /* ---------- still things joined for the shadow ----------
    The shadow picture is drawn again on every second frame, one draw for every piece near him: in the yard about 220
@@ -202,28 +210,29 @@ function shadeAim() { if (!SHADE || window.NO_SHADE || typeof state === 'undefin
    shader. window.NO_SHJ = 1 switches it off. */
 const SHJ = { rec: new WeakMap(), chunks: [], cells: new Map(), wait: new Map(), hot: [], job: null, more: '', pass: 0, root: new T.Group(), end: new T.Mesh(), mats: {}, f32: new Float32Array(3), tab: new Int32Array(1 << 17), map: new Uint32Array(8192), sp: new T.Sphere(), stat: { built: 0, dropped: 0, why: {} }, CELL: 34, STILL: 120, FREE: 900, PER: 24000 };
 SHJ.u32 = new Uint32Array(SHJ.f32.buffer); SHJ.root.name = 'shadowjoin'; SHJ.root.visible = false; SHJ.root.matrixAutoUpdate = false; SHJ.root.matrixWorldAutoUpdate = false; SHJ.root.raycast = () => {}; SHJ.end.castShadow = true; SHJ.end.raycast = () => {}; SHJ.root.add(SHJ.end);
+function shjMat(o) { const m = o.material; return m.seeOf || m; } /* seethru.js lends a piece another material while one picture is drawn: its shadow is the same, so it stays joined */
 function shjSide(m) { return m.shadowSide !== null ? m.shadowSide : m.side === T.FrontSide ? T.BackSide : m.side === T.BackSide ? T.FrontSide : T.DoubleSide; }
 function shjMatOk(m) { return m.visible === true && !m.alphaMap && !(m.map && m.alphaTest > 0) && !m.displacementMap && m.wireframe !== true && !(m.clippingPlanes && m.clippingPlanes.length); }
 function shjUnit(e) { return e[0] === 1 && e[1] === 0 && e[2] === 0 && e[4] === 0 && e[5] === 1 && e[6] === 0 && e[8] === 0 && e[9] === 0 && e[10] === 1 && e[12] === 0 && e[13] === 0 && e[14] === 0; }
 function shjNew(o) { /* a record for a piece that may be joined, or 0 for one that never is */
-  let r = 0; const g = o.geometry, m = o.material; if (o.isMesh === true && o.isSkinnedMesh !== true && o.isBatchedMesh !== true && !Array.isArray(m) && g && g.attributes.position !== undefined && !(o.userData && o.userData.noJoin) && !(g.morphAttributes && g.morphAttributes.position) && o.parent !== SHJ.root) {
+  let r = 0; const g = o.geometry, m = shjMat(o); if (o.isMesh === true && o.isSkinnedMesh !== true && o.isBatchedMesh !== true && !Array.isArray(m) && g && g.attributes.position !== undefined && !(o.userData && o.userData.noJoin) && !(g.morphAttributes && g.morphAttributes.position) && o.parent !== SHJ.root) {
     let ok; if (o.isInstancedMesh === true) { ok = o.instanceMatrix.usage === T.StaticDrawUsage && o.instanceMatrix.count <= 64 && !o.morphTexture; if (ok) for (const k in g.attributes) if (g.attributes[k].isInstancedBufferAttribute === true) ok = false; }
     else { const a = g.attributes.position; ok = o.customDepthMaterial === undefined && a.isInterleavedBufferAttribute !== true && a.array instanceof Float32Array && a.itemSize === 3 && a.normalized !== true && a.count >= 3 && a.count <= 30000; }
     if (ok) r = { o, inst: o.isInstancedMesh === true, geo: null, pv: 0, iv: 0, cnt: 0, mat: null, cdm: undefined, side: 0, e: new Float64Array(12), since: 0, seen: -9, strikes: 0, flick: 0, q: 0, chunk: null, key: '' }; }
   SHJ.rec.set(o, r); return r; }
-function shjSnap(r) { const o = r.o, g = o.geometry, e = o.matrixWorld.elements, s = r.e; r.geo = g; r.mat = o.material; r.cdm = o.customDepthMaterial; if (r.inst) { r.pv = o.instanceMatrix.version; r.iv = o.instanceColor ? o.instanceColor.version : -1; r.cnt = o.count; } else { r.pv = g.attributes.position.version; r.iv = g.index ? g.index.version : -1; r.side = shjSide(o.material); }
+function shjSnap(r) { const o = r.o, g = o.geometry, e = o.matrixWorld.elements, s = r.e; r.geo = g; r.mat = shjMat(o); r.cdm = o.customDepthMaterial; if (r.inst) { r.pv = o.instanceMatrix.version; r.iv = o.instanceColor ? o.instanceColor.version : -1; r.cnt = o.count; } else { r.pv = g.attributes.position.version; r.iv = g.index ? g.index.version : -1; r.side = shjSide(r.mat); }
   s[0] = e[0]; s[1] = e[1]; s[2] = e[2]; s[3] = e[4]; s[4] = e[5]; s[5] = e[6]; s[6] = e[8]; s[7] = e[9]; s[8] = e[10]; s[9] = e[12]; s[10] = e[13]; s[11] = e[14]; }
 function shjSame(r) { /* is the piece still exactly as it was when copied */
-  const o = r.o, g = o.geometry, m = o.material; if (g !== r.geo || m !== r.mat || o.customDepthMaterial !== r.cdm || o.castShadow !== true || o.frustumCulled !== true || o.layers.mask !== 1 || g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false;
+  const o = r.o, g = o.geometry, m = shjMat(o); if (g !== r.geo || m !== r.mat || o.customDepthMaterial !== r.cdm || o.castShadow !== true || o.frustumCulled !== true || o.layers.mask !== 1 || g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false;
   if (r.inst) { if (o.count !== r.cnt || o.instanceMatrix.version !== r.pv || (o.instanceColor ? o.instanceColor.version : -1) !== r.iv || m.visible !== true) return false; }
   else { const a = g.attributes.position; if (a === undefined || a.version !== r.pv || (g.index ? g.index.version : -1) !== r.iv || !shjMatOk(m) || shjSide(m) !== r.side) return false; }
   const e = o.matrixWorld.elements, s = r.e; return s[0] === e[0] && s[1] === e[1] && s[2] === e[2] && s[3] === e[4] && s[4] === e[5] && s[5] === e[6] && s[6] === e[8] && s[7] === e[9] && s[8] === e[10] && s[9] === e[12] && s[10] === e[13] && s[11] === e[14]; }
-function shjFit(r) { /* may it be joined as it is now */ const o = r.o; return r.inst ? o.count > 0 && o.material.visible === true && shjUnit(o.matrixWorld.elements) : shjMatOk(o.material); }
+function shjFit(r) { /* may it be joined as it is now */ const o = r.o; return r.inst ? o.count > 0 && o.material.visible === true && shjUnit(o.matrixWorld.elements) : shjMatOk(shjMat(o)); }
 function shjLive(o) { for (let p = o; p !== scene; p = p.parent) if (p === null || p.visible !== true) return false; return true; }
 function shjDrop(c, why) { const i = SHJ.chunks.indexOf(c); if (i >= 0) SHJ.chunks.splice(i, 1); const l = SHJ.cells.get(c.key); if (l) { const j = l.indexOf(c); if (j >= 0) l.splice(j, 1); if (!l.length) SHJ.cells.delete(c.key); } SHJ.root.remove(c.mesh); if (c.inst) c.mesh.dispose(); else c.mesh.geometry.dispose(); /* a joined group shares its shape with the game: only its own list of places is freed */ for (const r of c.recs) { r.chunk = null; r.since = SHJ.pass; r.seen = -9; } SHJ.stat.dropped++; SHJ.stat.why[why] = (SHJ.stat.why[why] || 0) + 1; }
 function shjOff() { while (SHJ.chunks.length) shjDrop(SHJ.chunks[0], 'off'); SHJ.job = null; for (const l of SHJ.wait.values()) for (const r of l) r.q = 0; SHJ.wait.clear(); SHJ.hot.length = 0; }
 function shjBegin() { /* at the start of every shadow picture: check every joined shape, then put them in the scene for this picture only */
-  SHJ.pass++; const P_ = SHJ.pass, fr = sc._frustum;
+  SHJ.pass++; const P_ = SHJ.pass, fr = sc._frustum; shadeReach(fr);
   for (let i = SHJ.chunks.length - 1; i >= 0; i--) { const c = SHJ.chunks[i]; let bad = null, hid = null; for (const r of c.recs) { if (!shjLive(r.o)) { hid = r; break; } if (!shjSame(r)) { bad = r; break; } }
     const near = fr.intersectsObject(c.mesh); /* a change while he is away (a far tree swapping to its plain shape, a far island hidden) is no mark against the piece */ if (bad) { if (near) bad.strikes++; shjDrop(c, 'changed'); continue; } if (hid) { if (near) hid.flick++; shjDrop(c, 'hidden'); continue; } if (near) c.last = P_; else if (P_ - c.last > SHJ.FREE) shjDrop(c, 'left'); }
   const R = SHJ.root, ch = R.children, k = ch.indexOf(SHJ.end); if (k !== ch.length - 1) { ch.splice(k, 1); ch.push(SHJ.end); } /* the marker stays last: when the shadow reaches it, all joined shapes have been drawn */
@@ -243,7 +252,7 @@ function shjAdd(J, r) { /* copy one piece into the joined shape, in its place; c
   const idx = J.idx; let w = J.ni; for (let t = 0; t < ni; t += 3) { const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2; idx[w] = map[a]; idx[w + 1] = map[flip ? c : b]; idx[w + 2] = map[flip ? b : c]; w += 3; } J.ni = w; J.nv = nv; J.used.push(r); return true; }
 function shjKeep(mesh, recs, key, inst, nv) { mesh.castShadow = true; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false; mesh.userData.noCut = 1; mesh.raycast = () => {}; mesh.name = 'shadowjoin'; SHJ.rec.set(mesh, 0); SHJ.root.add(mesh); const c = { mesh, recs, key, inst, last: SHJ.pass, nv }; for (const r of recs) { r.chunk = c; r.q = 0; } SHJ.chunks.push(c); let l = SHJ.cells.get(key); if (l === undefined) SHJ.cells.set(key, l = []); l.push(c); SHJ.stat.built++; }
 function shjGroup(key, recs) { /* small groups of one kind of tree or plant become one group: same shape, same materials, every place copied as it is */
-  recs = recs.slice(0, 64); let n = 0; for (const r of recs) n += r.o.count; const o0 = recs[0].o, mesh = new T.InstancedMesh(o0.geometry, o0.material, n), M = mesh.instanceMatrix.array, col = o0.instanceColor ? new Float32Array(n * 3) : null, sp = new T.Sphere(); let w = 0, first = true;
+  recs = recs.slice(0, 64); let n = 0; for (const r of recs) n += r.o.count; const o0 = recs[0].o, mesh = new T.InstancedMesh(o0.geometry, shjMat(o0), n), M = mesh.instanceMatrix.array, col = o0.instanceColor ? new Float32Array(n * 3) : null, sp = new T.Sphere(); let w = 0, first = true;
   for (const r of recs) { const o = r.o, k = o.count; M.set(o.instanceMatrix.array.subarray(0, k * 16), w * 16); if (col) col.set(o.instanceColor.array.subarray(0, k * 3), w * 3); w += k; if (o.boundingSphere === null) o.computeBoundingSphere(); if (first) { sp.copy(o.boundingSphere); first = false; } else sp.union(o.boundingSphere); }
   if (col) mesh.instanceColor = new T.InstancedBufferAttribute(col, 3); if (o0.customDepthMaterial !== undefined) mesh.customDepthMaterial = o0.customDepthMaterial; mesh.boundingSphere = sp; shjKeep(mesh, recs, key, true, n); }
 function shjStep() { /* once a frame, after the picture: carry on with the joined shape being made, or start the next. At most 24,000 corners are read in one frame */

@@ -24,7 +24,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
     for (const [id, x, z] of south) { const I = ISLES[id]; if (I) out.push({ x: I.x + x, y: I.y + I.local(x, z), z: I.z + z }); } return out; }
   function places() { const out = []; for (const s of stations) if (/^zip-?1$/.test(s.id) && !(s.hidden && s.hidden())) out.push({ x: s.x, y: s.y, z: s.z, kind: 'cable' });
     for (const r of rings()) out.push({ x: r.x, y: r.y, z: r.z, kind: 'ring' }); for (const b of fires) if (b.lit && b.warm !== false) out.push({ x: b.x, y: b.y, z: b.z, kind: 'fire' }); return out; }
-  const WORDS = { cable: 'at the cable', ring: 'in the rest ring', fire: 'by the brazier', home: 'at the workshop', near: 'close by' };
+  const WORDS = { cable: 'at the cable', ring: 'in the rest ring', fire: 'by the brazier', home: 'at the workshop', near: 'close by', beside: 'beside the rest ring' };
   const kindOf = p => { for (const q of places()) if (h2(q, p) < (q.kind === 'ring' ? 1.2 : 3) && Math.abs(q.y - p.y) < 3) return q.kind; return 'near'; };
 
   const skyOf = id => { const m = /^(reef|belt|crest|frost|ruin|ember|quiet)/.exec(id); return m ? m[1] : 'home'; };
@@ -39,12 +39,23 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
     return home;
   }
 
+  /* ---------- a waking place a fall cannot follow from ---------- */
+  const DIR = Array.from({ length: 16 }, (_, i) => [Math.sin(i * Math.PI / 8), Math.cos(i * Math.PI / 8)]), ROOM = 3.4;
+  /* how far solid ground goes that way, step by step, at most max metres. A step he could not walk down safely ends it */
+  const reach = (x, y, z, a, b, max) => { let g = y, d = .5; for (; d <= max; d += .5) { const n = groundAt(x + a * d, z + b * d, g + 1.2); if (n < g - 1.6) return d - .5; g = n; } return max; };
+  const room = (x, y, z, max = ROOM) => { let m = max; for (const [a, b] of DIR) { m = Math.min(m, reach(x, y, z, a, b, max)); if (m <= .5) break; } return m; };
+  /* at least three metres from any edge: the same place if it has that, else the nearest spot that does, else the roomiest near it */
+  function inland(p) { let best = p, bm = room(p.x, p.y, p.z); if (bm >= ROOM) return p; for (let d = 1; d <= 9; d += 1) for (let i = 0; i < 16; i++) { const x = p.x + DIR[i][0] * d, z = p.z + DIR[i][1] * d; if (reach(p.x, p.y, p.z, DIR[i][0], DIR[i][1], d) < d) continue; const g = ground(x, p.y, z); if (g === null) continue; const m = room(x, g, z); if (m > bm + .2) { bm = m; best = V3(x, g, z); if (m >= ROOM) return best; } } return best; }
+  /* he looks along the longest stretch of ground. If his ore lies on this ground, or there is a good walk toward it, he looks at that */
+  function face(p, b) { const w = (a, c) => reach(p.x, p.y, p.z, a, c, 14); if (b) { const d = h2(b, p); if (d > .8) { const a = (b.x - p.x) / d, c = (b.z - p.z) / d; if (w(a, c) >= Math.min(d, 7)) return Math.atan2(a, c); } }
+    const I = ISLES[isleAt(p)]; let yaw = 2.2, bs = -1; for (const [a, c] of DIR) { let k = w(a, c); if (I) { const d = h2(I, p); if (d > 1) k += 2.5 * (a * (I.x - p.x) + c * (I.z - p.z)) / d; } if (inRock(p.x + a * 1.6, p.y, p.z + c * 1.6)) k -= 6; if (k > bs) { bs = k; yaw = Math.atan2(a, c); } } return yaw; }
+
   /* ---------- waking: called by main.js in place of its own line ---------- */
   function wake() {
-    const w = choose(), b = S.bundle; let yaw = 2.2, ore = ''; const up = b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260);
-    if (b && !up) { if (h2(b, w.p) > .8) yaw = Math.atan2(b.x - w.p.x, b.z - w.p.z); state.camPitch = clamp((w.p.y - b.y) * .01 + .16, -.05, .35); }
+    const w = choose(), b = S.bundle; { const q = inland(w.p); if (w.kind === 'ring' && h2(q, w.p) > 1.2) w.kind = 'beside'; w.p = q; } let ore = ''; const up = b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260);
+    const yaw = face(w.p, up ? null : b); if (b && !up) { state.camPitch = clamp((w.p.y - b.y) * .01 + .16, -.05, .35); }
     if (state.lost) ore = up ? ' Your ore is where you last stood, under the light.' : ' Your ore is under the light.'; else if (b) ore = ' Your dropped ore is still under the light.';
-    stickT = 1.5;
+    stickT = REST; held = null;
     return { p: w.p, yaw, kind: w.kind, text: `You fell. You came round ${WORDS[w.kind]}.${ore}` };
   }
 
@@ -85,7 +96,11 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   })();
 
   tick.push(t => { if (!S) return; flag(t); if (!state.play) return; watch(t); const k = keyOf(lastCamp); if (lastCamp && k !== kept) { const drift = lastCamp === last; /* the same place, moving: a deck that travels. Written along, but not a reason to save */ last = lastCamp; kept = k; const c = rec(); c.p = [r2(lastCamp.x), r2(lastCamp.y), r2(lastCamp.z)]; if (lastCamp.ring) c.r = 1; else delete c.r; if (lastCamp.sh) c.s = lastCamp.sh; else delete c.s; if (!drift) Save.dirty = true; } });
-  /* he may still be holding the stick from before the fall, and he wakes facing his ore, which can be toward the rim: the stick rests until he lets go of it once, or for a second and a half (called from step in main.js) */
-  let stickT = 0; const hold = (x, z, dt) => { if (stickT <= 0) return false; stickT = Math.hypot(x, z) < .15 ? 0 : stickT - dt; return stickT > 0; };
-  return { wake, choose, places, restore, hold };
+  /* He may still be holding the stick from before the fall. It rests until he lets go of it once, or for a second and a half.
+     If he is still holding that same push after that, he walks, but it stops short of an edge until he lets go or steers anew. (Called from step in main.js, x and z are the way he would go.) */
+  const REST = 1.5; let stickT = 0, held = null;
+  const hold = (x, z, dt) => { if (stickT <= 0 && !held) return false; const m = Math.hypot(x, z); if (m < .15) { stickT = 0; held = null; return false; }
+    if (!held) held = { x, z, c: state.camYaw, t: 0 }; if (Math.hypot(x - held.x, z - held.z) > .5 || Math.abs(state.camYaw - held.c) > .6 || hero.vel.y > 2.5 || held.t > 10) { if (stickT > 0) { stickT -= dt; return true; } held = null; return false; } /* he steers, looks round, jumps or has walked on for ten seconds: he means it */
+    if (stickT > 0) { stickT -= dt; return true; } const p = hero.pos, c = Math.cos(state.camYaw), s = Math.sin(state.camYaw); if (hero.grounded && reach(p.x, p.y, p.z, (x * c + z * s) / m, (z * c - x * s) / m, 3) < 3) return true; held.t += dt; return false; };
+  return { wake, choose, places, restore, hold, room, inland, face };
 })() : null;
