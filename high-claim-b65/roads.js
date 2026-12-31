@@ -1,8 +1,8 @@
 'use strict';
-// roads.js: the long roads of the crystal heights. Build 65: the west road, the Chime road.
-// Six chime stones along the road each tune one band of the Great Bell at the far end. A struck stone also raises a
-// singing updraft for 45 seconds, the natural way up to the next high island. Bell quartz grows only under the Bell.
-// Save: S.road = { w: { s1..s6, mend, bell, echo, cacheL, cacheH, vault }, t: {} }. Never rename these keys.
+ 
+ 
+ 
+ 
 const road = (() => {
   const open = () => ST.beacon >= 2, grp = new T.Group(); scene.add(grp);
   const RW = () => (S.road ||= { w: {}, t: {} }).w, at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
@@ -10,7 +10,7 @@ const road = (() => {
   const SHAPES = ['diamond', 'ring', 'square', 'triangle', 'bar'];
   const glyph = (g, s = 1) => g === 0 ? new T.OctahedronGeometry(.3 * s) : g === 1 ? TOR(.24 * s, .07 * s, 6, 14) : g === 2 ? new T.BoxGeometry(.42 * s, .42 * s, .16 * s) : g === 3 ? move(new T.CylinderGeometry(.3 * s, .3 * s, .16 * s, 3), 0, 0, 0, 1.5708, 0, 0) : new T.BoxGeometry(.6 * s, .14 * s, .14 * s);
   const YB = [1, -13]; let now = 0; const upT = {}, halos = [], STONES = [];
-  // one chime stone: a tall notched stone with a brass shape on top. Notches and shape tell it apart, never colour.
+   
   function stone(key, isl, lx, lz, notches, g, pitch, h = 2.4) {
     const [x, y, z] = at(isl, lx, lz);
     P.push(paint(move(CYL(.3, .46, h, 6), x, y + h / 2 - .15, z), (v, c) => c.copy(teal).multiplyScalar(.5).lerp(pale, clamp((v.y - y) / h) * .8)), paint(move(CYL(.62, .7, .22, 8), x, y + .05, z), stoneC));
@@ -24,16 +24,16 @@ const road = (() => {
   function ring(s, quiet) { sfx('clink', s.pitch); sfx('clink', s.pitch * 1.5, .5); shock(s.x, s.y + 1.4, s.z); }
   function tune(key, s, extra = '') { const w = RW(); if (!w[key]) { w[key] = 1; Save.tick('big'); const n = tuned(); toast(`The stone rings true${extra}. Far to the west a band on the Great Bell answers: ${n} of 6 in tune.${n === 6 ? ' The Bell is ready to be struck.' : ''}`, 6500); if (n === 6) sfx('fanfare'); } }
   const lift = k => { upT[k] = now + 45; };
-  // W1 Chime reach
+   
   const s1 = stone('s1', crest3, -1.6, -6.2, 1, 0, 1.0);
   stations.push({ id: 'cs1', name: 'Chime stone', x: s1.x, z: s1.z, y: s1.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the chime stone', use: () => { ring(s1); lift('v1'); if (RW().s1) toast('It sings, and warm air rises off the western edge for a while.', 4000); tune('s1', s1, '. One notch, and a diamond on top'); } });
-  // W2 the Hush: the stone is cracked and must be mended first
+   
   const s2 = stone('s2', crestw2, .5, -.5, 2, 1, 1.12); { const [x, y, z] = [s2.x, s2.y, s2.z]; const crack = new T.Mesh(paint(merge([move(new T.BoxGeometry(.06, 1.3, .7), 0, 1.3, 0, 0, 0, .3), move(new T.BoxGeometry(.06, .7, .7), .12, .7, 0, 0, 0, -.5)]), dark), MAT.prop); crack.position.set(x, y, z); grp.add(crack); const band = new T.Mesh(paint(merge([move(TOR(.36, .05, 6, 14), 0, 1.0, 0, 1.5708), move(TOR(.33, .05, 6, 14), 0, 1.6, 0, 1.5708)]), brass), MAT.prop); band.position.set(x, y, z); grp.add(band); tick.push(() => { const m = !!(S && RW().mend); crack.visible = !m; band.visible = m; }); }
   stations.push({ id: 'cs2', name: 'Cracked chime stone', x: s2.x, z: s2.z, y: s2.y, r: 1.9, hidden: () => !open(), prompt: () => RW().mend ? 'Strike the chime stone' : `Mend the stone (2 singing crystal, 2 cloudsteel)`, use: () => { const w = RW(); if (!w.mend) { if (have('chime') < 2 || have('cloudsteel') < 2) { sfx('deny'); toast(`The stone is split down one side and only clacks. Mending it takes 2 singing crystal and 2 cloudsteel bars. You have ${have('chime')} and ${have('cloudsteel')}.`, 6500); return; } take('chime', 2); take('cloudsteel', 2); w.mend = 1; Save.tick('big'); UI.bump(); sfx('build'); toast('You pack the crack with singing crystal and band it in cloudsteel. Now strike it.', 5000); return; } ring(s2); lift('v2'); if (w.s2) toast('It sings, and warm air rises off the western edge for a while.', 4000); tune('s2', s2, '. Two notches, and a ring on top'); } });
-  // W3 Twin forks: two stones on two horns of rock, both within 8 seconds
+   
   const s3a = stone('s3', crestw3a, 0, .5, 3, 2, 1.26), s3b = stone('s3b', crestw3b, 0, -.5, 3, 2, 1.26); let t3a = -99, t3b = -99;
   for (const [s, me] of [[s3a, 'a'], [s3b, 'b']]) stations.push({ id: 'cs3' + me, name: 'Twin chime stone', x: s.x, z: s.z, y: s.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the twin stone', use: () => { ring(s); if (me === 'a') t3a = now; else t3b = now; if (Math.abs(t3a - t3b) < 9) { if (RW().s3) toast('The twins sing together.', 3000); tune('s3', s, ' with its twin. Three notches, and a square on top'); } else if (!RW().s3) toast('It rings alone and starts to fade. Its twin on the other horn must be struck within 9 seconds: run, jump and glide across.', 6000); } });
-  // W4 the Wind harp: the stone stands on a pillar 10 m up
+   
   const s4 = stone('s4', crestw4t, 0, 0, 4, 3, 1.4, 2.0);
   { const [bx, by, bz] = at(crestw4, 3, 2); P.push(paint(move(CYL(.9, 1.5, crestw4t.y - by - 1.2, 8), bx, (by + crestw4t.y - 1.2) / 2, bz), (v, c) => c.copy(stoneC).lerp(teal, clamp((v.y - by) / 12) * .5))); colliders.push({ x: bx, z: bz, r: 1.3, y0: by - 1, y1: crestw4t.y - 1.4 });
     const [ax, ay, az] = at(crestw4, -2.5, -1.5); P.push(paint(move(new T.TorusGeometry(3.6, .28, 6, 18, Math.PI), ax, ay - .1, az, 0, .5, 0), stoneC)); for (let i = 0; i < 9; i++) { const u = -2.9 + i * .72, hh = Math.sqrt(Math.max(0, 3.4 * 3.4 - u * u)); P.push(paint(move(CYL(.018, .018, hh, 4), ax + u * Math.cos(.5), ay + hh / 2, az - u * Math.sin(.5)), pale)); }
@@ -41,20 +41,20 @@ const road = (() => {
     const [wx, wy, wz] = at(crestw4, -4.5, -4.2); P.push(paint(move(new T.CylinderGeometry(.75, .6, .9, 10, 1, true), wx, wy + .4, wz, .5, 0, .2), wood), paint(move(TOR(.75, .06, 5, 12), wx + .08, wy + .8, wz + .2, 1.07, 0, .2), brass), paint(move(new T.SphereGeometry(1.5, 10, 6, 0, 6.283, 0, 1.2), wx + 1.6, wy + .2, wz - .6, 1.9, 0, .4, 1, .35, 1), C('#d8433a')));
     stations.push({ id: 'wreck_w4', name: 'Balloon basket', x: wx, z: wz, y: wy, r: 2, hidden: () => !open(), prompt: () => RW().cacheH ? 'Look in the basket again' : 'Search the wrecked basket', use: () => { const w = RW(); if (w.cacheH) { toast('Empty now. Whoever flew this was heading west, toward the Bell.', 4000); return; } w.cacheH = 1; give(S.stock, 'cloudsteel', 4); give(S.stock, 'gear', 3); S.coin += 300; Save.tick('big'); UI.bump(); sfx('fanfare'); toast('Caught in the harp strings: a balloon basket. 4 cloudsteel bars, 3 old gears and 300 coin, sent home to your stockpile.', 7000); } }); }
   stations.push({ id: 'cs4', name: 'High chime stone', x: s4.x, z: s4.z, y: s4.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the chime stone', use: () => { ring(s4); lift('v4'); if (RW().s4) toast('It sings, and warm air rises off the western edge below.', 4000); tune('s4', s4, '. Four notches, and a triangle on top'); } });
-  // W5 the Choir: five small stones round a lid, played in the order the road taught
+   
   const ORDER = [0, 1, 2, 3, 4], choir = []; let seq = [];
   { const [cx, cy, cz] = at(crestw5, 0, 0); P.push(paint(move(CYL(1.5, 1.6, .3, 14), cx, cy + .05, cz), stoneC)); for (let i = 0; i < 5; i++) P.push(paint(move(glyph(i, .55), cx + (i - 2) * .52, cy + .24, cz, 1.5708), brass));
     const lid = new T.Mesh(paint(merge([move(CYL(1.2, 1.2, .16, 14), 0, 0, 0), move(TOR(.3, .06, 5, 10), 0, .1, .6, 1.5708)]), C('#7d6672')), MAT.prop); lid.position.set(cx, cy + .28, cz); grp.add(lid); tick.push((t, dt) => { const o = S && RW().vault ? 1 : 0; lid.position.x = lerp(lid.position.x, cx + o * 2.0, .05); lid.rotation.z = lerp(lid.rotation.z, o * .35, .05); });
     [3, 0, 4, 2, 1].forEach((g, i) => { const a = i / 5 * 6.283 + .4, s = stone('c' + g, crestw5, Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0, g, .9 + g * .16, 1.25); halos.pop(); choir.push(s);
       stations.push({ id: 'choir' + g, name: 'Choir stone', x: s.x, z: s.z, y: s.y, r: 1.5, hidden: () => !open(), prompt: () => `Strike the ${SHAPES[g]} stone`, use: () => { ring(s); if (RW().s5) return; seq.push(g); const k = seq.length - 1; if (seq[k] !== ORDER[k]) { seq = []; sfx('deny'); toast('The ring falls silent. That was out of order. The lid in the middle shows how many notches come first.', 5000); return; } if (seq.length === 5) { const w = RW(); w.vault = 1; give(S.stock, 'gear', 6); give(S.stock, 'heart', 3); S.coin += 400; S.seen.collar = 1; UI.bump(); sfx('fanfare'); tune('s5', s, ' with the whole ring'); toast('The lid slides aside. A vault under the ring: 6 old gears, 3 storm crystals, 400 coin and a small bell collar that would suit a griffin.', 8000); } else toast(`${seq.length} of 5.`, 1500); } }); });
     stations.push({ id: 'choirlid', name: 'The Choir lid', x: cx, z: cz, y: cy, r: 1.7, hidden: () => !open(), prompt: () => 'Read the lid', use: () => { const w = RW(), known = [['s1', 'one notch: diamond'], ['s2', 'two notches: ring'], ['s3', 'three notches: square'], ['s4', 'four notches: triangle']].filter(([k]) => w[k]).map(a => a[1]); toast(w.s5 ? 'The vault is open and the ring sings by itself.' : `Carved on the lid: one notch, two, three, four, then a plain bar. Each stone along the road carries its notches and a shape. ${known.length ? 'You remember ' + known.join(', ') + '.' : 'You have not rung any of them yet.'}${known.length < 4 ? ' The rest are back along the road.' : ' Then the bar.'}`, 9000); } }); }
-  // W6 Echo gap, and the Listener off the road
+   
   const s6 = stone('s6', crestw6, 0, 0, 0, 4, .84); let echoT = -99; const echo = [];
   for (let i = 0; i < 3; i++) { const m = new T.Mesh(TOR(1, .05, 5, 28), new T.MeshBasicMaterial({ color: '#eaffff', transparent: true, opacity: .7, depthWrite: false, fog: false })); m.rotation.x = 1.5708; m.visible = false; m.frustumCulled = false; scene.add(m); echo.push(m); }
   stations.push({ id: 'cs6', name: 'Echo stone', x: s6.x, z: s6.z, y: s6.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the chime stone', use: () => { ring(s6); lift('v6'); echoT = now; RW().echo = 1; tune('s6', s6, '. A plain bar on top'); setTimeout(() => { sfx('clink', .63, .6); if (!RW().cacheL) toast('An answer comes back from open sky, low and to the south. Rings of sound are spreading from a small island down there.', 6500); }, 1400); } });
   { const [x, y, z] = at(crestwl, 0, 0); P.push(paint(move(new T.SphereGeometry(1.5, 12, 8, 0, 6.283, 0, 1.6), x, y + 1.5, z, Math.PI * .72, .8, 0), (v, c) => c.copy(stoneC).lerp(pale, .25)), paint(move(CYL(.2, .3, 1.5, 6), x, y + .6, z), stoneC), paint(move(new T.RoundedBoxGeometry(.9, .6, .6, 1, .06), x + 1.6, y + .3, z + 1.2, 0, .6, 0), wood), paint(move(new T.BoxGeometry(.94, .08, .64), x + 1.6, y + .52, z + 1.2, 0, .6, 0), brass)); colliders.push({ x, z, r: .9, y0: y - 1, y1: y + 2.6 });
     stations.push({ id: 'listener', name: 'The Listener', x: x + 1.6, z: z + 1.2, y, r: 2, hidden: () => !open(), prompt: () => RW().cacheL ? 'Read Maren\'s page again' : 'Open the chest under the listening dish', use: () => { const w = RW(); if (!w.cacheL) { w.cacheL = 1; give(S.stock, 'prism', 5); give(S.stock, 'chime', 4); S.coin += 250; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('5 prism crystals, 4 singing crystal, 250 coin and a page in Maren\'s hand: "The builders did not ring the Bell for joy. They rang it so the ice would let go of their lines. Tune it and it will give you what they used."', 11000); } }); }
-  // W7 the Great Bell
+   
   const [BX, BY, BZ] = at(crestw7, 0, 0), bell = new T.Group(), bellCol = { x: BX, z: BZ, r: 3.5, y0: BY - 1, y1: BY + 8 }; colliders.push(bellCol);
   { const pts = [[0, 8.3], [.5, 8.25], [1.1, 7.9], [1.6, 7.2], [1.95, 6], [2.2, 4.4], [2.5, 2.8], [2.95, 1.4], [3.6, .35], [3.75, 0], [3.4, 0], [3.2, .3]].reverse().map(p => new T.Vector2(p[0], p[1]));
     const body = new T.Mesh(paint(new T.LatheGeometry(pts, 24), (v, c) => c.set('#6f8f96').lerp(C('#dff3f0'), clamp(v.y / 8) * .7).multiplyScalar(.9 + .1 * Math.sin(v.y * 9))), MAT.prop); body.castShadow = true; bell.add(body);
@@ -68,20 +68,20 @@ const road = (() => {
         if (w.bell) { toast('It sings over the whole sky.', 3000); return; }
         if (n < 6) { const left = [['s1', 'Chime reach'], ['s2', 'the Hush'], ['s3', 'Twin forks'], ['s4', 'the Wind harp'], ['s5', 'the Choir'], ['s6', 'Echo gap']].filter(([k]) => !w[k]).map(a => a[1]); toast(`A sour, shut note. ${n} of 6 bands are in tune. Still silent: ${left.join(', ')}. Each chime stone along the road tunes one band.`, 9000); return; }
         w.bell = 1; S.stats.bell = 1; Save.tick('big'); sfx('fanfare'); for (const nd of nodes) if (nd.type === 'bellquartz') { delete S.nodes[nd.id]; setNodeAlive(nd, true); nd.grow = 0; } toast('The Great Bell sings, lifts off the rock and hangs there. Bell quartz stands where it sat: six-sided columns with a ring round the middle. It grows nowhere else. Your barge can come here (D-pad right).', 12000); } }); }
-  // singing updrafts raised by struck stones
+   
   { const mk = (key, isl, lx, lz, top) => { const [x, y, z] = at(isl, lx, lz); vents.push(mkVent(x, z, y - 1, top, () => open() && (upT[key] || 0) > now)); };
     mk('v1', crest3, -6.5, 2.5, 152); mk('v2', crestw2, -5, -3, 151); mk('v4', crestw4, -5.5, -4.5, 156); mk('v6', crestw6, -5, -2.5, 157); }
-  // rest rings: stand in one and a fall brings you back to it
+   
   const rings = [[crestw3a, 2.6, -1.6], [crestw5, -4.5, -3.5], [crestw7, 7.5, -4.5]].map(([isl, lx, lz]) => { const [x, y, z] = at(isl, lx, lz); for (let i = 0; i < 8; i++) { const a = i * .785; P.push(paint(move(rough(ICO(.26, 1), .2, 2, 300 + i), x + Math.cos(a) * 1.3, y + .1, z + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), pale)); } P.push(paint(move(CYL(.12, .12, .05, 8), x, y + .03, z), brass)); return { x, y, z, told: 0 }; });
-  // the west post on the crystal isle: seven marks, one per job done
+   
   { const [x, y, z] = at(crest1, -8.6, 2.2); P.push(paint(move(CYL(.2, .3, 3.3, 6), x, y + 1.6, z), wood), paint(move(new T.BoxGeometry(1.5, .3, .1), x - .6, y + 3.0, z, 0, 0, .12), wood), paint(move(new T.ConeGeometry(.24, .5, 3), x - 1.4, y + 2.95, z, 0, 0, 1.69), wood)); colliders.push({ x, z, r: .35, y0: y - 1, y1: y + 3 });
     const marks = ['s1', 's2', 's3', 's4', 's5', 's6', 'bell'].map((k, i) => { P.push(paint(move(CYL(.05, .05, .06, 6), x, y + .7 + i * .3, z + .27, 1.5708), dark)); const m = new T.Mesh(paint(TOR(.1, .035, 5, 12), brass, .4), MAT.prop); m.position.set(x, y + .7 + i * .3, z + .29); grp.add(m); return { k, m }; }); tick.push(() => { if (!S) return; const w = RW(); for (const a of marks) a.m.visible = !!w[a.k]; });
     stations.push({ id: 'wpost', name: 'West post', x, z, y, r: 1.7, hidden: () => !open(), prompt: () => 'Read the west post', use: () => { const w = RW(), n = tuned(); toast(w.bell ? 'Seven rings on the post. The Chime road is done, and the Great Bell sings in the west.' : `The Chime road runs west from here to the Great Bell, the tall shape on the skyline. Seven marks: one for each chime stone you tune along the road, and the last for the Bell. ${n} of 6 stones tuned so far. Bell quartz, which the frost mast needs, grows only under the Bell.`, 10000); } }); }
-  // the frost mast on the crown: three sockets, the singing collar stands when built
+   
   { const [x, y, z] = at(crest2, 4.6, .4); P.push(paint(move(CYL(1.0, 1.2, .4, 10), x, y + .15, z), stoneC), paint(move(CYL(.16, .24, 6.5, 6), x, y + 3.4, z), wood)); for (let i = 0; i < 3; i++) P.push(paint(move(TOR(.3, .04, 5, 12), x, y + 2.2 + i * 1.5, z, 1.5708), dark)); colliders.push({ x, z, r: .9, y0: y - 1, y1: y + 6 });
     const collar = new T.Mesh(paint(merge([move(TOR(.42, .12, 6, 16), 0, 0, 0, 1.5708), move(TOR(.6, .04, 5, 16), 0, .25, 0, 1.5708), move(TOR(.6, .04, 5, 16), 0, -.25, 0, 1.5708)]), (v, c) => c.set('#9fd4f0'), .6), MAT.prop); collar.position.set(x, y + 2.2, z); grp.add(collar); tick.push(t => { collar.visible = !!ST.mastCollar; collar.rotation.y = t * .6; });
     stations.push({ id: 'mast', name: 'Frost mast', x, z, y, r: 1.9, hidden: () => !open(), prompt: () => 'Look at the frost mast', use: () => toast(`A mast footing with three empty collars, facing the white islands. ${ST.mastCollar ? 'The singing collar hums on it.' : 'The singing collar needs bell quartz from the west (Great works at the workbench).'} The other two parts need what lies at the ends of the south and north roads, which are not open yet. Until they are, the Frost line can still be strung the old way.`, 11000) }); }
-  // the Singing bell (w_bell) hung at the home yard: it shows once bought, rings softly now and then, and can be struck
+   
   { const [x, y, z] = at(main, YB[0], YB[1]), g = new T.Group(); g.position.set(x, y, z); grp.parent.add(g); const fr = [paint(move(CYL(.13, .17, 3.6, 6), -.9, 1.8, 0), wood), paint(move(CYL(.13, .17, 3.6, 6), .9, 1.8, 0), wood), paint(move(new T.RoundedBoxGeometry(2.5, .22, .26, 1, .05), 0, 3.6, 0), wood), paint(move(CYL(.5, .6, .2, 8), -.9, .08, 0), stoneC), paint(move(CYL(.5, .6, .2, 8), .9, .08, 0), stoneC)]; const fm = new T.Mesh(merge(fr), MAT.prop); fm.castShadow = true; g.add(fm);
     const sw = new T.Group(); sw.position.y = 3.5; g.add(sw); const bm = new T.Mesh(paint(merge([new T.LatheGeometry([[.62, -1.5], [.6, -1.42], [.46, -1.1], [.36, -.7], [.3, -.4], [.16, -.26], [0, -.24]].map(p => new T.Vector2(p[0], p[1])), 14), move(TOR(.1, .03, 5, 10), 0, -.14, 0), move(TOR(.5, .04, 5, 14), 0, -1.2, 0, 1.5708), move(ICO(.11, 1), 0, -1.46, 0)]), (v, c) => c.copy(teal).lerp(pale, clamp(-v.y / 1.5) * .6), .35), MAT.prop); bm.castShadow = true; sw.add(bm);
     let swing = 0, next = 60; const hit = v => { swing = 1; sfx('clink', .8, v); sfx('clink', 1.2, v * .5); shock(x, y + 2.3, z, .5); };
@@ -89,7 +89,7 @@ const road = (() => {
     stations.push({ id: 'yardbell', name: 'Singing bell', x, z, y, r: 1.8, hidden: () => !S.up.w_bell, prompt: () => 'Ring the singing bell', use: () => { hit(1); toast('Its note runs out over the islands. While it hangs here, everything you mine grows back a fifth sooner.', 5000); } });
     tick.push((t, dt) => { g.visible = !!(S && S.up.w_bell); if (!g.visible) return; swing *= Math.pow(.45, dt); sw.rotation.x = Math.sin(t * 5) * swing * .35 + Math.sin(t * .9) * .02; if (state.play && (next -= dt) < 0) { next = 70 + Math.random() * 50; const d = Math.hypot(hero.pos.x - x, hero.pos.z - z); if (d < 40) hit(.5 * (1 - d / 40)); } }); }
   const mesh = new T.Mesh(merge(P), MAT.prop); mesh.castShadow = mesh.receiveShadow = true; grp.add(mesh);
-  // shock rings (struck stones, the shatter note)
+   
   const shocks = Array.from({ length: 4 }, () => { const m = new T.Mesh(TOR(1, .04, 5, 28), new T.MeshBasicMaterial({ color: '#eaffff', transparent: true, opacity: 0, depthWrite: false, fog: false })); m.rotation.x = 1.5708; m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 9, k: 1 }; }); let si = 0;
   function shock(x, y, z, k = 1) { const s = shocks[si++ % 4]; s.t = 0; s.k = k; s.m.position.set(x, y, z); }
   const NAMES = { crestw2: 'The Hush. Sound dies in this bowl, and its chime stone is cracked.', crestw3a: 'Twin forks. Two stones on two horns of rock.', crestw3b: 'Twin forks. Two stones on two horns of rock.', crestw4: 'The Wind harp. The stone stands on the pillar: a drum or bellows of your own would reach it.', crestw5: 'The Choir. Five small stones round a lid.', crestw6: 'Echo gap.', crestwl: 'The Listener. A stone dish turned to the sky.', crestw7: 'The Great Bell.' };

@@ -1,6 +1,6 @@
 /* ---------- trinkets: two gadgets to wear that each add a small thing to do ----------
    Own file, loaded after gkit.js (its effects kit). The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding new gadgets to acquire. The main thread asked (console picture drops) for ideas that
+   his standing ask: keep adding new gadgets to acquire. The main thread asked (console picture drops) for ideas that
    add no islands and next to no geometry: these add two small meshes in all, one of them shown at a time.
    Both go in the Gadgets tab and take a gadget slot like the others, so they are a choice, not a free extra.
      Bounty bell: every few minutes one standing rock on the island he is on starts to ring: it trembles, a small brass

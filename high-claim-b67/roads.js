@@ -1,8 +1,8 @@
 'use strict';
-// roads.js: the long roads of the crystal heights. Build 65: the west road, the Chime road.
-// Six chime stones along the road each tune one band of the Great Bell at the far end. A struck stone also raises a
-// singing updraft for 45 seconds, the natural way up to the next high island. Bell quartz grows only under the Bell.
-// Save: S.road = { w: { s1..s6, mend, bell, echo, cacheL, cacheH, vault }, t: {} }. Never rename these keys.
+ 
+ 
+ 
+ 
 const road = (() => {
   const open = () => ST.beacon >= 2, grp = new T.Group(); scene.add(grp);
   const RW = () => (S.road ||= { w: {}, t: {} }).w, at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
@@ -10,7 +10,7 @@ const road = (() => {
   const SHAPES = ['diamond', 'ring', 'square', 'triangle', 'bar'];
   const glyph = (g, s = 1) => g === 0 ? new T.OctahedronGeometry(.3 * s) : g === 1 ? TOR(.24 * s, .07 * s, 6, 14) : g === 2 ? new T.BoxGeometry(.42 * s, .42 * s, .16 * s) : g === 3 ? move(new T.CylinderGeometry(.3 * s, .3 * s, .16 * s, 3), 0, 0, 0, 1.5708, 0, 0) : new T.BoxGeometry(.6 * s, .14 * s, .14 * s);
   const YB = [1, -13]; let now = 0; const upT = {}, halos = [], STONES = [];
-  // one chime stone: a tall notched stone with a brass shape on top. Notches and shape tell it apart, never colour.
+   
   function stone(key, isl, lx, lz, notches, g, pitch, h = 2.4) {
     const [x, y, z] = at(isl, lx, lz);
     P.push(paint(move(CYL(.3, .46, h, 6), x, y + h / 2 - .15, z), (v, c) => c.copy(teal).multiplyScalar(.5).lerp(pale, clamp((v.y - y) / h) * .8)), paint(move(CYL(.62, .7, .22, 8), x, y + .05, z), stoneC));
@@ -24,16 +24,16 @@ const road = (() => {
   function ring(s, quiet) { sfx('clink', s.pitch); sfx('clink', s.pitch * 1.5, .5); shock(s.x, s.y + 1.4, s.z); }
   function tune(key, s, extra = '') { const w = RW(); if (!w[key]) { w[key] = 1; Save.tick('big'); const n = tuned(); toast(`The stone rings true${extra}. Far to the west a band on the Great Bell answers: ${n} of 6 in tune.${n === 6 ? ' The Bell is ready to be struck.' : ''}`, 6500); if (n === 6) sfx('fanfare'); } }
   const lift = k => { upT[k] = now + 45; };
-  // W1 Chime reach
+   
   const s1 = stone('s1', crest3, -1.6, -6.2, 1, 0, 1.0);
   stations.push({ id: 'cs1', name: 'Chime stone', x: s1.x, z: s1.z, y: s1.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the chime stone', use: () => { ring(s1); lift('v1'); if (RW().s1) toast('It sings, and warm air rises off the western edge for a while.', 4000); tune('s1', s1, '. One notch, and a diamond on top'); } });
-  // W2 the Hush: the stone is cracked and must be mended first
+   
   const s2 = stone('s2', crestw2, .5, -.5, 2, 1, 1.12); { const [x, y, z] = [s2.x, s2.y, s2.z]; const crack = new T.Mesh(paint(merge([move(new T.BoxGeometry(.06, 1.3, .7), 0, 1.3, 0, 0, 0, .3), move(new T.BoxGeometry(.06, .7, .7), .12, .7, 0, 0, 0, -.5)]), dark), MAT.prop); crack.position.set(x, y, z); grp.add(crack); const band = new T.Mesh(paint(merge([move(TOR(.36, .05, 6, 14), 0, 1.0, 0, 1.5708), move(TOR(.33, .05, 6, 14), 0, 1.6, 0, 1.5708)]), brass), MAT.prop); band.position.set(x, y, z); grp.add(band); tick.push(() => { const m = !!(S && RW().mend); crack.visible = !m; band.visible = m; }); }
   stations.push({ id: 'cs2', name: 'Cracked chime stone', x: s2.x, z: s2.z, y: s2.y, r: 1.9, hidden: () => !open(), prompt: () => RW().mend ? 'Strike the chime stone' : `Mend the stone (2 singing crystal, 2 cloudsteel)`, use: () => { const w = RW(); if (!w.mend) { if (have('chime') < 2 || have('cloudsteel') < 2) { sfx('deny'); toast(`The stone is split down one side and only clacks. Mending it takes 2 singing crystal and 2 cloudsteel bars. You have ${have('chime')} and ${have('cloudsteel')}.`, 6500); return; } take('chime', 2); take('cloudsteel', 2); w.mend = 1; Save.tick('big'); UI.bump(); sfx('build'); toast('You pack the crack with singing crystal and band it in cloudsteel. Now strike it.', 5000); return; } ring(s2); lift('v2'); if (w.s2) toast('It sings, and warm air rises off the western edge for a while.', 4000); tune('s2', s2, '. Two notches, and a ring on top'); } });
-  // W3 Twin forks: two stones on two horns of rock, both within 8 seconds
+   
   const s3a = stone('s3', crestw3a, 0, .5, 3, 2, 1.26), s3b = stone('s3b', crestw3b, 0, -.5, 3, 2, 1.26); let t3a = -99, t3b = -99;
   for (const [s, me] of [[s3a, 'a'], [s3b, 'b']]) stations.push({ id: 'cs3' + me, name: 'Twin chime stone', x: s.x, z: s.z, y: s.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the twin stone', use: () => { ring(s); if (me === 'a') t3a = now; else t3b = now; if (Math.abs(t3a - t3b) < 9) { if (RW().s3) toast('The twins sing together.', 3000); tune('s3', s, ' with its twin. Three notches, and a square on top'); } else if (!RW().s3) toast('It rings alone and starts to fade. Its twin on the other horn must be struck within 9 seconds: run, jump and glide across.', 6000); } });
-  // W4 the Wind harp: the stone stands on a pillar 10 m up
+   
   const s4 = stone('s4', crestw4t, 0, 0, 4, 3, 1.4, 2.0);
   { const [bx, by, bz] = at(crestw4, 3, 2); P.push(paint(move(CYL(.9, 1.5, crestw4t.y - by - 1.2, 8), bx, (by + crestw4t.y - 1.2) / 2, bz), (v, c) => c.copy(stoneC).lerp(teal, clamp((v.y - by) / 12) * .5))); colliders.push({ x: bx, z: bz, r: 1.3, y0: by - 1, y1: crestw4t.y - 1.4 });
     const [ax, ay, az] = at(crestw4, -2.5, -1.5); P.push(paint(move(new T.TorusGeometry(3.6, .28, 6, 18, Math.PI), ax, ay - .1, az, 0, .5, 0), stoneC)); for (let i = 0; i < 9; i++) { const u = -2.9 + i * .72, hh = Math.sqrt(Math.max(0, 3.4 * 3.4 - u * u)); P.push(paint(move(CYL(.018, .018, hh, 4), ax + u * Math.cos(.5), ay + hh / 2, az - u * Math.sin(.5)), pale)); }
@@ -41,20 +41,20 @@ const road = (() => {
     const [wx, wy, wz] = at(crestw4, -4.5, -4.2); P.push(paint(move(new T.CylinderGeometry(.75, .6, .9, 10, 1, true), wx, wy + .4, wz, .5, 0, .2), wood), paint(move(TOR(.75, .06, 5, 12), wx + .08, wy + .8, wz + .2, 1.07, 0, .2), brass), paint(move(new T.SphereGeometry(1.5, 10, 6, 0, 6.283, 0, 1.2), wx + 1.6, wy + .2, wz - .6, 1.9, 0, .4, 1, .35, 1), C('#d8433a')));
     stations.push({ id: 'wreck_w4', name: 'Balloon basket', x: wx, z: wz, y: wy, r: 2, hidden: () => !open(), prompt: () => RW().cacheH ? 'Look in the basket again' : 'Search the wrecked basket', use: () => { const w = RW(); if (w.cacheH) { toast('Empty now. Whoever flew this was heading west, toward the Bell.', 4000); return; } w.cacheH = 1; give(S.stock, 'cloudsteel', 4); give(S.stock, 'gear', 3); S.coin += 300; Save.tick('big'); UI.bump(); sfx('fanfare'); toast('Caught in the harp strings: a balloon basket. 4 cloudsteel bars, 3 old gears and 300 coin, sent home to your stockpile.', 7000); } }); }
   stations.push({ id: 'cs4', name: 'High chime stone', x: s4.x, z: s4.z, y: s4.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the chime stone', use: () => { ring(s4); lift('v4'); if (RW().s4) toast('It sings, and warm air rises off the western edge below.', 4000); tune('s4', s4, '. Four notches, and a triangle on top'); } });
-  // W5 the Choir: five small stones round a lid, played in the order the road taught
+   
   const ORDER = [0, 1, 2, 3, 4], choir = []; let seq = [];
   { const [cx, cy, cz] = at(crestw5, 0, 0); P.push(paint(move(CYL(1.5, 1.6, .3, 14), cx, cy + .05, cz), stoneC)); for (let i = 0; i < 5; i++) P.push(paint(move(glyph(i, .55), cx + (i - 2) * .52, cy + .24, cz, 1.5708), brass));
     const lid = new T.Mesh(paint(merge([move(CYL(1.2, 1.2, .16, 14), 0, 0, 0), move(TOR(.3, .06, 5, 10), 0, .1, .6, 1.5708)]), C('#7d6672')), MAT.prop); lid.position.set(cx, cy + .28, cz); grp.add(lid); tick.push((t, dt) => { const o = S && RW().vault ? 1 : 0; lid.position.x = lerp(lid.position.x, cx + o * 2.0, .05); lid.rotation.z = lerp(lid.rotation.z, o * .35, .05); });
     [3, 0, 4, 2, 1].forEach((g, i) => { const a = i / 5 * 6.283 + .4, s = stone('c' + g, crestw5, Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0, g, .9 + g * .16, 1.25); halos.pop(); choir.push(s);
       stations.push({ id: 'choir' + g, name: 'Choir stone', x: s.x, z: s.z, y: s.y, r: 1.5, hidden: () => !open(), prompt: () => `Strike the ${SHAPES[g]} stone`, use: () => { ring(s); if (RW().s5) return; seq.push(g); const k = seq.length - 1; if (seq[k] !== ORDER[k]) { seq = []; sfx('deny'); toast('The ring falls silent. That was out of order. The lid in the middle shows how many notches come first.', 5000); return; } if (seq.length === 5) { const w = RW(); w.vault = 1; give(S.stock, 'gear', 6); give(S.stock, 'heart', 3); S.coin += 400; S.seen.collar = 1; UI.bump(); sfx('fanfare'); tune('s5', s, ' with the whole ring'); toast('The lid slides aside. A vault under the ring: 6 old gears, 3 storm crystals, 400 coin and a small bell collar that would suit a griffin.', 8000); } else toast(`${seq.length} of 5.`, 1500); } }); });
     stations.push({ id: 'choirlid', name: 'The Choir lid', x: cx, z: cz, y: cy, r: 1.7, hidden: () => !open(), prompt: () => 'Read the lid', use: () => { const w = RW(), known = [['s1', 'one notch: diamond'], ['s2', 'two notches: ring'], ['s3', 'three notches: square'], ['s4', 'four notches: triangle']].filter(([k]) => w[k]).map(a => a[1]); toast(w.s5 ? 'The vault is open and the ring sings by itself.' : `Carved on the lid: one notch, two, three, four, then a plain bar. Each stone along the road carries its notches and a shape. ${known.length ? 'You remember ' + known.join(', ') + '.' : 'You have not rung any of them yet.'}${known.length < 4 ? ' The rest are back along the road.' : ' Then the bar.'}`, 9000); } }); }
-  // W6 Echo gap, and the Listener off the road
+   
   const s6 = stone('s6', crestw6, 0, 0, 0, 4, .84); let echoT = -99; const echo = [];
   for (let i = 0; i < 3; i++) { const m = new T.Mesh(TOR(1, .05, 5, 28), new T.MeshBasicMaterial({ color: '#eaffff', transparent: true, opacity: .7, depthWrite: false, fog: false })); m.rotation.x = 1.5708; m.visible = false; m.frustumCulled = false; scene.add(m); echo.push(m); }
   stations.push({ id: 'cs6', name: 'Echo stone', x: s6.x, z: s6.z, y: s6.y, r: 1.9, hidden: () => !open(), prompt: () => 'Strike the chime stone', use: () => { ring(s6); lift('v6'); echoT = now; RW().echo = 1; tune('s6', s6, '. A plain bar on top'); setTimeout(() => { sfx('clink', .63, .6); if (!RW().cacheL) toast('An answer comes back from open sky, low and to the south. Rings of sound are spreading from a small island down there.', 6500); }, 1400); } });
   { const [x, y, z] = at(crestwl, 0, 0); P.push(paint(move(new T.SphereGeometry(1.5, 12, 8, 0, 6.283, 0, 1.6), x, y + 1.5, z, Math.PI * .72, .8, 0), (v, c) => c.copy(stoneC).lerp(pale, .25)), paint(move(CYL(.2, .3, 1.5, 6), x, y + .6, z), stoneC), paint(move(new T.RoundedBoxGeometry(.9, .6, .6, 1, .06), x + 1.6, y + .3, z + 1.2, 0, .6, 0), wood), paint(move(new T.BoxGeometry(.94, .08, .64), x + 1.6, y + .52, z + 1.2, 0, .6, 0), brass)); colliders.push({ x, z, r: .9, y0: y - 1, y1: y + 2.6 });
     stations.push({ id: 'listener', name: 'The Listener', x: x + 1.6, z: z + 1.2, y, r: 2, hidden: () => !open(), prompt: () => RW().cacheL ? 'Read Maren\'s page again' : 'Open the chest under the listening dish', use: () => { const w = RW(); if (!w.cacheL) { w.cacheL = 1; give(S.stock, 'prism', 5); give(S.stock, 'chime', 4); S.coin += 250; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('5 prism crystals, 4 singing crystal, 250 coin and a page in Maren\'s hand: "The builders did not ring the Bell for joy. They rang it so the ice would let go of their lines. Tune it and it will give you what they used."', 11000); } }); }
-  // W7 the Great Bell
+   
   const [BX, BY, BZ] = at(crestw7, 0, 0), bell = new T.Group(), bellCol = { x: BX, z: BZ, r: 3.5, y0: BY - 1, y1: BY + 8 }; colliders.push(bellCol);
   { const pts = [[0, 8.3], [.5, 8.25], [1.1, 7.9], [1.6, 7.2], [1.95, 6], [2.2, 4.4], [2.5, 2.8], [2.95, 1.4], [3.6, .35], [3.75, 0], [3.4, 0], [3.2, .3]].reverse().map(p => new T.Vector2(p[0], p[1]));
     const body = new T.Mesh(paint(new T.LatheGeometry(pts, 24), (v, c) => c.set('#6f8f96').lerp(C('#dff3f0'), clamp(v.y / 8) * .7).multiplyScalar(.9 + .1 * Math.sin(v.y * 9))), MAT.prop); body.castShadow = true; bell.add(body);
@@ -68,20 +68,20 @@ const road = (() => {
         if (w.bell) { toast('It sings over the whole sky.', 3000); return; }
         if (n < 6) { const left = [['s1', 'Chime reach'], ['s2', 'the Hush'], ['s3', 'Twin forks'], ['s4', 'the Wind harp'], ['s5', 'the Choir'], ['s6', 'Echo gap']].filter(([k]) => !w[k]).map(a => a[1]); toast(`A sour, shut note. ${n} of 6 bands are in tune. Still silent: ${left.join(', ')}. Each chime stone along the road tunes one band.`, 9000); return; }
         w.bell = 1; S.stats.bell = 1; Save.tick('big'); sfx('fanfare'); for (const nd of nodes) if (nd.type === 'bellquartz') { delete S.nodes[nd.id]; setNodeAlive(nd, true); nd.grow = 0; } toast('The Great Bell sings, lifts off the rock and hangs there. Bell quartz stands where it sat: six-sided columns with a ring round the middle. It grows nowhere else. Your barge can come here (D-pad right).', 12000); } }); }
-  // singing updrafts raised by struck stones
+   
   { const mk = (key, isl, lx, lz, top) => { const [x, y, z] = at(isl, lx, lz); vents.push(mkVent(x, z, y - 1, top, () => open() && (upT[key] || 0) > now)); };
     mk('v1', crest3, -6.5, 2.5, 152); mk('v2', crestw2, -5, -3, 151); mk('v4', crestw4, -5.5, -4.5, 156); mk('v6', crestw6, -5, -2.5, 157); }
-  // rest rings: stand in one and a fall brings you back to it
+   
   const rings = [[crestw3a, 2.6, -1.6], [crestw5, -4.5, -3.5], [crestw7, 7.5, -4.5]].map(([isl, lx, lz]) => { const [x, y, z] = at(isl, lx, lz); for (let i = 0; i < 8; i++) { const a = i * .785; P.push(paint(move(rough(ICO(.26, 1), .2, 2, 300 + i), x + Math.cos(a) * 1.3, y + .1, z + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), pale)); } P.push(paint(move(CYL(.12, .12, .05, 8), x, y + .03, z), brass)); return { x, y, z, told: 0 }; });
-  // the west post on the crystal isle: seven marks, one per job done
+   
   { const [x, y, z] = at(crest1, -8.6, 2.2); P.push(paint(move(CYL(.2, .3, 3.3, 6), x, y + 1.6, z), wood), paint(move(new T.BoxGeometry(1.5, .3, .1), x - .6, y + 3.0, z, 0, 0, .12), wood), paint(move(new T.ConeGeometry(.24, .5, 3), x - 1.4, y + 2.95, z, 0, 0, 1.69), wood)); colliders.push({ x, z, r: .35, y0: y - 1, y1: y + 3 });
     const marks = ['s1', 's2', 's3', 's4', 's5', 's6', 'bell'].map((k, i) => { P.push(paint(move(CYL(.05, .05, .06, 6), x, y + .7 + i * .3, z + .27, 1.5708), dark)); const m = new T.Mesh(paint(TOR(.1, .035, 5, 12), brass, .4), MAT.prop); m.position.set(x, y + .7 + i * .3, z + .29); grp.add(m); return { k, m }; }); tick.push(() => { if (!S) return; const w = RW(); for (const a of marks) a.m.visible = !!w[a.k]; });
     stations.push({ id: 'wpost', name: 'West post', x, z, y, r: 1.7, hidden: () => !open(), prompt: () => 'Read the west post', use: () => { const w = RW(), n = tuned(); toast(w.bell ? 'Seven rings on the post. The Chime road is done, and the Great Bell sings in the west.' : `The Chime road runs west from here to the Great Bell, the tall shape on the skyline. Seven marks: one for each chime stone you tune along the road, and the last for the Bell. ${n} of 6 stones tuned so far. Bell quartz, which the frost mast needs, grows only under the Bell.`, 10000); } }); }
-  // the frost mast on the crown: three sockets, the singing collar stands when built
+   
   { const [x, y, z] = at(crest2, 4.6, .4); P.push(paint(move(CYL(1.0, 1.2, .4, 10), x, y + .15, z), stoneC), paint(move(CYL(.16, .24, 6.5, 6), x, y + 3.4, z), wood)); for (let i = 0; i < 3; i++) P.push(paint(move(TOR(.3, .04, 5, 12), x, y + 2.2 + i * 1.5, z, 1.5708), dark)); colliders.push({ x, z, r: .9, y0: y - 1, y1: y + 6 });
     const collar = new T.Mesh(paint(merge([move(TOR(.42, .12, 6, 16), 0, 0, 0, 1.5708), move(TOR(.6, .04, 5, 16), 0, .25, 0, 1.5708), move(TOR(.6, .04, 5, 16), 0, -.25, 0, 1.5708)]), (v, c) => c.set('#9fd4f0'), .6), MAT.prop); collar.position.set(x, y + 2.2, z); grp.add(collar); tick.push(t => { collar.visible = !!ST.mastCollar; collar.rotation.y = t * .6; });
     stations.push({ id: 'mast', name: 'Frost mast', x, z, y, r: 1.9, hidden: () => !open(), prompt: () => 'Look at the frost mast', use: () => toast(`A mast footing with three empty collars, facing the white islands. ${ST.mastCollar ? 'The singing collar hums on it.' : 'The singing collar needs bell quartz from the west (Great works at the workbench).'} The other two parts need what lies at the ends of the south and north roads, which are not open yet. Until they are, the Frost line can still be strung the old way.`, 11000) }); }
-  // the Singing bell (w_bell) hung at the home yard: it shows once bought, rings softly now and then, and can be struck
+   
   { const [x, y, z] = at(main, YB[0], YB[1]), g = new T.Group(); g.position.set(x, y, z); grp.parent.add(g); const fr = [paint(move(CYL(.13, .17, 3.6, 6), -.9, 1.8, 0), wood), paint(move(CYL(.13, .17, 3.6, 6), .9, 1.8, 0), wood), paint(move(new T.RoundedBoxGeometry(2.5, .22, .26, 1, .05), 0, 3.6, 0), wood), paint(move(CYL(.5, .6, .2, 8), -.9, .08, 0), stoneC), paint(move(CYL(.5, .6, .2, 8), .9, .08, 0), stoneC)]; const fm = new T.Mesh(merge(fr), MAT.prop); fm.castShadow = true; g.add(fm);
     const sw = new T.Group(); sw.position.y = 3.5; g.add(sw); const bm = new T.Mesh(paint(merge([new T.LatheGeometry([[.62, -1.5], [.6, -1.42], [.46, -1.1], [.36, -.7], [.3, -.4], [.16, -.26], [0, -.24]].map(p => new T.Vector2(p[0], p[1])), 14), move(TOR(.1, .03, 5, 10), 0, -.14, 0), move(TOR(.5, .04, 5, 14), 0, -1.2, 0, 1.5708), move(ICO(.11, 1), 0, -1.46, 0)]), (v, c) => c.copy(teal).lerp(pale, clamp(-v.y / 1.5) * .6), .35), MAT.prop); bm.castShadow = true; sw.add(bm);
     let swing = 0, next = 60; const hit = v => { swing = 1; sfx('clink', .8, v); sfx('clink', 1.2, v * .5); shock(x, y + 2.3, z, .5); };
@@ -89,7 +89,7 @@ const road = (() => {
     stations.push({ id: 'yardbell', name: 'Singing bell', x, z, y, r: 1.8, hidden: () => !S.up.w_bell, prompt: () => 'Ring the singing bell', use: () => { hit(1); toast('Its note runs out over the islands. While it hangs here, everything you mine grows back a fifth sooner.', 5000); } });
     tick.push((t, dt) => { g.visible = !!(S && S.up.w_bell); if (!g.visible) return; swing *= Math.pow(.45, dt); sw.rotation.x = Math.sin(t * 5) * swing * .35 + Math.sin(t * .9) * .02; if (state.play && (next -= dt) < 0) { next = 70 + Math.random() * 50; const d = Math.hypot(hero.pos.x - x, hero.pos.z - z); if (d < 40) hit(.5 * (1 - d / 40)); } }); }
   const mesh = new T.Mesh(merge(P), MAT.prop); mesh.castShadow = mesh.receiveShadow = true; grp.add(mesh);
-  // shock rings (struck stones, the shatter note)
+   
   const shocks = Array.from({ length: 4 }, () => { const m = new T.Mesh(TOR(1, .04, 5, 28), new T.MeshBasicMaterial({ color: '#eaffff', transparent: true, opacity: 0, depthWrite: false, fog: false })); m.rotation.x = 1.5708; m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 9, k: 1 }; }); let si = 0;
   function shock(x, y, z, k = 1) { const s = shocks[si++ % 4]; s.t = 0; s.k = k; s.m.position.set(x, y, z); }
   const NAMES = { crestw2: 'The Hush. Sound dies in this bowl, and its chime stone is cracked.', crestw3a: 'Twin forks. Two stones on two horns of rock.', crestw3b: 'Twin forks. Two stones on two horns of rock.', crestw4: 'The Wind harp. The stone stands on the pillar: a drum or bellows of your own would reach it.', crestw5: 'The Choir. Five small stones round a lid.', crestw6: 'Echo gap.', crestwl: 'The Listener. A stone dish turned to the sky.', crestw7: 'The Great Bell.' };
@@ -106,20 +106,20 @@ const road = (() => {
 })();
 window.road = road;
 
-// Build 66: the south road, the Lantern deeps. He carries the First flame down from the Lantern shelf. On the ground it burns
-// for ever; in the air the wind eats it (about 120 m of flight). Every lamp tree he lights gives the flame back fresh and makes
-// warm rising air for good: his ladder home. The Mother cap at the bottom spins glowsilk once the flame reaches it.
-// Save: S.road.s = { t2, t3, t4, t5a, t5b, t6, cap, took, cacheM, cacheW, page }. Never rename these keys.
+ 
+ 
+ 
+ 
 const roadS = (() => {
   const open = () => ST.beacon >= 2, grp = new T.Group(); scene.add(grp);
   const RS = () => ((S.road ||= { w: {}, t: {} }).s ||= {}), at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
   const wood = C('#6b4a5a'), bark = C('#4a3550'), warm = C('#ffcf7a'), stoneC = C('#5b4a63'), pale = C('#f6f0d8'), brass = C('#e0b04e'), P = [];
   const FUEL = 120; let flame = 0, now = 0, reelAt = 0, told = 0; const trees = [];
-  // HUD: a small flame meter, a bar that shortens (length, not colour)
+   
   const hud = document.createElement('div'); hud.style.cssText = 'position:fixed;left:50%;bottom:17%;transform:translateX(-50%);width:13em;padding:.3em .6em;border-radius:.6em;background:rgba(20,16,34,.6);color:#ffe9c4;font:600 .85em system-ui;text-align:center;display:none;z-index:5'; hud.innerHTML = 'Flame<div style="height:.45em;margin-top:.25em;background:rgba(255,255,255,.18);border-radius:.3em"><div style="height:100%;width:100%;background:#ffcf7a;border-radius:.3em"></div></div>'; document.body.appendChild(hud); const bar = hud.firstElementChild.firstElementChild;
-  // the flame he carries: a small teardrop above the pack lantern
+   
   const fl = new T.Mesh(paint(merge([move(new T.SphereGeometry(.13, 8, 6), 0, 0, 0), move(new T.ConeGeometry(.11, .3, 8), 0, .2, 0)]), warm, 1.4), MAT.prop); fl.visible = false; scene.add(fl);
-  // a lamp tree: shut bud when unlit, open petals round a glowing heart when lit (shape tells, not colour)
+   
   function tree(key, isl, lx, lz, ventTop, vx, vz, first) { const [x, y, z] = at(isl, lx, lz), h = first ? 4.6 : 3.6;
     P.push(paint(move(CYL(.16, .34, h, 7), x, y + h / 2 - .1, z, 0, 0, .06), (v, c) => c.copy(bark).lerp(wood, clamp((v.y - y) / h))), paint(move(CYL(.5, .62, .2, 8), x, y + .04, z), stoneC)); for (let i = 0; i < 3; i++) P.push(paint(move(CYL(.05, .09, 1.2, 5), x + Math.cos(i * 2.1) * .5, y + h * .55 + i * .3, z + Math.sin(i * 2.1) * .5, Math.sin(i * 2.1) * .9, 0, -Math.cos(i * 2.1) * .9), bark));
     colliders.push({ x, z, r: .45, y0: y - 1, y1: y + h });
@@ -134,31 +134,31 @@ const roadS = (() => {
   const lit6 = () => { const s = RS(); return (s.t2 ? 1 : 0) + (s.t3 ? 1 : 0) + (s.t4 ? 1 : 0) + (s.t5a || s.t5b ? 1 : 0) + (s.t6 ? 1 : 0); };
   tree('t1', crest4, 3.2, 4.6, 0, 0, 0, true);
   tree('t2', crests2, -.5, .5, 131, 3.6, -3.2); tree('t3', crests3, .5, -1, 126, -3.5, -4); tree('t4', crests4, 1.5, 1, 121, 4, -4.5); tree('t5a', crests5a, -2.5, 2.5, 117, 4.2, -3.6); tree('t5b', crests5b, .5, 1, 117, -3.6, -3.4); tree('t6', crests6, -1, .5, 114, 2.5, -5);
-  // S5a the Weeping wall: spray puts the flame out. A ring of wet stones marks the spray; the dry line runs round the far side.
+   
   const [WX, WY, WZ] = at(crests5a, 1.6, -1.2); { P.push(paint(move(rough(new T.BoxGeometry(5.2, 5.5, 1.3, 4, 4, 1), .25, 1.5, 61), WX, WY + 2.6, WZ - 1.1, 0, .25, 0), (v, c) => c.copy(stoneC).lerp(C('#7d8fa8'), clamp((v.y - WY) / 6)))); colliders.push({ x: WX - 1.4, z: WZ - 1.3, r: 1.3, y0: WY - 1, y1: WY + 5 }, { x: WX + 1.4, z: WZ - .7, r: 1.3, y0: WY - 1, y1: WY + 5 });
     for (let i = 0; i < 12; i++) { const a = i * .5236; P.push(paint(move(rough(ICO(.2, 1), .2, 2, 400 + i), WX + Math.cos(a) * 3.4, WY + .08, WZ + .6 + Math.sin(a) * 3.4, 0, a, 0, 1, .6, 1), C('#9fc4e8'))); }
     const water = new T.Mesh(new T.PlaneGeometry(3.4, 5.2, 1, 8), new T.MeshBasicMaterial({ color: '#cfe8ff', transparent: true, opacity: .55, depthWrite: false, side: T.DoubleSide })); water.position.set(WX, WY + 2.7, WZ - .3); water.rotation.y = .25; grp.add(water);
     const drops = Array.from({ length: 10 }, (_, i) => { const m = new T.Mesh(new T.SphereGeometry(.07, 5, 4), water.material); grp.add(m); return m; }); tick.push(t => { drops.forEach((m, i) => { const f = (t * .9 + i / 10) % 1, a = i * 2.4; m.position.set(WX + Math.cos(a) * f * 3.2, WY + .2 + Math.sin(f * 3.14) * 1.4, WZ + .6 + Math.sin(a) * f * 3.2); }); water.position.y = WY + 2.7 + Math.sin(t * 7) * .03; }); }
-  // S4 Moth garden and Moth roost: moths gather round the flame, then drift off to an island off the road
+   
   const moths = Array.from({ length: 9 }, (_, i) => { const g = new T.Group(), wg = paint(move(new T.CircleGeometry(.22, 3), .17, 0, 0, 1.5708, 0, 0), pale, .9); for (const s of [-1, 1]) { const m = new T.Mesh(wg, MAT.prop); m.material = MAT.prop; m.scale.x = s; g.add(m); } const b = new T.Mesh(paint(new T.SphereGeometry(.05, 5, 4), warm, 1.2), MAT.prop); b.scale.z = 2.4; g.add(b); grp.add(g); return { g, a: i * .7, r: 1.4 + (i % 3) * .7, h: 1.6 + (i % 4) * .5, k: 0 }; });
   for (const m of moths) for (const c of m.g.children) if (c.material === MAT.prop) c.material = mothMat();
   function mothMat() { return mothMat.m ||= Object.assign(MAT.prop.clone(), { side: T.DoubleSide }); }
   let mothGo = 0; { const [x, y, z] = at(crestsm, .8, .6); P.push(paint(move(new T.RoundedBoxGeometry(.9, .6, .6, 1, .06), x, y + .3, z, 0, .4, 0), wood), paint(move(new T.BoxGeometry(.94, .08, .64), x, y + .52, z, 0, .4, 0), brass));
     stations.push({ id: 'mothroost', name: 'Moth roost', x, z, y, r: 2, hidden: () => !open(), prompt: () => RS().cacheM ? 'Watch the moths' : 'Open the chest among the moths', use: () => { const s = RS(); if (s.cacheM) { toast('They settle on your lantern and stay a while.', 3500); return; } s.cacheM = 1; give(S.stock, 'lampcap', 8); give(S.stock, 'prism', 4); give(S.stock, 'heart', 3); S.coin += 300; Save.tick('big'); UI.bump(); sfx('fanfare'); toast('Where the moths roost, a chest: 8 lantern caps, 4 prism crystals, 3 storm crystals and 300 coin, sent home to your stockpile.', 7500); } }); }
-  // S5b the Long dark: a second wreck. S6 Root cradle: hanging roots and Maren's old lantern camp
+   
   { const [x, y, z] = at(crests5b, -3, -2.5); P.push(paint(move(new T.CylinderGeometry(.75, .6, .9, 10, 1, true), x, y + .4, z, .4, 0, -.3), wood), paint(move(TOR(.75, .06, 5, 12), x - .12, y + .8, z + .16, 1.17, 0, -.3), brass), paint(move(new T.SphereGeometry(1.4, 10, 6, 0, 6.283, 0, 1.2), x - 1.5, y + .2, z + .8, 1.9, 0, -.4, 1, .35, 1), C('#3f7fb8')));
     stations.push({ id: 'wreck_s5', name: 'Balloon basket', x, z, y, r: 2, hidden: () => !open(), prompt: () => RS().cacheW ? 'Look in the basket again' : 'Search the wrecked basket', use: () => { const s = RS(); if (s.cacheW) { toast('Empty. A second balloon, lost on the dark side of the fork.', 3500); return; } s.cacheW = 1; give(S.stock, 'cloudsteel', 5); give(S.stock, 'sunstone', 4); S.coin += 350; Save.tick('big'); UI.bump(); sfx('fanfare'); toast('A second balloon basket, down on the dark fork: 5 cloudsteel bars, 4 sunstone and 350 coin, sent home.', 7000); } }); }
   { for (let i = 0; i < 7; i++) { const a = i * .9 + .3, r = 5.2 + (i % 2) * 1.2, [x, y, z] = at(crests6, Math.cos(a) * r, Math.sin(a) * r); if (y < crests6.y - 40) continue; const h = 6 + (i % 3) * 2; P.push(paint(move(CYL(.14, .55, h, 6), x, y + h / 2 - .3, z, -Math.sin(a) * .16, 0, Math.cos(a) * .16), (v, c) => c.copy(bark).lerp(wood, clamp((v.y - y) / 10)))); }
     const [x, y, z] = at(crests6, 3.2, 2.6); P.push(paint(move(new T.ConeGeometry(1.3, 1.7, 4, 1, true), x, y + .85, z, 0, .7, 0), C('#8a6f9a')), paint(move(CYL(.04, .04, 1.9, 5), x + 1.5, y + .95, z + .4), wood), paint(move(ICO(.16, 1), x + 1.5, y + 1.95, z + .4), warm, 1.3), paint(move(rough(ICO(.3, 1), .2, 2, 71), x + .9, y + .12, z + 1.2, 0, 0, 0, 1, .5, 1), stoneC));
     stations.push({ id: 'marencamp', name: 'An old lantern camp', x, z, y, r: 2.2, hidden: () => !open(), prompt: () => 'Read the page in the tent', use: () => { const s = RS(); if (!s.page) { s.page = 1; give(S.stock, 'lampcap', 6); S.coin += 200; Save.tick(true); UI.bump(); sfx('clink'); } toast('Maren\'s hand again: "I carried the flame down in a tin and lost it four times to the wind. Go slow. The trees remember once they are lit, and the big one at the bottom only wants to be warm." 6 lantern caps and 200 coin were left under the page.', 12000); } }); }
-  // S7 the Mother cap
+   
   const [MX, MY, MZ] = at(crests7, 0, 0); { const capG = new T.SphereGeometry(8.4, 22, 9, 0, 6.283, 0, 1.45); capG.scale(1, .5, 1);
     P.push(paint(move(CYL(1.3, 2.0, 7.4, 12), MX, MY + 3.6, MZ), (v, c) => c.set('#cdb8d6').lerp(C('#8a6f9a'), clamp((v.y - MY) / 8))), paint(move(capG, MX, MY + 6.6, MZ), (v, c) => { const k = clamp(Math.sin(v.x * 1.1) * Math.sin(v.z * 1.3) * 3); c.set('#7d5a8a').lerp(C('#b48ac0'), k * .6); })); for (let i = 0; i < 18; i++) { const a = i * .349; P.push(paint(move(new T.BoxGeometry(6.2, .5, .08), MX + Math.cos(a) * 4.3, MY + 7.2, MZ + Math.sin(a) * 4.3, 0, -a, 0), C('#e8d8ee'))); } colliders.push({ x: MX, z: MZ, r: 1.9, y0: MY - 1, y1: MY + 7 });
     const lamps = new T.Mesh(merge(Array.from({ length: 14 }, (_, i) => { const a = i * .449, r = 7.9; return merge([paint(move(new T.SphereGeometry(.3, 8, 6), Math.cos(a) * r, 6.1 - (i % 2) * .5, Math.sin(a) * r, 0, 0, 0, 1, 1.4, 1), warm, 1.3), paint(move(CYL(.02, .02, .9 + (i % 2) * .5, 4), Math.cos(a) * r, 6.8 - (i % 2) * .25, Math.sin(a) * r), pale, .3)]); }).concat([paint(move(TOR(8.3, .09, 5, 40), 0, 7.0, 0, 1.5708), warm, 1.1)]).concat(Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, rr = 1.5 + (i % 5) * 1.4, yy = 6.6 + 4.2 * Math.sqrt(Math.max(0, 1 - rr * rr / 70.6)); return paint(move(new T.SphereGeometry(.5 + (i % 3) * .18, 8, 5), Math.cos(a) * rr, yy - .12, Math.sin(a) * rr, 0, 0, 0, 1, .3, 1), warm, 1.15); }))), MAT.prop); lamps.position.set(MX, MY, MZ); grp.add(lamps); tick.push(() => { lamps.visible = !!(S && RS().cap); });
     vents.push(mkVent(MX + 9, MZ - 4, MY - 1, 112, () => open() && !!RS().cap));
     stations.push({ id: 'mothercap', name: 'The Mother cap', x: MX + 2.6, z: MZ + .8, y: MY, r: 2.6, hidden: () => !open(), prompt: () => RS().cap ? 'Lay a hand on the Mother cap' : flame > 0 ? 'Touch the flame to the Mother cap' : 'Look at the Mother cap', use: () => { const s = RS(); if (s.cap) { toast('Warm as a kettle. Glowsilk cocoons keep forming along its gills and dropping to the ground round the stem.', 4500); return; } if (flame <= 0) { toast('A mushroom the size of an island, cold and dull. It only spins its silk when it is lit, and you have no flame. The First flame burns on the Lantern shelf, far up the road.', 8000); return; }
         s.cap = 1; S.stats.cap = 1; flame = 0; Save.tick('big'); sfx('fanfare'); road.shock(MX, MY + 6, MZ, 4); for (const nd of nodes) if (nd.type === 'glowsilk') { delete S.nodes[nd.id]; setNodeAlive(nd, true); nd.grow = 0; } toast('The whole cap lights from the rim inward, and stays lit. Glowsilk cocoons form along its gills and drop round the stem: spindles wound with thread. Gather them by hand. Look up: your lit trees mark the road home, each with rising air beside it.', 13000); } }); }
-  // rest rings and the south post on the crystal isle
+   
   const rings = [[crests3, -3.5, 3], [crests6, -4.5, -2.5], [crests7, -7, 6]].map(([isl, lx, lz]) => { const [x, y, z] = at(isl, lx, lz); for (let i = 0; i < 8; i++) { const a = i * .785; P.push(paint(move(rough(ICO(.26, 1), .2, 2, 500 + i), x + Math.cos(a) * 1.3, y + .1, z + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), pale)); } P.push(paint(move(CYL(.12, .12, .05, 8), x, y + .03, z), brass)); return { x, y, z, told: -99 }; });
   { const [x, y, z] = at(crest1, -2.2, 9.8); P.push(paint(move(CYL(.2, .3, 3.3, 6), x, y + 1.6, z), C('#8d583f')), paint(move(new T.BoxGeometry(.1, .3, 1.5), x, y + 3.0, z + .6, .12, 0, 0), C('#8d583f')), paint(move(new T.ConeGeometry(.24, .5, 3), x, y + 2.95, z + 1.4, 1.45, 0, 0), C('#8d583f'))); colliders.push({ x, z, r: .35, y0: y - 1, y1: y + 3 });
     const marks = ['took', 't2', 't3', 't4', 't5', 't6', 'cap'].map((k, i) => { P.push(paint(move(CYL(.05, .05, .06, 6), x - .27, y + .7 + i * .3, z, 0, 0, 1.5708), C('#2a2c3a'))); const m = new T.Mesh(paint(TOR(.1, .035, 5, 12), brass, .4), MAT.prop); m.rotation.y = 1.5708; m.position.set(x - .29, y + .7 + i * .3, z); grp.add(m); return { k, m }; }); tick.push(() => { if (!S) return; const s = RS(); for (const a of marks) a.m.visible = a.k === 't5' ? !!(s.t5a || s.t5b) : !!s[a.k]; });

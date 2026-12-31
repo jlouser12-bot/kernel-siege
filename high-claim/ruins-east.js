@@ -1,20 +1,20 @@
 'use strict';
-// ruins-east.js: THE WATERSTAIR. The builders' last water sits in a cistern at the top of a stair of seven basins.
-// Nothing on this road works dry. Each basin has a sluice wheel that sends the water on to the next one down; while the
-// water is with him it does that island's job (floats a raft, drives a mill, wakes a garden, floats a stone boat).
-// At the bottom the Great basin fills, the old spring wakes, every basin runs for good, and sky coral opens.
-// Save: S.ruin.e = { w (1..7, the island holding the water), spring, shaft, mill, vault, side, chest, page }.
+ 
+ 
+ 
+ 
+ 
 const ruinE = (() => {
   const E = () => L6.bucket('e'), { stone, stoneD, brass, dark, pale, wood } = L6.COLS, P = [], I = [null, 'ruin11', 'ruin12', 'ruin13', 'ruin14', 'ruin15', 'ruin16', 'ruin17'].map(k => k && L6.isles[k]), side = L6.isles.ruin18;
   const water = C('#7fd0d8'), waterD = C('#3f8f9c'), foam = C('#f2fffd'), moss = C('#7fae7a'); let now = 0;
   const W = () => E().w || 1, spring = () => !!E().spring, wet = k => spring() || W() === k;
-  const lvl = [0, 0, 0, 0, 0, 0, 0, 0];   // how full each basin is drawn, eased toward wet(k)
+  const lvl = [0, 0, 0, 0, 0, 0, 0, 0];    
   const NAME = [, 'the Cistern head', 'the Float court', 'the Mill', 'the Drowned garden', 'the Divide', 'the Lock', 'the Great basin'];
 
-  /* ---------- the aqueduct: a walkable stone trough from each island to the next ---------- */
+   
   const dirTo = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); return [dx / l, dz / l]; };
   const rim = (isl, ux, uz, inset) => { const a = Math.atan2(uz, ux), r = isl.outline(a) - inset, lx = ux * r, lz = uz * r; return V3(isl.x + lx, isl.y + isl.local(lx, lz) + .1, isl.z + lz); };
-  const SP = [];   // spans k -> k+1 for k = 1..5 (the sixth is the canal, built with the boat)
+  const SP = [];    
   const along = (g, m, yaw, pitch, ox = 0, oy = 0) => { g.translate(ox, oy, 0); g.rotateX(pitch); g.rotateY(yaw); g.translate(m.x, m.y, m.z); return g; };
   function trough(a, b, wide = .7) { const d = V3().subVectors(b, a), len = d.length(), yaw = Math.atan2(d.x, d.z), pitch = -Math.asin(d.y / len), m = V3().addVectors(a, b).multiplyScalar(.5), f = L6.stoneFn(Math.min(a.y, b.y) - 1, 3);
     P.push(paint(along(new T.BoxGeometry(wide * 2 + .5, .22, len + .6, 1, 1, 6), m, yaw, pitch, 0, -.16), f));
@@ -23,17 +23,17 @@ const ruinE = (() => {
     L6.span({ ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z, w: wide, step: 'e_trough' }); return { a, b, len, yaw, pitch, wide }; }
   for (let k = 1; k <= 5; k++) { const [ux, uz] = dirTo(I[k], I[k + 1]); SP[k] = trough(rim(I[k], ux, uz, .9), rim(I[k + 1], -ux, -uz, .9)); }
 
-  /* ---------- basins: a low ring wall and a sheet of water that rises and falls ---------- */
+   
   const sheets = [];
   function basin(k, lx, lz, r, deep = .32) { const [x, y, z] = L6.at(I[k], lx, lz), f = L6.stoneFn(y - .2, .8); P.push(paint(move(new T.TorusGeometry(r + .18, .26, 6, 28), x, y + .12, z, 1.5708), f));
     const g = [paint(move(new T.CircleGeometry(r, 28), 0, 0, 0, -1.5708), (v, c) => c.copy(waterD).lerp(water, clamp(Math.hypot(v.x, v.z) / r)), .25)]; for (const q of [.35, .62, .86]) g.push(paint(move(new T.TorusGeometry(r * q, .035, 4, 28), 0, .02, 0, 1.5708), foam, .5));
     const m = new T.Mesh(merge(g), MAT.prop); m.position.set(x, y, z); m.receiveShadow = true; L6.grp.add(m); L6.bare.push({ x, z, r: r + .25 }); const s = { k, m, x, y, z, r, deep }; sheets.push(s); return s; }
-  // ripples that run down a wet trough: one shared instanced mesh, drawn only near him
+   
   const NR = 48, rip = new T.InstancedMesh(merge([move(new T.BoxGeometry(.9, .04, .12), 0, 0, 0, 0, .5, 0), move(new T.BoxGeometry(.9, .04, .12), 0, 0, 0, 0, -.5, 0)]), new T.MeshBasicMaterial({ color: '#f2fffd', transparent: true, opacity: .75, depthWrite: false, fog: false }), NR); rip.frustumCulled = false; L6.grp.add(rip);
-  const M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E4 = new T.Euler(), S4 = V3(1, 1, 1), P4 = V3(); const flows = [];   // { sp, until } spans that are running
+  const M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E4 = new T.Euler(), S4 = V3(1, 1, 1), P4 = V3(); const flows = [];    
   const flowOn = (sp, k) => spring() || (sp.until || 0) > now;
 
-  /* ---------- the sluice wheels ---------- */
+   
   const wheels = [];
   function sluice(k, lx, lz, opts = {}) { const [x, y, z] = opts.at || L6.at(I[k], lx, lz); L6.wheelStand(P, x, y, z); const m = L6.wheel(x, y, z, opts.ry || 0); const w = { k, m, spin: 0 }; wheels.push(w);
     stations.push({ id: 'sluice' + k, name: 'Sluice wheel', x, z, y, r: 2, hidden: () => !L6.open(), prompt: () => spring() ? 'Spin the sluice wheel' : W() === k ? 'Turn the sluice wheel' : 'Try the sluice wheel', use: () => { const e = E();
@@ -43,7 +43,7 @@ const ruinE = (() => {
       const why = opts.ready && opts.ready(e); if (why) { sfx('deny'); toast(why, 6500); return; }
       e.w = k + 1; w.spin = 3; SP[k] && (SP[k].until = now + 7); Save.tick('big'); sfx('build'); sfx('clink', .7, .7); opts.sent ? opts.sent(e) : toast(`The gate lifts and the basin empties down the trough toward ${NAME[k + 1]}.`, 5500); } }); return w; }
 
-  /* ---------- E1 the Cistern head: a tall round tank, the wheel at its foot ---------- */
+   
   { const [x, y, z] = L6.at(I[1], -1.5, .5), f = L6.stoneFn(y, 5); P.push(paint(move(CYL(3, 3.3, 4.6, 18), x, y + 2.3, z), f), paint(move(TOR(3.05, .2, 6, 24), x, y + 4.6, z, 1.5708), stoneD), paint(move(TOR(3.2, .14, 6, 24), x, y + 2.2, z, 1.5708), brass)); for (let i = 0; i < 6; i++) L6.column(P, x + Math.cos(i * 1.047 + .5) * 4.3, y, z + Math.sin(i * 1.047 + .5) * 4.3, i % 3 === 1 ? 1.6 : 3.4, .3, i % 3 === 1 ? .12 : 0, i % 3 !== 1);
     colliders.push({ x, z, r: 3.2, y0: y - 1, y1: y + 4.8 }); const top = new T.Mesh(paint(move(new T.CircleGeometry(2.8, 22), 0, 0, 0, -1.5708), water, .25), MAT.prop); top.position.set(x, y + 4.5, z); L6.grp.add(top); tick.push(() => { top.visible = !!S && wet(1); });
     const [ux, uz] = dirTo(I[1], I[2]); sluice(1, 0, 0, { at: (() => { const q = rim(I[1], ux, uz, 2.6); return [q.x, q.y - .1, q.z]; })(), sent: () => toast('The gate lifts. The last of the builders\' water leaves the cistern and runs down the trough to the next island. It will do whatever that island was built to do, and then it can be sent on.', 9000) });
@@ -51,7 +51,7 @@ const ruinE = (() => {
     stations.push({ id: 'eboard', name: 'A painted board', x: bx, z: bz, y: by, r: 1.8, hidden: () => !L6.open(), prompt: () => 'Read the board', use: () => toast('Painted: seven bowls on a stair, one of them full, and a wheel beside each. Under it, in another hand: "One cistern left. Every machine on this road wants water, so walk the water down. M."', 9000) });
     L6.ring(P, I[1], -5.2, -3.6); }
 
-  /* ---------- E2 the Float court: a shaft, a cork raft, and a terrace ten metres up ---------- */
+   
   L6.step('e_trough', { line: 'The builders set a low kerb along these troughs, and your boots have found it. You will not walk off the edge of one now unless you jump.' });
   L6.step('e_raft', { when: () => raft.y > raft.y0 + 1.5, line: 'You have the feel of the raft and the terrace now. You will not walk off the edge of either unless you jump.' });
   const raft = L6.deck({ r: 1.55, step: 'e_raft' }), terrace = L6.deck({ r: 2.5, step: 'e_raft' }); let shaftLvl = 0;
@@ -64,11 +64,11 @@ const ruinE = (() => {
     stations.push({ id: 'eshaft', name: 'Shaft gate lever', x: lv.position.x, z: lv.position.z, y, r: 2.4, hidden: () => !L6.open() || raft.y > raft.y0 + 2 && hero.pos.y > y + 3, prompt: () => E().shaft ? 'Let the shaft drain' : 'Open the shaft gate', use: () => { const e = E(); if (!wet(2)) { sfx('deny'); toast('The lever moves and nothing happens. The shaft is dry: the water has to be on this island first.', 5500); return; } e.shaft = e.shaft ? 0 : 1; Save.dirty = true; sfx('build'); toast(e.shaft ? 'Water pours into the shaft. Step onto the cork raft.' : 'The shaft drains and the raft settles.', 4500); } });
     stations.push({ id: 'eshaft2', name: 'Shaft gate chain', x: tx - (tx - x) * .45, z: tz - (tz - z) * .45, y: y + H + .3, r: 1.8, hidden: () => !L6.open() || !E().shaft, prompt: () => 'Let the shaft drain', use: () => { E().shaft = 0; Save.dirty = true; sfx('build'); toast('The shaft drains and the raft sinks back down.', 3500); } });
     sluice(2, 0, 0, { at: [tx + (tx - x) * .28, y + H + .3, tz + (tz - z) * .28], ready: () => null });
-    tick.push((t, dt) => { if (!S) return; const want = E().shaft && wet(2) ? 1 : 0; if (!wet(2) && E().shaft) E().shaft = 0; const held = want && shaftLvl < .08 && !L6.onDeck(raft); /* it waits for him: it used to leave without him, and the lever was gone with it */ shaftLvl = clamp(shaftLvl + (held ? (shaftLvl < .05 ? Math.min(dt / 6, .05 - shaftLvl) : 0) : want ? dt / 6 : -dt / 5)); const k = shaftLvl * shaftLvl * (3 - 2 * shaftLvl); raft.y = raft.y0 + k * H; rm.position.set(x, raft.y - .17 + Math.sin(t * 2) * .02 * k, z); lv.rotation.z = want ? .7 : -.7; col.visible = k > .02; col.scale.y = Math.max(.01, k * H); col.position.set(x, y + k * H / 2, z); });
-    const [ux, uz] = dirTo(I[2], I[3]), q = rim(I[2], ux, uz, .9); /* a chute from the terrace down to the trough head, so the eye follows the water */ P.push(paint(move(new T.BoxGeometry(.5, .14, Math.hypot(q.x - tx, q.z - tz, H) + .4), (q.x + tx) / 2, y + H / 2 + .1, (q.z + tz) / 2, Math.atan2(H, Math.hypot(q.x - tx, q.z - tz)), Math.atan2(q.x - tx, q.z - tz), 0), f));
+    tick.push((t, dt) => { if (!S) return; const want = E().shaft && wet(2) ? 1 : 0; if (!wet(2) && E().shaft) E().shaft = 0; const held = want && shaftLvl < .08 && !L6.onDeck(raft);   shaftLvl = clamp(shaftLvl + (held ? (shaftLvl < .05 ? Math.min(dt / 6, .05 - shaftLvl) : 0) : want ? dt / 6 : -dt / 5)); const k = shaftLvl * shaftLvl * (3 - 2 * shaftLvl); raft.y = raft.y0 + k * H; rm.position.set(x, raft.y - .17 + Math.sin(t * 2) * .02 * k, z); lv.rotation.z = want ? .7 : -.7; col.visible = k > .02; col.scale.y = Math.max(.01, k * H); col.position.set(x, y + k * H / 2, z); });
+    const [ux, uz] = dirTo(I[2], I[3]), q = rim(I[2], ux, uz, .9);   P.push(paint(move(new T.BoxGeometry(.5, .14, Math.hypot(q.x - tx, q.z - tz, H) + .4), (q.x + tx) / 2, y + H / 2 + .1, (q.z + tz) / 2, Math.atan2(H, Math.hypot(q.x - tx, q.z - tz)), Math.atan2(q.x - tx, q.z - tz), 0), f));
     basin(2, 3.2, 2.6, 1.9); L6.column(P, ...L6.at(I[2], 4.6, -3.2), 2.2, .34, .15, false); L6.column(P, ...L6.at(I[2], -5.2, 3.2), 3.6, .34); }
 
-  /* ---------- E3 the Mill: a waterwheel, three stamps, and rubble in the outlet ---------- */
+   
   let millT = 0; const stamps = [];
   { const [x, y, z] = L6.at(I[3], -1.2, 0), f = L6.stoneFn(y, 4); basin(3, -1.2 + 3.4, 2.8, 2.2);
     const wg = [paint(move(TOR(2.3, .16, 6, 26), 0, 0, 0), wood), paint(move(TOR(2.3, .16, 6, 26), 0, 0, .9), wood), paint(move(CYL(.22, .22, 1.6, 8), 0, 0, .45, 1.5708), brass)]; for (let i = 0; i < 10; i++) { const a = i * .6283; wg.push(paint(move(new T.BoxGeometry(.7, .08, .9), Math.cos(a) * 2.25, Math.sin(a) * 2.25, .45, 0, 0, a + 1.5708), wood)); if (i < 5) wg.push(paint(move(new T.BoxGeometry(.1, 4.5, .1), 0, 0, .0 + (i % 2) * .9, 0, 0, a), wood)); }
@@ -84,7 +84,7 @@ const ruinE = (() => {
     const [ux, uz] = dirTo(I[3], I[4]), q = rim(I[3], ux, uz, 2.5); sluice(3, 0, 0, { at: [q.x, q.y - .1, q.z], ready: e => e.mill ? null : 'The wheel will not turn: the outlet channel is choked with fallen stone. The mill beside you was built to crush stone. Throw its clutch.' });
     L6.column(P, ...L6.at(I[3], -5.5, 3), 3.8, .36); L6.column(P, ...L6.at(I[3], -4.8, -4), 1.4, .36, .2, false); L6.ring(P, I[3], 4.6, -4.4); }
 
-  /* ---------- E4 the Drowned garden: watered, the lilies climb to a high pavilion. Dry, the pool floor shows a hatch. ---------- */
+   
   const pads = []; let lily = 0;
   { const [x, y, z] = L6.at(I[4], 0, 0), f = L6.stoneFn(y, 6), HP = 5.6; const sh = basin(4, 0, 0, 6.2);
     const pav = L6.deck({ x: x + 0, z: z - 0, y: y + HP, r: 2.1 }); P.push(paint(move(CYL(2.3, 2.0, .5, 14), x, y + HP - .25, z), f), paint(move(CYL(.9, 1.2, HP - .4, 10), x, y + HP / 2 - .2, z), f)); colliders.push({ x, z, r: 1.2, y0: y - 1, y1: y + HP - .6 });
@@ -92,7 +92,7 @@ const ruinE = (() => {
     L6.step('e_lily', { goal: () => W() !== 4 || !!spring(), line: 'The biggest leaf in the pool has drifted in to the edge and is waiting there, low and wide. It looks strong enough to lift you: step on and stand still.' });
     const padGeo = merge([paint(move(CYL(.95, .8, .12, 14), 0, -.06, 0), (v, c) => c.copy(moss).multiplyScalar(.8 + .5 * clamp(Math.hypot(v.x, v.z)))), paint(move(new T.BoxGeometry(.5, .14, .08), .72, -.05, 0), C('#3d6b4a')), paint(move(TOR(.5, .03, 4, 14), 0, .01, 0, 1.5708), C('#4f8a5c'))]), stemGeo = paint(move(CYL(.07, .1, 1, 6), 0, -.5, 0), C('#4f8a5c'));
     for (let i = 0; i < 6; i++) { const a = 2.4 - i * .82, r = 4.9 - i * .5, d = L6.deck({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, y: y + .3, r: 1.0, on: false, step: 'e_lily' }); d.top = y + .5 + i * (HP - .55) / 5; d.m = new T.Mesh(padGeo, MAT.prop); d.m.castShadow = true; L6.grp.add(d.m); d.st = new T.Mesh(stemGeo, MAT.prop); L6.grp.add(d.st); d.i = i; pads.push(d); }
-    // after three falls: one broad leaf, ribbed underneath, that carries him up to the pavilion by itself and sinks back when he has stepped off
+     
     const lift = L6.deck({ r: 1.45, on: false }), liftM = new T.Mesh(merge([paint(move(new T.CylinderGeometry(1.5, 1.2, .16, 28, 1), 0, -.08, 0), (v, c) => c.copy(C('#5f9a5a')).lerp(C('#b9d98a'), clamp(1.1 - Math.hypot(v.x, v.z) * .75))), paint(move(TOR(1.48, .075, 7, 30), 0, .02, 0, 1.5708), C('#d98fa0')), ...Array.from({ length: 9 }, (_, i) => paint(move(new T.BoxGeometry(1.2, .035, .06), Math.cos(i * .698) * .72, .012, Math.sin(i * .698) * .72, 0, -i * .698, 0), C('#4b8350'))), paint(move(new T.SphereGeometry(.17, 10, 6), 0, .01, 0, 0, 0, 0, 1, .45, 1), C('#ffe3a0'), .5)]), MAT.prop), liftS = new T.Mesh(paint(new T.TubeGeometry(new T.CatmullRomCurve3([V3(0, -1, 0), V3(.16, -.62, .1), V3(-.1, -.3, -.06), V3(0, 0, 0)]), 14, .1, 7), C('#4f8a5c')), MAT.prop); liftM.castShadow = true; L6.grp.add(liftM, liftS); let lk = 0, lv = 0, lOff = 9, lIn = 0; const low = (() => { let h = .3; for (let i = 0; i < 40; i++) { const r = 1.4 * Math.sqrt(i / 40), q = i * 2.4; h = Math.max(h, I[4].local(Math.cos(2.95) * 5 + Math.cos(q) * r, Math.sin(2.95) * 5 + Math.sin(q) * r) - I[4].local(0, 0)); } return y + h + .02; })();
     tick.push((t, dt) => { if (!S) return; const show = L6.helped('e_lily') && lvl[4] > .5 && !(spring() && E().plug); lIn = clamp(lIn + (show ? dt / 2.2 : -dt)); liftM.visible = liftS.visible = lIn > .01; lift.on = lIn > .98; if (!liftM.visible) { lk = 0; return; }
       const on = L6.onDeck(lift); lOff = on ? 0 : lOff + dt; const want = on ? 1 : lOff > 2.5 ? 0 : lk > .5 ? 1 : 0; lv += (clamp((want - lk) * 1.6, -.26, .26) - lv) * Math.min(1, dt * 2.4); lk = clamp(lk + lv * dt); const s = smooth(0, 1, lk), a = 2.95, r = lerp(5.0 + (1 - smooth(0, 1, lIn)) * 1.6, 3.05, smooth(.35, 1, lk)); lift.x = x + Math.cos(a) * r; lift.z = z + Math.sin(a) * r; lift.y = lerp(low, y + HP + .02, s) + Math.sin(t * 1.5) * .025 * (1 - s); liftM.position.set(lift.x, lift.y - .02 - (1 - lIn) * .5, lift.z); liftM.rotation.set(Math.sin(t * 1.1) * .025 + lv * .12, lk * 1.2, Math.cos(t * .9) * .025); liftS.position.set(lift.x, lift.y - .1, lift.z); liftS.scale.set(1, Math.max(.05, lift.y - y), 1); });
@@ -104,21 +104,21 @@ const ruinE = (() => {
     stations.push({ id: 'epage', name: 'A page under a stone', x: x - .9, z: z - .5, y: y + HP, r: 1.6, hidden: () => !L6.open(), prompt: () => E().page ? 'Read Maren\'s page again' : 'Read the page', use: () => { E().page = 1; Save.dirty = true; toast('"They grew food up here. Look at the size of the pool. A people who can lift land into the sky still have to eat, and still have to carry water uphill. I find that a comfort. The big basin at the bottom is where it all began: coral, of all things, three hundred fathoms above any sea. M."', 14000); } });
     P.push(paint(move(new T.BoxGeometry(.5, .08, .4), x - .9, y + HP + .04, z - .5, 0, .4, 0), pale)); for (let i = 0; i < 5; i++) { const a = i * 1.257 + .3; L6.column(P, ...L6.at(I[4], Math.cos(a) * 7.9, Math.sin(a) * 7.9), i % 2 ? 3.6 : 1.8, .34, i % 2 ? 0 : .14, !!(i % 2)); } }
 
-  /* ---------- E5 the Divide: a side trough to Heron rock, where a sealed chest floats up ---------- */
+   
   { const [x, y, z] = L6.at(I[5], 0, 0); basin(5, -.5, .5, 2.6); const [sx, sz] = dirTo(I[5], side), a = rim(I[5], sx, sz, .9), b = rim(side, -sx, -sz, .9), st = trough(a, b, .55); SP.side = st;
     const lv = new T.Mesh(paint(merge([move(CYL(.05, .05, 1.2, 5), 0, .6, 0), move(ICO(.13, 1), 0, 1.25, 0), move(new T.BoxGeometry(.5, .14, .5), 0, .07, 0)]), brass), MAT.prop); lv.position.set(a.x - sx * 1.6, a.y - .1, a.z - sz * 1.6); L6.grp.add(lv); tick.push(() => { if (S) lv.rotation.z = E().side ? .7 : -.7; });
     stations.push({ id: 'ediv', name: 'Side gate lever', x: lv.position.x, z: lv.position.z, y: lv.position.y, r: 1.8, hidden: () => !L6.open(), prompt: () => E().side ? 'Look down the side trough' : 'Open the side gate', use: () => { const e = E(); if (e.side) { toast('The side trough runs to a small rock with a stone font on it.', 3500); return; } if (!wet(5)) { sfx('deny'); toast('The side gate opens on a dry trough. The water has to be on this island first.', 5000); return; } e.side = 1; st.until = now + 8; Save.tick('big'); sfx('build'); toast('A share of the water turns aside and runs out to the small rock to the south. Something there will float.', 6000); } });
     const [ux, uz] = dirTo(I[5], I[6]), q = rim(I[5], ux, uz, 2.4); sluice(5, 0, 0, { at: [q.x, q.y - .1, q.z] }); L6.column(P, ...L6.at(I[5], -3.8, -3.6), 3.2, .34); L6.column(P, ...L6.at(I[5], 3.6, -4), 3.2, .34); P.push(paint(move(new T.BoxGeometry(8.2, .4, .9), I[5].x - .1, I[5].y + I[5].local(-3.8, -3.6) + 3.75, I[5].z - 3.8, 0, -.05, 0), L6.stoneFn(I[5].y + 3, 1))); L6.ring(P, I[5], -3.6, 3.4);
-    // Heron rock
+     
     const [fx, fy, fz] = L6.at(side, .3, .2), f = L6.stoneFn(fy, 1.4); P.push(paint(move(CYL(1.5, 1.1, .9, 14), fx, fy + .45, fz), f), paint(move(TOR(1.45, .14, 6, 20), fx, fy + .9, fz, 1.5708), stoneD)); colliders.push({ x: fx, z: fz, r: 1.45, y0: fy - 1, y1: fy + 1 });
     const fw = new T.Mesh(paint(move(new T.CircleGeometry(1.35, 18), 0, 0, 0, -1.5708), water, .25), MAT.prop); fw.position.set(fx, fy + .85, fz); L6.grp.add(fw); const chest = new T.Mesh(merge([paint(move(new T.RoundedBoxGeometry(.9, .5, .6, 1, .06), 0, .25, 0), wood), paint(move(new T.BoxGeometry(.94, .08, .64), 0, .42, 0), brass), paint(move(new T.BoxGeometry(.12, .2, .05), 0, .3, .31), brass)]), MAT.prop); chest.castShadow = true; L6.grp.add(chest);
     tick.push((t, dt) => { if (!S) return; const on = !!E().side; fw.visible = on; chest.visible = !E().chest; chest.position.set(fx, fy + (on ? .78 + Math.sin(t * 1.6) * .03 : .12), fz); chest.rotation.y = .5 + (on ? Math.sin(t * .5) * .2 : 0); });
     stations.push({ id: 'echest', name: 'The font on Heron rock', x: fx, z: fz, y: fy, r: 2.6, hidden: () => !L6.open() || !!E().chest, prompt: () => E().side ? 'Open the floating chest' : 'Look into the font', use: () => { const e = E(); if (!e.side) { toast('A dry font with a sealed chest at the bottom, too deep to reach. A trough runs here from the Divide.', 5500); return; } e.chest = 1; give(S.stock, 'starmetal', 4); give(S.stock, 'prism', 4); S.coin += 500; Save.tick('big'); UI.bump(); sfx('fanfare'); toast('The chest bobs up to your hands: 4 starmetal bars, 4 prism crystals and 500 coin, sent home.', 7000); } }); }
 
-  /* ---------- E6 the Lock and the canal: a stone boat floats up and carries him to the Great basin ---------- */
-  const boat = L6.deck({ r: 2.0 }); let boatT = 0, boatDir = 0, boatUp = 0;   // boatT 0 at the lock, 1 at the basin
+   
+  const boat = L6.deck({ r: 2.0 }); let boatT = 0, boatDir = 0, boatUp = 0;    
   { const [ux, uz] = dirTo(I[6], I[7]), A = rim(I[6], ux, uz, 2.6), B = rim(I[7], -ux, -uz, 3.2); A.y += 2.2; B.y += .5; const yaw = Math.atan2(ux, uz), f = L6.stoneFn(A.y - 3, 4); const cv = trough(A, B, 2.3); SP[6] = cv; cv.canal = 1;
-    // the lock chamber: two walls and a gate behind the boat
+     
     for (const s of [-1, 1]) { P.push(paint(move(new T.BoxGeometry(.6, 2.6, 6.4), A.x - ux * 2.6 + Math.cos(yaw) * s * 2.9, A.y - 1.1, A.z - uz * 2.6 - Math.sin(yaw) * s * 2.9, 0, yaw, 0), f)); for (const k of [-.5, 2.6, 5.4]) colliders.push({ x: A.x - ux * k + Math.cos(yaw) * s * 2.9, z: A.z - uz * k - Math.sin(yaw) * s * 2.9, r: .5, y0: A.y - 4, y1: A.y + .3 }); } P.push(paint(move(new T.BoxGeometry(6.4, 2.6, .6), A.x - ux * 5.8, A.y - 1.1, A.z - uz * 5.8, 0, yaw, 0), f));
     for (const k of [-2, 0, 2]) colliders.push({ x: A.x - ux * 5.8 + Math.cos(yaw) * k, z: A.z - uz * 5.8 - Math.sin(yaw) * k, r: .5, y0: A.y - 4, y1: A.y + .3 });
     const steps = L6.deck({ x: A.x - ux * 2.6 + Math.cos(yaw) * 4.3, z: A.z - uz * 2.6 - Math.sin(yaw) * 4.3, y: A.y - 1.05, r: 1.2 }); P.push(paint(move(CYL(1.3, 1.5, 1.2, 10), steps.x, steps.y - .6, steps.z), f)); const quay = L6.deck({ x: A.x - ux * 2.6 + Math.cos(yaw) * 3.5, z: A.z - uz * 2.6 - Math.sin(yaw) * 3.5, y: A.y + .2, r: .9 }); P.push(paint(move(CYL(1.0, 1.0, .3, 10), quay.x, quay.y - .15, quay.z), f));
@@ -132,22 +132,22 @@ const ruinE = (() => {
     basin(6, -3.4, -2.6, 1.8); L6.column(P, ...L6.at(I[6], -4.4, 2.8), 3.4, .34); L6.column(P, ...L6.at(I[6], -1, 5), 1.6, .34, .16, false);
   }
 
-  /* ---------- E7 the Great basin: it fills, the spring wakes, sky coral opens ---------- */
+   
   { const [x, y, z] = L6.at(I[7], 1.5, 0), f = L6.stoneFn(y, 3); const sh = basin(7, 1.5, 0, 8.2);
     P.push(paint(move(CYL(1.2, 1.6, 1.1, 12), x, y + .5, z), f), paint(move(CYL(.5, .7, 1.4, 10), x, y + 1.6, z), f), paint(move(CYL(1.5, .4, .3, 14), x, y + 2.4, z), stoneD)); colliders.push({ x, z, r: 1.5, y0: y - 1, y1: y + 2.6 });
-    // the spring itself: a fluted column of water that breaks at the top into twelve arcs, and rings that run out from where they land
+     
     const arc = (r, h) => { const pts = Array.from({ length: 9 }, (_, i) => { const u = i / 8; return V3(.12 + r * u, h * (1 - Math.pow(u * 1.62 - .62, 2)) - (u > .55 ? Math.pow((u - .55) / .45, 1.7) * (r > 2 ? 3.9 : 1.6) : 0) + 1.7, 0); }), g = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, .07, 6), pa = g.attributes.position; return g; };
     const jet = new T.Mesh(merge([paint(move(new T.CylinderGeometry(.17, .3, 2.7, 14, 6), 0, 1.35, 0), (v, c) => c.copy(water).lerp(foam, .35 + .4 * Math.abs(Math.sin(Math.atan2(v.z, v.x) * 3.5 + v.y * 2))), .35), paint(move(rough(ICO(.36, 2), .12, 3, 5), 0, 2.72, 0, 0, 0, 0, 1.15, .7, 1.15), foam, .4), ...Array.from({ length: 12 }, (_, i) => paint(arc(i % 2 ? 2.3 : 1.55, i % 2 ? 1.25 : .8).rotateY(i * .5236), (v, c) => c.copy(foam).lerp(water, clamp((3 - v.y) / 3.6)), .3))]), MAT.prop); jet.position.set(x, y + 2.4, z); jet.userData.y0 = y + 2.4; L6.grp.add(jet);
     const rg = [0, 1, 2].map(() => { const m = new T.Mesh(paint(move(TOR(1, .035, 5, 40), 0, 0, 0, 1.5708), foam, .4), MAT.prop); L6.grp.add(m); return m; }); tick.push(t => { rg.forEach((m, i) => { m.visible = !!S && spring() && lvl[7] > .9; if (!m.visible) return; const u = (t * .22 + i / 3) % 1, r = 2 + u * 5.6; m.position.set(x, sh.m.position.y + .03, z); m.scale.set(r, Math.max(.02, 1 - u), r); }); });
     for (let i = 0; i < 9; i++) { const a = i * .698 + .2; L6.column(P, ...L6.at(I[7], 1.5 + Math.cos(a) * 10.2, Math.sin(a) * 10.2), [4.2, 4.2, 2, 4.2, 1.2][i % 5], .4, i % 5 === 2 ? .14 : i % 5 === 4 ? .22 : 0, i % 5 !== 2 && i % 5 !== 4); }
-    // the overflow: a fall of water off the eastern rim
+     
     const fa = Math.atan2(I[7].z - I[6].z, I[7].x - I[6].x), fr = I[7].outline(fa) - .4, fall = new T.Mesh(paint(move(new T.PlaneGeometry(2.6, 26, 2, 10), 0, -13, 0), (v, c) => c.copy(water).lerp(foam, clamp(.5 + .5 * Math.sin(v.y * 2.3 + v.x * 4))), .35), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, side: T.DoubleSide, depthWrite: false, fog: false })); fall.position.set(I[7].x + Math.cos(fa) * fr, y + .1, I[7].z + Math.sin(fa) * fr); fall.rotation.y = -fa + 1.5708; L6.grp.add(fall);
     tick.push((t, dt) => { if (!S) return; const e = E(); if (!e.spring && W() === 7 && lvl[7] > .97) { e.spring = 1; S.stats.waterstair = 1; Save.tick('big'); sfx('fanfare'); L6.shock(x, y + 1, z, 3); for (const n of nodes) if (n.type === 'skycoral') setNodeAlive(n, n.alive); toast('The Great basin fills to the brim, and under it something old gives way: the builders\' spring is running again. Every basin on the stair fills behind you, for good. Along the rim, branches of sky coral push up through the water.', 12000); L6.moment({ id: 'ruin_e', x, y: y + 1, z, look: 1.6, r: 3, min: 14, up: 3.4 }); }
       jet.visible = spring(); jet.scale.y = 1 + Math.sin(t * 5) * .06; fall.visible = spring(); if (fall.visible) { const p = fall.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * .8 + t * 6 + p.getX(i) * 2) * .12); p.needsUpdate = true; } });
     stations.push({ id: 'espring', name: 'The builders\' spring', x, z, y, r: 2.6, hidden: () => !L6.open(), prompt: () => 'Look at the fountain', use: () => toast(spring() ? 'It runs clear and cold, and has no business running at all, this high. The coral along the rim grows back as long as it does.' : W() === 7 ? 'The basin is filling.' : 'A dry fountain in a dry basin as wide as a field. Dead white branches stand along the rim. Whatever grew here needs water, and the only water left is at the top of the stair.', 8000) });
     L6.ring(P, I[7], -8.6, -5.6); }
 
-  /* ---------- data: sky coral, its rocks and what it makes ---------- */
+   
   const coralShape = (s = 1) => { const g = [move(CYL(.1 * s, .17 * s, .9 * s, 6), 0, .45 * s, 0)]; [[.5, .9, .75, .55], [-.6, .75, .6, 2.6], [.35, 1.25, .5, 4.4], [-.25, 1.3, .55, 1.2]].forEach(([tilt, yy, len, a]) => { g.push(move(move(CYL(.05 * s, .09 * s, len * s, 5), 0, len * s / 2, 0, 0, 0, tilt), 0, yy * s * .8, 0, 0, a, 0)); g.push(move(move(ICO(.1 * s, 1), -Math.sin(tilt) * len * s, Math.cos(tilt) * len * s, 0), 0, yy * s * .8, 0, 0, a, 0)); }); return merge(g); };
   L6.item('skycoral', { name: 'Sky coral', price: 780, color: '#ff9f8a', natural: true, glow: 1 }, merge([move(CYL(.035, .06, .32, 5), 0, .0, 0), move(CYL(.03, .045, .22, 5), .09, .12, 0, 0, 0, -.9), move(CYL(.03, .045, .2, 5), -.08, .08, 0, 0, 0, .9), move(ICO(.05, 1), .19, .2, 0), move(ICO(.05, 1), -.17, .15, 0), move(ICO(.05, 1), 0, .19, 0)]));
   NODE_TYPES.skycoral = { name: 'Sky coral', item: 'skycoral', hp: 230, drops: 4, tier: 8, regrow: 1500, crystal: true, open: () => L6.open() && !!(S && S.ruin && S.ruin.e && S.ruin.e.spring) };
@@ -158,7 +158,7 @@ const ruinE = (() => {
   BASE_STATS.basinLine = 0; L6.cable('basinLine', ruin1, 9.5, 4.5, I[7], -10.2, -1.5, 'Basin line');
   Object.assign(L6.NAMES, { ruin11: 'The Cistern head. A stone tank as tall as a house, and you can hear that it is not empty.', ruin12: 'The Float court. A shaft, a raft of cork at the bottom of it, and a wheel on a terrace far over your head.', ruin13: 'The Mill. A waterwheel, three stamps, and not a drop to turn them.', ruin14: 'The Drowned garden. A pool as wide as the island, bone dry, and a pavilion in the middle on a stalk of stone.', ruin15: 'The Divide. The trough splits here.', ruin16: 'The Lock. A boat made of stone sits in it.', ruin17: 'The Great basin.', ruin18: 'Heron rock.' });
 
-  /* ---------- the frame: water levels, flows, wheels, the east post ---------- */
+   
   { const [x, y, z] = L6.at(ruin1, 9.2, 1.2); const g = merge([move(TOR(.2, .05, 5, 12), 0, 0, 0), move(TOR(.32, .04, 5, 14), 0, 0, 0), move(ICO(.07, 1), 0, 0, 0)]); L6.post(P, x, y, z, 7, () => spring() ? 7 : W() - 1, g);
     stations.push({ id: 'ruinpostE', name: 'East post', x, z, y, r: 1.7, hidden: () => !L6.open(), prompt: () => 'Read the east post', use: () => toast(spring() ? 'Seven marks on the post. The Waterstair runs again from the cistern to the Great basin.' : `East: the Waterstair. Seven basins on a falling stair, and one cistern of water at the top. Seven marks: one for each island the water has passed. ${W() - 1} so far.`, 8000) }); }
   const all = L6.mesh(P);

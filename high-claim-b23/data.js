@@ -1,6 +1,6 @@
-// Everything the game knows about: materials, ore rocks, smelting recipes and the upgrade catalog.
-// New content is added by adding entries here. Never rename or remove an id: saves refer to them.
-const GAME_TITLE = 'High Claim'; // working title
+ 
+ 
+const GAME_TITLE = 'High Claim';  
 
 const ITEMS = {
   stone:      { name: 'Stone',        price: 1,  color: '#a58a93', natural: true },
@@ -10,11 +10,11 @@ const ITEMS = {
   copper:     { name: 'Copper ingot', price: 9,  color: '#f09a55', bar: true },
   tin:        { name: 'Tin ingot',    price: 14, color: '#d6e6ee', bar: true },
   bronze:     { name: 'Bronze bar',   price: 32, color: '#e0b04e', bar: true },
-  // second layer: the canyon reefs
+   
   iron_ore:   { name: 'Iron ore',     price: 8,  color: '#c8624a', natural: true },
   sunstone:   { name: 'Sunstone',     price: 70, color: '#ffb52e', natural: true, glow: 1 },
   iron:       { name: 'Iron ingot',   price: 22, color: '#9aa3b5', bar: true },
-  // third layer: the storm belt
+   
   storm_ore:  { name: 'Stormsilver ore', price: 20, color: '#8fb6d9', natural: true },
   stormsilver:{ name: 'Stormsilver bar', price: 55, color: '#cfe6ff', bar: true },
   heart:      { name: 'Storm crystal', price: 150, color: '#b48cff', natural: true, glow: 1 },
@@ -23,7 +23,7 @@ const ITEMS = {
   steel:      { name: 'Steel bar',    price: 60, color: '#6f86a8', bar: true },
 };
 
-// tier = the pick needed to break it
+ 
 const NODE_TYPES = {
   stone:    { name: 'Stone',      item: 'stone',      hp: 6,  drops: 5, tier: 0, regrow: 1200, base: ['#6b5068', '#b98f8a'], vein: null },
   copper:   { name: 'Copper ore', item: 'copper_ore', hp: 9,  drops: 6, tier: 0, regrow: 1200, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
@@ -39,32 +39,32 @@ const NODE_TYPES = {
   sunstone: { name: 'Sunstone',   item: 'sunstone',   hp: 32, drops: 4, tier: 4, regrow: 2400, crystal: true },
 };
 
-// [type, island, x, z, size]: x and z are measured from the island's centre
+ 
 const NODES = [
-  // home island: stone and copper
+   
   ['stone', 'main', 2, -3, 1.0], ['stone', 'main', -6, 5, 1.2], ['stone', 'main', 12, 3, 1.1], ['stone', 'main', -1, 11, .9], ['stone', 'main', 9, 15, .9],
   ['stone', 'main', -18, 5.5, 1.2], ['stone', 'main', 5, -16, 1.3], ['stone', 'main', -7.5, -3, 1.0], ['stone', 'main', 19, 14, 1.1], ['stone', 'main', -22, -6, 1.0], ['stone', 'main', -3, 20, 1.0],
   ['copper', 'main', -2.5, 4.5, 1.0], ['copper', 'main', 14.5, 6.5, 1.1], ['copper', 'main', -9, 12, 1.0], ['copper', 'main', -15, -9, 1.2], ['copper', 'main', 1, -19, 1.1],
   ['copper', 'main', 22, -2, 1.0], ['copper', 'main', -24, 2, 1.1], ['copper', 'main', 7, 23, 1.0], ['copper', 'main', -9, -18, 1.1], ['copper', 'main', 24, -9, 1.0],
   ['skyglass', 'main', 16, -12.5, 1.0],
-  // east island, over the bridge: tin
+   
   ['tin', 'east', 3, 2, 1.1], ['tin', 'east', -3, -4, 1.0], ['tin', 'east', 5, -3, 1.0], ['tin', 'east', -1, 5, 1.2], ['tin', 'east', -5, 1.5, 1.0], ['tin', 'east', 1, -6, 1.0],
   ['copper', 'east', 6.5, 3, 1.0], ['stone', 'east', -4, 5.5, 1.0], ['stone', 'east', 2, 6.5, .9],
-  // the spire, up the stepping stones: skyglass
+   
   ['skyglass', 'spire', -1.5, .4, 1.3], ['skyglass', 'spire', 2.6, -1.8, 1.0], ['skyglass', 'spire', -3.4, 2.4, .9], ['skyglass', 'spire', 1.5, 3.5, .9],
   ['tin', 'spire', 3.8, 1.2, 1.0], ['tin', 'spire', -3.5, -2.5, 1.0],
   ['tin', 'east', 3, -3, 1.0], ['tin', 'main', -19, -6, 1.0], ['tin', 'reef3', -3, -8, 1.0], ['tin', 'reef2', -2, -6, 1.0],
   ['vault', 'reef2', 6, -2, 1], ['vault', 'reef3', 4, -4, 1], ['vault', 'reef3', -8.5, -5.5, 1],
-  // the storm belt, up the engine lift
+   
   ['storm', 'belt1', 2, 3, 1.2], ['storm', 'belt1', -4, -3, 1.1], ['storm', 'belt1', 6, -4, 1.0], ['storm', 'belt1', -3, 7, 1.1], ['storm', 'belt1', -8, 2, 1.0], ['storm', 'belt1', 1, -8, 1.2], ['storm', 'belt1', 9, 2, 1.0], ['storm', 'belt1', -7, -7, 1.0],
   ['sunstone', 'belt1', 4, 8, 1.0], ['iron', 'belt1', -9, -2, 1.1], ['iron', 'belt1', 5, 1, 1.0], ['tin', 'belt1', 0, 0, 1.0], ['dig', 'belt1', -2, -5, 1], ['vault', 'belt1', 7, 6, 1],
   ['heart', 'belt2', 0, 1, 1.3], ['heart', 'belt2', 4, -3, 1.0], ['heart', 'belt2', -4, -2, 1.0], ['heart', 'belt2', -2, 5, .9], ['storm', 'belt2', 3, 4, 1.1], ['storm', 'belt2', -5, 3, 1.0], ['storm', 'belt2', 6, 0, 1.0], ['storm', 'belt2', 0, -6, 1.1], ['sunstone', 'belt2', -6, -3, 1.0], ['dig', 'belt2', 2, -2, 1],
-  // dig zones: patches of loose ground where anything might turn up
+   
   ['soft', 'main', -15, 13, 1], ['soft', 'main', -17.5, 11, 1], ['soft', 'main', -13, 15.5, 1], ['soft', 'east', 5, 4, 1], ['soft', 'east', 3.5, 6, 1],
   ['pit', 'reef1', -5, -8.5, 1], ['pit', 'reef1', -6.5, -4.5, 1], ['pit', 'reef1', -9.5, -4.5, 1], ['pit', 'reef3', 8, 2, 1], ['pit', 'reef3', 9.5, 0, 1], ['pit', 'belt1', 3, -9, 1], ['pit', 'belt1', 5.5, -8, 1],
-  // buried caches: old relics to sell. They turn up somewhere new each time
+   
   ['dig', 'main', -14, 9, 1], ['dig', 'main', 12, 15, 1], ['dig', 'east', -3, 4, 1], ['dig', 'spire', 0, 3.4, 1], ['dig', 'reef1', -3, -9, 1], ['dig', 'reef2', 2.5, -0.5, 1], ['dig', 'reef3', -6, 5, 1], ['dig', 'reef3', 6, -7, 1],
-  // the canyon reefs, up the reef cable: iron, then sunstone
+   
   ['iron', 'reef1', 2, 3, 1.1], ['iron', 'reef1', -4, -2, 1.2], ['iron', 'reef1', 5, -4, 1.0], ['iron', 'reef1', -2, 7, 1.1], ['iron', 'reef1', -7, 3, 1.0], ['iron', 'reef1', 1, -8, 1.2], ['iron', 'reef1', 8, 1, 1.0],
   ['tin', 'reef1', -6, -6, 1.0], ['copper', 'reef1', 4, 8, 1.1], ['copper', 'reef1', -9, -1, 1.0], ['stone', 'reef1', 0, 0, 1.2], ['stone', 'reef1', 6, 5, 1.0], ['tin', 'reef1', 3, -6, 1.0], ['tin', 'reef2', 1, 6, 1.0],
   ['sunstone', 'reef2', -1, 1, 1.2], ['sunstone', 'reef2', 3, -3, 1.0], ['sunstone', 'reef2', -4, -2, .9], ['iron', 'reef2', 2, 4, 1.1], ['iron', 'reef2', -3, 5, 1.0], ['iron', 'reef2', 5, 1, 1.0], ['skyglass', 'reef2', -5, 2, 1.0], ['skyglass', 'reef2', 0, -5, .9],
@@ -85,8 +85,8 @@ const TRACKS = [
   { id: 'air', name: 'In the air' }, { id: 'network', name: 'Network' }, { id: 'pack', name: 'Pack' }, { id: 'gadgets', name: 'Gadgets' }, { id: 'project', name: 'Great works' },
 ];
 
-// Each track is a ladder, top to bottom. You always see what you own, the next step in full, and the one
-// after that as a silhouette. `fx` is merged into your stats when owned. `locked` steps wait for a later sky layer.
+ 
+ 
 const UPGRADES = [
   { id: 'w_smelter', track: 'workshop', name: 'Relight the smelter', desc: 'Patch the old furnace so it can melt ore into ingots.', mats: { stone: 6 }, fx: { smelter: 1 } },
   { id: 'w_bellows', track: 'workshop', name: 'Leather bellows', desc: 'The smelter works twice as fast.', mats: { copper: 4, stone: 8 }, needs: 'w_smelter', fx: { smeltSpeed: 2 } },
@@ -141,7 +141,7 @@ const UPGRADES = [
   { id: 'p_smelter', track: 'pack', name: 'Pack smelter', desc: 'Melts ore while you walk. Needs a part from the next sky.', locked: true },
 ];
 
-// Pack gadgets clip onto the pack and only work while they sit in a gadget slot. Slots are bought with coin.
+ 
 UPGRADES.push(
   { id: 'p_magnet', track: 'gadgets', gadget: true, name: 'Lodestone clip', desc: 'Loose ore hops into your pack from several steps away.', mats: { tin: 3, copper: 2 }, fx: { magnet: 4.5 } },
   { id: 'p_lantern', track: 'gadgets', gadget: true, name: 'Skyglass lantern', desc: 'A far brighter, wider light at night.', mats: { skyglass: 1, tin: 2 }, fx: { lantern: 2.6 } },
@@ -153,7 +153,7 @@ UPGRADES.push(
   { id: 'p_drone', track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little flying helper. It chips away at the nearest rock you could break yourself, while you work on another.', mats: { steel: 4, gear: 2, sunstone: 1 }, fx: { drone: 1 } },
   { id: 'p_crew', track: 'gadgets', gadget: true, name: 'Clockwork crew', desc: 'More helpers, in a later update.', locked: true },
 );
-// Great works: huge builds that eat a fortune. The first is the broken lift engine on the far reef.
+ 
 UPGRADES.push(
   { id: 'g_engine1', track: 'project', name: 'Lift engine: the frame', desc: 'Raise a new frame around the broken engine on the far reef.', mats: { iron: 20, bronze: 10, stone: 30 }, fx: { engine: 1 } },
   { id: 'g_engine2', track: 'project', name: 'Lift engine: the great wheel', desc: 'Cast and hang the drive wheel.', mats: { steel: 16, skyglass: 10, iron: 12, gear: 4 }, needs: 'g_engine1', fx: { engine: 2 } },
@@ -162,11 +162,11 @@ UPGRADES.push(
   { id: 'g_beacon2', track: 'project', name: 'Storm beacon: the light', desc: 'Set a storm crystal lamp at the top. Someone out there may be looking for it.', coin: 3000, mats: { heart: 10, stormsilver: 20 }, needs: 'g_beacon1', fx: { beacon: 2 } },
   { id: 'g_harbor', track: 'project', name: 'Sky harbor', desc: 'A dock for the merchant ships. For a later update.', locked: true },
 );
-const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
+const SLOT_COSTS = [120, 400, 1200, 3000];  
 
 const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, hopper: 0, extraDrop: 0, furnace: 0, regrow: 1, keepOnFall: 0, lift: 0, homeline: 0, cable2: 0, cable3: 0, engine: 0, skylift: 0, cable4: 0, beacon: 0, drone: 0, cart: 0, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
-// the little guide line at the top of the screen: the first one whose `done` is false is shown
+ 
 const GUIDE = [
   { text: 'Walk up to a rock and hold RT to break it', keys: 'Walk up to a rock and hold the left mouse button or E to break it', done: s => s.stats.mined > 0 },
   { text: 'Loose pieces hop into your pack. Fill it, then carry it to the stockpile crate by the workshop', done: s => s.stats.unloaded > 0 },

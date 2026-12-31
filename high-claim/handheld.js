@@ -1,8 +1,8 @@
-/* handheld.js: THE MENUS ON A PHONE (switch HELD.handheld). Load after gainread.js, before main.js.
-   It wakes only on a touch screen that is not the Xbox and has no controller in use: body gets the class `hand`, and every rule and every hook below asks for it.
-   On the console and on a laptop nothing changes, not one pixel. Nothing is written to the save.
-   What was wrong on a phone: letters and lists ran out of the panel, some pages could not be closed, sliding a list pressed what lay under the finger, and everything on X
-   (melt all, sell one, quick build) could not be reached at all. */
+ 
+
+
+
+
 if (window.HELD && window.HELD.handheld) (() => {
   const coarse = window.matchMedia ? matchMedia('(pointer: coarse)') : null, B = document.body, P = $('panel'); if (!coarse) return;
   const on = () => B.classList.contains('hand'), H = '.hand:not(.xbox):not(.pad)';
@@ -29,13 +29,13 @@ if (window.HELD && window.HELD.handheld) (() => {
   (coarse.addEventListener ? coarse.addEventListener('change', wake) : 0); setTimeout(wake, 0); addEventListener('resize', wake);
   const live = () => on() && !state.pad;
 
-  /* the way out, always in the same corner */
+   
   const x = document.createElement('div'); x.id = 'handX'; x.textContent = '✕'; x.setAttribute('role', 'button'); x.setAttribute('aria-label', 'Close'); B.appendChild(x);
   const stop = e => { e.preventDefault(); e.stopPropagation(); };
-  let down = 0; /* the finger that opened the menu is still on the glass when the menu comes: only a press that began on it counts */
+  let down = 0;  
   x.addEventListener('pointerdown', e => { stop(e); down = 1; }); x.addEventListener('click', e => { stop(e); if (!down) return; down = 0; if (state.panel === 'letter' && !S.seen.letter) UI.input({ a: 1 }); else UI.input({ b: 1 }); });
 
-  /* the bottom line: what the keys do becomes buttons. Changing a page is done on the tabs themselves, choosing by tapping a row twice */
+   
   const KEY = { 'Enter': 'a', 'F': 'x', 'X': 'x', 'Esc': 'b' };
   const buttons = f => { const out = []; let rest = String(f || ''), tip = ''; rest = rest.replace(/^<span class="(tip|say)">[\s\S]*?<\/span>/, m => { tip = m; return ''; });
     rest.replace(/<b class="key">([^<]*)<\/b>\s*([^<]*)/g, (_, k, t) => { const w = t.replace(/\s*·[\s\S]*$/, '').replace(/ \(hold for more\)/, '').trim(), a = KEY[k.trim()]; if (a && a !== 'b' && w && !/^(continue|choose|back)$/.test(w)) out.push(`<span class="hb" data-hk="${a}">${w}</span>`); else if (/← →/.test(k) && !/page|gadgets|place/.test(w)) out.push('<span class="hb" data-hk="left">◀</span><span class="hb" data-hk="right">▶</span>'); return ''; });
@@ -44,7 +44,7 @@ if (window.HELD && window.HELD.handheld) (() => {
     if (state.panel === 'controls') p.head = '<span class="sl"><b>Walk</b> <span>drag on the left half of the screen</span></span><span class="sl"><b>Look</b> <span>drag on the right half</span></span><span class="sl"><b>Break rock</b> <span>hold Mine</span></span><span class="sl"><b>Fly</b> <span>Jump, then hold Jump in the air</span></span><span class="sl"><b>Use</b> <span>the Use button, or tap the words on the screen</span></span><span class="sl"><b>In a menu</b> <span>tap a line to choose it, tap it again to do it</span></span><br>';
     if (state.panel !== 'map') p.foot = buttons(p.foot); return p; };
 
-  /* a finger that slides a list must not press it: on a phone the menu answers when the finger lifts without having moved (click), not when it lands */
+   
   P.addEventListener('pointerdown', e => { if (live() && e.pointerType === 'touch') { down = 2; e.stopImmediatePropagation(); } }, true);
   P.addEventListener('click', e => { if (!live() || !state.panel || e.pointerType === 'mouse' || down !== 2) return; down = 0; const h = e.target.closest('[data-hk]'), t = e.target.closest('[data-tab]'), r = e.target.closest('[data-row]');
     if (state.panel === 'map') return; if (h) UI.input({ [h.dataset.hk]: 1 });
@@ -52,7 +52,7 @@ if (window.HELD && window.HELD.handheld) (() => {
     else if (r) { const i = +r.dataset.row; if (UI.sel === i) UI.input({ a: 1 }); else { UI.sel = i; sfx('ui'); UI.render(); } } });
   $('prompt').addEventListener('pointerdown', e => { if (!live() || state.panel) return; stop(e); useStation(); });
   const open0 = UI.open; UI.open = function (k) { if (!state.panel) down = 0; const r = open0.apply(this, arguments); if (live() && k !== 'catalog') P.scrollTop = 0; return r; };
-  /* a page that redraws while he reads (the smelter counts down) stays where his finger left it */
+   
   let at = ''; const render0 = UI.render; UI.render = function () { const k = state.panel + '|' + this.tab + '|' + this.sel, keep = live() && k === at && !this.jump, y = P.scrollTop, r = render0.apply(this, arguments); if (keep && Math.abs(P.scrollTop - y) > 1) P.scrollTop = y; at = state.panel + '|' + this.tab + '|' + this.sel; return r; };
   window.handheld = { live };
 })();

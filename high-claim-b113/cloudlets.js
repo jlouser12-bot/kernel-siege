@@ -1,24 +1,24 @@
-/* cloudlets.js: small solid clouds in the gaps between the islands (switch HELD.cloudlets).
-   Flat underneath, heaped on top, lit by the same sun and the same cloud colours as the cloud sea (U.uCloudLit, U.uCloudDark), so they follow every sky and every hour.
-   Their places are fixed by a seed. None hangs on a cable, an updraft, a hoop course, over a landing, or on the straight line between two islands a wing can join.
-   Flying into one opens it: the puffs near him and near the camera's line to him draw in, so he goes through a passage of cloud and the picture never turns white.
-   Two small tufts come away behind the wing tips. Nothing is gained, nothing slows him. No save, no upgrade, no text.
-   Three draws at most (near, middle and far puffs), one material, everything made at load. Load it last of the world files, before main.js.
-   With HELD.cloudlets 0 or missing nothing here exists. */
+ 
+
+
+
+
+
+
 const cloudlets = (() => {
   if (!(window.HELD && window.HELD.cloudlets)) return null;
   const R = rng(9241), LOW = 62, FAR = 270, MAXC = 60, HOMEY = [34, 60];
-  /* ---------- five kinds. A puff is x, y, z, r in shares of the cloud's size; the belly is cut flat at y = 0 ---------- */
+   
   const KINDS = (() => {
     const out = [], ring = (n, rx, rz, r, y, a0 = 0, j = .12) => Array.from({ length: n }, (_, i) => { const a = a0 + i / n * 6.283; return [Math.cos(a) * rx * (1 + (R() - .5) * j), y + (R() - .5) * j * .5, Math.sin(a) * rz * (1 + (R() - .5) * j), r * (1 + (R() - .5) * .3)]; });
-    out.push([[0, .16, 0, .5], ...ring(7, .78, .44, .34, .07), [-.3, .34, .04, .36], [.22, .4, -.04, .38], [.0, .5, .06, .28]]); // a broad heap
-    out.push([[-.45, .17, 0, .42], [.4, .15, .04, .42], [0, .14, -.06, .42], ...ring(5, 1.02, .4, .26, .04, .4), [-.46, .4, 0, .32], [-.2, .44, .04, .26], [.36, .34, 0, .3]]); // two rises on one wide foot
-    out.push([[-.55, .1, 0, .3], [-.2, .14, .06, .36], [.2, .15, -.05, .37], [.6, .1, .02, .29], [.95, .05, 0, .19], [-.92, .05, .02, .19], [.02, .32, 0, .28], [.32, .28, .04, .22], [-.36, .26, -.04, .22]]); // a long loaf
-    out.push([[0, .14, 0, .42], ...ring(5, .54, .38, .27, .05, .7), [.08, .34, 0, .3]]); // a small one
-    out.push([[-.3, .14, 0, .4], [.16, .17, .05, .44], [.58, .1, -.05, .33], [-.72, .06, 0, .26], [.98, .04, .04, .2], [.14, .4, 0, .34], [-.14, .38, .05, .28], [.42, .34, 0, .27], ...ring(3, .3, .56, .28, .05, .3)]); // one that leans
+    out.push([[0, .16, 0, .5], ...ring(7, .78, .44, .34, .07), [-.3, .34, .04, .36], [.22, .4, -.04, .38], [.0, .5, .06, .28]]);  
+    out.push([[-.45, .17, 0, .42], [.4, .15, .04, .42], [0, .14, -.06, .42], ...ring(5, 1.02, .4, .26, .04, .4), [-.46, .4, 0, .32], [-.2, .44, .04, .26], [.36, .34, 0, .3]]);  
+    out.push([[-.55, .1, 0, .3], [-.2, .14, .06, .36], [.2, .15, -.05, .37], [.6, .1, .02, .29], [.95, .05, 0, .19], [-.92, .05, .02, .19], [.02, .32, 0, .28], [.32, .28, .04, .22], [-.36, .26, -.04, .22]]);  
+    out.push([[0, .14, 0, .42], ...ring(5, .54, .38, .27, .05, .7), [.08, .34, 0, .3]]);  
+    out.push([[-.3, .14, 0, .4], [.16, .17, .05, .44], [.58, .1, -.05, .33], [-.72, .06, 0, .26], [.98, .04, .04, .2], [.14, .4, 0, .34], [-.14, .38, .05, .28], [.42, .34, 0, .27], ...ring(3, .3, .56, .28, .05, .3)]);  
     return out; })();
 
-  /* ---------- places ---------- */
+   
   const all = [];
   const segD = (x, y, z, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], u = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)); return Math.hypot(a[0] + dx * u - x, a[1] + dy * u - y, a[2] + dz * u - z); };
   const Q3 = [0, 0, 0], segQ = (x, y, z) => { const dx = b0[0] - a0[0], dy = b0[1] - a0[1], dz = b0[2] - a0[2], u = clamp(((x - a0[0]) * dx + (y - a0[1]) * dy + (z - a0[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)); Q3[0] = a0[0] + dx * u; Q3[1] = a0[1] + dy * u; Q3[2] = a0[2] + dz * u; };
@@ -35,16 +35,16 @@ const cloudlets = (() => {
       for (const l of ways) if (segD(x, y, z, l[0], l[1]) < r * 1.1 + 4) return false;
       for (const c of all) if (Math.hypot(x - c.x, (y - c.y) * 1.3, z - c.z) < 20 + (r + c.r) * 1.1) return false; return true; };
     const put = (x, y, z, r) => { const k = Math.floor(R() * KINDS.length), rr = k === 3 ? r * .7 : r; if (!ok(x, y, z, rr)) return false; all.push({ x, y, z, r: rr, k, yaw: R() * 6.283, ph: R() * 6.283, sp: .011 + R() * .012, open: null, show: 0, px: x, pz: z }); return true; };
-    // beside the ways he flies: close enough to weave round, never on them
+     
     for (let n = 0; n < 9; n++) for (const [a, b, d] of near) { const u = .22 + R() * .56, w = (12 + R() * 28) * (R() < .5 ? -1 : 1), dx = (I[b].x - I[a].x) / d, dz = (I[b].z - I[a].z) / d; put(lerp(I[a].x, I[b].x, u) - dz * w, lerp(E[a][1], E[b][1], u) - 12 + R() * 22, lerp(I[a].z, I[b].z, u) + dx * w, 5 + R() * R() * 9); }
-    // and a loose scatter further out and below
+     
     for (let n = 0; n < 1400; n++) { const i = I[Math.floor(R() * I.length)], a = R() * 6.283, q = i.R + 24 + R() * 90; put(i.x + Math.cos(a) * q, i.y - 34 + R() * 56, i.z + Math.sin(a) * q, 7 + R() * R() * 12); }
     for (const c of all) { const K = KINDS[c.k], cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), mir = R() < .5 ? -1 : 1; c.puffs = K.map(p => ({ x: (p[0] * mir * cs - p[2] * sn) * c.r, y: p[1] * c.r, z: (p[0] * mir * sn + p[2] * cs) * c.r, r: p[3] * c.r, s: 1, ox: 0, oy: 0, oz: 0, a: R() * 6.283, kids: [] }));
-      // small heaps on the big ones, only drawn from near by: where a puff meets the air it breaks up into rounder, smaller cloud
+       
       for (const p of c.puffs) for (let i = 0; i < 7; i++) { const y = -.02 + (i + .5) / 7 * .96, q = Math.sqrt(1 - y * y), a = i * 2.4 + p.a, e = .56 + R() * .14, X = p.x + Math.cos(a) * q * p.r * e, Y = p.y + y * p.r * e, Z = p.z + Math.sin(a) * q * p.r * e, rr = p.r * (.46 + R() * .2); if (Y < 0 || c.puffs.some(o => o !== p && Math.hypot(o.x - X, o.y - Y, o.z - Z) < o.r - rr * .55)) continue; p.kids.push({ x: X - p.x, y: Y - p.y, z: Z - p.z, r: rr, a: R() * 6.283 }); } }
   }
 
-  /* ---------- drawing ---------- */
+   
   const mat = new T.ShaderMaterial({ uniforms: { ...U, uBil: { value: billow }, fogDensity: { value: 0 }, fogColor: { value: C('#fff') } },
     vertexShader: `attribute vec4 aP, aC; attribute vec4 aB; varying vec3 vW, vN, vG, vK; varying vec2 vA;
       void main(){ float c = cos(aB.y), s = sin(aB.y); mat2 m = mat2(c, s, -s, c); vec3 p = position, n = normalize(position); float wisp = step(1.01, aB.w); p.x *= aB.w; n.x /= aB.w; n = normalize(n); p.xz = m * p.xz; n.xz = m * n.xz; vec3 w = aP.xyz + p * aP.w;
@@ -70,16 +70,16 @@ const cloudlets = (() => {
         c += uSunCol * pow(max(dot(v, uSun), 0.), 6.) * pow(1. - abs(dot(n, v)), 2.) * .10;
         c *= mix(.86, 1., smoothstep(3., 34., dist)); // up close it is softer, so it never glares
         float haze = 1. - exp(-pow(dist * .0024, 1.5)); c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, a); }` }), soft = mat.clone();
-  soft.uniforms = mat.uniforms; soft.defines = { SOFT: 1 }; soft.transparent = true; soft.depthWrite = true; const mist = soft.clone(); mist.uniforms = mat.uniforms; mist.depthWrite = false; /* the few puffs right in front of the camera leave no edge where they cross */ // drawn far puff first, so each soft rim lies over the puff behind it
+  soft.uniforms = mat.uniforms; soft.defines = { SOFT: 1 }; soft.transparent = true; soft.depthWrite = true; const mist = soft.clone(); mist.uniforms = mat.uniforms; mist.depthWrite = false;    
   const CAP = [120, 520, 520], DET = [4, 2, 1], sets = DET.map((d, k) => { const src = rough(new T.IcosahedronGeometry(1, d), k < 2 ? .05 : .07, 2.1, 5), g = new T.InstancedBufferGeometry(); g.setAttribute('position', src.attributes.position); if (src.index) g.setIndex(src.index);
     const A = (n, s) => { const a = new T.InstancedBufferAttribute(new Float32Array(CAP[k] * s), s); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; }, P = A('aP', 4), Q = A('aC', 4), B = A('aB', 4); g.instanceCount = 0; g.boundingSphere = new T.Sphere(V3(), 1e5);
     const m = new T.Mesh(g, k < 1 ? mist : k < 2 ? soft : mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.userData.keep = m.userData.noJoin = true; m.name = 'cloudlets-' + k; m.renderOrder = k < 2 ? -5 - k : 20; scene.add(m); return { m, g, P, Q, B, list: [], pool: [], n: 0, tri: src.attributes.position.count / 3 }; });
 
-  /* ---------- running it ---------- */
+   
   const fr = new T.Frustum(), pm = new T.Matrix4(), sp = new T.Sphere(), v0 = V3(), near = [], tufts = [], a0 = [0, 0, 0], b0 = [0, 0, 0]; let scan = 0, inside = null, lastIn = -9, tuftT = 0, made = false, passes = 0, first = 40, busyT = 0;
   const put = (k, x, y, z, r, cx, cy, cz, cr, by, a, al = 1, st = 1) => { const s = sets[k]; if (s.n >= CAP[k]) return; const o = s.pool[s.n] ||= {}, c = camera.position; s.list[s.n++] = o; o.d = (x - c.x) ** 2 + (y - c.y) ** 2 + (z - c.z) ** 2; o.x = x; o.y = y; o.z = z; o.r = r; o.cx = cx; o.cy = cy; o.cz = cz; o.cr = cr; o.by = by; o.a = a; o.al = al; o.st = st; };
   const flush = s => { s.list.length = s.n; if (s !== sets[2]) s.list.sort((a, b) => b.d - a.d); for (let i = 0; i < s.n; i++) { const o = s.list[i]; s.P.setXYZW(i, o.x, o.y, o.z, o.r); s.Q.setXYZW(i, o.cx, o.cy, o.cz, o.cr); s.B.setXYZW(i, o.by, o.a, o.al, o.st); } };
-  /* what he puts up himself, or what passes by, wins over a cloud: a wind stream, wind bellows, a rare sight, the far answer of a new sky */
+   
   const eyeOf = () => typeof sights !== 'undefined' && sights && sights.on && sights.eye ? sights.eye : window.arrive && arrive.act && arrive.act.ans ? arrive.act.ans.q : null;
   function blocks(c) {
     if (typeof streams !== 'undefined' && streams && streams.routes) for (const r of streams.routes) if (r.ok) for (let i = 0; i < r.P.length; i += 9) { const dx = r.P[i] - c.x, dy = r.P[i + 1] - c.y, dz = r.P[i + 2] - c.z; if (dx * dx + dy * dy + dz * dz < (c.r + 9) ** 2) return true; }
@@ -97,17 +97,17 @@ const cloudlets = (() => {
       const x = c.x + Math.sin(t * c.sp + c.ph) * 2.5, z = c.z + Math.cos(t * c.sp * .8 + c.ph) * 2.5, y = c.y, d = Math.hypot(x - cp.x, y - cp.y, z - cp.z);
       const close = segD(x, y + c.r * .3, z, a0, b0) < c.r * 1.25 + 3 || c.busy; sp.center.set(x, y + c.r * .4, z); sp.radius = c.r * 1.3; if (!close && !fr.intersectsSphere(sp)) continue;
       const k = d < 85 ? 1 : 2; kid = k < 2 ? 1 - smooth(20, 44, d - c.r) : 0; let busy = false, within = 0;
-      for (const p of c.puffs) { let X = x + p.x * g, Y = y + p.y * g, Z = z + p.z * g; const r0 = p.r * g; // a cloud coming into range grows as one piece
+      for (const p of c.puffs) { let X = x + p.x * g, Y = y + p.y * g, Z = z + p.z * g; const r0 = p.r * g;  
         if (close) { segQ(X, Y, Z); let ex = X - Q3[0], ey = Y - Q3[1], ez = Z - Q3[2], q = Math.hypot(ex, ey, ez); if (q < p.r) within++;
           const want = r0 * .9 + (state.ride ? 3.1 : 1.9), far = want - q; let tx = 0, ty = 0, tz = 0; if (far > 0) { if (q < .6) { ex = p.x || .1; ey = p.y - c.r * .3; ez = p.z; q = Math.hypot(ex, ey, ez) || 1; } tx = ex / q * far; ty = ey / q * far * .8; tz = ez / q * far; }
           const e = Math.min(1, dt * (far > 0 ? 11 : 1.1)); p.ox += (tx - p.ox) * e; p.oy += (ty - p.oy) * e; p.oz += (tz - p.oz) * e; const o = Math.hypot(p.ox, p.oy, p.oz); p.s = 1 - .3 * smooth(0, want, o); if (o > .02) busy = true; else p.ox = p.oy = p.oz = 0; X += p.ox; Y += p.oy; Z += p.oz; }
         const r = r0 * p.s; const dc = k < 2 ? Math.hypot(X - cp.x, Y - cp.y, Z - cp.z) - r : 99, kd = kid * smooth(5, 15, dc); if (r > .05) put(dc < 8 ? 0 : k, X, Y, Z, r, x, y, z, c.r * g, y + Math.min(0, p.oy), p.a); if (kd > .02) for (const j of p.kids) put(1, X + j.x * p.s * g, Y + j.y * p.s * g, Z + j.z * p.s * g, j.r * p.s * g * kd, x, y, z, c.r * g, y + Math.min(0, p.oy), j.a); }
       c.busy = busy; if (within && Math.hypot(x - hp.x, y + c.r * .3 - hp.y - 1, z - hp.z) < c.r * 1.05) hit = c; }
-    // going in, and what comes away behind the wing tips
+     
     if (hit && fly) { if (inside !== hit && t - lastIn > .8) { passes++; sfx('wings', .7, .3 * clamp(hero.vel.length() / 16)); } inside = hit; lastIn = t; } else if (inside && t - lastIn > .4) inside = null;
     if (fly && t - lastIn < .3 && (tuftT -= dt) <= 0 && tufts.length < 44) { tuftT = .045; const L = Math.hypot(hero.vel.x, hero.vel.z) || 1, rx = -hero.vel.z / L, rz = hero.vel.x / L, W = state.ride ? 3.4 : 2.3; for (const s of [-1, 1]) tufts.push({ x: hp.x + rx * W * s + (Math.random() - .5) * .5, y: hp.y + 1.0 + Math.random() * .4 - (hero.bank || 0) * s * .9, z: hp.z + rz * W * s, vx: rx * s * 1.2 + hero.vel.x * .72, vy: .3 + Math.random() * .9 + hero.vel.y * .7, vz: rz * s * 1.2 + hero.vel.z * .72, r: .16 + Math.random() * .2, t: 0, L: .45 + Math.random() * .4, st: 2.2 + Math.random() * 1.6, a: Math.atan2(hero.vel.z, hero.vel.x) + (Math.random() - .5) * .5 }); }
     for (let i = tufts.length - 1; i >= 0; i--) { const p = tufts[i]; p.t += dt; if (p.t > p.L) { tufts.splice(i, 1); continue; } const e = Math.exp(-dt * .9); p.vx *= e; p.vz *= e; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const k = p.t / p.L; put(0, p.x, p.y, p.z, p.r * (1 + 1.6 * k), p.x, p.y - p.r, p.z, p.r * 2, p.y - 9, p.a, smooth(0, .18, k) * (1 - smooth(.35, 1, k)), p.st); }
-    /* on the first frames one speck far below is drawn by each set, so the shader and the shapes are on the graphics chip before play */
+     
     if (first > 0) { first--; for (let k = 0; k < 3; k++) if (!sets[k].n) put(k, cp.x, cp.y - 40, cp.z, .001, cp.x, cp.y - 40, cp.z, 1, cp.y - 41, 0); }
     for (const s of sets) { flush(s); s.m.visible = s.n > 0; s.g.instanceCount = s.n; if (s.n) for (const a of [s.P, s.Q, s.B]) { a.clearUpdateRanges(); a.addUpdateRange(0, s.n * a.itemSize); a.needsUpdate = true; } }
   }

@@ -1,26 +1,26 @@
-/* made.js: MADE IT (switch HELD.madeit). When he leaves the workbench after making something, he holds the thing up for about
-   two seconds: it turns once, catches the light, and goes where it belongs. Then it is over. Any stick, button or trigger ends it at once.
+ 
 
-   How it is put together
-   - craft() is wrapped: what was made is written on a short list. When no menu is open, and he is standing quietly, the list becomes one moment:
-     the most valuable thing in his hands, up to four others small in a ring around it.
-   - The thing in his hands is ONE mesh with a fixed-size shape that is made at load and drawn once behind the title. Showing a thing copies its
-     (already baked) corners into that shape. So nothing is made for the graphics chip in play: no shader, no buffer, no target.
-   - Shapes are baked while the workbench is open, one a frame, for everything he can make right now.
-   - The pose goes on after hero.animate, from the moveCamera wrap, the way rewards.js does it. Works with both heroes (same joints).
-   - Nothing is saved. With the switch at 0 nothing here runs. */
+
+
+
+
+
+
+
+
+
 const madeit = (() => {
   if (!(window.HELD && HELD.madeit)) return null;
   const CAP = 19800, CAP2 = 19800, V = () => new T.Vector3(), TAU = Math.PI * 2, wood = '#8d583f', brass = '#e6a94c', strap = '#5c3a34', steel = '#b9c6d6';
   const ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); }, over = (x, s = 1.7) => { x = clamp(x) - 1; return 1 + (s + 1) * x * x * x + s * x * x; };
 
-  /* ---------- what each thing looks like in his hands: () => [object, the side that faces the viewer] ---------- */
+   
   const PV = (parts, a = .4) => [new T.Mesh(merge(parts.map(([g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, gl = 0]) => paint(move(g, x, y, z, rx, ry, rz, sx, sy, sz), Array.isArray(col) ? grad(...col) : C(col), gl))), MAT.prop), a];
   const show = o => { o = o.clone(true); o.traverse(c => { c.visible = true; }); o.position.set(0, 0, 0); return o; }, box = (w, h, d, r = .03) => new T.RoundedBoxGeometry(w, h, d, 2, r);
   const pick = n => () => [show(hero.pickLevels[n]), 1.57], cable = s => () => [show(cables.find(c => c.stat === s).group), 1.2];
   const pair = (sole, extra = []) => () => { const one = s => [[box(.24, .17, .5, .07), '#7d4a38', s * .19, .1, .08], [CYL(.125, .14, .42, 12), ['#6a3b2b', '#a9684d', .1, .6], s * .19, .38, -.05], [box(.26, .055, .53, .02), sole, s * .19, .02, .08], [TOR(.135, .035, 8, 18), '#a9684d', s * .19, .6, -.05, Math.PI / 2], [box(.28, .05, .06, .015), strap, s * .19, .3, .07], [box(.07, .07, .03, .012), brass, s * .19, .3, .115], ...extra.map(e => { e = e.slice(); e[2] = (e[2] || 0) * s + s * .19; if (e[7]) e[7] *= s; return e; })]; return PV([...one(1), ...one(-1)], .55); };
   const satchel = (col, tag) => () => PV([[box(.62, .5, .3, .11), [col, '#c98a5c', -.1, .5], 0, .26, 0], [box(.65, .24, .34, .09), strap, 0, .43, .01], [box(.09, .3, .03, .012), '#8a5a3c', -.17, .3, .175], [box(.09, .3, .03, .012), '#8a5a3c', .17, .3, .175], [box(.11, .08, .03, .015), brass, -.17, .22, .19], [box(.11, .08, .03, .015), brass, .17, .22, .19], [TOR(.2, .032, 8, 20, Math.PI), strap, 0, .52, 0], [CYL(.09, .09, .7, 12), tag, 0, .62, -.02, 0, 0, Math.PI / 2], [TOR(.093, .016, 8, 16), strap, -.2, .62, -.02, 0, Math.PI / 2], [TOR(.093, .016, 8, 16), strap, .2, .62, -.02, 0, Math.PI / 2]], .35);
-  /* his real wings, open, seen from behind and a little above, in the plumage that goes with the thing */
+   
   const wings = look => () => { const g = new T.Group(); for (const w of hero.wings) { const k = w.side.userData.s, side = w.side.clone(true), root = side.children[0], inner = root.children[0], outer = inner.children.find(c => c.isGroup); side.position.set(k * .1, 0, 0); side.scale.set(k, 1, 1); root.rotation.set(0, 0, .3); inner.rotation.set(0, .12, 0); outer.rotation.set(0, .18, .1); for (const bn of [inner, outer]) bn.children.filter(c => c.isMesh).forEach((m, n) => { m.visible = n === look - 1; }); g.add(side); } g.rotation.x = 1.15; const o = new T.Group(), fan = new T.Group(); fan.add(g); fan.scale.y = 1.55; o.add(fan, PV([[box(.3, .2, .12, .05), strap, 0, -.02, .03], [TOR(.1, .03, 8, 20), brass, 0, 0, .1]])[0]); return [o, Math.PI]; };
   const crucible = (n, metal) => () => PV([[box(.5 + n * .34, .12, .5, .04), '#6b5a7a', 0, .06, 0], ...Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * .4).flatMap(x => [[CYL(.18, .12, .34, 14), ['#4a3d5c', '#7a6888', .1, .45], x, .29, 0], [TOR(.18, .028, 8, 20), brass, x, .46, 0, Math.PI / 2], [CYL(.15, .15, .03, 14), metal, x, .45, 0, 0, 0, 0, 1, 1, 1, .9]]), [CYL(.03, .03, .36 + n * .4, 8), wood, 0, .66, -.2, 0, 0, Math.PI / 2], ...[-1, 1].map(s => [CYL(.03, .035, .6, 8), wood, s * (.18 + n * .19), .38, -.2])], .45);
   const machine = (lid, eye) => () => PV([[box(.72, .5, .56, .07), ['#5b4a63', '#8a7598', 0, .55], 0, .33, 0], [box(.8, .1, .64, .04), wood, 0, .06, 0], [box(.78, .08, .62, .03), lid, 0, .6, 0], [CYL(.1, .12, .34, 14), '#7d8aa0', .2, .8, -.1], [TOR(.11, .024, 8, 18), brass, .2, .96, -.1, Math.PI / 2], [TOR(.15, .03, 8, 22), brass, -.14, .35, .29], [CYL(.13, .13, .04, 18), eye, -.14, .35, .285, Math.PI / 2, 0, 0, 1, 1, 1, .7], [CYL(.035, .035, .1, 10), brass, .22, .42, .3, Math.PI / 2], [CYL(.035, .035, .1, 10), brass, .22, .26, .3, Math.PI / 2], ...[-1, 1].flatMap(s => [-1, 1].map(z => [ICO(.03, 1), brass, s * .33, .56, z * .285]))], .5);
@@ -48,7 +48,7 @@ const madeit = (() => {
     n_bridge: () => [show(bridge.mesh), .9], n_zip: () => [show(zip.group), 1.2], n_cart: () => [show(cart.children[0]), .5], n_drum1: machine('#c98a5c', '#f2dcbc'), n_drum2: machine('#c98a5c', '#dfe6ff'), n_: cable('cable4'),
     g_engine1: () => [show(engineFx[0]), .7], g_engine2: () => [show(engineFx[1]), .3], g_engine3: () => PV([[ICO(.34), '#ffb52e', 0, .5, 0, 0, 0, 0, 1, 1, 1, 1], [CYL(.24, .34, .16, 16), '#6f86a8', 0, .08, 0]], .5), g_beacon: () => [show(beaconFx[0]), .5], g_harbor: () => [show(previewSrc.harbor), .6], g_: () => [show(beaconFx[0]), .5], c_: harness, t_: crate, p_: satchel('#8a4f38', '#d8c48a'), f_: pair('#ffcf5a'),
   };
-  /* the rolled plan: a line or a great work goes into his belt as a drawing */
+   
   const planGeo = () => PV([[CYL(.105, .105, .78, 18), ['#e8dcb8', '#fff6dc', -.4, .4], 0, 0, 0], [CYL(.075, .075, .8, 14), '#4f74a8', 0, 0, 0], ...[-1, 1].flatMap(s => [[CYL(.045, .045, .92, 10), wood, 0, 0, 0], [ICO(.062, 1), brass, 0, s * .48, 0], [TOR(.106, .012, 8, 20), '#4f74a8', 0, s * .3, 0, Math.PI / 2]]), [TOR(.108, .026, 8, 20), '#c8503c', 0, 0, 0, Math.PI / 2], [box(.1, .06, .05, .02), '#c8503c', -.04, .03, .12, 0, 0, .5], [box(.1, .06, .05, .02), '#c8503c', .05, .03, .12, 0, 0, -.5], [box(.05, .2, .02, .008), '#c8503c', -.03, -.1, .12, 0, 0, -.2], [box(.05, .16, .02, .008), '#c8503c', .035, -.08, .12, 0, 0, .25]], 0);
   function model(id) {
     if (id === '_plan') return planGeo();
@@ -57,7 +57,7 @@ const madeit = (() => {
     let k = id.replace(/\d+$/, ''); if (MODELS[k]) return MODELS[k](); k = id.slice(0, 2); return (MODELS[k] || crate)();
   }
 
-  /* ---------- baking: any of those objects as plain corners, one unit across, middle at zero ---------- */
+   
   const baked = {}, fail = new Set(), v = V(), nm = new T.Matrix3(), c1 = new T.Color();
   function bake(id) {
     if (baked[id]) return baked[id]; let ob = null; const made = new Set();
@@ -65,7 +65,7 @@ const madeit = (() => {
       o.traverseVisible(m => { if (!m.isMesh || m.isInstancedMesh || !m.geometry.attributes.position) return; if (m.material && m.material.transparent) return; const c = m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; const two = m.material && m.material.side === T.DoubleSide ? 2 : 1; if (n + c * two > CAP) return; n += c * two; for (let q = 0; q < two; q++) L.push([m, q]); });
       if (!n) throw new Error('empty');
       const p = new Float32Array(n * 3), q = new Float32Array(n * 3), col = new Float32Array(n * 3), gl = new Float32Array(n), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let w = 0;
-      for (const [m, rev] of L) { const flip = (m.matrixWorld.determinant() < 0) !== !!rev, sg = rev ? -1 : 1; /* a mirrored piece is wound the other way round; a thin two-sided piece (feathers) gets a back of its own */ const g = m.geometry, A = g.attributes, ix = g.index, c = ix ? ix.count : A.position.count; nm.getNormalMatrix(m.matrixWorld); c1.set(m.material.color || '#fff');
+      for (const [m, rev] of L) { const flip = (m.matrixWorld.determinant() < 0) !== !!rev, sg = rev ? -1 : 1;   const g = m.geometry, A = g.attributes, ix = g.index, c = ix ? ix.count : A.position.count; nm.getNormalMatrix(m.matrixWorld); c1.set(m.material.color || '#fff');
         for (let i = 0; i < c; i++, w++) { const i2 = flip ? i - i % 3 + (2 - i % 3) : i, j = ix ? ix.getX(i2) : i2; v.fromBufferAttribute(A.position, j).applyMatrix4(m.matrixWorld); p[w * 3] = v.x; p[w * 3 + 1] = v.y; p[w * 3 + 2] = v.z; lo[0] = Math.min(lo[0], v.x); hi[0] = Math.max(hi[0], v.x); lo[1] = Math.min(lo[1], v.y); hi[1] = Math.max(hi[1], v.y); lo[2] = Math.min(lo[2], v.z); hi[2] = Math.max(hi[2], v.z);
           if (A.normal) { v.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize().multiplyScalar(sg); q[w * 3] = v.x; q[w * 3 + 1] = v.y; q[w * 3 + 2] = v.z; }
           const a2 = A.color; col[w * 3] = c1.r * (a2 ? a2.getX(j) : 1); col[w * 3 + 1] = c1.g * (a2 ? a2.getY(j) : 1); col[w * 3 + 2] = c1.b * (a2 ? a2.getZ(j) : 1); gl[w] = A.glow ? Math.min(1, A.glow.getX(j)) : 0; } }
@@ -75,32 +75,32 @@ const madeit = (() => {
     return baked[id];
   }
 
-  /* ---------- the two meshes: his thing, and the small company or the plan ---------- */
+   
   function slab(cap, name) { const g = new T.BufferGeometry(), A = (n, k) => { const a = new T.BufferAttribute(new Float32Array(cap * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; }; const at = { p: A('position', 3), q: A('normal', 3), col: A('color', 3), gl: A('glow', 1) };
     g.boundingSphere = new T.Sphere(V(), 1.5); g.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1)); g.userData.noWeld = 1; g.setDrawRange(0, 3); const m = new T.Mesh(g, MAT.prop); m.name = name; m.frustumCulled = false; m.castShadow = true; m.userData.keep = true; m.userData.noJoin = 1; m.position.set(0, -8000, 0); scene.add(m); return { m, g, at, n: 3, cap, base: new Float32Array(cap) }; }
   const A1 = slab(CAP, 'madeit'), A2 = slab(CAP2, 'madeit-small'); let seenDraw = 0;
-  function load(s, list) { /* list: [baked, x, y, z, scale, turn] copied one after another; false if nothing fitted */
+  function load(s, list) {  
     let o = 0; for (const [b, x, y, z, k, r] of list) { if (o + b.n > s.cap) continue; const c = Math.cos(r), sn = Math.sin(r); for (let i = 0; i < b.n; i++) { const i3 = i * 3, j = (o + i) * 3, px = b.p[i3], pz = b.p[i3 + 2], qx = b.q[i3], qz = b.q[i3 + 2]; s.at.p.array[j] = (px * c + pz * sn) * k + x; s.at.p.array[j + 1] = b.p[i3 + 1] * k + y; s.at.p.array[j + 2] = (-px * sn + pz * c) * k + z; s.at.q.array[j] = qx * c + qz * sn; s.at.q.array[j + 1] = b.q[i3 + 1]; s.at.q.array[j + 2] = -qx * sn + qz * c; }
-      s.at.col.array.set(b.col, o * 3); const up = lerp(.36, .05, U.uNight.value); for (let i = 0; i < b.n; i++) s.base[o + i] = s.at.gl.array[o + i] = b.gl[i] + up; /* a little of its own light, so it stands out from the yard behind it by day and by night */ o += b.n; }
+      s.at.col.array.set(b.col, o * 3); const up = lerp(.36, .05, U.uNight.value); for (let i = 0; i < b.n; i++) s.base[o + i] = s.at.gl.array[o + i] = b.gl[i] + up;   o += b.n; }
     s.n = o; s.g.setDrawRange(0, o); for (const k of ['p', 'q', 'col', 'gl']) { const a = s.at[k]; a.clearUpdateRanges(); a.addUpdateRange(0, o * a.itemSize); a.needsUpdate = true; } return o > 0; }
-  /* the light it catches: a soft bright band that slides once across it, corner to corner (follows the shape, so it never blooms past the edges) */
+   
   function shine(s, k) { const a = s.at.gl.array, p = s.at.p.array, on = k > 0 && k < 1, d = lerp(-1, 1, k) * .95, amp = 1.15 * 1.4 / (1.4 + U.uNight.value * 2.4); for (let i = 0; i < s.n; i++) { let g = s.base[i]; if (on) { const u = (p[i * 3] * .55 + p[i * 3 + 1] * .8 - d) * 6.5; if (u > -1 && u < 1) g += amp * (1 - u * u) * (1 - u * u); } a[i] = g; } const at = s.at.gl; at.clearUpdateRanges(); at.addUpdateRange(0, s.n); at.needsUpdate = true; }
 
-  /* ---------- what was made, and what kind of moment it gets ---------- */
-  const worth = u => { try { return matCount(u) + (u.coin || 0) * .5; } catch (e) { return 0; } }, big = w => clamp(Math.log10(Math.max(w, 40) / 40) / 2.4); /* 40 coin of material: the smallest; about 10,000: the biggest */
-  const OWN = /^g_(hoist|gate|lens|scope|organ|mill|city|farlight|anchor|mast)/; /* these have a scene of their own where they stand: here he only takes the plan with him */
-  const SKIP = new Set(['n_cable7']); /* raised on the Frost mast, with its own scene in front of him */
+   
+  const worth = u => { try { return matCount(u) + (u.coin || 0) * .5; } catch (e) { return 0; } }, big = w => clamp(Math.log10(Math.max(w, 40) / 40) / 2.4);  
+  const OWN = /^g_(hoist|gate|lens|scope|organ|mill|city|farlight|anchor|mast)/;  
+  const SKIP = new Set(['n_cable7']);  
   const SPOT = { w_drill: 'drill', w_bell: 'yardbell', w_gems: 'gemwheel', w_smelter: 'smelter', w_blast: 'smelter', w_twin: 'smelter', w_triple: 'smelter', w_quad: 'smelter', w_works: 'smelter', w_forge: 'smelter', w_bellows: 'smelter', w_hopper: 'smelter', w_crusher: 'smelter', w_orders: 'orders', w_garden: 'garden', w_sorter: 'stock', w_kit: 'stock' };
   function where(u) { const id = u.id, tr = u.track; if (OWN.test(id)) return 'planonly'; if (/^t_(pick\d|pearl)/.test(id)) return 'grip'; if (tr === 'network' || tr === 'project') return 'plan'; if (tr === 'workshop') return 'place'; if (/^a_ship/.test(id)) return 'plan'; if (/^a_(glider|balloon|storm|spars|veil|flap)/.test(id)) return 'wings'; if (tr === 'foot' && !/f_sky|f_tea/.test(id)) return 'feet'; if (id === 'f_sky' || tr === 'pack') return 'back'; if (tr === 'griffin') return 'skye'; return 'belt'; }
   let list = [], waitT = 0, M = null; const log = { shown: 0, skipped: 0, last: '' };
   const craft0 = craft; craft = function (u) { const s0 = sfx, k = u ? big(worth(u)) : 0; let ok; sfx = function (n, p, vol) { return n === 'fanfare' ? s0(n, 1, (vol === undefined ? 1 : vol) * lerp(.4, 1, k)) : s0.apply(this, arguments); }; try { ok = craft0.apply(this, arguments); } finally { sfx = s0; } if (ok && u && !SKIP.has(u.id)) { list.push(u); waitT = 0; if (state.panel) want(u.id); } return ok; };
   const free = () => state.play && !state.panel && !state.falling && !state.zip && !state.skiff && !state.launch && !state.grapple && !state.ride && !state.frostMove && !state.rayRide && hero.grounded && hero.glide < .05 && hero.mine < .05 && !(typeof launchers !== 'undefined' && launchers.aim) && !(typeof yard !== 'undefined' && yard.lay) && !(typeof rewards !== 'undefined' && rewards.cine) && !(typeof feats !== 'undefined' && feats.folds && feats.folds.act) && state.fade > .95;
 
-  /* shapes ahead of time: everything he can make now, one a frame while the workbench is open */
+   
   const jobs = []; const want = id => { if (!baked[id] && !jobs.includes(id)) jobs.unshift(id); };
   let wasPanel = null; function ahead() { if (state.panel !== wasPanel) { wasPanel = state.panel; if (state.panel === 'catalog') { for (const t of TRACKS) for (const r of trackView(t.id)) if (r.state === 'next' && !missingFor(r.u).length) want(r.u.id); want('_plan'); } } if (jobs.length) bake(jobs.shift()); }
 
-  /* any stick, button, trigger or key pressed after it began ends it (what was already held when it began, such as B, does not count until let go) */
+   
   let held0 = null; function pressed() { let hit = false; const now = []; try { for (const g of navigator.getGamepads()) if (g && g.connected && g.buttons.length >= 10) { g.buttons.forEach((b, i) => { if (b.pressed || b.value > .3) now.push('b' + i); }); if ((g.axes || []).slice(0, 4).some(a => Math.abs(a) > .24)) hit = true; } } catch (e) { } for (const k of keys) now.push(k); if (touch.jump || touch.mine || Math.hypot(touch.mx, touch.my) > .2) hit = true;
     if (!held0) held0 = new Set(now); for (const k of now) if (!held0.has(k)) hit = true; for (const k of [...held0]) if (!now.includes(k)) held0.delete(k); return hit; }
 
@@ -115,46 +115,46 @@ const madeit = (() => {
   }
   function stop(skip) { if (skip) log.skipped++; A1.m.visible = A2.m.visible = false; hero.aL.low.rotation.z = hero.aR.low.rotation.z = 0; hero.light.position.set(-.45, .75, .1); M = null; }
 
-  /* ---------- the moment ---------- */
+   
   const hr = V(), mid = V(), tmp = V(), tq = new T.Quaternion(), tq2 = new T.Quaternion(), up = new T.Vector3(0, 1, 0), ts = V(), me = new T.Euler();
   const turnTo = (a, k) => { let d = a - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.yaw += d * k; return Math.abs(d); };
   function pose(dt) {
     const c = M; c.t += dt; const { k, S: st } = c, T2 = c.T, t = c.t; if (!c.out && (pressed() || !free())) { c.out = .0001; } if (c.out) { c.out += dt; if (c.out > .16) return stop(true); }
     const fade = c.out ? 1 - c.out / .16 : 1, stow = clamp((t - T2) / st), end = T2 + st + (c.w === 'grip' ? .55 : .3); if (!c.out && t > end) return stop(false);
-    /* he turns to show it, with small steps rather than sliding round, and turns away again for the things that go on his back */
+     
     const back = c.w === 'wings' || c.w === 'back'; if (!c.out) { const goal = back && t > T2 + .06 ? state.camYaw + Math.PI - .55 * c.side : c.w === 'place' && t > T2 - .15 && c.to ? Math.atan2(c.to.x - hero.pos.x, c.to.z - hero.pos.z) : c.skye && t > T2 - .15 ? Math.atan2(c.skye.x - hero.pos.x, c.skye.z - hero.pos.z) : state.camYaw + .3 * c.side; const d = turnTo(goal, 1 - Math.exp(-(t > T2 - .2 ? 8 : 11) * dt)); if (d > .12) { hero.w = Math.max(hero.w, .42 * Math.min(1, d)); hero.phase += dt * 10; } }
-    /* arms: up under the thing with a little overshoot, down again as it goes */
+     
     const rise = over((t - .06) / .4, 1.4), lower = ss(.15, .85, stow) * (c.w === 'grip' ? .75 : 1), w = ss(0, .16, t) * fade * (c.w === 'grip' && t > T2 + st ? 1 - ss(0, .5, t - T2 - st) : t > T2 + st ? 1 - ss(0, .28, t - T2 - st) : 1), breathe = Math.sin(t * 3.1) * .025 * rise, up1 = clamp(rise, 0, 1.12) * (1 - lower), look1 = ss(.2, .5, t) * (1 - ss(T2 - .62, T2 - .3, t));
-    /* the right arm goes up and out with the thing over the palm, clear of his head; the left hand rests on his hip */
+     
     { const a = hero.aR, b = hero.aL, sway = Math.sin(t * 2.4) * .03 * k; a.rotation.x = lerp(a.rotation.x, -.2 * up1 - .3 * lower, w); a.rotation.z = lerp(a.rotation.z, -(.16 + 2.02 * up1) + breathe + sway, w); a.low.rotation.x = lerp(a.low.rotation.x, -.12 - .3 * (1 - up1), w); a.low.rotation.z = lerp(0, -.42 * up1, w);
       const hip = clamp(rise) * (1 - lower); b.rotation.x = lerp(b.rotation.x, .1 * hip, w); b.rotation.z = lerp(b.rotation.z, .16 + .66 * hip, w); b.low.rotation.x = lerp(b.low.rotation.x, -.22 - .2 * hip, w); b.low.rotation.z = lerp(0, -1.5 * hip, w);
-      hero.head.rotation.x = lerp(hero.head.rotation.x, -.24 * look1 - .05 * clamp(rise) * (1 - lower), w); hero.head.rotation.y = lerp(hero.head.rotation.y, -.5 * look1, w); hero.head.rotation.z = lerp(hero.head.rotation.z, .1 * up1 * (1 - look1), w); hero.torso.rotation.z += -.07 * up1 * w; hero.torso.rotation.x += -.05 * up1 * w; } /* he looks up at it, then at you */
+      hero.head.rotation.x = lerp(hero.head.rotation.x, -.24 * look1 - .05 * clamp(rise) * (1 - lower), w); hero.head.rotation.y = lerp(hero.head.rotation.y, -.5 * look1, w); hero.head.rotation.z = lerp(hero.head.rotation.z, .1 * up1 * (1 - look1), w); hero.torso.rotation.z += -.07 * up1 * w; hero.torso.rotation.x += -.05 * up1 * w; }  
     const isPick = c.w === 'grip', inHand = isPick && stow >= 1; if (isPick) for (const q of hero.packPicks) q.visible = false; if (isPick) for (const [i, q] of hero.pickLevels.entries()) { q.visible = inHand && i === hero.pickLevel; if (inHand) { const f = t - T2 - st, sw = Math.sin(clamp(f / .42) * Math.PI); hero.aR.rotation.x = lerp(hero.aR.rotation.x, -.55 - sw * .5, fade); hero.pick.rotation.x = -.35 - sw * .5; } }
     if (c.out && isPick) for (const [i, q] of hero.packPicks.entries()) q.visible = i === hero.pickLevel;
-    { const lw = back || c.w === 'place' || c.skye ? w * (1 - ss(T2 - .15, T2 + .15, t)) : w; hero.light.position.set(lerp(-.45, -.5, lw), lerp(.75, 1.5, lw), lerp(.1, 2.1, lw)); } /* his lantern on the hip glares when seen from the front, so for the moment it is held out before him: it lights his face and the thing softly. Its strength stays, or the lamp pool would drop it */
+    { const lw = back || c.w === 'place' || c.skye ? w * (1 - ss(T2 - .15, T2 + .15, t)) : w; hero.light.position.set(lerp(-.45, -.5, lw), lerp(.75, 1.5, lw), lerp(.1, 2.1, lw)); }  
     hero.root.updateMatrixWorld(true);
-    /* where it hovers: just over his palms */
+     
     hr.set(0, -.31, .03); hero.aR.low.localToWorld(hr); mid.copy(hr);
-    const pop = over((t - .12) / .42, 1.9) * (t > .12 ? 1 : 0), z = c.size, bob = Math.sin(t * 3.1) * .018; mid.y += ((isPick ? .5 : c.b.h * z * .5) * (isPick ? .8 : 1) + .05) * clamp(pop, 0, 1.1) + bob; if (stow <= 0) c.from.copy(mid); else c.from.lerp(mid, 0); /* on its way it leaves from where it hung, not from the falling hands */
+    const pop = over((t - .12) / .42, 1.9) * (t > .12 ? 1 : 0), z = c.size, bob = Math.sin(t * 3.1) * .018; mid.y += ((isPick ? .5 : c.b.h * z * .5) * (isPick ? .8 : 1) + .05) * clamp(pop, 0, 1.1) + bob; if (stow <= 0) c.from.copy(mid); else c.from.lerp(mid, 0);  
     const spin = ss(.16, T2 - .06, t) * TAU, face = state.camYaw - c.b.a; let sc = z * Math.max(pop, .001), y = face + spin - TAU; const m = A1.m; m.rotation.set(0, y, 0); if (isPick) { me.set(-1.05, 0, 0); m.quaternion.multiply(tq2.setFromEuler(me)); } m.position.copy(mid); c.at.copy(mid);
     const sh = (t - .5) / Math.max(.45, T2 - .85); if (sh > -.2 && sh < 1.2) shine(A1, sh);
     if (!c.rang && t > .14) { c.rang = 1; sfx('pick', lerp(1.15, .8, k), lerp(.35, .7, k)); }
-    /* away it goes */
+     
     if (stow > 0) { const e = stow * stow * (3 - 2 * stow), arc = Math.sin(e * Math.PI), P = m.position; let to = tmp;
       if (isPick) { const pm = hero.pickLevels[hero.pickLevel]; pm.updateWorldMatrix(true, false); pm.matrixWorld.decompose(ts, tq2, v); const kz = v.x * c.b.size; to.set(...c.b.mid).applyMatrix4(pm.matrixWorld); P.lerpVectors(c.from, to, e); P.y += arc * .12; tq.copy(m.quaternion); m.quaternion.slerpQuaternions(tq, tq2, e); sc = lerp(z, kz, e); if (stow >= 1) m.visible = false; }
       else { let s1 = .3, hop = .25;
         if (back) { to.set(0, c.w === 'wings' ? .05 : -.02, -.12); hero.pack.localToWorld(to); hop = .06; } else if (c.w === 'feet') { to.copy(hero.pos); to.y += .16; hop = .05; s1 = .5; } else if (c.w === 'place') { to.copy(c.to); hop = 1.5; s1 = 1.35; } else if (c.skye) { to.copy(c.skye); to.y += .55; hop = .8; s1 = .4; } else { to.set(-.24, -.02, .02); hero.torso.localToWorld(to); hop = .08; }
-        P.lerpVectors(c.from, to, e); P.y += arc * hop; if (back) { v.subVectors(c.from, hero.pos).setY(0).normalize(); P.addScaledVector(v, arc * .5); } /* round his side, not over his head */ const last = ss(.8, 1, stow); sc = z * lerp(1, s1, e) * (1 - last * (c.w === 'place' ? .55 : 1)); m.rotation.y = y + e * (c.w === 'place' ? 2.2 : 1.2);
+        P.lerpVectors(c.from, to, e); P.y += arc * hop; if (back) { v.subVectors(c.from, hero.pos).setY(0).normalize(); P.addScaledVector(v, arc * .5); }   const last = ss(.8, 1, stow); sc = z * lerp(1, s1, e) * (1 - last * (c.w === 'place' ? .55 : 1)); m.rotation.y = y + e * (c.w === 'place' ? 2.2 : 1.2);
         if (c.w === 'plan' || c.w === 'planonly') m.rotation.z = e * 1.1; }
     }
-    if (c.w === 'plan') { /* it folds down into its own drawing over his hands, and the drawing goes into his belt */ const p0 = T2 - .34, q = ss(p0, p0 + .3, t); if (q > 0) { if (!c.plan) { c.plan = 1; if (c.rest) { load(A2, [[bake('_plan'), 0, 0, 0, 1, 0]]); } A2.m.visible = true; A2.m.castShadow = false; A1.m.castShadow = false; sfx('clink', .8, .4); } A2.m.position.copy(m.position); A2.m.rotation.set(0, y, lerp(.9, .35, q) + ss(0, 1, stow) * 1.1); const a = over(q, 2.2) * z * .8; A2.m.scale.setScalar(Math.max(.001, stow > 0 ? a * lerp(1, .42, ss(0, 1, stow)) * (1 - ss(.8, 1, stow)) : a) * fade); sc = z * (1 - ss(0, .75, q)); if (q >= .99) m.visible = false; } }
+    if (c.w === 'plan') {   const p0 = T2 - .34, q = ss(p0, p0 + .3, t); if (q > 0) { if (!c.plan) { c.plan = 1; if (c.rest) { load(A2, [[bake('_plan'), 0, 0, 0, 1, 0]]); } A2.m.visible = true; A2.m.castShadow = false; A1.m.castShadow = false; sfx('clink', .8, .4); } A2.m.position.copy(m.position); A2.m.rotation.set(0, y, lerp(.9, .35, q) + ss(0, 1, stow) * 1.1); const a = over(q, 2.2) * z * .8; A2.m.scale.setScalar(Math.max(.001, stow > 0 ? a * lerp(1, .42, ss(0, 1, stow)) * (1 - ss(.8, 1, stow)) : a) * fade); sc = z * (1 - ss(0, .75, q)); if (q >= .99) m.visible = false; } }
     if (c.rest && !(c.w === 'plan' && c.plan)) { const a = A2.m, g = over((t - .3) / .45, 1.6) * (t > .3 ? 1 : 0) * (c.w === 'plan' ? 1 - ss(T2 - .5, T2 - .34, t) : 1 - ss(0, .7, stow)); a.position.copy(stow > 0 ? m.position : mid); a.rotation.set(0, state.camYaw - t * 1.5, 0); a.scale.setScalar(Math.max(.001, z * g * fade)); }
     if (c.out) { tmp.set(0, .3, .12); hero.torso.localToWorld(tmp); m.position.lerp(tmp, 1 - fade); } m.scale.setScalar(Math.max(.001, sc * fade));
     if (!c.hit && stow >= .93 && !c.out) { c.hit = 1; if (c.w === 'wings') { hero.ruf = 1.3; hero.idleT = 0; sfx('drop', 1.5, .35); } else if (c.w === 'back') { hero.packV += -2.6; hero.squashV = -1.6; sfx('drop', 1, .55); } else if (c.w === 'feet') { hero.squashV = 2.6; sfx('drop', 1.2, .5); } else if (c.w === 'place') { const st2 = stations.find(q => Math.abs(q.x - c.to.x) < .01 && Math.abs(q.z - c.to.z) < .01); if (st2 && st2.pile) st2.pop = 1; sfx('drop', .8, .7); } else if (isPick) sfx('clink', .7, .8); else sfx('clink', 1.1, .45); }
   }
   let mcIn = null; function hook() { if (mcIn) return; mcIn = moveCamera; moveCamera = function (dt, t) { if (M) { try { pose(dt); } catch (e) { console.error('madeit', e); stop(false); } } mcIn(dt, t); }; }
   tick.push((t, dt) => {
-    if (!S) return; hook(); if (seenDraw < 4) { if (++seenDraw === 4) A1.m.visible = A2.m.visible = false; return; } /* both shapes are handed to the graphics chip on the title screen, as specks */
+    if (!S) return; hook(); if (seenDraw < 4) { if (++seenDraw === 4) A1.m.visible = A2.m.visible = false; return; }  
     ahead(); if (M || !list.length || state.panel) return; waitT += dt; if (free() && Math.hypot(hero.vel.x, hero.vel.z) < 1.2) { if (waitT > .05) begin(); } else if (waitT > 1.2) { list = []; log.skipped++; }
   });
   canvas.addEventListener('webglcontextrestored', () => { seenDraw = 0; stop(false); A1.m.visible = A2.m.visible = true; A1.m.position.y = A2.m.position.y = -8000; });

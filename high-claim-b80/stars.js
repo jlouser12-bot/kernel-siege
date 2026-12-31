@@ -1,6 +1,6 @@
 /* ---------- falling stars: something to chase in the dark of the high skies ----------
    Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
+   his standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
    button, nothing that hauls for him, modest reward, next to nothing extra to draw, calm soft effects.
    What it is: with the star net, the ten dark minutes of each day have their own game. While he is up in the crystal
    heights or higher, a star now and then comes drifting down, slowly, towards an island near him that he can already reach.

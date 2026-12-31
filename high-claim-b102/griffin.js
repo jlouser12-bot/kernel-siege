@@ -31,7 +31,7 @@ const GRIFFIN = {
   perchCost: { bronze: 6, iron: 4 }, // the fledging perch: what it asks for before it will try its wings
   harnessCost: { steel: 4, stormsilver: 3 }, // the flight harness: straps it can grip him by
   saddleCost: { cloudsteel: 4, star_iron: 4 }, // the saddle: what it takes before it will carry him
-  rideOn: true,               // Josh saw riding and chose "Far, not high" (2026-12-29); false hides the saddle again
+  rideOn: true,               // he saw riding and chose "Far, not high" (2026-12-29); false hides the saddle again
   elder: 800,                 // growing points as a grown griffin before it is at its full strength
   ride: { flaps: [8, 14], air: [50, 90], up: 4.4, cruise: [16, 19], ground: 10.5, regain: 30, over: 10, floor: -22 },
   // riding: wingbeats in a full wind (young to full strength), seconds it can stay up without beating, the kick of one beat,
@@ -48,11 +48,11 @@ const GRIFFIN = {
   // practising for the first ride: from half way as a fledgling it springs up and hangs in the air; as a young griffin it flicks stones
   // onto its own back and lifts them, one, then two, then three (from these shares of its growth); fully grown, it kneels for a saddle
   prac: { from: .5, stones: [.12, .45, .8], every: [100, 80, 45] },
-  fetchOn: false,             // it no longer goes after loose pieces at any stage (Josh's call)
+  fetchOn: false,             // it no longer goes after loose pieces at any stage (his call)
   fetch: { reach: 18, rest: 5, cost: .16, regain: .02 }, // how far it goes for a loose piece, the pause between trips, and how much breath each one takes                  // seconds its nose rests between buried finds
 };
 // Gear made at the workbench, on its own Griffin tab. Each piece appears once the griffin is old enough for it (stage).
-// Numbers and names are the griffin thread's own ideas, not Josh's: tune freely. Ids start with c_ and must never be renamed.
+// Numbers and names are the griffin thread's own ideas, not his: tune freely. Ids start with c_ and must never be renamed.
 GRIFFIN.gear = [
   { stage: 0, id: 'c_pouch', name: 'Feed pouch', desc: 'A little bag on its collar that holds six meals. Fill it at the nest and it feeds itself when it gets hungry. Feeding it by hand still makes it gentler.', mats: { copper: 3, stone: 6 }, fx: { gPouch: 6 } },
   { stage: 0, id: 'c_whistle', name: 'Call whistle', desc: 'Blow it with left on the D-pad (or V) while you stand on the ground: it wakes, stops what it is doing and comes straight to you, even from the nest.', mats: { tin: 3, copper: 2 }, fx: { gWhistle: 1 } },
@@ -247,7 +247,7 @@ const griffin = (() => {
 
   /* ---------- the way to the first ride ---------- */
   // One line at the nest. Steps are ticks and circles, the stones it can lift are filled and empty dots: shapes, never colour alone.
-  // The time left is worked out from how fast it has grown in real play (about 1.7 points a minute: 4,778 s of Josh's own save).
+  // The time left is worked out from how fast it has grown in real play (about 1.7 points a minute: 4,778 s of his own save).
   const ridden = () => !!(G().told || {}).ride, stonesN = () => stage() === 2 ? GRIFFIN.prac.stones.filter(q => growth() >= q).length : stage() > 2 ? 3 : 0;
   const leftTxt = () => { const m = (GC()[stage()] - (G()[GK[stage()]] || 0)) / 1.7; return m < 8 ? 'in a few minutes' : m < 57 ? `in about ${Math.round(m / 5) * 5} minutes together` : m < 210 ? `in about ${['1', '1½', '2', '2½', '3', '3½'][clamp(Math.round(m / 30) - 2, 0, 5)]} hour${m < 75 ? '' : 's'} together` : 'after a good few hours together'; };
   const wayLine = () => { if (!GRIFFIN.rideOn || (stage() > 2 && ridden())) return ''; const st = stage(), full = growth() >= 1, n = stonesN(), step = (ok, w) => `${ok ? '✓' : '○'} ${w}`, cost = q => Object.keys(q).map(k => `${q[k]} ${ITEMS[k].name.toLowerCase().replace(/ bar$/, '')}`).join(' and ');
@@ -337,7 +337,7 @@ const griffin = (() => {
     const gy = groundAt(o.pos.x, o.pos.z, o.pos.y + 1.5); if (gy > -1e3 && o.pos.y < gy + .2) { o.pos.y = gy + .2; if (o.fv.y < 0) o.fv.y = 0; }
     const h = Math.hypot(o.fv.x, o.fv.z); if (h > 1) o.yawWant = Math.atan2(o.fv.x, o.fv.z); o.fpW = clamp(-o.fv.y / Math.max(5, h + 3), -.7, .8); o.speed = 0; return d; }
   // a loose piece worth going for: one that has come to rest out of his reach, or one going over the edge
-  // Josh, 2026-12-29: "Let's also not have the Griffin picking up all these shards around." Fetching is switched off (GRIFFIN.fetchOn); the code stays.
+  // he, 2026-12-29: "Let's also not have the Griffin picking up all these shards around." Fetching is switched off (GRIFFIN.fetchOn); the code stays.
   function tryFetch(g, p, dt) { if (!GRIFFIN.fetchOn || !g.stage || g.noFetch || o.wind < .2 || state.panel || state.falling || (o.fetchCd = (o.fetchCd || 0) - dt) > 0) return false; o.fetchCd = .5; if (packRoom() <= 0) return false; let best = null, bd = 1e9, bf = false;
     for (const c of chunks) { if (c.debris || c.age < 1.2) continue; const q = c.m.position, d = Math.hypot(q.x - p.x, q.z - p.z), falling = !c.rest && q.y < p.y - 2.5; if (falling ? d > 26 : (!c.rest || d < ST.magnet + 1 || d > GRIFFIN.fetch.reach * (ST.gGoggles ? 1.5 : 1) || Math.abs(q.y - p.y) > 12)) continue; const w = falling ? d * .3 : d; if (w < bd) { bd = w; best = c; bf = falling; } }
     if (!best) return false; if (bf) chunks.splice(chunks.indexOf(best), 1); o.fetch = { c: best, st: 0, fall: bf, t: 0 }; o.mode = 'fetch'; o.act = ''; o.flyTo = null; if (o.fv.lengthSq() < 1) o.fv.set(0, 3, 0); voice('chirp', 1.1); return true; }
@@ -530,7 +530,7 @@ const griffin = (() => {
       // few quick steps do not count, it stays up a good while once it is up, and after getting down it stays down for a few seconds.
       o.onT = (o.onT || 0) + dt; o.offCd = (o.offCd || 0) - dt; const quick = !!state.zip || !!state.skiff || hero.glide > .5 || state.falling || o.airT > 1.5;
       const moving = quick || (o.offCd <= 0 && (o.runT > 1.2 || (o.mode === 'follow' && (far > 15 || o.blocked > .9)))) || ((o.mode === 'ride' || o.mode === 'fly') && (o.runT > 0 || !hero.grounded));
-      // Josh, 2026-12-29: past hatchling size it is too big for his shoulder. Only the hatchling climbs on; older ones fly or walk beside him, fluffed up in the cold.
+      // he, 2026-12-29: past hatchling size it is too big for his shoulder. Only the hatchling climbs on; older ones fly or walk beside him, fluffed up in the cold.
       const wantRide = play && !g.stay && !fl && (moving || cold.on || storm), wantFly = play && !g.stay && !!fl && moving;
       if (g.stay && !['nest', 'hop'].includes(o.mode)) { if (o.mode === 'fly' || o.mode === 'fetch') { const gy = groundAt(o.pos.x, o.pos.z, o.pos.y + 1); if (gy > -1e3 && o.pos.y - gy < 6) o.pos.y = gy; else o.pos.set(hx + 1, hy, hz + 1); } if (o.mode === 'ride') hopTo(tmp.set(p.x + 1, p.y, p.z), 'nest'); else o.mode = 'nest'; }
       else if (!g.stay && o.mode === 'nest' && play) { if (o.perched) { o.perched = 0; o.mode = 'fly'; o.flyTo = null; o.fv.set(0, 2, 0); } else o.mode = 'follow'; }

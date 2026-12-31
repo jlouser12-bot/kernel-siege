@@ -1,6 +1,6 @@
-// Everything the game knows about: materials, ore rocks, smelting recipes and the upgrade catalog.
-// New content is added by adding entries here. Never rename or remove an id: saves refer to them.
-const GAME_TITLE = 'High Claim'; // working title
+ 
+ 
+const GAME_TITLE = 'High Claim';  
 
 const ITEMS = {
   stone:      { name: 'Stone',        price: 1,  color: '#a58a93', natural: true },
@@ -12,7 +12,7 @@ const ITEMS = {
   bronze:     { name: 'Bronze bar',   price: 32, color: '#e0b04e', bar: true },
 };
 
-// tier = the pick needed to break it
+ 
 const NODE_TYPES = {
   stone:    { name: 'Stone',      item: 'stone',      hp: 6,  drops: 5, tier: 0, regrow: 1200, base: ['#6b5068', '#b98f8a'], vein: null },
   copper:   { name: 'Copper ore', item: 'copper_ore', hp: 9,  drops: 5, tier: 0, regrow: 1500, base: ['#5d4560', '#a98078'], vein: '#ff9a4a' },
@@ -20,18 +20,18 @@ const NODE_TYPES = {
   skyglass: { name: 'Skyglass',   item: 'skyglass',   hp: 18, drops: 3, tier: 2, regrow: 2400, crystal: true },
 };
 
-// [type, island, x, z, size]: x and z are measured from the island's centre
+ 
 const NODES = [
-  // home island: stone and copper
+   
   ['stone', 'main', 2, -3, 1.0], ['stone', 'main', -6, 5, 1.2], ['stone', 'main', 12, 3, 1.1], ['stone', 'main', -1, 11, .9], ['stone', 'main', 9, 15, .9],
   ['stone', 'main', -18, 5.5, 1.2], ['stone', 'main', 5, -16, 1.3], ['stone', 'main', -7.5, -3, 1.0], ['stone', 'main', 19, 14, 1.1], ['stone', 'main', -22, -6, 1.0], ['stone', 'main', -3, 20, 1.0],
   ['copper', 'main', -2.5, 4.5, 1.0], ['copper', 'main', 14.5, 6.5, 1.1], ['copper', 'main', -9, 12, 1.0], ['copper', 'main', -15, -9, 1.2], ['copper', 'main', 1, -19, 1.1],
   ['copper', 'main', 22, -2, 1.0], ['copper', 'main', -24, 2, 1.1], ['copper', 'main', 7, 23, 1.0], ['copper', 'main', -9, -18, 1.1], ['copper', 'main', 24, -9, 1.0],
   ['skyglass', 'main', 16, -12.5, 1.0],
-  // east island, over the bridge: tin
+   
   ['tin', 'east', 3, 2, 1.1], ['tin', 'east', -3, -4, 1.0], ['tin', 'east', 5, -3, 1.0], ['tin', 'east', -1, 5, 1.2], ['tin', 'east', -5, 1.5, 1.0], ['tin', 'east', 1, -6, 1.0],
   ['copper', 'east', 6.5, 3, 1.0], ['stone', 'east', -4, 5.5, 1.0], ['stone', 'east', 2, 6.5, .9],
-  // the spire, up the stepping stones: skyglass
+   
   ['skyglass', 'spire', -1.5, .4, 1.3], ['skyglass', 'spire', 2.6, -1.8, 1.0], ['skyglass', 'spire', -3.4, 2.4, .9], ['skyglass', 'spire', 1.5, 3.5, .9],
   ['tin', 'spire', 3.8, 1.2, 1.0], ['tin', 'spire', -3.5, -2.5, 1.0],
 ];
@@ -47,8 +47,8 @@ const TRACKS = [
   { id: 'air', name: 'In the air' }, { id: 'network', name: 'Network' }, { id: 'pack', name: 'Pack' }, { id: 'gadgets', name: 'Gadgets' },
 ];
 
-// Each track is a ladder, top to bottom. You always see what you own, the next step in full, and the one
-// after that as a silhouette. `fx` is merged into your stats when owned. `locked` steps wait for a later sky layer.
+ 
+ 
 const UPGRADES = [
   { id: 'w_smelter', track: 'workshop', name: 'Relight the smelter', desc: 'Patch the old furnace so it can melt ore into ingots.', mats: { stone: 6 }, fx: { smelter: 1 } },
   { id: 'w_bellows', track: 'workshop', name: 'Leather bellows', desc: 'The smelter works twice as fast.', mats: { copper: 4, stone: 8 }, needs: 'w_smelter', fx: { smeltSpeed: 2 } },
@@ -80,7 +80,7 @@ const UPGRADES = [
   { id: 'p_smelter', track: 'pack', name: 'Pack smelter', desc: 'Melts ore while you walk. Needs a part from the next sky.', locked: true },
 ];
 
-// Pack gadgets clip onto the pack and only work while they sit in a gadget slot. Slots are bought with coin.
+ 
 UPGRADES.push(
   { id: 'p_magnet', track: 'gadgets', gadget: true, name: 'Lodestone clip', desc: 'Loose ore hops into your pack from several steps away.', mats: { tin: 3, copper: 2 }, fx: { magnet: 4.5 } },
   { id: 'p_lantern', track: 'gadgets', gadget: true, name: 'Skyglass lantern', desc: 'A far brighter, wider light at night.', mats: { skyglass: 1, tin: 2 }, fx: { lantern: 2.6 } },
@@ -88,11 +88,11 @@ UPGRADES.push(
   { id: 'p_flare', track: 'gadgets', gadget: true, name: 'Merchant flare', desc: 'Call the merchant ship from anywhere: sell straight from your pack menu.', mats: { skyglass: 2, bronze: 2 }, fx: { remoteSell: 1 } },
   { id: 'p_drone', track: 'gadgets', gadget: true, name: 'Clockwork fetcher', desc: 'A little helper. Needs a spring from the next sky.', locked: true },
 );
-const SLOT_COSTS = [120, 400, 1200, 3000]; // coin for the 2nd, 3rd, 4th and 5th gadget slot
+const SLOT_COSTS = [120, 400, 1200, 3000];  
 
 const BASE_STATS = { lantern: 1, bonus: 0, remoteSell: 0, pickTier: 0, pickPower: 1, swing: .62, packCap: 6, packLevel: 0, jump: 1, speed: 1, airJumps: 0, glide: 0, glideSink: 3, glideSpeed: 9, glideLift: 0, magnet: 1.9, smelter: 0, smeltSpeed: 1, smeltSlots: 1, bridge: 0, zip: 0 };
 
-// the little guide line at the top of the screen: the first one whose `done` is false is shown
+ 
 const GUIDE = [
   { text: 'Walk up to a rock and hold RT to break it', keys: 'Walk up to a rock and hold the left mouse button or E to break it', done: s => s.stats.mined > 0 },
   { text: 'Loose pieces hop into your pack. Fill it, then carry it to the stockpile crate by the workshop', done: s => s.stats.unloaded > 0 },

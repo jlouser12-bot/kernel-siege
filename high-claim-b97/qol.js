@@ -51,7 +51,7 @@
       const top = ['In your pack', 'Dropped ore', 'Your pick:', 'Wings you wear', 'Call the cargo barge', 'Build a bounce drum', 'Set a wind bellows', 'Set something down', 'Fire the merchant flare', 'Map of the claim'], rank = r => { const i = top.findIndex(t => (r.html || '').startsWith(t)); return i < 0 ? top.length : i; };
       p.rows = p.rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(x => x.r);
       p.foot = `${key('A', 'Enter')} choose, or put a gadget on or take it off · ${key('B', 'Esc')} close`;
-      // Josh, 18:23 ET: everything he places or uses from the pack gets its own page of tiles, first, instead of sitting in the long list
+      // he, 18:23 ET: everything he places or uses from the pack gets its own page of tiles, first, instead of sitting in the long list
       const isInfo = r => { const h = r.html || ''; return /^(In your pack|In the stockpile|Your pick:|Within reach:|Dropped ore|Wings you wear)/.test(h) || h.includes('class="tick"'); };
       const acts = p.rows.filter(r => !isInfo(r)); packTabs = acts.length >= 2;
       if (packTabs) { p.tabs = ['Place and use', 'Pack and gadgets']; ui.tab = ui.tab === 1 ? 1 : 0;
@@ -133,7 +133,7 @@
     if (text === 'An updraft. Keep your wings open and it carries you up.') { let n = 0; try { n = +localStorage.getItem('highclaim.qol.updraft') || 0; localStorage.setItem('highclaim.qol.updraft', n + 1); } catch (e) { } if (n >= 3) return; } // it came back for every vent after every update
     return sideToast(text, ms);
   };
-  // Josh, 18:41 ET: messages sat in the middle of the screen and blocked his view. They now stack in a narrow column on the right edge.
+  // he, 18:41 ET: messages sat in the middle of the screen and blocked his view. They now stack in a narrow column on the right edge.
   const tBox = document.createElement('div'); tBox.id = 'qtoasts'; document.getElementById('ui').appendChild(tBox);
   { const st = document.createElement('style'); st.textContent = '#toast { display: none !important } #qtoasts { position: absolute; right: 5vw; top: 15vh; width: min(27vw, 21em); display: flex; flex-direction: column; gap: .5em; align-items: flex-end } #qtoasts div { font-size: 1.02em; line-height: 1.3; font-weight: 500; text-align: left; background: #2a1f3dd8; border-left: .25em solid #fff3e2; border-radius: .6em; padding: .4em .8em; opacity: 0; transition: opacity .4s; max-width: 100% } #qtoasts div.on { opacity: 1 } .menu #qtoasts { right: 1.5vw; width: min(15vw, 21em); top: 9vh }'; document.head.appendChild(st); }
   const sideToast = (text, ms = 2400) => { text = String(text);

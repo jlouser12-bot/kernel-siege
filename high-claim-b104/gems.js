@@ -1,6 +1,6 @@
 /* ---------- gem wheel: cut one fine gem from each kind of ore, for a case in the yard ----------
    Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, nothing that
+   his standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, nothing that
    hauls for him, no movement button, modest reward, calm soft effects. And since he asked for a little grinding (18:03 ET),
    this one spends ore instead of handing it out.
    What it is: a treadle grinding wheel and a glass-fronted case in the yard. At the wheel he gives up five pieces of one

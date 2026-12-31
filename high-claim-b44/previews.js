@@ -1,5 +1,5 @@
-// Pictures of upgrades for the catalog. Each one is the real in-game model (or a small model built the
-// same way), drawn once into a little image with the main renderer and then reused.
+ 
+ 
 const Preview = (() => {
   const SIZE = 224, cache = {}; let scn, cam, rt, buf, cvs, ctx;
   const ico = (r, d = 1) => ICO(r, d), box = (w, h, d, r = .03) => new T.RoundedBoxGeometry(w, h, d, 1, r), cyl = (a, b, h, n = 8) => CYL(a, b, h, n);
@@ -8,7 +8,7 @@ const Preview = (() => {
   const group = (...list) => { const g = new T.Group(); list.forEach(o => g.add(o)); return g; };
   const brass = '#e6a94c', wood = '#8d583f', strap = '#5c3a34';
 
-  // what each upgrade looks like: [object, view angle around, view angle up]
+   
   const MODELS = {
     w_smelter: () => [group(show(previewSrc.smelter), mesh([paint(move(ico(.34), 0, .5, .62), C('#ff8a2c'), 1.4)])), -.35, .2],
     w_bellows: () => [mesh([paint(move(box(.9, .12, .7), 0, .55, 0, 0, 0, .28), C(wood)), paint(move(box(.9, .12, .7), 0, .12, 0), C(wood)), paint(move(box(.8, .34, .6, .1), .05, .32, 0, 0, 0, .14), C('#b9632f')), paint(move(cyl(.05, .1, .5), -.62, .2, 0, 0, 0, Math.PI / 2), C(brass)), paint(move(box(.5, .08, .1), .7, .6, 0, 0, 0, .28), C(strap))]), .7, .35],
@@ -58,7 +58,7 @@ const Preview = (() => {
     const prevT = renderer.getRenderTarget(), col = new T.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(col);
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.readRenderTargetPixels(rt, 0, 0, SIZE, SIZE, buf);
     renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder);
-    const img = ctx.createImageData(SIZE, SIZE), o = img.data; // flip, tone and gamma
+    const img = ctx.createImageData(SIZE, SIZE), o = img.data;  
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const s = ((SIZE - 1 - y) * SIZE + x) * 4, t = (y * SIZE + x) * 4; for (let k = 0; k < 3; k++) { const v = buf[s + k] / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = buf[s + 3]; }
     ctx.putImageData(img, 0, 0); return cvs.toDataURL('image/png');
   }

@@ -1,6 +1,6 @@
 /* ---------- cloud line: fishing the drift under the islands ----------
    Own file, loaded after thumper.js. The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding new things to acquire so he is "consistently entertained"; the coordinator's steer after
+   his standing ask: keep adding new things to acquire so he is "consistently entertained"; the coordinator's steer after
    he removed the dash and the grapple: lean toward mining, hauling, base and discovery, not movement.
    What it is: stand at the rim of any island and a prompt offers to cast. The line drops a lure into the wind below the
    island. When something takes it the lure jerks down three times and the line snaps taut: press X to reel in.

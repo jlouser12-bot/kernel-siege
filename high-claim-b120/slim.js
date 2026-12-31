@@ -1,15 +1,15 @@
-/* slim.js: the same shapes in less memory (HELD.slim).
-   Every corner of the world kept its direction, its colour and its glow as full 32-bit numbers, 28 bytes that nobody can
-   see the last three quarters of. Once post.js has welded a shape (weldScene, on the title screen, before the graphics
-   chip has been given anything), those three lists are stored small: direction 4 bytes, colour 6, glow 1 or 2. Places are
-   not touched, no corner moves, no shader changes: the chip turns them back into the same 0..1 numbers itself.
-   Only shapes weld() has already repacked are taken, so nothing that keeps its own hold on a list, or rewrites one while
-   he plays, is affected. A colour brighter than 1 is left as it was. getX / setXYZ go on working as before.
-   window.NO_SLIM = 1 turns it off for a test. */
+ 
+
+
+
+
+
+
+
 const Slim = (() => {
   const st = { n: 0, kept: 0, before: 0, after: 0, ms: 0 };
   const full = a => a && a.isBufferAttribute && !a.isInterleavedBufferAttribute && a.array instanceof Float32Array && a.version === 0 && a.usage === T.StaticDrawUsage;
-  /* homeground.js repaints the home island once, before the first picture. Should that ever come late, its list is left alone */
+   
   const late = g => HELD.homeground && !g.attributes.bank && typeof main !== 'undefined' && main.group && main.group.children[0] && main.group.children[0].geometry === g;
   function put(g, k, a, b) { b.name = a.name; st.before += a.array.byteLength; st.after += b.array.byteLength; if (window.SLIM_DEBUG) (st.old ||= []).push([g, k, a, b]); g.setAttribute(k, b); }
   function shape(g) {

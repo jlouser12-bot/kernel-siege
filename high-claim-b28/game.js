@@ -1,16 +1,16 @@
 const PICK_NAMES = ['starter', 'copper', 'bronze', 'skyglass-edged', 'steel', 'sunstone', 'storm'];
-const previewSrc = {}; // models the catalog pictures are drawn from
-// The game itself: ore rocks, loose pieces, the pack, the workshop stations, smelting, selling, upgrades.
-let S = null;                 // the save (see save.js)
-let ST = { ...BASE_STATS };   // what your upgrades add up to
+const previewSrc = {};  
+ 
+let S = null;                  
+let ST = { ...BASE_STATS };    
 const ISLES = { main, east, spire, reef1, reef2, reef3, belt1, belt2 };
 const HOME = V3(4.2, 0, -1.5);
 
-/* ---------- inventory helpers ---------- */
+ 
 const packCount = () => Object.values(S.pack).reduce((a, b) => a + b, 0);
 const packRoom = () => ST.packCap - packCount();
 const have = item => (S.stock[item] || 0) + (S.pack[item] || 0);
-function take(item, n) { // from the stockpile first, then the pack
+function take(item, n) {  
   const a = Math.min(n, S.stock[item] || 0); if (a) S.stock[item] -= a;
   const b = n - a; if (b) S.pack[item] = (S.pack[item] || 0) - b;
   for (const bag of [S.stock, S.pack]) if (!bag[item]) delete bag[item];
@@ -29,11 +29,11 @@ function computeStats() {
   smelterFix.visible = !ST.smelter;
 }
 
-/* ---------- ore rocks ---------- */
+ 
 const nodes = [];
 const nodeGeo = {};
 function rockNodeGeo(type, seed) {
-  // a lumpy boulder with seams of ore running right round it and nuggets of the ore standing proud along the seams
+   
   const d = NODE_TYPES[type], g = rough(rough(new T.IcosahedronGeometry(1, 8), .34, 1.05, seed), .12, 3.1, seed + 4);
   const lo = C(d.base[0]), hi = C(d.base[1]), dark = C(d.base[0]).multiplyScalar(.62), vein = d.vein && C(d.vein), hot = vein && C(d.vein).lerp(C('#ffffff'), .35), u = V3();
   const planes = vein ? [0, 1].map(k => V3(hash3(seed, k, 1) - .5, .35 + hash3(seed, k, 2) * .5, hash3(seed, k, 3) - .5).normalize()) : [];
@@ -73,13 +73,13 @@ function buildNodes() {
     nodes.push({ id: `${type}@${isle}:${x},${z}`, isl, lx: x, lz: z, type, d, isle, x: wx, y: wy, z: wz, size: d.crystal ? size * .62 : size, r, mesh, col, hp: d.hp, alive: true, given: 0, shake: 0, grow: 1 });
   });
 }
-// Put a rock at an offset from where it was first placed. Offsets are saved, so a rock that came back somewhere new stays there.
+ 
 function placeNode(n, dx = 0, dz = 0) {
   const lx = n.lx + dx, lz = n.lz + dz, h = n.isl.local(lx, lz); if (h < -100) return false;
   n.x = n.isl.x + lx; n.z = n.isl.z + lz; n.y = n.isl.y + h; n.mesh.position.set(n.x, n.y - .12, n.z);
   n.col.x = n.x; n.col.z = n.z; n.col.y0 = n.y - 1; n.col.y1 = n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; return true;
 }
-// When a rock is broken, the next one grows a short walk away instead of on the same spot.
+ 
 function moveNode(n) {
   const h0 = n.isl.local(n.lx, n.lz);
   for (let t = 0; t < 30; t++) {
@@ -112,7 +112,7 @@ function hitNode(n, mult = 1) {
   if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow; if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
 }
 
-/* ---------- loose pieces ---------- */
+ 
 const chunks = [];
 const chunkGeo = {};
 for (const id in ITEMS) {
@@ -134,7 +134,7 @@ function updateChunks(dt) {
   for (let i = chunks.length - 1; i >= 0; i--) {
     const c = chunks[i], p = c.m.position; c.age += dt;
     let gone = c.debris && c.age > .8 || p.y < -45;
-    if (!gone && !c.debris && c.age > .45) { // hop into the pack when you are close enough and have room
+    if (!gone && !c.debris && c.age > .45) {  
       const dx = hp.x - p.x, dy = hp.y + .9 - p.y, dz = hp.z - p.z, d = Math.hypot(dx, dy, dz);
       if (d < ST.magnet && packRoom() > 0 && !state.falling) {
         c.rest = false; const pull = 9 + c.age * 4; c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
@@ -152,7 +152,7 @@ function updateChunks(dt) {
   }
 }
 
-/* ---------- mining ---------- */
+ 
 const mining = { target: null, told: 0, hitDone: false };
 function findTarget() {
   let best = null, bs = 1e9; const fx = Math.sin(hero.yaw), fz = Math.cos(hero.yaw), cx = -Math.sin(state.camYaw), cz = -Math.cos(state.camYaw);
@@ -182,18 +182,18 @@ function updateMining(dt, wantMine) {
   return active;
 }
 
-/* ---------- the workshop yard: stations you walk up to and press X ---------- */
+ 
 const stations = [];
 const smelterGlow = new T.PointLight('#ff8a3c', 0, 8, 1.8);
 let smelterFix = new T.Group(), smelterFire = null;
-const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [zip]; let lastCamp = null; // lastCamp: where a fall puts you back (the last cable you rode in on)
+const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [zip]; let lastCamp = null;  
 (() => {
   const wood = (h = '#a56a48') => C(h).multiplyScalar(.85 + R() * .3);
   const place = (parts, x, z, ry = 0, mat = MAT.prop) => { const m = new T.Mesh(merge(parts), mat); m.position.set(x, main.local(x, z), z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   const rbox = (w, h, d, x, y, z, c, ry = 0, rz = 0, glow = 0) => paint(move(new T.RoundedBoxGeometry(w, h, d, 1, .03), x, y, z, 0, ry, rz), c, glow);
   const cylp = (a, b, h, x, y, z, c, n = 8, glow = 0, rx = 0, rz = 0) => paint(move(CYL(a, b, h, n), x, y, z, rx, 0, rz), c, glow);
 
-  // stockpile: a big open crate
+   
   let x = 3.2, z = -5.6; const P = [];
   P.push(rbox(2.0, .12, 1.4, 0, .1, 0, wood('#8d583f')));
   for (const s of [-1, 1]) { P.push(rbox(2.0, .8, .1, 0, .5, s * .7, wood())); P.push(rbox(.1, .8, 1.4, s * 1.0, .5, 0, wood())); P.push(rbox(.14, .95, .14, s * 1.0, .5, .7, wood('#6d4440'))); P.push(rbox(.14, .95, .14, s * 1.0, .5, -.7, wood('#6d4440'))); }
@@ -202,7 +202,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   const pile = new T.Group(); pile.position.set(x, main.local(x, z) + .2, z); pile.rotation.y = .25; scene.add(pile);
   stations.push({ id: 'stock', name: 'Stockpile', x, z, r: 2.5, pile, prompt: () => packCount() ? 'Unload your pack' : 'Stockpile (your pack is empty)', use: unloadPack });
 
-  // trade post: a flag pole, a scale and a mail crate for the merchant ship
+   
   x = .2; z = -4.2; const Tp = [];
   Tp.push(cylp(.07, .1, 4.2, 0, 2.1, 0, wood('#6d4440'), 6)); Tp.push(paint(move(new T.BoxGeometry(1.2, .7, .03), .62, 3.75, 0), (v, c) => c.copy(C(Math.floor(v.x * 5) % 2 ? '#f2dcbc' : '#e2664f'))));
   Tp.push(rbox(1.3, .1, .8, .9, .95, 0, wood('#b87f52'))); for (const [a, b] of [[.35, -.3], [1.45, -.3], [.35, .3], [1.45, .3]]) Tp.push(rbox(.1, .95, .1, a, .47, b, wood('#6d4440')));
@@ -211,7 +211,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   place(Tp, x, z, -.5); colliders.push({ x: x + .7, z: z + .3, r: .8, y0: 0, y1: 2.6 });
   stations.push({ id: 'trade', name: 'Trade post', x: x + .6, z: z + .3, r: 2.4, prompt: () => 'Sell at the trade post', use: () => UI.open('trade') });
 
-  // workbench: a heavy table with a vice, a plan and a tool rack
+   
   x = 6.3; z = -3.4; const Wb = [];
   Wb.push(rbox(2.4, .16, 1.1, 0, .98, 0, wood('#b87f52'))); for (const [a, b] of [[-1, -.4], [1, -.4], [-1, .4], [1, .4]]) Wb.push(rbox(.16, .95, .16, a, .47, b, wood('#6d4440')));
   Wb.push(rbox(2.1, .08, .9, 0, .3, 0, wood('#8d583f'))); Wb.push(rbox(.9, .02, .6, -.45, 1.07, 0, C('#dfeee8'), .15)); Wb.push(rbox(.5, .02, .03, -.45, 1.085, .1, C('#3b7f86'), .15)); Wb.push(rbox(.3, .02, .03, -.55, 1.085, -.1, C('#e2664f'), .15));
@@ -221,20 +221,20 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   place(Wb, x, z, -.1); colliders.push({ x, z, r: 1.05, y0: 0, y1: 2.8 });
   stations.push({ id: 'bench', name: 'Workbench', x, z: z + .5, r: 2.5, prompt: () => 'Open the catalog', use: () => UI.open('catalog') });
 
-  // smelter: a squat stone furnace with a chimney; cold and cracked until relit
+   
   x = 10.4; z = -3.3; const Sm = [];
   const stone = () => C('#6f5563').multiplyScalar(.8 + R() * .45);
   for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + r * .35, rad = 1.05 - r * .1; if (r < 2 && i === 2) continue; Sm.push(paint(move(rough(new T.BoxGeometry(.72, .5, .5), .08, 2, r * 9 + i), Math.sin(a) * rad, .28 + r * .46, Math.cos(a) * rad, 0, a), stone())); }
   Sm.push(cylp(.55, .98, .6, 0, 2.2, 0, C('#5b4a63'), 9)); Sm.push(cylp(.3, .42, 1.7, 0, 3.2, 0, C('#6f5563'), 8)); Sm.push(cylp(.4, .34, .2, 0, 4.1, 0, C('#8a6f7c'), 8));
   Sm.push(rbox(.9, .1, .6, 1.5, .5, .3, wood('#8d583f'), .2)); Sm.push(rbox(.1, .5, .1, 1.2, .25, .1, wood('#6d4440'))); Sm.push(rbox(.1, .5, .1, 1.8, .25, .5, wood('#6d4440')));
   const sm = place(Sm, x, z, -.9); previewSrc.smelter = sm; colliders.push({ x, z, r: 1.25, y0: 0, y1: 4 });
-  const a0 = 2 / 9 * 6.28 + .17 - .9; // the mouth of the furnace, in world space
+  const a0 = 2 / 9 * 6.28 + .17 - .9;  
   smelterFire = new T.Mesh(paint(ICO(.3, 1), C('#ff8a2c'), .9), MAT.prop); smelterFire.position.set(x + Math.sin(a0) * .55, sm.position.y + .45, z + Math.cos(a0) * .55); scene.add(smelterFire);
   smelterGlow.position.copy(smelterFire.position).add(V3(Math.sin(a0) * .6, .4, Math.cos(a0) * .6)); scene.add(smelterGlow);
   smelterFix = place([rbox(.9, .06, .5, 0, 1.2, 1.12, wood('#8d583f'), 0, .5), rbox(.9, .06, .5, 0, 1.1, 1.15, wood('#a56a48'), 0, -.4), cylp(.2, .2, .04, .7, 1.9, .8, C('#3b7f86'), 6)], x, z, -.9 + a0 + .9);
   stations.push({ id: 'smelter', name: 'Smelter', x: x + Math.sin(a0) * 1.3, z: z + Math.cos(a0) * 1.3, r: 2.4, prompt: () => ST.smelter ? 'Use the smelter' : 'The smelter is cold. Relight it at the workbench', use: () => ST.smelter ? UI.open('smelter') : toast('Relight the smelter at the workbench first: 6 stone and 8 coin.') });
 
-  // cables: the hilltop zipline to the spire, then the lines up through the canyon reefs (each appears when built)
+   
   const post = (isl, lx, lz) => { const q = V3(isl.x + lx, 0, isl.z + lz); q.y = isl.y + isl.local(lx, lz) + 3.2; return q; };
   const cable = (c, a, bq, name) => { c.A.copy(a); c.B.copy(bq); c.sag = Math.min(5, a.distanceTo(bq) * .06); const Z = [];
     for (const q of [a, bq]) { Z.push(paint(move(CYL(.1, .15, 3.4, 6), q.x, q.y - 1.6, q.z), C('#6d4440'))); Z.push(paint(move(new T.BoxGeometry(.9, .12, .12), q.x, q.y, q.z, 0, Math.atan2(bq.x - a.x, bq.z - a.z) + Math.PI / 2), C('#6d4440'))); Z.push(paint(move(ICO(.14, 1), q.x, q.y + .2, q.z), C('#ffc45e'), 1.4)); }
@@ -252,7 +252,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   more('cable4', post(belt1, -9.5, 3.5), post(belt2, 6, -3.5), 'Thunderhead cable');
 })();
 function zipPoint(t, out, c = zip) { return out.lerpVectors(c.A, c.B, t).setY(lerp(c.A.y, c.B.y, t) - Math.sin(t * Math.PI) * (c.sag || 2.2)); }
-// Ore cart: a linked machine on the home line. Load the pack on the first reef; the cart rolls down to the stockpile and comes back.
+ 
 const cart = (() => {
   const line = cables.find(c => c.stat === 'homeline'), grp = new T.Group(), wood = C('#8d583f');
   const body = new T.Mesh(merge([paint(move(new T.BoxGeometry(.9, .5, .6), 0, -.75, 0), wood), paint(move(new T.BoxGeometry(.96, .08, .66), 0, -.5, 0), C('#6f86a8')), paint(move(CYL(.03, .03, .55, 5), 0, -.25, 0), C('#6d4440')), paint(move(CYL(.16, .16, .1, 10), 0, .02, 0, Math.PI / 2), C('#e0b04e'))]), MAT.prop); body.castShadow = true; grp.add(body);
@@ -263,7 +263,7 @@ const cart = (() => {
   stations.push({ id: 'cart', name: 'Ore cart', x: line.B.x - 1.4, z: line.B.z + .6, r: 2.2, hidden: () => !ST.cart, prompt: () => S.cart ? `The cart is ${S.cart.back ? 'coming back' : 'rolling home'}: ${Math.ceil(S.cart.left)} s` : packCount() ? 'Send your pack home in the ore cart' : 'Ore cart (your pack is empty)',
     use: () => { if (S.cart) return toast('The cart is still on the line.'); const n = packCount(); if (!n) return toast('Your pack is empty.'); S.cart = { items: S.pack, left: TRIP, n }; S.pack = {}; Save.tick(true); sfx('zip'); toast(`${n} piece${n > 1 ? 's' : ''} loaded. The cart is rolling home to the stockpile.`); UI.bump(); } });
   tick.push((t, dt) => {
-    grp.visible = !!ST.cart; if (!grp.visible) return; const c = S.cart; let u = 1; // u: 1 at the reef, 0 at home
+    grp.visible = !!ST.cart; if (!grp.visible) return; const c = S.cart; let u = 1;  
     if (c) { c.left -= dt; u = c.back ? 1 - c.left / (TRIP / 2) : c.left / TRIP;
       if (c.left <= 0 && !c.back) { for (const k in c.items) give(S.stock, k, c.items[k]); toast(`The ore cart reached the stockpile with ${c.n} piece${c.n > 1 ? 's' : ''}.`); sfx('drop'); S.cart = { back: 1, left: TRIP / 2, items: {}, n: 0 }; Save.tick(true); UI.bump(); }
       else if (c.left <= 0) { S.cart = null; Save.dirty = true; } }
@@ -272,9 +272,9 @@ const cart = (() => {
   });
   return grp;
 })();
-// The storm belt stays out of the world until the lift engine runs; its rocks appear with it.
+ 
 { let was = null; tick.push(() => { const open = !!ST.skylift; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('belt')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
-// Storm beacon: the second great work, on the thunderhead.
+ 
 const beaconFx = (() => {
   const x = belt2.x + 1.5, z = belt2.z + 7, y = belt2.y + belt2.local(1.5, 7), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = true; m.visible = false; scene.add(m); return m; };
   const st = C('#56698c'), sil = C('#cfe6ff');
@@ -286,7 +286,7 @@ const beaconFx = (() => {
   stations.push({ id: 'beacon', name: 'Storm beacon', x: x + 1, z: z - 2.6, r: 2.6, hidden: () => !ST.skylift, prompt: () => ST.beacon > 1 ? 'The storm beacon is lit' : 'The beacon site', use: () => toast(['Bare rock at the highest point anyone has stood. A tower here would be seen from every island: see Great works at the workbench.', 'The tower stands. It needs a lamp of storm crystal.', 'The beacon turns. Far off in the dark cloud, a second light blinks back.'][ST.beacon], 7000) });
   return [tower, lamp];
 })();
-// Deep drill: a machine behind the workshop that brings up ore by itself. It holds up to 40 pieces; with the feed chute built it is linked to the stockpile and empties itself.
+ 
 const DRILL = { every: [0, 18, 11, 7], cap: 40, loot: [[], [['stone', 4], ['copper_ore', 4], ['tin_ore', 3]], [['stone', 2], ['copper_ore', 4], ['tin_ore', 3], ['iron_ore', 4]], [['copper_ore', 3], ['tin_ore', 3], ['iron_ore', 5], ['storm_ore', 2], ['sunstone', .6]]] };
 const drillHeld = () => Object.values(S.drill?.n || {}).reduce((a, b) => a + b, 0);
 function drillCollect() { const n = drillHeld(); if (!n) return 0; for (const k in S.drill.n) give(S.stock, k, S.drill.n[k]); S.drill.n = {}; Save.dirty = true; return n; }
@@ -310,13 +310,13 @@ const drill = (() => {
   });
   return grp;
 })();
-// Pack smelter: melts carried ore into ingots, one batch every few seconds, with a little puff of smoke from the pack.
+ 
 { let t0 = 0; const puff = new T.Mesh(new T.IcosahedronGeometry(.12, 0), new T.MeshBasicMaterial({ color: '#f2ead8', transparent: true, opacity: 0, depthWrite: false, fog: false })); scene.add(puff); let life = 0;
   tick.push((t, dt) => { if (life > 0) { life -= dt; puff.position.y += dt * .9; puff.scale.setScalar(1 + (1 - life) * 1.6); puff.material.opacity = Math.max(0, life) * .5; } puff.visible = life > 0;
     if (!ST.packSmelt || !state.play || (t0 += dt) < 5) return; t0 = 0;
     const r = RECIPES.find(q => Object.keys(q.in).length === 1 && (!q.needs || ST[q.needs]) && Object.entries(q.in).every(([k, n]) => (S.pack[k] || 0) >= n)); if (!r) return;
     for (const k in r.in) { S.pack[k] -= r.in[k]; if (S.pack[k] <= 0) delete S.pack[k]; } give(S.pack, r.out, 1); S.stats.smelted++; Save.dirty = true; UI.bump(); life = 1; puff.position.set(hero.pos.x - Math.sin(hero.yaw) * .35, hero.pos.y + 1.7, hero.pos.z - Math.cos(hero.yaw) * .35); }); }
-// Skiff: a small sky boat, the last step of the air ladder. It waits where you left it (saved), and can be whistled for from the pack menu.
+ 
 const skiff = (() => {
   const wood = C('#8d583f'), grp = new T.Group(); const hull = ICO(1, 2); { const p = hull.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * .62 * (y > 0 ? 1 : .8), Math.min(y, .12) * .55, p.getZ(i) * 1.5); } }
   const rim = new T.TorusGeometry(1, .09, 6, 26).rotateX(Math.PI / 2); rim.scale(.66, 1, 1.56); rim.translate(0, .2, 0);
@@ -333,7 +333,7 @@ const skiff = (() => {
     else { grp.position.set(S.skiff.x, S.skiff.y + Math.sin(t * 1.6) * .06, S.skiff.z); grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = S.skiff.x; st.z = S.skiff.z; st.y = S.skiff.y - .35; } });
   return o;
 })();
-// Clockwork fetcher: a small flying helper (a gadget). It hovers by your shoulder, then goes and chips at the nearest rock.
+ 
 const drone = (() => {
   const grp = new T.Group(), body = new T.Mesh(merge([paint(ICO(.17, 1), C('#e0b04e')), paint(move(CYL(.05, .05, .1, 6), 0, .17, 0), C('#6d4440')), paint(move(ICO(.06, 0), 0, -.05, .15), C('#7fe6f0'), 1.6), paint(move(new T.BoxGeometry(.05, .16, .05), 0, -.2, 0), C('#9aa3b5'))]), MAT.prop); body.castShadow = true;
   const rotor = new T.Mesh(merge([paint(move(new T.BoxGeometry(.62, .015, .07), 0, .23, 0), C('#cfe6ff')), paint(move(new T.BoxGeometry(.07, .015, .62), 0, .23, 0), C('#cfe6ff'))]), MAT.prop); grp.add(body, rotor); grp.visible = false; scene.add(grp);
@@ -348,7 +348,7 @@ const drone = (() => {
   });
   return grp;
 })();
-// Updraft vents: columns of rising wind. Open the glider inside one and it carries you up.
+ 
 const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 14, -4, 14]].map(([x, z, y0, y1]) => {
   const N = 5, rings = [], mat = new T.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .22, depthWrite: false, fog: false, side: T.DoubleSide }), geo = new T.TorusGeometry(1, .035, 4, 28).rotateX(Math.PI / 2);
   for (let i = 0; i < N; i++) { const m = new T.Mesh(geo, mat); scene.add(m); rings.push(m); }
@@ -356,7 +356,7 @@ const vents = [[-18, -38, 2, 34], [-50, -50, 24, 44], [-79, -50, 33, 54], [30, 1
   tick.push(t => { const on = !!ST.glide; for (let i = 0; i < N; i++) { const m = rings[i], f = (t * .22 + i / N) % 1; m.visible = on; m.position.set(x + Math.sin(t * .7 + i) * .4, lerp(y0, y1, f), z + Math.cos(t * .6 + i) * .4); const s = 2.2 + Math.sin(f * 3.14) * 1.6; m.scale.set(s, 1, s); m.rotation.y = t + i; } });
   return v;
 });
-// The old lift engine on the far reef: a ruin that is rebuilt in three stages (the Great works page of the catalog).
+ 
 const engineFx = (() => {
   const x = reef3.x - 1, z = reef3.z + 1, y = reef3.y + reef3.local(-1, 1), mk = parts => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   const stone = C('#5b4a63'), rust = C('#8a5a48'), steel = C('#6f86a8'), sun = C('#ffb52e');
@@ -374,7 +374,7 @@ function nearestStation() {
   return best;
 }
 
-/* ---------- stockpile, selling, smelting, crafting ---------- */
+ 
 function unloadPack() {
   const n = packCount(); if (!n) { toast('Your pack is empty.'); return; }
   for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; Save.tick(true); sfx('drop'); toast(`Unloaded ${n} piece${n > 1 ? 's' : ''} into the stockpile`); UI.bump();
@@ -385,7 +385,7 @@ function sell(item, n) {
 const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([k, n]) => have(k) >= n);
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
 function updateSmelter(dt) {
-  // feed chute: an idle crucible takes ore from the stockpile by itself
+   
   if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
   for (let i = 0; i < Math.min(ST.smeltSlots, S.smelt.length) && busy; i++) S.smelt[i].left -= dt * ST.smeltSpeed;
@@ -394,7 +394,7 @@ function updateSmelter(dt) {
   smelterFire.visible = k > 0; smelterFire.scale.setScalar((.5 + .5 * k) * fl); smelterGlow.intensity = k * 9 * fl;
   smelterWork(dt, busy);
 }
-// The smelter at work: it huffs, smoke climbs from the chimney, and a bar above it fills as the batch melts, with a pip for each batch still waiting.
+ 
 let smFx = null, smTick = 0;
 function smelterWork(dt, busy) {
   const sm = previewSrc.smelter; if (!sm) return; busy = busy && S.smelt.length > 0;
@@ -413,7 +413,7 @@ function smelterWork(dt, busy) {
   smFx.bar.rotation.y = Math.atan2(camera.position.x - smFx.bar.position.x, camera.position.z - smFx.bar.position.z);
   if (state.panel === 'smelter' && (smTick += dt) > .2) { smTick = 0; UI.render(); }
 }
-function trackView(trackId) { // what the catalog shows for one ladder
+function trackView(trackId) {  
   const list = UPGRADES.filter(u => u.track === trackId); let shown = 0;
   return list.map(u => { if (owned(u.id)) return { u, state: 'owned' }; shown++; return shown === 1 ? { u, state: u.locked ? 'locked' : 'next' } : shown === 2 ? { u, state: 'silhouette' } : null; }).filter(Boolean);
 }
@@ -438,11 +438,11 @@ function buySlot() {
   computeStats(); Save.tick('big'); sfx('fanfare'); toast(`Your pack now has ${S.slots} gadget slots`, 3200);
 }
 const matCount = u => Object.entries(u.mats || {}).reduce((a, [k, n]) => a + n * ITEMS[k].price, 0);
-function nextGoal() { // the cheapest thing you could work toward right now, for the HUD
+function nextGoal() {  
   let best = null; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next' && (!v.u.needs || owned(v.u.needs)) && (!best || matCount(v.u) < matCount(best))) best = v.u; return best;
 }
 
-/* ---------- falling: your carried ore lands where you last stood ---------- */
+ 
 const bundleMesh = new T.Mesh(merge([paint(move(rough(ICO(.42, 1), .2, 2, 3), 0, .36, 0, 0, 0, 0, 1, .85, 1), grad('#a4552f', '#e79a55', 0, .8)), paint(move(TOR(.2, .05, 5, 10), 0, .72, 0, Math.PI / 2), C('#5c3a34')), paint(move(CYL(.03, .03, 5, 5), 0, 3.4, 0), C('#ffe9a8'), 2.5)]), MAT.prop);
 bundleMesh.visible = false; scene.add(bundleMesh);
 function dropBundle(at) {
@@ -460,7 +460,7 @@ function updateBundle() {
   }
 }
 
-/* ---------- the stockpile shows what is in it ---------- */
+ 
 let pileKey = '';
 function updatePile() {
   const key = JSON.stringify(S.stock); if (key === pileKey) return; pileKey = key;
@@ -468,15 +468,15 @@ function updatePile() {
   for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && i < 40; n++, i++) { const m = new T.Mesh(chunkGeo[k], MAT.prop); m.position.set(-.75 + (i % 6) * .3 + hash3(i, 1, 1) * .08, .08 + Math.floor(i / 18) * .2 + hash3(i, 4, 1) * .05, -.4 + (Math.floor(i / 6) % 3) * .4); m.rotation.y = hash3(i, 2, 2) * 6; m.scale.setScalar(1.15); pile.add(m); }
 }
 
-/* ---------- day and night ---------- */
-const DAY_LENGTH = 1200; // seconds for a full day
-const DAY = [[0, 2], [.05, 2], [.12, 3], [.56, 3], [.64, 0], [.72, 0], [.78, 1], [.93, 1], [1, 2]]; // [clock, look]
+ 
+const DAY_LENGTH = 1200;  
+const DAY = [[0, 2], [.05, 2], [.12, 3], [.56, 3], [.64, 0], [.72, 0], [.78, 1], [.93, 1], [1, 2]];  
 function updateClock(dt) {
   S.clock = (S.clock + dt / DAY_LENGTH) % 1;
   for (let i = 0; i < DAY.length - 1; i++) if (S.clock >= DAY[i][0] && S.clock < DAY[i + 1][0]) { state.from = DAY[i][1]; state.look = DAY[i + 1][1]; state.mix = (S.clock - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]); break; }
 }
 
-/* ---------- small sounds, made in code ---------- */
+ 
 let actx = null, ambient = false, lastStep = 0;
 function sfx(kind, pitch = 1) {
   if (!S?.settings.sound) return;
@@ -485,7 +485,7 @@ function sfx(kind, pitch = 1) {
     const t = actx.currentTime, out = actx.createGain(); out.connect(actx.destination);
     const tone = (f, d, type = 'sine', v = .12, at = 0, slide = 1) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f * pitch, t + at); o.frequency.exponentialRampToValueAtTime(f * pitch * slide, t + at + d); g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .02); };
     const noiseHit = (d, v, f) => { const b = actx.createBuffer(1, actx.sampleRate * d, actx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 2); const s = actx.createBufferSource(), g = actx.createGain(), fl = actx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; s.buffer = b; g.gain.value = v; s.connect(fl); fl.connect(g); g.connect(out); s.start(t); };
-    if (!ambient) { // a soft wind that rises and falls, so the world is never silent
+    if (!ambient) {  
       const b = actx.createBuffer(1, actx.sampleRate * 3, actx.sampleRate), a = b.getChannelData(0); let last = 0; for (let i = 0; i < a.length; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; a[i] = last * 6; }
       for (let i = 0; i < 4000; i++) { const k = i / 4000; a[i] = a[i] * k + a[a.length - 4000 + i] * (1 - k); }
       const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain(); s.buffer = b; s.loop = true; s.loopEnd = 3 - 4000 / actx.sampleRate; fl.type = 'lowpass'; fl.frequency.value = 520; g.gain.value = .11; lfo.frequency.value = .09; lg.gain.value = .06;
@@ -505,13 +505,13 @@ function sfx(kind, pitch = 1) {
   } catch { }
 }
 
-/* ---------- start-up and the per-frame update ---------- */
+ 
 function startGame(save) {
   S = save; Save.data = save;
   for (const n of nodes) { const o = S.nodePos[n.id]; if (!o || !placeNode(n, o[0], o[1])) placeNode(n); }
   for (const n of nodes) setNodeAlive(n, !(S.nodes[n.id] !== undefined && S.playtime < S.nodes[n.id]));
   for (let i = chunks.length - 1; i >= 0; i--) scene.remove(chunks[i].m); chunks.length = 0;
-  if (!S.seen.autoPic) { S.seen.autoPic = 1; S.settings.quality = -1; } // once: back to Automatic, which now steps the picture up and down by itself
+  if (!S.seen.autoPic) { S.seen.autoPic = 1; S.settings.quality = -1; }  
   if (!S.seen.gadgets) { S.seen.gadgets = 1; for (const u of UPGRADES) if (u.gadget && S.up[u.id] && !S.equip.includes(u.id) && S.equip.length < S.slots) S.equip.push(u.id); }
   S.equip = S.equip.filter(id => S.up[id]);
   computeStats(); pileKey = '';
@@ -532,7 +532,7 @@ function updateGame(dt, wantMine) {
 }
 buildNodes();
 
-// Sun showers: a short rain every 13 minutes of play. While it falls, broken rocks grow back three times as fast.
+ 
 const rain = (() => {
   const N = 420, pos = new Float32Array(N * 6), seed = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) seed[i] = Math.random();
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
@@ -551,7 +551,7 @@ const rain = (() => {
   return o;
 })();
 
-// Quiet music: slow soft chords with the odd high note, made on the fly. Off switch in the pause menu.
+ 
 { let next = 0, step = 0; const CH = [[220, 277.2, 329.6, 415.3], [185, 220, 277.2, 329.6], [164.8, 207.7, 246.9, 329.6], [246.9, 329.6, 370, 493.9]], HI = [659.3, 740, 830.6, 987.8, 1108.7];
   tick.push(t => { if (!S || !S.settings.sound || S.settings.music === false || typeof actx === 'undefined' || !actx || actx.state !== 'running' || !state.play) return; const now = actx.currentTime; if (now < next) return; next = now + 7;
     try { const out = actx.createGain(); out.gain.value = .05; out.connect(actx.destination); const ch = CH[step++ % CH.length];

@@ -5,7 +5,7 @@
      - RB fires. (RB is still the thunder charge whenever no mark is showing.) Pressed again on the line, it lets go (B does too).
      - On the line: hold RT to reel in, LT lets line out, the stick swings you, A leaps off (keep A held to open the wings), B lets go.
      - Reeled right up to an edge, he hauls himself over it and stands on top.
-   The mobility budget (Josh: track his reach; a gadget must never let him skip a sky):
+   The mobility budget (he: track his reach; a gadget must never let him skip a sky):
      - stat grappleLen = how far the hook reaches, in metres.
      - stat grappleLift = how far above the ground he last stood on the line may carry him. Nothing he does on the line takes him
        above that, and when he lets go his upward speed is cut so that he cannot coast over it either (and he has no air jump left). It is 10 m, then 15 m with the better reel (the wind bellows give 10 and 16), and the smallest
@@ -22,7 +22,7 @@ const GRAPPLE = {
 };
 const grapple = (() => {
   const K = GRAPPLE, RAD = Math.PI / 180;
-  // REMOVED from the game in build 71 (Josh: "get rid of the grapple. I don't think it's necessary"). The upgrades are no longer offered; a save that owns one gets its materials back. Ids are kept so nothing else can reuse them.
+  // REMOVED from the game in build 71 (he: "get rid of the grapple. I don't think it's necessary"). The upgrades are no longer offered; a save that owns one gets its materials back. Ids are kept so nothing else can reuse them.
   tick.push(() => { if (!S || !S.up) return; for (const u of K.upgrades) if (S.up[u.id]) { delete S.up[u.id]; const got = []; for (const k in u.mats || {}) { give(S.stock, k, u.mats[k]); got.push(u.mats[k] + ' ' + ITEMS[k].name.toLowerCase()); } if (u.coin) S.coin += u.coin; state.grapple = null; computeStats(); Save.tick('big'); toast(`${u.name} has been taken out of the game. ${got.join(', ')} are back in your stockpile.`, 8000); } });
   const len = () => ST.grappleLen || 0, lift = () => ST.grappleLift || 0;
 
@@ -93,7 +93,7 @@ const grapple = (() => {
     return h ? { p: h.point.clone(), n: h.n } : null; }
 
   function fire() { // RB. Returns true when the press was used.
-    if (!ST.grapple || busy()) return false; if (shot || mantle) return true; if (state.grapple) { release(false); return true; } /* Josh, 15:50 ET: RB puts the line on, RB again lets it go. To swap marks he lets go and fires again, which works in mid-air. */
+    if (!ST.grapple || busy()) return false; if (shot || mantle) return true; if (state.grapple) { release(false); return true; } /* he, 15:50 ET: RB puts the line on, RB again lets it go. To swap marks he lets go and fires again, which works in mid-air. */
     if (!aim) { if (state.grapple) return true; if (!ST.charge) { sfx('ui', .6); if (performance.now() - hintT > 6000) { hintT = performance.now(); toast(`Nothing in reach of the line. Look at a rock face or the underside of an island within ${len()} m.`, 3500); } return true; } return false; }
     shot = { p: hand.clone(), a: aim.p.clone(), n: aim.n.clone(), t: 0 }; throwK = 1; sfx('zip', 2.6, .7); sfx('pick', 1.5, .6); hero.squashV = 2.2; return true; }
   function attach() { const old = state.grapple, c = old && old.air ? G.clone() : chest(V3()), d = c.distanceTo(shot.a); if (d > len() + 2.5) { shot = { back: 1, p: shot.a.clone() }; sfx('clink', .7); return; }

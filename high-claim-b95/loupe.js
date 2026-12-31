@@ -1,6 +1,6 @@
 /* ---------- seam loupe: a gadget to wear that shows where a rock wants to split ----------
    Own file, loaded after gkit.js (its effects kit) and before feats.js. Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding gadgets to acquire. The steer: mining, base or discovery, no movement button, nothing that
+   his standing ask: keep adding gadgets to acquire. The steer: mining, base or discovery, no movement button, nothing that
    hauls for him, modest yield, light on the console.
    What it is: with the loupe worn, about one rock in three shows its SEAM: a brass needle over the rock points to one side, a wedge taps at the rock
    there and a short arc marks the ground. Land the breaking blow while standing on that side and the rock splits clean: a bright

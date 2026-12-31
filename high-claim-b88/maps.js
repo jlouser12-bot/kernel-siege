@@ -1,6 +1,6 @@
 /* ---------- old maps: a scrap in a rock now and then, a buried chest on another island ----------
    Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
+   his standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
    button, nothing that hauls for him, modest reward, calm soft effects, next to nothing extra to draw.
    What it is: with the map case, a rock he breaks with his own pick in the crystal heights or higher now and then has a
    scrap of an old map folded into it. The scrap shows a place on another island of a sky he has already stood in. A small

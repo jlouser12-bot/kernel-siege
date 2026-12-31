@@ -1,5 +1,5 @@
-// Pictures of upgrades for the catalog. Each one is the real in-game model (or a small model built the
-// same way), drawn once into a little image with the main renderer and then reused.
+ 
+ 
 const Preview = (() => {
   const SIZE = 224, SS = 2, BIG = SIZE * SS, cache = {}; let scn, cam, rt, buf, cvs, ctx;
   const ico = (r, d = 1) => ICO(r, d), box = (w, h, d, r = .03) => new T.RoundedBoxGeometry(w, h, d, 1, r), cyl = (a, b, h, n = 8) => CYL(a, b, h, n);
@@ -8,7 +8,7 @@ const Preview = (() => {
   const group = (...list) => { const g = new T.Group(); list.forEach(o => g.add(o)); return g; };
   const brass = '#e6a94c', wood = '#8d583f', strap = '#5c3a34';
 
-  // what each upgrade looks like: [object, view angle around, view angle up]
+   
   const MODELS = { ...(typeof yearmill !== 'undefined' && yearmill ? { g_mill1: () => yearmill.preview(1), g_mill2: () => yearmill.preview(2), g_mill3: () => yearmill.preview(3) } : {}), ...(typeof windorgan !== 'undefined' && windorgan ? { g_organ1: () => windorgan.preview(1), g_organ2: () => windorgan.preview(2), g_organ3: () => windorgan.preview(3) } : {}), ...(typeof projects !== 'undefined' && projects ? { g_scope1: () => projects.preview(1), g_scope2: () => projects.preview(2), g_scope3: () => projects.preview(3) } : {}), p_loupe: () => loupe.preview(), t_cairn: () => cairns.preview(), t_starnet: () => stars.preview(), w_gems: () => gems.preview(), a_log: () => flightlog.preview(), t_maps: () => maps.preview(), a_hoops: () => hoops.preview(), g_farlight: () => farLight.preview('g_farlight'), n_farline: () => farLight.preview('n_farline'), p_keeper: () => farLight.preview('p_keeper'), p_bounty: () => trinkets.previewBell(), t_line1: () => cloudline.preview(), t_line2: () => cloudline.preview(), w_garden1: () => garden.preview(), w_garden2: () => garden.preview(), w_orders1: () => orders.preview(), w_orders2: () => orders.preview(), n_stream1: () => streams.preview(), n_stream2: () => streams.preview(),
     w_smelter: () => [group(show(previewSrc.smelter), mesh([paint(move(ico(.34), 0, .5, .62), C('#ff8a2c'), 1.4)])), -.35, .2],
     w_bellows: () => [mesh([paint(move(box(.9, .12, .7), 0, .55, 0, 0, 0, .28), C(wood)), paint(move(box(.9, .12, .7), 0, .12, 0), C(wood)), paint(move(box(.8, .34, .6, .1), .05, .32, 0, 0, 0, .14), C('#b9632f')), paint(move(cyl(.05, .1, .5), -.62, .2, 0, 0, 0, Math.PI / 2), C(brass)), paint(move(box(.5, .08, .1), .7, .6, 0, 0, 0, .28), C(strap))]), .7, .35],
@@ -47,50 +47,50 @@ const Preview = (() => {
 
   function init() {
     scn = new T.Scene(); scn.fog = scene.fog; const h = new T.HemisphereLight('#ffffff', '#8a7a9a', 1.25), d = new T.DirectionalLight('#fff6e6', 2.1); d.position.set(2, 4, 3); scn.add(h, d);
-    /* The picture scene carries the same set of lights as the world (three lamps, here dark, and a sun that casts shadows, here onto an empty patch far from the model), so the world's own shaders fit it. Before, the first picture of each kind of material built a second shader for it, in the middle of a menu opening. The pictures come out the same. */
+     
     if (!window.PV_OLD_LIGHTS) { for (let i = 0; i < 3; i++) { const l = new T.PointLight('#fff', 0, 10, 1.7); l.position.set(0, 50, 0); scn.add(l); } d.castShadow = true; d.shadow.mapSize.set(4, 4); const c = d.shadow.camera; c.left = c.bottom = -.001; c.right = c.top = .001; c.near = .001; c.far = .002; c.updateProjectionMatrix(); d.shadow.autoUpdate = true; }
-    cam = new T.PerspectiveCamera(30, 1, .05, 400); rt = new T.WebGLRenderTarget(BIG, BIG); buf = new Uint8Array(BIG * BIG * 4); /* no multisampling here: that path has lost the 3D picture on the Xbox. The picture is drawn at twice the size and averaged down instead, which smooths edges the same way */
+    cam = new T.PerspectiveCamera(30, 1, .05, 400); rt = new T.WebGLRenderTarget(BIG, BIG); buf = new Uint8Array(BIG * BIG * 4);  
     cvs = document.createElement('canvas'); cvs.width = cvs.height = SIZE; ctx = cvs.getContext('2d');
   }
   function draw(id, locked) {
     if (!scn) init();
     const [obj, around, up] = id.startsWith('grif:') ? griffin.preview(id) : typeof frostRoad !== 'undefined' && frostRoad.models[id] && !locked ? frostRoad.models[id]() : typeof feats !== 'undefined' && feats.models[id] ? feats.models[id]() : id.startsWith('item:') ? [new T.Mesh(chunkGeo[id.slice(5)], MAT.prop), .7, .45] : (locked ? parcel : typeof AS[id] === 'number' ? () => [show(hero.pickLevels[AS[id]]), 1.9, .25] : MODELS[AS[id] || id] || parcel)();
-    /* a picture made on an earlier visit is reused if the model is still exactly the same shape and colours: no drawing, no read-back from the graphics chip */
+     
     const key = locked ? '_locked' : id, sig = sign(obj, around, up), old = store.map[key]; if (old && old.sig === sig && old.url && old.url.length > 3200) { obj.traverse(c => { if (c.geometry && !inWorld(c.geometry)) c.geometry.dispose(); }); store.hits++; return old.url; }
-    const inner = new T.Group(), holder = new T.Group(); inner.add(obj); holder.add(inner); scn.add(holder); holder.traverse(c => c.layers.set(0)); /* a model copied from something the world has not shown yet (a pick he does not carry, a thing far away) was still marked hidden, and came out as an empty picture; those empty ones were kept, so anything under 3200 letters is drawn again */ holder.updateMatrixWorld(true);
+    const inner = new T.Group(), holder = new T.Group(); inner.add(obj); holder.add(inner); scn.add(holder); holder.traverse(c => c.layers.set(0));   holder.updateMatrixWorld(true);
     const bb = new T.Box3().setFromObject(holder), ctr = bb.getCenter(V3()), r = bb.getSize(V3()).length() / 2 || 1; inner.position.copy(ctr).multiplyScalar(-1); holder.scale.setScalar(1 / r); holder.updateMatrixWorld(true);
     const dist = 1 / Math.sin(15 * Math.PI / 180) * .74;
     cam.position.set(Math.sin(around) * Math.cos(up) * dist, Math.sin(up) * dist, Math.cos(around) * Math.cos(up) * dist); cam.near = .1; cam.far = 20; cam.updateProjectionMatrix(); cam.lookAt(0, 0, 0);
     const prevT = renderer.getRenderTarget(), col = new T.Color(), a = renderer.getClearAlpha(); renderer.getClearColor(col);
     const nu = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = !window.PV_OLD_LIGHTS; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.shadowMap.needsUpdate = nu; renderer.readRenderTargetPixels(rt, 0, 0, BIG, BIG, buf);
-    renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder); holder.traverse(c => { if (c.geometry && !inWorld(c.geometry)) c.geometry.dispose(); }); /* models built only for this picture give their graphics memory straight back */
-    const img = ctx.createImageData(SIZE, SIZE), o = img.data; // flip, tone and gamma
+    renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder); holder.traverse(c => { if (c.geometry && !inWorld(c.geometry)) c.geometry.dispose(); });  
+    const img = ctx.createImageData(SIZE, SIZE), o = img.data;  
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = (y * SIZE + x) * 4, acc = [0, 0, 0, 0]; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const s = ((BIG - 1 - (y * SS + j)) * BIG + x * SS + i) * 4; for (let k = 0; k < 4; k++) acc[k] += buf[s + k]; } for (let k = 0; k < 3; k++) { const v = acc[k] / (SS * SS) / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = acc[3] / (SS * SS); }
     ctx.putImageData(img, 0, 0); const url = cvs.toDataURL('image/png'); store.put(key, sig, url); return url;
   }
-  /* what a model looks like, boiled down to one number: every 5th coordinate and colour value, the materials' colours, and the viewing angle */
+   
   function sign(obj, around, up) { let h = 2166136261 ^ Math.round(around * 1000) ^ Math.round(up * 1000) << 12; const f = new Float32Array(1), u = new Uint32Array(f.buffer), mix = v => { f[0] = v; h = Math.imul(h ^ u[0], 16777619); };
     obj.updateMatrixWorld(true); obj.traverse(c => { if (c.visible === false) { mix(7); return; } const g = c.geometry; if (!g || !g.attributes || !g.attributes.position) return; for (const n of ['position', 'color']) { const a = g.attributes[n]; if (!a) continue; const arr = a.array; mix(arr.length); for (let i = 0; i < arr.length; i += 5) mix(arr[i]); } const e = c.matrixWorld.elements; for (let i = 0; i < 16; i++) mix(e[i]); const m = c.material; if (m && m.color) mix(m.color.getHex()); if (m && m.emissive) mix(m.emissive.getHex()); if (c.isInstancedMesh) { mix(c.count); const im = c.instanceMatrix.array; for (let i = 0; i < c.count * 16; i += 3) mix(im[i]); } if (c.morphTargetInfluences) for (const w of c.morphTargetInfluences) mix(w); });
     return (h >>> 0).toString(36) + ':' + SIZE; }
-  /* the pictures are kept in the browser's own database between visits; if the browser refuses, everything works as before */
+   
   const store = { map: {}, db: null, ready: false, hits: 0,
     open() { const done = () => { store.ready = true; }; setTimeout(done, 1500); try { const rq = indexedDB.open('highclaim-pv', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('pv'); rq.onerror = done; rq.onsuccess = () => { store.db = rq.result; try { const tx = store.db.transaction('pv').objectStore('pv').openCursor(); tx.onsuccess = () => { const c = tx.result; if (c) { store.map[c.key] = c.value; c.continue(); } else done(); }; tx.onerror = done; } catch (e) { done(); } }; } catch (e) { done(); } },
     put(k, sig, url) { store.map[k] = { sig, url }; try { if (store.db && url) store.db.transaction('pv', 'readwrite').objectStore('pv').put({ sig, url }, k); } catch (e) { } } };
   if (!window.NO_PVSTORE) store.open(); else store.ready = true;
-  /* Pictures are drawn ONE PER FRAME, never in a burst. Opening the workbench used to draw about forty in a single frame (forty
-     renders and forty read-backs from the graphics chip), a freeze of a second or more, and the Xbox dropped the whole 3D picture
-     right after such freezes. A picture that is not ready yet shows empty for a few frames and then fills in.
-     If the picture is ever lost within a moment of drawing one, later pictures are drawn slowly (three a second) so that a repeat
-     points at a single model; a model caught that way twice is never drawn again (it shows as a parcel). */
+   
+
+
+
+
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', queue = [], recent = [];
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } return null; };
   const bad = new Set(LS('highclaim.pvbad') || []); let slow = LS('highclaim.pvslow') === (window.BUILD || 0), lastAt = 0, openAt = -1e9, panelWas = null, geos = null, geosAt = 0;
   function inWorld(g) { const now = performance.now(); if (!geos || now - geosAt > 4000) { geos = new Set(); geosAt = now; scene.traverse(o => { if (o.geometry) geos.add(o.geometry); }); if (typeof chunkGeo !== 'undefined') for (const k in chunkGeo) geos.add(chunkGeo[k]); } return geos.has(g); }
   const fill = (id, locked, url) => document.querySelectorAll('img.pv, img.mi').forEach(im => { if (im.dataset.pv === id && !!im.dataset.lock === !!locked) setPic(im, url); });
   function pump() {
-    const now = performance.now(), pn = typeof state !== 'undefined' && state.panel || null; if (pn !== panelWas) { panelWas = pn; if (pn) openAt = now; } if (!queue.length || !store.ready) return; /* nothing is drawn for the first 0.7 s after a menu opens (the browser is busy laying it out, and the console has dropped the picture in exactly that moment), and never more than about six pictures a second */ if (now - openAt < (window.PV_HOLD === undefined ? 700 : window.PV_HOLD)) return; if (now - lastAt < (slow ? 300 : window.PV_GAP === undefined ? 150 : window.PV_GAP)) return; try { if (renderer.getContext().isContextLost()) return; } catch (e) { return; }
+    const now = performance.now(), pn = typeof state !== 'undefined' && state.panel || null; if (pn !== panelWas) { panelWas = pn; if (pn) openAt = now; } if (!queue.length || !store.ready) return;   if (now - openAt < (window.PV_HOLD === undefined ? 700 : window.PV_HOLD)) return; if (now - lastAt < (slow ? 300 : window.PV_GAP === undefined ? 150 : window.PV_GAP)) return; try { if (renderer.getContext().isContextLost()) return; } catch (e) { return; }
     const q = queue.pop(), h0 = store.hits; let url = '';
-    try { url = draw(q.id, q.locked || bad.has(q.k)); if (store.hits === h0) { lastAt = now; recent.push([Date.now(), q.k]); if (recent.length > 8) recent.shift(); if (typeof RunLog !== 'undefined' && RunLog.mark) RunLog.mark('pv:' + q.k); } /* a picture kept from an earlier visit costs the graphics chip nothing, so it neither waits nor counts as a suspect */ } catch (e) { console.warn('preview failed', q.id, e); }
+    try { url = draw(q.id, q.locked || bad.has(q.k)); if (store.hits === h0) { lastAt = now; recent.push([Date.now(), q.k]); if (recent.length > 8) recent.shift(); if (typeof RunLog !== 'undefined' && RunLog.mark) RunLog.mark('pv:' + q.k); }   } catch (e) { console.warn('preview failed', q.id, e); }
     cache[q.k] = url; delete waiting[q.k]; fill(q.id, q.locked, url);
   }
   const waiting = {}; tick.push(pump);

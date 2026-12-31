@@ -18,7 +18,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vh, 160px); line-height: 1; font-weight:
 .play #hud, .play #guide, .play #goal, .play #help { opacity: 1 }
 .menu #guide, .menu #goal, .menu #help, .menu #prompt { opacity: 0 !important }
 #hud { position: absolute; left: 8vw; top: 7vh; display: flex; flex-direction: column; gap: .35em; align-items: flex-start }
-#hud > div { background: #2a1f3db3; border-radius: 1em; padding: .25em .9em } /* no backdrop blur anywhere: blurring the live 3D picture behind the page's boxes is extra work for the console's graphics chip on every frame, and the picture has dropped the moment a menu opened */
+#hud > div { background: #2a1f3db3; border-radius: 1em; padding: .25em .9em } 
 #coinBox { font-size: 1.25em; display: flex; align-items: center; gap: .45em }
 .coin { width: .85em; height: .85em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b63c 60%, #b5741d); box-shadow: 0 0 0 .08em #7a4a12 }
 #pack, #base { font-weight: 500 } #hud > #pack, #hud > #base { padding: .3em .7em; border-radius: .8em }
@@ -50,7 +50,7 @@ h1 { margin: 0; font-size: clamp(38px, 9vh, 160px); line-height: 1; font-weight:
 #panel.k-letter .head { font-size: 1.05em; line-height: 1.55; font-style: italic; color: #ffe9c9 }
 .tabs { display: flex; gap: .4em; margin-bottom: .7em; flex-wrap: wrap }
 .tabs span { padding: .15em .8em; border-radius: 1em; background: #ffffff14; font-weight: 600 }
-.tabs span:first-child:nth-last-child(n+8), .tabs span:first-child:nth-last-child(n+8) ~ span { padding: .15em .5em } /* nine pages with a star each stay on one line */
+.tabs span:first-child:nth-last-child(n+8), .tabs span:first-child:nth-last-child(n+8) ~ span { padding: .15em .5em } 
 .tabs span.on { background: #ffcf7a; color: #2a1f3d }
 .rows { overflow-y: auto; display: flex; flex-direction: column; gap: .35em; padding: .2em }
 .row { display: flex; justify-content: space-between; gap: 1em; align-items: center; padding: .5em .9em; border-radius: .8em; background: #ffffff10; outline: 3px solid transparent }
@@ -126,5 +126,5 @@ span.mi.empty { border-radius: 50%; border: 2px dashed #ffffff40; box-sizing: bo
 
 .head img.gpic { float: right; width: 11em; height: 11em; margin: -.6em 0 .4em 1em; border-radius: 1em; background: radial-gradient(circle at 50% 40%, #ffffff30, #ffffff0a 75%) }
 #panel.k-griffin { width: min(88vw, 58em) }
-/* an owned upgrade opens up again when it is selected, so its description can still be read */
+
 .row.done.sel { padding: .55em .9em } .row.done.sel small { display: block } .k-catalog .row.done.sel img.pv { width: 5.2em; height: 5.2em } .row.done.sel.dim { opacity: 1 }

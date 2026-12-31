@@ -1,6 +1,6 @@
 /* ---------- home projects: big things to save for, built in stages he pays into ----------
    Own file (upgrades thread), loaded after gkit.js. Nothing here changes anything he owns.
-   Josh, 2026-12-30: the game needs "exciting things to look forward to save up for". His stock sells for about 246,000 coin
+   he, 2026-12-30: the game needs "exciting things to look forward to save up for". His stock sells for about 246,000 coin
    against 27,200 of coin costs left, so each project is priced in old bars by the hundred and coin by the thousand.
    PROJECT 1, the observatory: a round house, a turning dome and a long glass, on the west rise of the home island.
    What it does that nothing else does: he looks through the glass (a real view of the real world, steered and zoomed),

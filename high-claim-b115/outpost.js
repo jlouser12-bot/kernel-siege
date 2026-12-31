@@ -1,13 +1,13 @@
-/* outpost.js: a drill he sets beside a bulk rock on a sky he has finished with, and a line he lays home from it, post by post.
-   Buckets ride the line down to a landing in the yard; a yard belt (base.js) carries the landing's bin into the stockpile.
-   Road-end ores and the sky he is working on are never drilled. The line carries ore only, never him and never his pack.
-   Save, additive: S.outposts { seq, list: [{ id, isle, rock, item, x, z, ry, n, got, line, len, paid, bin, rides }], lay: { id, pts }, worn: { rock: playtime } }.
-   Drawing: one mesh per line (posts, cable and landing together) and four instanced meshes for everything else. Each is off when it is far from the camera. */
+ 
+
+
+
+
 const outposts = (() => {
-  if (!(window.HELD && window.HELD.outpost)) return null; // held for Josh: off means nothing here exists, and a save that has outposts keeps them untouched
-  const JOY = !!window.HELD.yardjoy; // a drill lands with weight, a line runs out along its posts (nothing new is drawn for it)
+  if (!(window.HELD && window.HELD.outpost)) return null;  
+  const JOY = !!window.HELD.yardjoy;  
   const DRILL_ = { cost: { bronze: 40, star_iron: 20, gear: 4 }, max: 3, cap: 24, rich: 80 }, LINE = { span: 150, posts: 14, speed: 12, load: 4, bin: 40 }, FAR = 170;
-  // rock type -> seconds a piece, and what must be behind him before that sky counts as finished with
+   
   const ORES = { iron: { every: 30, ok: () => ST.skylift }, storm: { every: 45, ok: () => ST.beacon >= 2 }, prism: { every: 90, ok: () => ST.cable6 }, glacier: { every: 150, ok: () => ST.cable9 }, brass: { every: 150, ok: () => ST.cable11 } };
   const TYPE = {}; for (const k in ORES) TYPE[NODE_TYPES[k].item] = k;
   const O = () => { const o = (S.outposts ||= {}); o.list ||= []; o.worn ||= {}; o.seq ||= 0; return o; };
@@ -19,7 +19,7 @@ const outposts = (() => {
   const nearDrill = () => O().list.find(d => Math.hypot(d.x - hero.pos.x, d.z - hero.pos.z) < 4 && Math.abs(d.y - hero.pos.y) < 4), land = d => d.line && d.line[d.line.length - 1];
   const nearLand = () => O().list.find(d => d.line && Math.hypot(land(d)[0] - hero.pos.x, land(d)[2] - hero.pos.z) < 4 && Math.abs(land(d)[1] - 4.4 - hero.pos.y) < 4);
 
-  /* ---- setting a drill down, taking it up ---- */
+   
   function set() { const n = rockNear(); if (!n) return toast('An outpost drill needs a rock of plain ore beside it.', 4500); const o = O(), item = n.d.item;
     if (!ORES[n.type].ok()) return toast(`You are still working this sky. Drills are for ${low(item)} once you have moved on to the next one.`, 6000);
     if (o.list.some(d => d.item === item)) return toast(`One of your drills is on ${low(item)} already. Take that one up to move it here.`, 5500); if (o.list.length >= DRILL_.max) return toast(`All ${DRILL_.max} outpost drills are standing.`, 4500);
@@ -32,17 +32,17 @@ const outposts = (() => {
   function dropLine(d, quiet) { if (!d.line) return; yard.dropEnd('land' + d.id); const back = d.rides.length * LINE.load + d.bin; if (back) give(S.stock, d.item, back); refund(d.paid); const p = d.paid; d.line = null; d.len = 0; d.paid = null; d.bin = 0; d.rides = []; Save.tick(true); sfx('pick', .8); UI.bump(); sync(); if (!quiet) toast(`The line is down: ${words(p)} back in your pack. Press X at the drill to lay it another way.`, 6000); }
   function lift(d) { const o = O(), t = thin(d); if (d.line) dropLine(d, true); if (o.lay && o.lay.id === d.id) o.lay = null; if (d.n) give(S.pack, d.item, d.n); refund(DRILL_.cost); if (t) o.worn[d.rock] = Math.round(S.playtime + 5400); o.list.splice(o.list.indexOf(d), 1); Save.tick(true); sfx('pick', .8); UI.bump(); sync(); toast('Drill taken up. Everything it and its line cost is back in your pack.', 5000); }
 
-  /* ---- laying the line: X at the drill, X wherever a post should stand, X in the yard to bring it down ---- */
+   
   const top0 = d => [d.x, d.y + 3.5, d.z], lastPt = () => { const l = O().lay, d = by(l.id); return l.pts.length ? l.pts[l.pts.length - 1] : top0(d); };
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), sagOf = L => Math.min(5, L * .05);
   const along = (a, b, t, out) => out.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sagOf(dist(a, b)), lerp(a[2], b[2], t)), W = V3();
   function rockBetween(a, b) { const L = dist(a, b), n = Math.max(6, Math.ceil(L / 2)); for (let i = 1; i < n; i++) { along(a, b, i / n, W); if (L * i / n < 4 || L * (1 - i / n) < 4) continue; const g = groundAt(W.x, W.z, W.y + 45); if (g > -1000 && W.y < g + .3 && W.y > g - 9) return true; } return false; }
-  /* a line from the middle of an island would cut through that island's own edge: it gets a post at the rim by itself, on either side, so he never has to go back for one */
+   
   const isleAt = p => islands.find(i => { if (Math.abs(p[0] - i.x) > i.R * 1.3 || Math.abs(p[2] - i.z) > i.R * 1.3) return false; const h = i.at(p[0], p[2]); return h > -1000 && Math.abs(h - p[1] + 4) < 2.5; });
   function rim(p, to, back) { const i = isleAt(p); if (!i) return null; const L = Math.hypot(to[0] - p[0], to[2] - p[2]) || 1, ux = (to[0] - p[0]) / L, uz = (to[2] - p[2]) / L; let e = 0; for (let d = .5; d < Math.min(L, i.R * 2.6); d += .5) if (i.at(p[0] + ux * d, p[2] + uz * d) > -1000) e = d; e -= back; if (e < 3) return null; const x = p[0] + ux * e, z = p[2] + uz * e, h = i.at(x, z); return h > -1000 ? [r2(x), r2(h + 4.4), r2(z)] : null; }
   const clear = a => a.every((p, i) => !i || !rockBetween(a[i - 1], p));
   function way(a, b) { if (clear([a, b])) return [b]; for (const k of [1, 2, 3.5]) { const ra = rim(a, b, k), rb = rim(b, a, k); if (ra && clear([a, ra, b])) return [ra, b]; if (rb && clear([a, rb, b])) return [rb, b]; if (ra && rb && clear([a, ra, rb, b])) return [ra, rb, b]; } return null; }
-  let chk = { at: -1 }; // the answer for where he stands now, worked out four times a second at most
+  let chk = { at: -1 };  
   function check() { const now = performance.now(); if (now - chk.at < 250 && chk.x === hero.pos.x && chk.z === hero.pos.z) return chk; const o = O(), d = by(o.lay.id), isl = isleUnder(), pt = [r2(hero.pos.x), r2(hero.pos.y + 4.4), r2(hero.pos.z)], a = lastPt(), L = dist(a, pt), home = yard.atHome() && isl === main; const pts = isl && L <= LINE.span && L >= 6 ? way(a, pt) : null; let len = 0, q = top0(d); for (const p of [...o.lay.pts, ...(pts || [pt])]) { len += dist(q, p); q = p; }
     const c = { pts, at: now, x: hero.pos.x, z: hero.pos.z, pt, L, len, home, cost: costOf(len), why: '' };
     if (!isl) c.why = 'Stand on an island to set a post'; else if (L > LINE.span) c.why = `Too far from the last post: ${Math.round(L)} m, and a span reaches ${LINE.span}. Set one nearer first`; else if (L < 6) c.why = 'Walk or fly on, and set the next post where the line should turn'; else if (!pts) c.why = 'Rock is in the way between the last post and here. Try another spot'; else if (!home && o.lay.pts.length + pts.length > LINE.posts) c.why = `All ${LINE.posts} posts are used. Bring it down in the yard at home`;
@@ -54,14 +54,14 @@ const outposts = (() => {
   const putDown = () => { O().lay = null; Save.tick(true); sfx('pick', .8); sync(); toast('You let the line go. Nothing was spent.', 4000); };
   const lineSt = { id: 'linepost', name: 'Line post', x: 0, z: 0, y: 0, r: 2.2, hidden: () => !S || !O().lay || !hero.grounded || !!state.zip, prompt: () => { const c = check(); return c.why || (c.home ? `Bring the line down here (${Math.round(c.len)} m, takes ${words(c.cost)})` : `Set a line post here (${Math.round(c.len)} m so far, ${words(c.cost)})`); }, use: post }; stations.push(lineSt);
 
-  /* ---- shapes ---- */
+   
   const G = g => { if (!g.attributes.glow) g.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return g; }, wood = C('#8d583f'), woodD = C('#6d4440'), iron = C('#7d879c'), dark = C('#3a3140'), brass = C('#e0b04e'), roof = C('#56698c');
   const box = (w, h, l, ...m) => move(new T.BoxGeometry(w, h, l), ...m), cyl = (a, b, h, n, ...m) => move(new T.CylinderGeometry(a, b, h, n), ...m), tor = (R, r, ...m) => move(new T.TorusGeometry(R, r, 6, 16), ...m), P = (g, c) => G(paint(g, c));
   const beam = (a, b, r, c) => { const A = V3(...a), Z = V3(...b), g = new T.CylinderGeometry(r, r, A.distanceTo(Z), 6); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), Z.clone().sub(A).normalize())); g.translate((A.x + Z.x) / 2, (A.y + Z.y) / 2, (A.z + Z.z) / 2); return P(g, c); };
   const rigG = (() => { const p = [], h = 3.3; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a), a2 = a + Math.PI / 2, c2 = Math.cos(a2), s2 = Math.sin(a2); p.push(beam([c * 1.05, -.2, s * 1.05], [c * .2, h, s * .2], .07, woodD)); for (const y of [.75, 1.9]) { const r = 1.05 - .85 * (y + .2) / (h + .2); p.push(beam([c * r, y, s * r], [c2 * r, y, s2 * r], .04, wood)); } p.push(P(cyl(.16, .2, .16, 8, c * 1.05, .02, s * 1.05), C('#8a7482'))); }
-    p.push(P(cyl(.34, .4, .14, 10, 0, h, 0), brass), P(tor(.26, .05, 0, h + .24, 0, 0, Math.PI / 2, 0), iron), P(cyl(.05, .05, .3, 6, 0, h + .24, 0, 0, 0, Math.PI / 2), dark)); // crown and pulley wheel
-    p.push(P(box(.9, .5, .6, 1.25, .5, 0), wood), P(box(.98, .07, .68, 1.25, .77, 0), iron), P(box(.12, .3, .12, .95, .12, .2), dark), P(box(.12, .3, .12, 1.55, .12, -.2), dark), P(box(.7, .05, .34, .72, .95, 0, 0, 0, -.5), iron)); // the hopper it fills
-    p.push(P(cyl(.2, .2, .5, 10, -.95, .75, 0, Math.PI / 2, 0, 0), brass), P(tor(.24, .035, -.95, .75, .28), iron), P(tor(.24, .035, -.95, .75, -.28), iron), P(box(.1, .75, .1, -.95, .35, .2), woodD), P(box(.1, .75, .1, -.95, .35, -.2), woodD)); return merge(p); })(); // winch
+    p.push(P(cyl(.34, .4, .14, 10, 0, h, 0), brass), P(tor(.26, .05, 0, h + .24, 0, 0, Math.PI / 2, 0), iron), P(cyl(.05, .05, .3, 6, 0, h + .24, 0, 0, 0, Math.PI / 2), dark));  
+    p.push(P(box(.9, .5, .6, 1.25, .5, 0), wood), P(box(.98, .07, .68, 1.25, .77, 0), iron), P(box(.12, .3, .12, .95, .12, .2), dark), P(box(.12, .3, .12, 1.55, .12, -.2), dark), P(box(.7, .05, .34, .72, .95, 0, 0, 0, -.5), iron));  
+    p.push(P(cyl(.2, .2, .5, 10, -.95, .75, 0, Math.PI / 2, 0, 0), brass), P(tor(.24, .035, -.95, .75, .28), iron), P(tor(.24, .035, -.95, .75, -.28), iron), P(box(.1, .75, .1, -.95, .35, .2), woodD), P(box(.1, .75, .1, -.95, .35, -.2), woodD)); return merge(p); })();  
   const bitG = (() => { const p = [P(cyl(.06, .06, 2.5, 6, 0, 1.5, 0), iron), P(cyl(.2, .02, .5, 8, 0, .05, 0), dark), P(cyl(.24, .24, .16, 6, 0, 1.6, 0), brass), P(box(.62, .07, .07, 0, 2.3, 0), brass)]; for (let i = 0; i < 3; i++) p.push(P(tor(.22 - i * .02, .045, 0, .75 - i * .22, 0, Math.PI / 2 + .3, 0, 0), iron)); return merge(p); })();
   const bucketG = merge([P(cyl(.34, .24, .42, 8, 0, -.95, 0), wood), P(tor(.34, .035, 0, -.75, 0, Math.PI / 2), iron), P(tor(.27, .03, 0, -1.1, 0, Math.PI / 2), iron), beam([.33, -.75, 0], [0, -.05, 0], .025, dark), beam([-.33, -.75, 0], [0, -.05, 0], .025, dark), P(cyl(.12, .12, .07, 10, 0, .03, 0, Math.PI / 2), brass)]);
   const heapG = merge([[0, 0, 0, .17], [.17, -.02, .06, .13], [-.15, -.02, .09, .14], [.03, -.03, -.17, .13]].map(([x, y, z, r]) => P(move(new T.IcosahedronGeometry(r, 1), x, y, z), C('#ffffff'))));
@@ -70,14 +70,14 @@ const outposts = (() => {
     if (landing) { p.push(P(at(new T.BoxGeometry(1.5, .1, 1.2), 0, .38, .1), wood)); for (const s of [-1, 1]) p.push(P(at(new T.BoxGeometry(.09, .62, 1.2), s * .72, .66, .1), wood), P(at(new T.BoxGeometry(1.5, .62, .09), 0, .66, .1 + s * .58), s > 0 ? wood : woodD), P(at(new T.BoxGeometry(.12, .45, .12), s * .6, .15, .5), dark), P(at(new T.BoxGeometry(.12, .45, .12), s * .6, .15, -.3), dark)); p.push(P(at(new T.BoxGeometry(1.62, .06, 1.32), 0, .98, .1), v => brass), P(at(new T.BoxGeometry(1.34, .07, 1.04), 0, .985, .1), dark)); } return p; };
   const cableParts = (a, b) => { const L = dist(a, b), n = Math.max(4, Math.min(16, Math.round(L / 9))), pts = []; for (let i = 0; i <= n; i++) pts.push(along(a, b, i / n, V3())); return G(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), n * 2, .045, 4, false), dark)); };
 
-  /* ---- drawing ---- */
+   
   let rigs = null, bits = null, last = null, extra = [], lines = {}; const M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), SC = V3(), Pp = V3(), col = new T.Color(), MAXB = 24;
   const buckets = new T.InstancedMesh(bucketG, MAT.prop, MAXB), heaps = new T.InstancedMesh(heapG, MAT.prop, MAXB + DRILL_.max * 6); for (const m of [buckets, heaps]) { m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); } heaps.setColorAt(0, col.set('#ffffff'));
   const rope = new T.Mesh(P(move(new T.CylinderGeometry(.05, .05, 1, 5), 0, .5, 0), dark), MAT.prop); rope.visible = false; rope.frustumCulled = false; scene.add(rope);
   const lineKey = (pts, landing) => pts.map(p => p.join()).join(';') + landing;
   function drawLine(k, pts, landing) { const key = lineKey(pts, landing), old = lines[k]; if (old && old.key === key) return; if (old) { scene.remove(old.mesh); old.mesh.geometry.dispose(); } const parts = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = pts[i + 1] || b, ry = Math.atan2(n[0] - a[0], n[2] - a[2]); parts.push(cableParts(a, b), ...postParts(b[0], b[1], b[2], landing && i === pts.length - 1, ry)); }
     if (!parts.length) { delete lines[k]; return; } const mesh = new T.Mesh(merge(parts), MAT.prop); mesh.castShadow = false; mesh.visible = false; scene.add(mesh); lines[k] = { mesh, key, pts, seen: false }; if (JOY && lastSave === S) { const n = mesh.geometry.attributes.position.count, from = old && old.pts.length < pts.length && old.pts.every((p, i) => p.join() === pts[i].join()) && !landing ? old.mesh.userData.n : 0; mesh.userData.n = n; runs[k] = { from, n, t: 0, T: from ? .55 : Math.min(1.6, .5 + pts.length * .12) }; mesh.geometry.setDrawRange(0, from); if (typeof ADMIT !== 'undefined') ADMIT.ok.add(mesh.geometry); } else mesh.userData.n = mesh.geometry.attributes.position.count; }
-  const runs = {}, falls = {}; let lastSave = null, stood = null; // JOY: lines running out and drills coming down; the first look at a save plays nothing
+  const runs = {}, falls = {}; let lastSave = null, stood = null;  
   function arrive(dt) { for (const k in runs) { const L = lines[k], r = runs[k]; if (!L) { delete runs[k]; continue; } r.t += dt; const u = Math.min(1, r.t / r.T), e = u * (2 - u); L.mesh.geometry.setDrawRange(0, u >= 1 ? Infinity : Math.floor((r.from + (r.n - r.from) * e) / 3) * 3); if (u >= 1) delete runs[k]; }
     for (const id in falls) { const f = falls[id], i = O().list.findIndex(d => d.id === +id), d = O().list[i]; if (!d || !rigs) { delete falls[id]; continue; } f.t += dt; const k = Math.min(1, f.t / .24), u = f.t - .24, sq = u > 0 ? Math.exp(-8 * u) * Math.cos(u * 20) * .12 : 0; if (u >= 0 && !f.hit) { f.hit = 1; sfx('drop', .5); if (yard.joy) yard.joy.thump(d.x, d.z, 1.1, false, d.y); } f.dy = 1.4 * (1 - k * k); if (f.t > .95) { delete falls[id]; f.dy = 0; } const s = f.t > .95 ? 0 : sq; rigs.setMatrixAt(i, M4.compose(Pp.set(d.x, d.y + f.dy, d.z), Q.setFromEuler(E.set(0, d.ry, 0)), SC.set(1 + s * .5, 1 - s, 1 + s * .5))); rigs.instanceMatrix.needsUpdate = true; } }
   function sync() { const o = O(), s = JSON.stringify([o.list.map(d => [d.id, d.x, d.z, d.line]), o.lay]); if (s === last) return; last = s; for (const e of extra) { if (e.st) stations.splice(stations.indexOf(e.st), 1); if (e.col) colliders.splice(colliders.indexOf(e.col), 1); } extra = [];
@@ -93,7 +93,7 @@ const outposts = (() => {
   const onLine = (d, s, out) => { const L = d.line; for (let i = 1; i < L.length; i++) { const l = dist(L[i - 1], L[i]); if (s <= l || i === L.length - 1) return along(L[i - 1], L[i], Math.min(1, s / l), out); s -= l; } return out; };
   const segNear = (a, b, c) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], t = clamp(((c.x - a[0]) * ux + (c.y - a[1]) * uy + (c.z - a[2]) * uz) / (ux * ux + uy * uy + uz * uz || 1)); return Math.hypot(a[0] + ux * t - c.x, a[1] + uy * t - c.y, a[2] + uz * t - c.z); };
   let look_ = 0, clock_ = 0, near = false, hint_ = 0;
-  /* the work goes on wherever he is; only the drawing stops */
+   
   function work(dt) { for (const d of O().list) { if (d.n < DRILL_.cap) { d.t = (d.t || 0) + dt; if (d.t >= every(d)) { d.t = 0; d.n++; d.got++; Save.dirty = true; } }
       if (!d.line) continue; if (d.n >= LINE.load && d.rides.length < 6 && d.bin + (d.rides.length + 1) * LINE.load <= LINE.bin && !(d.rides.length && d.rides[d.rides.length - 1] < 14)) { d.n -= LINE.load; d.rides.push(0); Save.dirty = true; }
       for (let i = 0; i < d.rides.length; i++) d.rides[i] = Math.round((d.rides[i] + LINE.speed * dt) * 1000) / 1000;

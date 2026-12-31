@@ -1,10 +1,10 @@
-// Everything drawn on top of the 3D view: the HUD, prompts, the menus, the title and the letter.
-// Menus work with a controller (stick or D-pad, A, X, B, LB/RB), the keyboard and touch.
+ 
+ 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let toastTimer;
 function toast(text, ms = 2400) { const e = $('toast'); e.textContent = text; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), ms); }
-// one material in a recipe: its picture, its name in its own colour, how many are needed and how many you have, with a tick once you have enough
+ 
 const matChip = (k, n) => { const it = ITEMS[k], h = have(k), ok = h >= n; return `<span class="chip ${ok ? 'ok' : 'no'}"><img class="mi" data-pv="item:${k}" alt=""><b style="color:${it.color}">${n} ${esc(it.name.toLowerCase())}</b> <i>${ok ? '✓' : `${h} of ${n}`}</i></span>`; };
 const costLine = u => {
   const parts = []; if (u.bp) parts.push(S.bp[u.id] ? '<span class="ok">blueprint ✓</span>' : `<span class="no">blueprint: ${u.bp} coin at the trade post</span>`); if (u.coin) parts.push(`<span class="${S.coin >= u.coin ? 'ok' : 'no'}">${u.coin} coin</span>`);
@@ -131,7 +131,7 @@ const UI = {
     const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows">${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}">${r.img ? `<img class="pv${r.sil ? ' sil' : ''}" data-pv="${r.img}"${r.lock ? ' data-lock="1"' : ''} alt="">` : ''}<div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
     const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { el.innerHTML = html; this.last = html; el.querySelectorAll('img.pv, img.mi').forEach(im => { const s = Preview.get(im.dataset.pv, !!im.dataset.lock); if (s) im.src = s; else im.remove(); }); el.querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }
   },
-  // one menu input per press: {up, down, left, right, a, x, b, lb, rb}
+   
   input(i) {
     if (!state.panel) return; const r = this.rows[this.sel], n = this.rows.length;
     if (i.up) { this.sel = (this.sel + n - 1) % n; sfx('ui'); } if (i.down) { this.sel = (this.sel + 1) % n; sfx('ui'); }
@@ -155,7 +155,7 @@ const UI = {
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },
 };
-// touch and mouse on the menus
+ 
 $('panel').addEventListener('pointerdown', e => {
   e.stopPropagation(); const t = e.target.closest('[data-tab]'), r = e.target.closest('[data-row]');
   if (t) { UI.tab = +t.dataset.tab; UI.sel = 0; UI.render(); } else if (r) { const i = +r.dataset.row; if (UI.sel === i) UI.input({ a: 1 }); else { UI.sel = i; UI.render(); } }

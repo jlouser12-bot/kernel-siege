@@ -1,14 +1,14 @@
-// The cloud sea, second making (switch HELD.cloudsea). Banks of rounded cloud with sunlit tops and blue hollows, drawn on the same net of points
-// as before: same mesh, same single draw, same drift. Off: nothing here runs and world.js draws its own sea.
-// The old shader read its height picture nine times for each dot on the screen; this one reads four times, because the slopes and the
-// hollows are worked out once here at load and stored beside the height.
-//   red: height   green, blue: slope along x and z   alpha: how open to the sky the spot is (0 deep in a crease, 1 on a top)
-// Near home and round the low sky at x 80..570 the height is exactly 20 m of the wide picture and 8 m of the fine one, the sum that sky works out
-// for itself from `billow`, so its copy of the heights is refilled below. Everywhere else the banks also stand up into heaps (EXTRA).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 (() => {
   const on = !!(window.HELD && HELD.cloudsea) && window.seaMesh && typeof billow !== 'undefined'; window.CLOUDSEA = { on: !!on }; if (!on) return;
   const T0 = performance.now(), S = 512, N2 = S * S, h = new Float32Array(N2), SL = 14;
-  /* puffs: a ball of cloud in every cell of an n by n grid. Where two meet they run together softly (a sum of eighth powers), so the creases never look like cracks in rock */
+   
   const puffs = (n, o) => { const f = new Float32Array(N2), px = [], py = [], pa = []; for (let i = 0; i < n * n; i++) { px.push(.12 + .76 * hash3(i, o, 11)); py.push(.12 + .76 * hash3(i, o, 12)); pa.push(.55 + .45 * hash3(i, o, 13)); }
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * n, v = y / S * n, i = Math.floor(u), j = Math.floor(v); let m = 0;
       for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const k = (j + b + n) % n * n + (i + c + n) % n, q = i + c + px[k] - u, w = j + b + py[k] - v, e = q * q + w * w; if (e < 1) { let t = pa[k] * (1 - e) * (1 + .35 * e); t *= t; t *= t; m += t * t; } } f[y * S + x] = Math.pow(m, .125); } return f; };
@@ -16,11 +16,11 @@
   const where = soft(4, 1), A = puffs(5, 2), B = puffs(12, 3), D = puffs(29, 4); let mn = 9, mx = -9;
   for (let i = 0; i < N2; i++) { const bank = smooth(.22, .72, where[i]); h[i] = A[i] * (.35 + .65 * bank) * .66 + B[i] * (.45 + .55 * bank) * .30 + D[i] * (.25 + .75 * bank) * .05; mn = Math.min(mn, h[i]); mx = Math.max(mx, h[i]); }
   for (let i = 0; i < N2; i++) h[i] = (h[i] - mn) / (mx - mn);
-  /* the spread of heights is kept like the old one's (most of it at 0.55 to 0.85), so what floats in it still sits right */
+   
   for (let i = 0; i < N2; i++) h[i] = .20 + .80 * Math.pow(h[i], .80);
   const wide = (R, src) => { let s = src; for (const dx of [1, 0]) { const o = new Float32Array(N2); for (let j = 0; j < S; j++) { let sum = 0; const ix = i => dx ? j * S + (i + S) % S : (i + S) % S * S + j; for (let i = -R; i <= R; i++) sum += s[ix(i)]; for (let i = 0; i < S; i++) { o[ix(i)] = sum / (2 * R + 1); sum += s[ix(i + R + 1)] - s[ix(i - R)]; } } s = o; } return s; };
-  const hs = wide(1, wide(2, h)) /* slopes are taken from a softened copy: soft puffs, no wrinkles */, w1 = wide(5, h), w2 = wide(17, h), d = new Uint8Array(N2 * 4), old = billow.image.data;
-  /* `billow` itself stays as it was for the richer picture levels; only the copy in memory that others read heights from follows the new sea */
+  const hs = wide(1, wide(2, h))  , w1 = wide(5, h), w2 = wide(17, h), d = new Uint8Array(N2 * 4), old = billow.image.data;
+   
   billow.image = { data: old.slice(), width: S, height: S };
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, k = i * 4, gx = (hs[y * S + (x + 1) % S] - hs[y * S + (x + S - 1) % S]) / 2, gz = (hs[(y + 1) % S * S + x] - hs[(y + S - 1) % S * S + x]) / 2;
     d[k] = clamp(h[i]) * 255; d[k + 1] = clamp(.5 + gx * SL) * 255 + .5; d[k + 2] = clamp(.5 + gz * SL) * 255 + .5; d[k + 3] = clamp(.55 + (hs[i] - w1[i]) * 3.2 + (hs[i] - w2[i]) * 1.5) * 255; old[k] = old[k + 1] = old[k + 2] = d[k]; }
@@ -55,7 +55,7 @@
       c = mix(c, skyGrad(normalize(vec3(v.x, max(v.y, .012), v.z))), haze); gl_FragColor = vec4(c, 1.); }` });
   m.dispose();
 
-  /* the same slicing as before, only the slices are taller now */
+   
   const W = 44, g = seaMesh.geometry, all = g.index.count / 2 / W, fr = new T.Frustum(), pm = new T.Matrix4(), cor = []; for (let w = 0; w < W; w++) { const c = [[0, -63, 0], [0, -33, 0]]; for (const a of [w, w + 1]) for (const y of [-63, 22]) c.push([Math.cos(a / W * 6.28318) * 2215, y, Math.sin(a / W * 6.28318) * 2215]); cor.push(c); }
   seaMesh.onBeforeRender = (r, sc, cam) => { fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const see = cor.map(c => !fr.planes.some(p => c.every(q => p.normal.x * q[0] + p.normal.y * q[1] + p.normal.z * q[2] + p.constant < 0)));
     let best = 0, end = 0, n = 0; for (let k = 0; k < W * 2; k++) { if (see[k % W]) n = 0; else if (++n > best) { best = n; end = k + 1; } } best = Math.min(best, W); g.setDrawRange((end % W) * all, (W - best) * all); };

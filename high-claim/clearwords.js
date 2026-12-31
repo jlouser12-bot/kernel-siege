@@ -1,6 +1,6 @@
-/* clearwords.js (HELD.clearwords): every word on the screen can be read over snow, cloud and sun. Style only.
-   The plates behind the words let too much of a white background through, and the small gold and pale-blue lines were see-through on top of that.
-   The plates get a little denser (never bigger) and the small words are drawn in full. Menus are not touched. */
+ 
+
+
 (() => {
   'use strict';
   if (!(window.HELD && window.HELD.clearwords)) return;
