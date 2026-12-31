@@ -1,0 +1,17 @@
+window.NO_WARM=1;run(.5);tap(0);run(1);tap(0);run(2);const P=HELD_TEST.kinds,out=[];const el=()=>document.getElementById('panel');const VW=innerWidth,VH=innerHeight;let shots=0;
+const chk=(name)=>{const p=el(),bad=[];if(!p||!state.panel)return ['CLOSED'];for(const e of document.querySelectorAll('#panel *, #qtoasts *')){const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(!own)continue;const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();if(!b.width)continue;const t=e.textContent.trim().replace(/\s+/g,' ').slice(0,70);
+ if(b.right>VW+1||b.left<-1)bad.push('OFFSCREEN '+t);
+ let q=e,clip=0;while(q&&q!==document.body){const c=getComputedStyle(q),R=q.getBoundingClientRect();if(/hidden|clip/.test(c.overflowX)&&(b.right>R.right+1.5||b.left<R.left-1.5))clip='CUT ACROSS '+Math.round(b.right-R.right);if(/hidden|clip/.test(c.overflowY)&&!/auto|scroll/.test(c.overflowY)&&(b.bottom>R.bottom+2.5||b.top<R.top-2.5)&&!clip)clip='CUT DOWN '+Math.round(b.bottom-R.bottom)+' '+Math.round(R.top-b.top);q=q.parentElement}
+ if(clip)bad.push(clip+' '+(e.className||e.tagName)+' "'+t+'"');const fs=parseFloat(cs.fontSize);if(fs<13)bad.push('SMALL '+fs+' "'+t+'"')}
+ /* right-hand words over the left-hand words */
+ for(const row of p.querySelectorAll('.row,[data-i],li')){const k=[...row.children].filter(c=>c.getBoundingClientRect().width>2&&getComputedStyle(c).position!=='absolute');for(let i=1;i<k.length;i++){const a=k[i-1].getBoundingClientRect(),b=k[i].getBoundingClientRect();if(a.right>b.left+2&&a.bottom>b.top+4&&b.bottom>a.top+4)bad.push('OVERLAP "'+k[i-1].textContent.trim().slice(0,40)+'" / "'+k[i].textContent.trim().slice(0,40)+'"')}}
+ return [...new Set(bad)]};
+const bodyTxt=()=>el().innerText.replace(/\s+/g,' ').slice(0,3000);
+const go=async(n)=>{for(const b of chk())out.push([n,UI.sel,b]);await shot('mg-'+n);shots++;out.push([n,'ok',state.panel,bodyTxt().slice(0,160)])};
+const pick=(re)=>{for(let i=0;i<40;i++){const e=[...el().querySelectorAll('.sel')].pop();if(e&&re.test(e.textContent))return true;const s=UI.sel;tap(13);run(.05);if(UI.sel===s)return false}return false};
+const walkAll=async n=>{let q=0;for(let i=0;i<60;i++){for(const b of chk())out.push([n,UI.sel,b]);const s=UI.sel;tap(13);run(.05);if(UI.sel<=s)break;if(++q%8===0){await shot('mg-'+n+'-'+q)}}out.push([n,'rows',q])};
+hero.pos.set(ISLES.main.x+4,ISLES.main.y,ISLES.main.z+8);hero.grounded=true;run(.3);
+const sub=async(kind,re,n,extra)=>{UI.open(kind);run(.4);if(extra){tap(extra);run(.3)}if(re&&!pick(re)){out.push([n,'NOT FOUND',bodyTxt().slice(0,200)]);UI.close();run(.2);return}if(re){tap(0);run(.5)}await go(n);await walkAll(n);if(state.panel)UI.close();run(.3)};
+const J={a:[['pause',/New since/,'new'],['pause',/What you can make/,'make'],['pause',/ledger/i,'ledger'],['pause',/Map of/,'map2']],b:[['pack',null,'pack2',5],['griffin',/More about/,'skye2'],['trade',/Sell all/,'sellall'],['pack',/Set something down/,'setdown'],['pack',/Lay a belt/,'belt']],c:[['skytable',null,'skytable'],['sunclock',null,'sunclock'],['whole',null,'whole'],['note',null,'note'],['summit',null,'summit'],['cloud',null,'cloud']]};
+for(const j of J[P])try{await sub(...j)}catch(e){out.push([j[2],'ERR '+e.message])}
+return {out,shots}
