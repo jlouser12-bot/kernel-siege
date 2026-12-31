@@ -624,7 +624,8 @@ const drone = (() => {
    
   const NC = !!(window.HELD && HELD.nightcalm);  
   for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .3, [x, y, z] = at(crest3, Math.cos(a) * 3.1, Math.sin(a) * 3.1), h = 3.4 + (i % 3) * .9; P.push(paint(move(CYL(.16, .34, h, 6), x, y + h / 2 - .2, z, Math.cos(a) * .07, a, Math.sin(a) * .07), (v, c) => c.copy(teal).multiplyScalar(.55).lerp(pale, clamp((v.y - y) / h) * (NC ? .6 : 1)), NC ? .07 : .5)); if (NC) for (const f of [.42, .62, .8]) { const r = lerp(.34, .16, f) + .012, b = CYL(r - .006, r + .006, .07, 6); b.translate(0, h * (f - .5), 0); P.push(paint(move(b, x, y + h / 2 - .2, z, Math.cos(a) * .07, a, Math.sin(a) * .07), teal, .42)); } if (NC) { const g = P[P.length - 4], q = g.attributes.position, k = g.attributes.color; for (let j = 0; j < q.count; j++) { const u = .45 + .55 * smooth(-.05, .7, q.getY(j) - y); k.setXYZ(j, k.getX(j) * u, k.getY(j) * u, k.getZ(j) * u); }   for (let j = 0; j < 6; j++) { const b = j * 1.047 + i, r = .13 + hash3(i, j, 3) * .1, X = Math.cos(a) * 3.1 + Math.cos(b) * .42, Z = Math.sin(a) * 3.1 + Math.sin(b) * .42, w = at(crest3, X, Z); P.push(paint(move(rough(new T.IcosahedronGeometry(r, 1), .25, 3, i * 7 + j), w[0], w[1] + r * .2, w[2], 0, b, 0, 1.25, .75, 1), (v, c) => c.copy(stone).lerp(pale, clamp((v.y - w[1]) / .5) * .35))); } } colliders.push({ x, z, r: .4, y0: y - 1, y1: y + h }); }
-  { const [x, y, z] = at(crest3, 0, 0); P.push(paint(move(TOR(1.5, .09, 6, 18), x, y + 3.5, z, 0, 0, 0), stone), paint(move(CYL(.08, .08, 3.6, 6), x - 1.5, y + 1.75, z), stone), paint(move(CYL(.08, .08, 3.6, 6), x + 1.5, y + 1.75, z), stone), paint(move(CYL(.22, .3, 1.1, 8), x, y + 2.5, z), (v, c) => c.copy(teal).lerp(pale, .4), NC ? .5 : 1.1), paint(move(CYL(.02, .02, .8, 4), x, y + 3.4, z), stone));
+  { const [x, y, z] = at(crest3, 0, 0); P.push(paint(move(TOR(1.5, .09, 6, 18), x, y + 3.5, z, 0, 0, 0), stone), paint(move(CYL(.08, .08, 3.6, 6), x - 1.5, y + 1.75, z), stone), paint(move(CYL(.08, .08, 3.6, 6), x + 1.5, y + 1.75, z), stone), ...(() => {   const L = [paint(move(CYL(.02, .02, 1.5, 5), x, y + 4.22, z), stone), paint(move(CYL(.4, .46, .09, 16), x, y + 3.5, z), stone), paint(move(CYL(.13, .4, .14, 16), x, y + 3.61, z), (v, c) => c.copy(stone).lerp(teal, .35)), paint(move(CYL(.47, .47, .03, 16), x, y + 3.475, z), teal, .3), paint(move(CYL(.012, .012, 2.1, 4), x, y + 2.45, z), stone), paint(move(new T.SphereGeometry(.15, 12, 8), x, y + 2.75, z, 0, 0, 0, 1, .7, 1), wood), paint(move(new T.OctahedronGeometry(.2, 0), x, y + 1.42, z, 0, .5, 0, .9, 1.5, .16), (v, c) => c.copy(teal).lerp(pale, .5), .12)];
+      for (let i = 0; i < 6; i++) { const b = i * 1.0472, l = [1.35, .82, 1.12, .7, 1.24, .94][i], X = x + Math.cos(b) * .34, Z = z + Math.sin(b) * .34, top = y + 3.3; L.push(paint(move(CYL(.008, .008, .2, 3), X, top + .08, Z), stone), paint(move(CYL(.072, .072, l, 10), X, top - l / 2, Z), (v, c) => c.copy(teal).multiplyScalar(.7).lerp(pale, .25 + .45 * clamp((v.y - top + l) / l)), .06)); for (const f of [.16, .86]) L.push(paint(move(CYL(.08, .08, .045, 10), X, top - l * f, Z), pale, .28)); } return L; })());
     stations.push({ id: 'find3', name: 'The great chime', x, z, y, r: 2.2, hidden: () => !open(), prompt: () => S.seen.find3 ? 'Strike the great chime again' : 'Strike the great chime', use: () => { sfx('ding', .5); sfx('ding', .75, .6); if (S.seen.find3) { toast('It rings a long while. The stones round you answer, each a little late.', 4500); return; } S.seen.find3 = 1; give(S.stock, 'gear', 3); give(S.stock, 'relic', 4); Save.tick('big'); UI.bump(); toast('The note shakes something loose under the ring: an old cache. 3 old gears and 4 relics, sent home to your stockpile.', 8000); } }); }
    
   for (let i = 0; i < 6; i++) { const a = i * 1.9 + .4, r = 4.2 + (i % 3) * 1.3, [x, y, z] = at(crest4, Math.cos(a) * r, Math.sin(a) * r), h = 2.6 + (i % 4) * .8, cap = new T.SphereGeometry(1.1 + (i % 2) * .35, 12, 6, 0, 6.283, 0, 1.7); cap.scale(1, .55, 1); if (y < crest4.y - 50) continue;
@@ -686,7 +687,7 @@ const kit = (() => {
   return o;
 })();
  
-{ const geo = merge([paint(move(new T.BoxGeometry(.7, .03, .22), -.33, .1, 0, 0, 0, -.32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.7, .03, .22), .33, .1, 0, 0, 0, .32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.14, .1, .5), 0, 0, 0), C('#c9d3e6'))]);
+if (!(window.HELD && HELD.skybirds)) { const geo = merge([paint(move(new T.BoxGeometry(.7, .03, .22), -.33, .1, 0, 0, 0, -.32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.7, .03, .22), .33, .1, 0, 0, 0, .32), C('#f4f6fa')), paint(move(new T.BoxGeometry(.14, .1, .5), 0, 0, 0), C('#c9d3e6'))]);
   const birds = [0, 1, 2, 3, 4].map(i => { const m = new T.Mesh(geo, MAT.prop); m.frustumCulled = true; scene.add(m); return m; }), c = V3(0, 0, 0); let init = false;
   tick.push((t, dt) => { const p = hero.pos; if (!init || c.distanceTo(p) > 140) { c.copy(p); init = true; } c.lerp(p, 1 - Math.exp(-.12 * dt));
     for (let i = 0; i < 5; i++) { const b = birds[i], a = t * (.16 + i * .012) + i * 1.3, R = 34 + i * 4 + Math.sin(t * .11 + i) * 6; b.visible = true; b.position.set(c.x + Math.cos(a) * R, c.y + 17 + i * 1.6 + Math.sin(t * .3 + i * 2) * 2.5, c.z + Math.sin(a) * R * .8); b.rotation.y = -a; b.scale.set(2.2, .3 + Math.abs(Math.sin(t * 3.2 + i * 1.7)) * 2, 2.2); } }); }
@@ -741,7 +742,7 @@ function nearestStation() {
  
 function unloadPack() {
   const n = packCount(); if (!n) { toast('Your pack is empty.'); return; }
-  for (const k in S.pack) give(S.stock, k, S.pack[k]); S.pack = {}; S.stats.unloaded++; Save.tick(true); sfx('drop'); toast(`Unloaded ${n} piece${n > 1 ? 's' : ''} into the stockpile`); UI.bump();
+  for (const k in S.pack) { give(S.stock, k, S.pack[k]); if (window.HAUL) HAUL.add(k, S.pack[k]); } S.pack = {}; S.stats.unloaded++; Save.tick(true); sfx('drop'); toast(`Unloaded ${n} piece${n > 1 ? 's' : ''} into the stockpile`); UI.bump();
 }
  
 const MADE = new Set(RECIPES.map(r => r.out));
@@ -749,7 +750,7 @@ const MADE = new Set(RECIPES.map(r => r.out));
   tick.push((t, dt) => { if (!S || !state.play) return; const s = stations.find(q => q.id === 'stock'); if (!s) return; const p = hero.pos, d = Math.hypot(p.x - s.x, p.z - s.z), py = s.pile.position.y;
     if (d > 5.5) armed = true; if (window.HELD && HELD.packhome && (d > 90 || p.y - py > 30)) trip = true;  
     if (armed && d < 3.4 && Math.abs(p.y - py) < 3 && !state.panel && S.settings.autoUnload !== false) { const ks = Object.keys(S.pack).filter(k => trip || !MADE.has(k)); if (ks.length) { armed = trip = false; let n = 0, i = 0;
-        for (const k of ks) { const q = S.pack[k]; n += q; give(S.stock, k, q); delete S.pack[k]; for (let j = 0; j < Math.min(3, q) && i < 10; j++, i++) { const m = pool.pop() || new T.Mesh(chunkGeo[k], MAT.prop); m.geometry = chunkGeo[k]; m.visible = true; scene.add(m); fly.push({ m, t: -i * .07, x: p.x, y: p.y + 1.25, z: p.z, r: Math.random() * 6 }); } }
+        for (const k of ks) { const q = S.pack[k]; n += q; give(S.stock, k, q); delete S.pack[k]; if (window.HAUL) HAUL.add(k, q);   else for (let j = 0; j < Math.min(3, q) && i < 10; j++, i++) { const m = pool.pop() || new T.Mesh(chunkGeo[k], MAT.prop); m.geometry = chunkGeo[k]; m.visible = true; scene.add(m); fly.push({ m, t: -i * .07, x: p.x, y: p.y + 1.25, z: p.z, r: Math.random() * 6 }); } }
         S.stats.unloaded++; Save.tick(true); sfx('drop'); UI.bump(); s.pop = 1; toast(`${n} piece${n > 1 ? 's' : ''} unloaded into the stockpile`, 2600); } }
     for (let i = fly.length - 1; i >= 0; i--) { const f = fly[i]; f.t += dt * 2.2; const k = clamp(f.t, 0, 1); f.m.visible = f.t > 0; f.m.position.set(lerp(f.x, s.pile.position.x, k), lerp(f.y, py + .6, k) + Math.sin(k * Math.PI) * 1.5, lerp(f.z, s.pile.position.z, k)); f.m.rotation.set(f.r + k * 5, f.r, k * 4); f.m.scale.setScalar(1 - k * .35);
       if (f.t >= 1) { f.m.visible = false; scene.remove(f.m); pool.push(f.m); fly.splice(i, 1); s.pop = 1; sfx('clink', 1.2 + Math.random() * .3, .35); } }
@@ -772,10 +773,16 @@ function quickPlan(u) { const inv = {}, plan = [], lack = {}, hv = k => (k in in
   return { plan, lackMap: lack, lack: Object.keys(lack).map(k => `${lack[k]} ${ITEMS[k].name.toLowerCase()}`), secs: plan.reduce((a, r) => a + r.time, 0) / ST.smeltSpeed / Math.max(1, Math.min(ST.smeltSlots, plan.length)), busy: plan.length > 0 && plan.every(r => pend[r.id]-- > 0) }; }
 function quickBuild(u) { if (!ST.smelter) { toast('Quick build needs a smelter.'); return false; } const q = quickPlan(u); if (!q.plan.length) return false; if (q.lack.length) { toast('Quick build cannot start yet. Still to mine: ' + q.lack.join(', ') + '.', 5000); return false; } if (q.busy) { toast(`The smelter is already on it: ${u.name}.`, 3500); return false; }
   S.quick = (S.quick || []).concat(q.plan.map(r => r.id)); S.quickFor = u.id; quickFeed(); Save.tick(true); sfx('drop'); const n = {}; for (const r of q.plan) n[r.name] = (n[r.name] || 0) + 1; toast(`Smelting for ${u.name}: ${Object.keys(n).map(k => n[k] + ' ' + k.toLowerCase()).join(', ')}. About ${q.secs >= 90 ? Math.round(q.secs / 60) + ' min' : Math.ceil(q.secs) + ' s'}.`, 6000); return true; }
+ 
+const farPour = (() => { let ask = null, wait = null; const plan = m => { if (!ST.smelter) return null; const q = quickPlan({ mats: m }); return q.plan.length && !q.lack.length ? q : null; };
+  const word = (q, m) => { const n = {}; for (const r of q.plan) if (m[r.out]) n[r.out] = (n[r.out] || 0) + 1; return Object.keys(n).map(k => `${n[k]} ${ITEMS[k].name.toLowerCase().replace(/ (bar|ingot)$/, '')}`).join(' and '); }, secs = q => q.secs >= 90 ? `${Math.round(q.secs / 60)} min` : `${Math.max(2, Math.ceil(q.secs))} s`;
+  return { say(id, m) { const q = plan(m); if (!q) return ''; if (wait && wait.id === id) return ' The smelter at home is still pouring.'; ask = { id, t: performance.now() }; return ` You have the ore for it: ${state.pad ? 'X' : 'F'} again and the smelter at home pours ${word(q, m)}, about ${secs(q)}.`; },
+    go(id, m) { const q = plan(m); if (!q || !ask || ask.id !== id || performance.now() - ask.t > 30000 || (wait && wait.id === id)) return false; ask = null; S.quick = (S.quick || []).concat(q.plan.map(r => r.id)); quickFeed(); Save.tick(true); sfx('drop'); wait = { id, m, S, t: 0 }; toast(`The smelter at home pours ${word(q, m)}, about ${secs(q)}.`, 5000); return true; },
+    tick(dt) { if (!wait) return; if (wait.S !== S) { wait = null; return; } wait.t += dt; if (Object.keys(wait.m).every(k => have(k) >= wait.m[k])) { wait = null; sfx('ding', .9, .6); toast('The bars are poured. Everything for it is there.', 5000); } else if (wait.t > 3 && !S.smelt.length && !(S.quick || []).length) wait = null; } }; })();
 function quickFeed() { const Q = S.quick; if (!Q || !Q.length) { if (S.quickFor && !S.smelt.length) { const u = UPGRADES.find(q => q.id === S.quickFor); S.quickFor = ''; if (u && !owned(u.id) && !missingFor(u).length) { toast(`Everything for ${u.name} is poured. Build it at the workbench.`, 6000); sfx('ui'); } } return; }
   for (let i = 0; i < Q.length; i++) { const r = RECIPES.find(q => q.id === Q[i]); if (!r) { Q.splice(i--, 1); continue; } if (canSmelt(r)) { queueSmelt(r, true); Q.splice(i--, 1); } }
   if (Q.length && !S.smelt.length) { S.quick = []; S.quickFor = ''; } }
-function updateSmelter(dt) { quickFeed();
+function updateSmelter(dt) { quickFeed(); farPour.tick(dt);
    
   if (ST.hopper && ST.smelter && S.smelt.length < ST.smeltSlots) { const r = RECIPES.find(q => Object.keys(q.in).length === 1 && Object.entries(q.in).every(([k, n]) => ITEMS[k].natural && (S.stock[k] || 0) >= n) && canSmelt(q)); if (r) queueSmelt(r, true); }
   const busy = S.smelt.length > 0 && ST.smelter;
@@ -865,6 +872,7 @@ function updateBundle() {
  
 let pileKey = '';
 function updatePile() {
+  if (window.HAUL) return;
    
   const show = []; for (const k in S.stock) for (let n = 0; n < Math.min(S.stock[k], 12) && show.length < 40; n++) show.push(k);
   const key = show.join(); if (key === pileKey) return; pileKey = key; const pile = stations[0].pile; for (const m of pile.children) m.geometry.dispose(); pile.clear(); if (!show.length) return;
@@ -880,7 +888,7 @@ function updateClock(dt) {
 }
 
  
-{ let told = false, since = 0; tick.push((t, dt) => { if (told || !S || !state.play || !S.settings.sound) return; if (actx && actx.state === 'running') { told = true; return; } since += dt; if (since > 20 && !state.panel) { told = true; toast('No sound yet: the browser needs one press on the page with its pointer. The pause menu (press the right stick) says how.', 8000); } }); }
+{ let told = false, since = 0; tick.push((t, dt) => { if (told || !S || !state.play || !S.settings.sound) return; if (actx && actx.state === 'running') { told = true; return; } since += dt; if (since > 20 && !state.panel) { told = true; toast('No sound? Press the page once with the pointer. The pause menu (press the right stick) says how.', 8000); } }); }
  
 let actx = null, ambient = false, lastStep = 0;
 function sfx(kind, pitch = 1, vol = 1) {
@@ -977,11 +985,15 @@ const lowHint = (() => {
   const geo = merge([...spark(0, 0, 0, 1), ...spark(.42, -.34, .16, .5)]);
   const marks = Array.from({ length: 3 }, () => { const m = new T.Mesh(geo, MAT.prop); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
   let low = {}, wait = 0, near = []; const told = {};
-  function scan() { low = {}; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') { const u = v.u, q = quickPlan(u); for (const k in q.lackMap) if (!low[k] || q.lackMap[k] > low[k].n) low[k] = { n: q.lackMap[k], why: u.name }; }
-    for (const ty in NODE_TYPES) { const it = NODE_TYPES[ty].item; if (it && !low[it] && ITEMS[it] && eff(it) > 0 && eff(it) < 6) low[it] = { n: 0, why: '' }; } }
+   
+  const NEAR = !!(window.HELD && window.HELD.nextshort);
+  function scan() { low = {}; if (NEAR) { const g = nextGoal(), few = Object.keys(S.up).length < 2; if (g) { const l = quickPlan(g).lackMap; for (const k in l) low[k] = { n: l[k], why: g.name }; }
+      if (!few) for (const t of TRACKS) if (t.id !== 'project') for (const v of trackView(t.id)) if (v.state === 'next' && v.u !== g) { const l = quickPlan(v.u).lackMap; for (const k in l) if (!low[k] || (low[k].why !== (g && g.name) && l[k] < low[k].n)) low[k] = { n: l[k], why: v.u.name }; } }
+    else for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') { const u = v.u, q = quickPlan(u); for (const k in q.lackMap) if (!low[k] || q.lackMap[k] > low[k].n) low[k] = { n: q.lackMap[k], why: u.name }; }
+    if (!NEAR || Object.keys(S.up).length > 1) for (const ty in NODE_TYPES) { const it = NODE_TYPES[ty].item; if (it && !low[it] && ITEMS[it] && eff(it) > 0 && eff(it) < 6) low[it] = { n: 0, why: '' }; } }
   const eff = it => have(it) + RECIPES.reduce((a, r) => a + (Object.keys(r.in).length === 1 && r.in[it] ? have(r.out) : 0), 0);
   tick.push((t, dt) => { if (!S || !state.play || S.settings.lowHint === false) { for (const m of marks) m.visible = false; return; }
-    if ((wait -= dt) < 0) { wait = 1.2; scan(); const G = window.QOL_LOW ? QOL_LOW() : null; let low2 = low; if (G) { low2 = {}; for (const ty in NODE_TYPES) { const it = NODE_TYPES[ty].item; if (it && ITEMS[it] && eff(it) > 0 && eff(it) < 6) low2[it] = { n: 0, why: '' }; } Object.assign(low2, G); } const p = hero.pos; near = []; for (const n of nodes) { if (!n.alive || !n.mesh.visible || !nodeOpen(n) || !low2[n.d.item] || n.d.tier > ST.pickTier) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 34 && Math.abs(n.y - p.y) < 14) near.push([d, n]); } near.sort((a, b) => (G ? !low2[a[1].d.item].why - !low2[b[1].d.item].why : 0) || a[0] - b[0]); near.length = Math.min(near.length, marks.length);
+    if ((wait -= dt) < 0 && !(NEAR && state.panel)) { wait = 1.2; scan(); const G = window.QOL_LOW ? QOL_LOW() : null; let low2 = low; if (G) { low2 = {}; for (const ty in NODE_TYPES) { const it = NODE_TYPES[ty].item; if (it && ITEMS[it] && eff(it) > 0 && eff(it) < 6) low2[it] = { n: 0, why: '' }; } Object.assign(low2, G); } const p = hero.pos; near = []; for (const n of nodes) { if (!n.alive || !n.mesh.visible || !nodeOpen(n) || !low2[n.d.item] || n.d.tier > ST.pickTier) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 34 && Math.abs(n.y - p.y) < 14) near.push([d, n]); } near.sort((a, b) => (G ? !low2[a[1].d.item].why - !low2[b[1].d.item].why : 0) || a[0] - b[0]); near.length = Math.min(near.length, marks.length);
       const f = near[0]; if (f && f[0] < 16 && packRoom() > 0) { const it = f[1].d.item, L = low2[it]; if (!told[it] || state.t - told[it] > 240) { told[it] = state.t; toast(L.why ? `You are short of ${ITEMS[it].name.toLowerCase()}: ${L.why} still needs ${L.n} more. The marked rock has it.` : `You are low on ${ITEMS[it].name.toLowerCase()}: ${eff(it)} left. The marked rock has it.`, 5000); } } }
     marks.forEach((m, i) => { const e = near[i]; m.visible = !!e && e[1].alive; if (!m.visible) return; const n = e[1], k = (.8 + n.size * .25) * (.72 + .34 * Math.abs(Math.sin(t * 1.5 + i * 1.3))); m.position.set(n.x, n.y + n.size * (n.d.crystal ? 2.3 : 1.5) + .38, n.z); m.rotation.y = t * 1.1 + i; m.scale.setScalar(k); }); });
   return { get low() { return low; }, get near() { return near; }, marks };

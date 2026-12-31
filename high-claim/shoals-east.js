@@ -25,12 +25,13 @@ if (window.SH) SH.ray = (() => {
     const wing = s => merge([paint(surf(H0, 1, s, true, s * H0 * W), backFn(s * H0 * W)), paint(surf(H0, 1, s, false, s * H0 * W), belly), ...spots(seed + (s > 0 ? 50 : 90), H0, 1, s, s * H0 * W).map(g => paint(g, sp))]);
     return { body: merge([...body, horn(1), horn(-1), eyeG(1), eyeG(-1), tail, fin, ...spots(seed, 0, H0, 1).map(g => paint(g, sp)), ...spots(seed + 7, 0, H0, -1).map(g => paint(g, sp))]), wl: wing(-1), wr: wing(1) };
   }
-  const mat = MAT.prop, rays = [], tmp = V3(), tmp2 = V3();
+  const NL = !!(window.HELD && window.HELD.nolockfar), mat = MAT.prop, rays = [], tmp = V3(), tmp2 = V3();
   function ray(k, A, B, o = {}) {
     const g = rayGeo(k * 3 + 1), grp = new T.Group(), body = new T.Mesh(g.body, mat), wl = new T.Mesh(g.wl, mat), wr = new T.Mesh(g.wr, mat); wl.position.x = -H0 * W; wr.position.x = H0 * W; grp.add(body, wl, wr); if (o.extra) grp.add(o.extra);
     const sc = (o.scale || 1) * 1.2; grp.scale.setScalar(sc); SH.grp.add(grp); const len = Math.hypot(B.x - A.x, B.z - A.z), sx = -(B.z - A.z) / len, sz = (B.x - A.x) / len, bend = o.bend === undefined ? (k % 2 ? 9 : -9) : o.bend;
     const r = { k, grp, wl, wr, A, B, len, s: 0, at: 0, state: 'idle', t: 0, sc, yaw: 0, tame: o.tame || (() => tame(k)), deck: L6.deck({ x: A.x, y: A.y, z: A.z, r: 1.55 * sc, on: false }), mid: V3((A.x + B.x) / 2 + sx * bend * .5, 0, (A.z + B.z) / 2 + sz * bend * .5), ph: k * 1.7, speed: o.speed || 6.5, onLand: o.onLand };
-    r.point = (s, out) => { const u = 1 - s, w = Math.sin(s * Math.PI) * bend; out.set(A.x * u + B.x * s + sx * w, 0, A.z * u + B.z * s + sz * w); const e = clamp(Math.min(s, 1 - s) / .2), ee = e * e * (3 - 2 * e); out.y = lerp(A.y * u + B.y * s - .46 * sc, SH.sea(out.x, out.z) + .45, ee); return out; };
+    const dip = NL ? clamp(6.5 / len, .2, .45) : .2;  
+    r.point = (s, out) => { const u = 1 - s, w = Math.sin(s * Math.PI) * bend; out.set(A.x * u + B.x * s + sx * w, 0, A.z * u + B.z * s + sz * w); const e = clamp(Math.min(s, 1 - s) / dip), ee = e * e * (3 - 2 * e); out.y = lerp(A.y * u + B.y * s - .46 * sc, SH.sea(out.x, out.z) + .45, ee); return out; };
     SH.follow(grp, grp.position, 240); rays.push(r); return r;
   }
   const edge = (a, b, sc = 1) => { const p = SH.rim(a, b.x, b.z, .7), d = Math.hypot(b.x - a.x, b.z - a.z); p.x += (b.x - a.x) / d * Math.max(1.86 * sc - .2, 1.2); p.z += (b.z - a.z) / d * Math.max(1.86 * sc - .2, 1.2); return p; };    
@@ -38,6 +39,7 @@ if (window.SH) SH.ray = (() => {
    
   const midP = V3().lerpVectors(I[5], I[6], .5), mA = V3(midP.x - 2.1, -40, midP.z), mB = V3(midP.x + 2.1, -40, midP.z); for (const m of [mA, mB]) m.y = -99;    
   R[5] = ray(5, edge(I[5], I[6], .8), mA, { scale: .8, bend: 5, speed: 7.5 }); const R5b = ray(5.5, edge(I[6], I[5], .8), mB, { scale: .8, bend: -5, speed: 7.5, tame: () => tame(5) });
+  if (NL) { R[5].speed = 5; R5b.speed = 4.5; }
    
   const garden = (() => { const P = [paint(move(new T.SphereGeometry(1, 10, 5, 0, 6.283, 0, 1.2), 0, .12, -.1, 0, 0, 0, .8, .22, 1.2), (v, c) => c.set('#5d8f5a').lerp(C('#a8c96a'), clamp(noise(v.x * 4, 1, v.z * 4) + .5)))]; for (let i = 0; i < 7; i++) { const a = i * 2.4, d = .2 + (i % 3) * .22; P.push(paint(move(rough(ICO(.13 + (i % 2) * .06, 1), .2, 3, i), Math.cos(a) * d, .34 + (i % 2) * .05, Math.sin(a) * d * 1.5 - .1), i % 3 ? C('#4f9a62') : C('#ffd0dc'))); } P.push(paint(move(CYL(.02, .03, .5, 5), .1, .5, .3), K.woodD), paint(move(ICO(.07, 1), .1, .78, .3), C('#ffe9a8'), 1.6)); return new T.Mesh(merge(P), mat); })();
   R[6] = ray(6, edge(I[6], I[7], 1.5), edge(I[7], I[6], 1.5), { scale: 2.1, bend: 26, speed: 4.2, extra: garden });
@@ -46,7 +48,7 @@ if (window.SH) SH.ray = (() => {
 
    
   let now = 0; const heroOn = r => r.deck.on && L6.onDeck(r.deck);
-  tick.push((t, dt) => { if (!S || !SH.open()) return; now += dt; const hp = hero.pos, cp = camera.position; mA.y = mB.y = 0;
+  tick.push((t, dt) => { if (!S || !SH.open()) return; now += dt; const hp = hero.pos, cp = camera.position; mA.y = mB.y = NL ? SH.sea(midP.x, midP.z) + .94 : 0;
     for (const r of ALL) { if (Math.hypot(cp.x - r.mid.x, cp.z - r.mid.z) > 270) { r.deck.on = false; continue; }
       const g = r.grp, tm = r.tame(), flap = Math.sin(now * (tm ? 2.1 : 1.6) / Math.sqrt(r.sc) + r.ph); let px, py, pz, yaw;
       if (!tm) {  
@@ -63,6 +65,7 @@ if (window.SH) SH.ray = (() => {
       r.deck.x = px; r.deck.y = py + bob + .44 * r.sc; r.deck.z = pz; r.deck.spin = r.deck.on ? dy : 0;
       if (tm) { const far = r.s > .5; if (r.state === 'go') SH.hold(r.deck); else if (!(far && (r.B === mA || r.B === mB))) { const e = far ? r.B : r.A, i = r.isl[far ? 1 : 0], q = Math.hypot(i.x - e.x, i.z - e.z); SH.hold(r.deck, (i.x - e.x) / q, (i.z - e.z) / q); } }    
       if (py - SH.sea(px, pz) < 1.3) SH.foam(px, pz, 2.3 * r.sc, r.sc > 1.5 ? 9 : 5, r.ph, undefined); }
+    if (NL) L6.carry();  
      
     const my = SH.sea(midP.x, midP.z) + .5; mA.y = mB.y = my + .46 * .96;
   });

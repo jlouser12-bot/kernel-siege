@@ -36,7 +36,7 @@ const gkit = (() => {
 
   const lates = []; let lt = 0, ldt = 0, posed = false, lastT = -1;
   tick.push((t, dt) => { lt = t; ldt = dt; puffs.step(t, dt); sparks.step(t, dt); });
-  { const prev = scene.onBeforeRender; scene.onBeforeRender = function () { if (prev) prev.apply(this, arguments); if (!lates.length || typeof S === 'undefined' || !S || lastT === lt) return; lastT = lt; posed = false; for (const f of lates) f(lt, ldt); if (posed) hero.root.updateMatrixWorld(true); }; }
+  { const prev = scene.onBeforeRender; scene.onBeforeRender = function () { if (prev) prev.apply(this, arguments); if (!lates.length || typeof S === 'undefined' || !S || lastT === lt) return; lastT = lt; posed = false; for (let i = 0; i < lates.length; i++) try { lates[i](lt, ldt); } catch (e) { const f = lates[i], n = f.n_ = (f.n_ || 0) + 1; if (typeof fault === 'function') fault(e, 'late'); if (n >= 3) { lates[i] = () => { }; if (typeof note1 === 'function') note1('late ' + String(e && e.message).slice(0, 60)); } } if (posed) hero.root.updateMatrixWorld(true); }; }
   const late = fn => lates.push(fn);
   function arms(k, rx, rlow, lx, llow, lean = 0, rz = -.12, lz = .12) { if (k <= 0 || !hero.aR) return; const R = hero.aR, L = hero.aL;
     R.rotation.x = lerp(R.rotation.x, rx, k); R.rotation.z = lerp(R.rotation.z, rz, k); R.low.rotation.x = lerp(R.low.rotation.x, rlow, k); L.rotation.x = lerp(L.rotation.x, lx, k); L.rotation.z = lerp(L.rotation.z, lz, k); L.low.rotation.x = lerp(L.low.rotation.x, llow, k); if (hero.torso) hero.torso.rotation.x += lean * k; posed = true; }

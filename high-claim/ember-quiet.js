@@ -10,6 +10,7 @@
 const quietSky = (() => {
   const TAU = Math.PI * 2, CX = quiet1.x, CZ = quiet1.z - 1.5, Y0 = quiet1.y + quiet1.local(0, -1.5) - .1, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
   const back = k => { k = clamp(k) - 1; return 1 + 2.6 * k * k * k + 1.6 * k * k; }, open = () => !!HI.quiet();
+  const NL = !!(window.HELD && window.HELD.nolockfar);
   const Q = () => { const q = (S.quiet ||= {}); q.fit |= 0; q.wind = +q.wind || 0; q.pins |= 0; q.falls |= 0; return q; };
   const own = () => S.up.g_anchor3 ? 3 : S.up.g_anchor2 ? 2 : S.up.g_anchor1 ? 1 : 0, fitted = () => S.seen.summit ? 3 : Math.min(own(), Q().fit);
   const cs0 = computeStats; computeStats = function () { cs0.apply(this, arguments); if (!S || !S.up) return; const f = fitted(); if ((ST.anchor | 0) >= 3 && f < 3) ST.regrow *= 2;   ST.anchor = f; };
@@ -185,7 +186,7 @@ const quietSky = (() => {
     const g = groundAt(camP.x, camP.z, camP.y + 4); if (g > -1e3 && camP.y < g + 1.2) camP.y = g + 1.2; camQ.copy(camera.quaternion); camera.position.lerp(camP, ease(e.k)); camera.lookAt(camA); camQ.slerp(camera.quaternion, ease(e.k)); camera.quaternion.copy(camQ); }
 
    
-  tick.push((t, dt) => { const on = S && open(); grp.visible = !!on; if (keepOff && cairns.sites.length) { const i = colliders.indexOf(keepOff); if (i >= 0) colliders.splice(i, 1); } if (!on) { for (const s of stones) s.d.on = false; return; } if (state.play) hook(); const q = Q(), fit = fitted(), have = own(), p = hero.pos, dq = Math.hypot(p.x - CX, p.z - CZ), here = dq < 60 && Math.abs(p.y - Y0) < 60;
+  tick.push((t, dt) => { const on = S && open(); grp.visible = !!on; if (keepOff && cairns.sites.length) { const i = colliders.indexOf(keepOff); if (i >= 0) colliders.splice(i, 1); } if (!on) { for (const s of stones) s.d.on = false; return; } if (state.play) hook(); const q = Q(); if (NL && ready(2) && q.gov && q.pins >= 3) { q.fit = 2; computeStats(); Save.dirty = true; }   const fit = fitted(), have = own(), p = hero.pos, dq = Math.hypot(p.x - CX, p.z - CZ), here = dq < 60 && Math.abs(p.y - Y0) < 60;
     if (seen < 0) seen = have; else if (have > seen && !S.seen.summit) { seen = have; say(['', 'The mainspring is made, and the lift line is taking it up. It will be waiting by the engine in the quiet sky: go and fit it.', 'The governor is on its way up. Fit it to the engine in the quiet sky.', 'The heart is finished. It is waiting in its cradle by the engine. This one you carry yourself.'][have], 9000); }
     if (!here && !end) { if (hold) letGo(true); if (carry && !state.falling) { carry = false; landed = -1; } if (dq > 420) return; }
     if (hold && (state.panel || state.falling || !state.play)) letGo(true); if (carry && state.falling) { if (!fell) { fell = true; Q().falls++; Save.dirty = true; } landed = -1; for (const s of stones) s.want = 0; } else fell = false;

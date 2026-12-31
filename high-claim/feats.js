@@ -381,7 +381,7 @@ const feats = (() => {
       if (ST.jumpMul > 1 && !wasG && hero.grounded && met.mem <= 0 && vy0 < -FEAT.stompVy) { let k = 0;  
         if (packRoom() > 0) for (const c of chunks) { if (c.debris || c.fly || c.out || c.age < .3) continue; const cp = c.m.position; if (Math.abs(cp.y - p.y) < 3 && Math.hypot(cp.x - p.x, cp.z - p.z) < FEAT.stompRange) { c.fly = 1; c.rest = false; c.v.set(0, 6, 0); k++; } }
         for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; puffs.add(q.set(p.x + Math.sin(a) * .5, p.y + .15, p.z + Math.cos(a) * .5), q2.set(Math.sin(a) * 3.2, .8, Math.cos(a) * 3.2), .6, .8, COL.white); sparks.add(q.set(p.x + Math.sin(a) * FEAT.stompRange * .5, p.y + .1, p.z + Math.cos(a) * FEAT.stompRange * .5), q2.set(0, 2.5, 0), .4, .8, COL.star, 6); }
-        if (k) { sfx('ding', 2.2, .3); if (!seen('featStomp')) toast('Stud stomp. Land hard in the pearl cleats and loose pieces nearby jump into your pack.', 6000); } }
+        if (k) { sfx('ding', 2.2, .3); if (!seen('featStomp')) toast('Stud stomp. Land hard with the pearl studs on your boots and loose pieces nearby jump into your pack.', 6000); } }
        
       const hs = Math.hypot(v.x, v.z);
       if (onCloud) {
@@ -491,7 +491,7 @@ const feats = (() => {
     if ((loop.t -= dt) > 0) return; loop.t = .5; const on = ST.magnetMul > 1, p = hero.pos, high = on && hero.glide > .5 && folds.has('veils'), reach = high ? FEAT.veilRange : FEAT.loopRange; let rang = false;
     for (const n of nodes) { if (!n.alive) { loop.dead.add(n); continue; } if (!loop.dead.delete(n) || loop.first || !on || n.d.dig || !canBreak(n)) continue;
       if (Math.hypot(n.x - p.x, n.z - p.z) < reach && Math.abs(n.y - p.y) < (high ? 90 : 40) && loop.calls.length < 4) { loop.calls.push({ n, t: FEAT.loopShow }); rang = true; } }
-    loop.first = false; if (rang) { sfx('ding', 1.3, .45); if (!seen('featLoop')) toast('The aurora loop is ringing: a rock nearby has grown back. Look for the rising sparks.', 6500); }
+    loop.first = false; if (rang) { sfx('ding', 1.3, .45); if (!seen('featLoop')) toast('The glass ring at your belt is ringing: a rock nearby has grown back. Look for the rising sparks.', 6500); }
   }
    
   if (typeof dropBundle === 'function') { const drop0 = dropBundle; dropBundle = function (at) {
@@ -499,7 +499,7 @@ const feats = (() => {
     const had = {}; if (S.bundle && S.bundle.items) Object.assign(had, S.bundle.items); const n = drop0(at);
     for (const i in keep) { S.pack[i] = (S.pack[i] || 0) + keep[i]; if (S.bundle && S.bundle.items && S.bundle.items[i]) { S.bundle.items[i] -= keep[i]; if (S.bundle.items[i] <= 0) delete S.bundle.items[i]; } }
     if (S.bundle && S.bundle.items && !Object.keys(S.bundle.items).length) S.bundle = null;
-    if (k) { Save.dirty = true; toast('The salt-cured straps held. Half your load is still on your back.', 5000); } return n - k; }; }
+    if (k) { Save.dirty = true; toast('The straps held: half your load is still on your back. The rest is under the light where you fell.', 6000); } return n - k; }; }
   const more = (() => {
     const m = { run: 0, on: false, full: 0, auto: false, smelted: null, prev: null, n: 0, away: 0, scooped: 0, gifts: 0 };
     const top = ids => { let r = ''; for (const id of ids) if (S.up[id]) r = id; return r; };
