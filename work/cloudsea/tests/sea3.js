@@ -1,0 +1,8 @@
+setLevel(0,1);tap(0);run(.5);tap(0);run(1);document.querySelectorAll('body > *:not(canvas)').forEach(e=>{if(!e.querySelector('canvas'))e.style.visibility='hidden'});
+const TAG=(window.HELD&&HELD.cloudsea)?'B':'A';
+for(const o of scene.children)if(o!==seaMesh&&o.name!=="cloudheap"&&o!==sky&&!o.isLight)o.visible=false;
+const V=async(k,c,x,y,z,yaw,pitch,name)=>{const I=ISLES[k];hero.pos.set(I.x,I.y+2,I.z);S.clock=c;for(let i=0;i<6;i++){hero.pos.set(I.x,I.y+2,I.z);hero.vel.set(0,0,0);advance(1/60)}S.clock=c;applyLook();if(MOODS.over)MOODS.over();for(const o of scene.children)if(o!==seaMesh&&o.name!=="cloudheap"&&o!==sky&&!o.isLight)o.visible=false;
+camera.position.set(x,y,z);camera.lookAt(x+Math.sin(yaw)*Math.cos(pitch)*50,y-Math.sin(pitch)*50,z+Math.cos(yaw)*Math.cos(pitch)*50);camera.updateMatrixWorld();renderFrame();await shotRaw(TAG+'x-'+name)};
+const all={w7:['frostw7',.4,ISLES.frostw7.x+30,ISLES.frostw7.y+14,ISLES.frostw7.z,-1.57,.3],w7d:['frostw7',.8,ISLES.frostw7.x+30,ISLES.frostw7.y+14,ISLES.frostw7.z,-1.57,.3],s4:['crest1',.4,-160,150,-60,-2.2,.28],s4b:['crest1',.4,-160,150,-60,.6,.28],s5:['frost1',.4,-60,195,-250,3.0,.33],s5d:['frost1',.8,-60,195,-250,-2.2,.25],s5n:['frost1',.93,-60,195,-250,3.0,.3],s2:['reef1',.4,-60,45,-90,-2.4,.12],s2d:['reef1',.8,-60,45,-90,-1.0,.12],h:['main',.4,0,6,40,.2,.08],q:['shoal1',.4,250,-30,120,.7,.1],s6:['ruin1',.4,-60,235,-30,-2.2,.33],s7d:['ember1',.8,40,260,60,2.2,.3],s4d:['crest1',.8,-160,150,-60,2.6,.25]};
+for(const n of (window.PICK||Object.keys(all)))await V(...all[n],n);
+return CLOUDSEA.on?[CLOUDSEA.ms,CLOUDSEA.H.length,["near","far"].map(k=>(CLOUDSEA[k].geometry.index||CLOUDSEA[k].geometry.attributes.position).count/3)]:0
