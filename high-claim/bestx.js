@@ -34,7 +34,7 @@ const BESTX = window.BESTX = (() => {
      
     const bx = cur.x - hero.pos.x, bz = cur.z - hero.pos.z, b = Math.hypot(bx, bz) || 1, turn = LOW[o.id] || LOW[cur.id] || d - LOOK < b - LOOK * Math.max((bx * dx + bz * dz) / b / d, near(b)) - KEEP;
     return `${turn ? 'turn' : 'step'} ${f > .75 ? 'forward' : f < -.75 ? 'back' : r > 0 ? 'right' : 'left'} ${o.id === 'gpet' ? 'to' : 'for'} ${short(o)}`; };
-  document.head.insertAdjacentHTML('beforeend', '<style>#prompt[data-two]::after{content:attr(data-two);position:absolute;left:50%;top:calc(100% + .3em);transform:translateX(-50%);font-size:.74em;font-weight:600;background:#2a1f3dc0;border-radius:1.2em;padding:.25em 1em;white-space:pre}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>#prompt[data-two]::after{content:attr(data-two);position:absolute;left:calc(100% + .5em);top:50%;transform:translateY(-50%);font-size:.74em;font-weight:600;background:#2a1f3dc0;border-radius:1.2em;padding:.25em 1em;white-space:pre}</style>');
   X.hud = () => { const e = document.getElementById('prompt'), now = performance.now(), t = e.classList.contains('on') ? X.small() : ''; if (t !== want) { want = t; lineT = now; } if (want !== line && now - lineT > (want ? 250 : 600)) { line = want; if (line) e.setAttribute('data-two', line); else e.removeAttribute('data-two'); } };
   return X;
 })();

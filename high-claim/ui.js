@@ -190,7 +190,7 @@ const UI = {
   hudKey: '', guideText: null, guideAt: 0,
   hud() {
     if (!S) return; $('guide').classList.toggle('rest', performance.now() - this.guideAt > 25000); const st = nearestStation(), n = mining.target, g = guideStep(); if (BESTX) BESTX.hud();
-    const prompt = state.panel || state.zip || !state.play ? '' : st && !(BESTX && BESTX.rock) ? `${key('X', 'F')} ${esc((window.BIG || String)(st.prompt()))}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
+    const prompt = state.panel || state.zip || !state.play ? '' : st && !(BESTX && BESTX.rock) ? `${st.rest && st.rest() ? '' : key('X', 'F') + ' '}${esc((window.BIG || String)(st.prompt()))}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
     const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), JSON.stringify(S.stock), S.settings.todo, S.settings.hub, ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
     if (k === this.hudKey) return; this.hudKey = k;
     $('coin').textContent = (window.BIG || String)(window.bigSale ? bigSale.shown() : S.coin); const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');

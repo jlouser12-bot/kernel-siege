@@ -55,13 +55,14 @@ addEventListener('wheel', e => { if (!state.panel) state.dist = clamp(state.dist
 const hold = (id, on, off) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); sfx('wake'); on(); }; if (off) b.onpointerup = b.onpointercancel = b.onpointerleave = off; };
 hold('bJump', () => touch.jump = true, () => touch.jump = false); hold('bMine', () => touch.mine = true, () => touch.mine = false);
 hold('bUse', () => state.panel ? UI.input({ b: 1 }) : useStation()); hold('bMenu', () => state.panel ? UI.close() : UI.open('pause')); hold('bPack', () => state.panel ? UI.close() : UI.open('pack'));
-function useStation() { if (state.panel || state.zip || !state.play) return; if (state.skiff) return skiff.leave(); if (launchers.aim) return launchers.send(); if (typeof yard !== 'undefined' && yard.lay) return yard.pick(); const s = nearestStation(); if (s) s.use(); }
+let rung = 0; const answered = f => { const n = rung; f(); if (rung === n) sfx('ui', .8, .8); };  
+function useStation() { if (state.panel || state.zip || !state.play) return; if (state.skiff) return skiff.leave(); if (launchers.aim) { const s = nearestStation(); if (launchers.free(s)) s.use(); return; } if (typeof yard !== 'undefined' && yard.lay) return yard.pick(); const s = nearestStation(); if (s) answered(() => s.use()); }
 
  
 let prev = [], runToggle = false, navT = 0, navDir = '', menuNew = 0, menuWas = null; const camV = { x: 0, y: 0 };
 const dz = v => { const a = Math.abs(v); return a < .16 ? 0 : Math.sign(v) * Math.pow((a - .16) / .84, 1.5); };
 const padSafe = typeof PadSafe !== 'undefined' ? PadSafe : null;
-const rowName = () => { const r = UI.rows[UI.sel]; return r ? r.qid || r.id || r.html.replace(/<[^>]*>|&[#\w]+;|[\d.,k★•✓\s]/g, '') : ''; };
+const rowName = () => { const r = UI.rows[UI.sel]; return r ? (/press again/i.test(r.right || '') ? '?' : '') + (r.qid || r.id || r.html.replace(/<[^>]*>|&[#\w]+;|[\d.,k★•✓\s]/g, '')) : ''; };  
 function readPad(dt) {
   let g = null; try { for (const p of navigator.getGamepads()) if (p?.connected && p.buttons.length >= 10 && (!g || p.mapping === 'standard')) { g = p; if (p.mapping === 'standard') break; } } catch { }
   if (!g && padSafe) { const o = padSafe.lost(dt); if (o) return o; }  
@@ -86,7 +87,7 @@ function readPad(dt) {
     if (Object.values(i).some(Boolean)) { try { { const p0 = state.panel, was = i.a && rowName(); UI.input(i); if (i.a && state.panel === p0 && rowName() !== was) menuNew = .4; }   } catch (e) { fault(e, 'menu'); if (i.b) { try { UI.close(); } catch (x) { } if (state.panel) { state.panel = null; $('panel').hidden = true; } } } }
     o.x = o.y = o.lx = o.ly = 0; o.jump = o.mine = false;
   } else {
-    const act = f => { try { f(); } catch (e) { fault(e, 'button'); } }; if (hit(2)) act(useStation); if (hit(5) && !state.ride) act(blast); if (hit(15)) act(() => skiff.call()); if (hit(3)) act(() => UI.open('pack')); if (hit(11)) act(() => UI.open('pause')); if (hit(10)) runToggle = !runToggle;  
+    const act = f => { try { f(); } catch (e) { fault(e, 'button'); } }; if (hit(2)) act(useStation); if (hit(5) && !state.ride) act(blast); if (hit(15)) act(() => ST.skiff ? answered(() => skiff.call()) : skiff.call()); if (hit(3)) act(() => UI.open('pack')); if (hit(11)) act(() => UI.open('pause')); if (hit(10)) runToggle = !runToggle;  
     if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
     if (hit(1) && nearestStation()?.id === 'bench' && !(window.HOMECARE && window.HOMECARE.shut(1200))) UI.open('catalog');
   }
@@ -140,7 +141,7 @@ function step(dt, pad, mining) {
   if ((m > .05 || (gliding && Math.hypot(v.x, v.z) > 1.2)) && !mining) { const want = FL ? FL.h : Math.atan2(v.x, v.z); let d = want - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const tr = d * (1 - Math.exp(-11 * dt)); hero.yaw += tr; if (gliding) glideS = Math.max(Math.min(glideS, ST.glideSpeed * .88), glideS - Math.abs(tr) * 1.4); hero.lean = gliding ? lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .12, -.3, .3), 1 - Math.exp(-5 * dt)) : lerp(hero.lean, clamp(-tr / Math.max(dt, .001) * .045, -.35, .35), .15); } else hero.lean *= .9;
   const jh = held && !jumpHeld; jumpHeld = held; jumpBuf = jh ? .13 : jumpBuf - dt; coyote = hero.grounded ? .11 : coyote - dt;
   if (hero.grounded) { airJumps = Math.min(ST.airJumps, 1);   liftLeft = 1 + (ST.glideLift || 1); }
-  if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; }
+  if (jumpBuf > 0 && coyote > 0) { v.y = 9.2 * Math.sqrt(ST.jump); hero.grounded = false; jumpBuf = coyote = 0; hero.squashV = 4.2; sfx('hop'); }
   else if (jh && !hero.grounded) { if (airJumps > 0) { airJumps--; v.y = 8.6 * (1 + .06 * Math.max(0, ST.airJumps - 1)); hero.squashV = 3.4; hero.wantGlide = false; sfx('pick', .6); } else if (ST.glide) hero.wantGlide = true; }
   if (!held || hero.grounded) hero.wantGlide = false;
   const vent = hero.wantGlide && ST.glide ? vents.find(vn => (!vn.gate || vn.gate()) && p.y > vn.y0 - 3 && p.y < vn.y1 && Math.hypot(p.x - vn.x, p.z - vn.z) < vn.r) : null;
@@ -187,6 +188,7 @@ function moveCamera(dt, t) {
   aim.set(look.x, look.y + 1.35, look.z);
   { const bs = hero.bankShift || 0; if (bs) { const o = -bs * 1.15, rx = Math.cos(state.camYaw) * o, rz = -Math.sin(state.camYaw) * o, f = -Math.cos(hero.yaw - state.camYaw); want.x += rx * f; want.z += rz * f; aim.x += rx * f; aim.z += rz * f; }   }
   { const dv = CC ? CC.dv : hero.dive || 0; if (dv > 0) { const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); aim.x += fx * 5 * dv; aim.z += fz * 5 * dv; aim.y -= 2.2 * dv; }   }
+  if (CC) { const o = 1 - Math.exp(-5 * dt); CC.o1 = lerp(CC.o1 || 0, D < 2.9 ? smooth(2.9, 1.7, D) * smooth(.8, .3, camPit()) * 1.4 * (1 - upK) : 0, o); CC.over = lerp(CC.over || 0, CC.o1, o); if (CC.over > .002) want.y += CC.over; }  
   if (typeof LineRide !== 'undefined' && LineRide) LineRide.cam(want, aim, look, dt);  
   const g = groundAt(want.x, want.z, look.y + 5); if (CC) { const need = Math.max(0, g + 1.05 - want.y); CC.lift = Math.max(lerp(CC.lift, need, 1 - Math.exp(-(need > CC.lift ? 9 : 6) * dt)), need - .6, 0); if (CC.lift > 0 && need <= 0 && CC.lift < .002) CC.lift = 0; want.y += CC.lift; aim.y += CC.lift; } else if (want.y < g + 1.05) { const lift = g + 1.05 - want.y; want.y += lift; aim.y += lift; } if (upK > 0) aim.set(want.x + vdx, want.y + vdy, want.z + vdz);  
   if (typeof TitleView !== 'undefined' && TitleView && TitleView.cam(dt, t, want, aim)) return;  
@@ -244,7 +246,7 @@ function advance(dt) {
 
 
 let settled = false; const heldBack = []; let heldAt = 0;
-{ const toast0 = toast; toast = function (...a) { if (settling) { heldBack.push(a); return; } return toast0.apply(this, a); }; const sfx0 = sfx; sfx = function (...a) { if (settling) return; return sfx0.apply(this, a); };
+{ const toast0 = toast; toast = function (...a) { if (settling) { heldBack.push(a); return; } return toast0.apply(this, a); }; const sfx0 = sfx; sfx = function (...a) { if (a[0] !== 'wake') rung++; if (settling) return; return sfx0.apply(this, a); };
   tick.push(t => { if (heldBack.length && state.play && !state.panel && t > heldAt) { heldAt = t + 6; toast(...heldBack.shift()); } }); }
 function settle(t) { settled = true; const dirty = Save.dirty, st = Save.tick; settling = 1; Save.tick = () => { };  
   try { for (let i = 0; i < 2; i++) for (const f of [...tick]) try { f(t, .001); } catch (e) { console.warn('settle', e); } } finally { settling = 0; Save.tick = st; Save.dirty = dirty; } }

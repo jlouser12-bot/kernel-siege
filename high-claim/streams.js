@@ -138,7 +138,7 @@ const streams = (() => {
      
     const p = hero.pos; let got = null; if (on && !hero.grounded && hero.wantGlide && !state.zip && !state.launch && !state.falling && !state.ride) { const R = STREAM.radius[tier()]; for (const r of routes) { if (!r.ok) continue; const q = nearest(r, p); if (q.h < R && p.y > q.cy - 16 && p.y < q.cy + 5 && q.u < .995 && (!got || q.h < got.h)) { got = q; got.r = r; } } }
     if (got) { hold.x = p.x; hold.z = p.z; hold.y0 = p.y - 20; hold.y1 = got.cy + .6; inside = got.r; insideT += dt;
-      const v = hero.vel, h = Math.hypot(v.x, v.z); if (h > STREAM.cap) { const k = (1 - STREAM.cap / h) * dt; p.x -= v.x * k; p.z -= v.z * k; }  
+      const v = hero.vel, h = Math.hypot(v.x, v.z); const cap = STREAM.cap * clamp(1 - (got.cy - p.y - 3) / 9, .15, 1);   if (h > cap) { const k = (1 - cap / h) * dt; p.x -= v.x * k; p.z -= v.z * k; }  
       { const e = STREAM.ease[tier()] || 0, R = STREAM.radius[tier()]; if (e && got.h > R * .55) { at(got.r, got.u, A); const dx = A.x - p.x, dz = A.z - p.z, d = Math.hypot(dx, dz) || 1, k = e * smooth(R * .55, R, got.h) * dt / d; p.x += dx * k; p.z += dz * k; } }  
       if (!S.seen.windRide && insideT > 1.2) { S.seen.windRide = 1; Save.dirty = true; toast('You are in the stream. Follow the wisps: the air holds you up while you stay among them.', 7000); }
       told = 0; }

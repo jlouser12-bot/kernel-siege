@@ -16,7 +16,7 @@ const stillPools = (() => {
     fragmentShader: `varying vec3 vW; varying vec4 vA; varying vec2 vS; ${SKY} uniform vec3 uAmb; uniform vec4 uG[${NG}]; uniform float uLive, uIn;
     float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
     void main(){
-      vec2 p = vW.xz; float t = uTime, e = vA.x, sd = vA.y;
+      vec2 p = vW.xz; float t = uTime, e = vA.x, sd = floor(vA.y * 16. + .5) / 16.; /* the pool's own number arrives a hair different at each dot, and the reflected crystals are drawn by lot from it: without rounding they broke up into dots */
       /* nearly still: the ripples only make the picture breathe */
       vec2 s = (vS + vec2(.68, -.73) * cos(dot(p, vec2(3.1, -3.3)) + t * 1.1) * .22) * .016;
       /* a ring is sharp at his feet, then thin and faint, and gone before the shore */

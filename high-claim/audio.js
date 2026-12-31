@@ -232,11 +232,11 @@ const Sound = (() => {
    
   let noiseBuf = null; const lastAt = {};
    
-  const LIFT = { hit: .66, break: .6, blast: .75, step: 5.6, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.2, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7, v_small: 1.12, v_tool: .97, v_wings: .86, v_machine: 1.35, v_kit: 1.42, v_skye: 1.85, v_find: 1.08, v_step: 1.08, v_great: .9, m_move: 2.2, m_pick: 1.1, m_no: 1.4,
+  const LIFT = { hit: .66, break: .6, blast: .75, step: 5.6, hop: 1.6, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.2, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7, v_small: 1.12, v_tool: .97, v_wings: .86, v_machine: 1.35, v_kit: 1.42, v_skye: 1.85, v_find: 1.08, v_step: 1.08, v_great: .9, m_move: 2.2, m_pick: 1.1, m_no: 1.4,
     n_snow: .6, n_board: .85, n_stone: .95, n_flump: .6, n_winch: 2.6, n_net: .9, n_creak: 2, n_tip: 2.6, n_quench: .22, n_straw: .9, n_breath: .6, n_knock: 1, n_split: .5, n_cloud: .6, n_lamp: 1.1, n_door: 1 };
   const TIRE = { pick: .16, drop: .14, clink: .12, hit: .03, break: .05 }, tired = {};  
   const EVEN = /^(v_|m_|ui|ding|deny|stage|project|roadend|still|sight)/;
-  function worn(kind, t) { let m = EVEN.test(kind) ? 1 : rnd(.86, 1.12); const w = TIRE[kind]; if (w) { const q = tired[kind] || (tired[kind] = { n: 0, t }); q.n *= Math.exp(-Math.max(0, t - q.t) / 2.5); q.t = t; m /= 1 + w * q.n; q.n++; } return m; }
+  function worn(kind, t) { let m = EVEN.test(kind) ? 1 : rnd(.86, 1.12); const w = TIRE[kind]; if (w) { const q = tired[kind] || (tired[kind] = { n: 0, t }); q.n *= Math.exp(-Math.max(0, t - q.t) / 2.5); q.t = t; m /= 1 + w * q.n; q.n++; } if (kind === 'bar') { bars.n *= Math.exp(-Math.max(0, t - bars.t) / 40); bars.t = t; m /= 1 + .25 * bars.n; bars.n++; } return m; } const bars = { n: 0, t: 0 };  
   const ringing = [];  
   const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4, sightold: 20, sightbirds: 5, sightlights: 20 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick', 'v_skye']); if (window.HELD && window.HELD.voices) GAP.m_no = .2;  
    
@@ -271,6 +271,7 @@ const Sound = (() => {
      
     const breath = (at, d, lv, f0, f1) => { noise(.001, .0001, 'bandpass', 400); const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; fl.type = 'bandpass'; fl.Q.value = .8; fl.frequency.setValueAtTime(f0, t + at); fl.frequency.exponentialRampToValueAtTime(f1, t + at + d * .5); fl.frequency.exponentialRampToValueAtTime(f0, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.linearRampToValueAtTime(lv, t + at + d * .4); g.gain.linearRampToValueAtTime(.0001, t + at + d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t + at, Math.random(), d + .05); };
     switch (kind) {
+      case 'hop': noise(rnd(.04, .055), .2, 'lowpass', rnd(240, 330), 0, .7, .7); noise(rnd(.09, .13), rnd(.03, .045), 'bandpass', rnd(620, 900), rnd(.008, .02), 1.3, .6); break;  
       case 'step': noise(.06, .2, 'bandpass', rnd(230, 380), 0, .7, 1.1); break;
       case 'dig': noise(.05, .3, 'bandpass', rnd(620, 820), 0, .6, .8); noise(.2, .42, 'lowpass', rnd(300, 380), .02, .45); tone(96, .13, 'triangle', .13, .01, .6); for (let i = 0; i < 3; i++) noise(.045, .07, 'bandpass', rnd(900, 1900), .1 + i * rnd(.04, .08), .8, 1.6); break;  
       case 'slump': noise(.7, .22, 'lowpass', 420, 0, .5); for (let i = 0; i < 7; i++) noise(.05, .06, 'bandpass', rnd(600, 1600), .06 + i * rnd(.05, .09), .7, 1.5); break;  
