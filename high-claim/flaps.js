@@ -6,10 +6,12 @@
 
    What it is. Two things to craft in the Air tab (a_flap1: two beats, a_flap2: three). With the wings out, RT beats them once:
    a real stroke, up and then hard down, and it lifts him FLAP.rise metres. The beats come back only when his feet are on the
-   ground, so they add a fixed height to one flight and can never be chained into flying. With the fire wings worn, the last
-   beat of a flight is a launch instead: the wings sweep back along his body to his feet, burn, and throw him FLAP.launch
+   ground, so they add a fixed height to one flight and can never be chained into flying. With the fire wings worn, LB is a
+   launch: the wings sweep back along his body to his feet, burn, and throw him FLAP.launch
    metres straight up, then snap open again.
 
+   The launch has its own button (Josh, 23:58 ET: "make the flame wings launch on their own button... either RB or LB"): LB, once a
+   flight, and it spends one beat, so the most height in a flight is what it was.
    Limits, all in step(): not in a dive, not in sinking air, not in an updraft (it already lifts), not on the griffin.
    RT is the pick. With the wings out he is in the air and cannot mine, so RT is free there; main.js asks flaps.hold() and
    leaves the pick alone while it is true. Keyboard: R. Touch: the mine button.
@@ -34,7 +36,7 @@ const FLAP = {
 const flaps = (() => {
   const ON = !!(window.HELD && HELD.flaps);
   if (ON) { Object.assign(BASE_STATS, { flaps: 0 }); let at = UPGRADES.findIndex(x => x.id === FLAP.after); if (at < 0) at = UPGRADES.map(x => x.track).lastIndexOf('air'); FLAP.ups.forEach((u, i) => { if (!UPGRADES.some(x => x.id === u.id)) UPGRADES.splice(at + 1 + i, 0, u); }); }
-  let left = 0, prev = false, up = 0, kind = 0, cool = 0, st = -1, wind = 0, top = 0, hud = null, hudTx = '', pulse = 0, noise = null, told = 0, emit = 0;
+  let left = 0, prev = false, prevL = false, shot = false, up = 0, kind = 0, cool = 0, st = -1, wind = 0, top = 0, hud = null, hudTx = '', pulse = 0, noise = null, told = 0, emit = 0;
   const owns = () => ON && typeof ST !== 'undefined' && ST && (ST.flaps || 0) > 0;
   const fire = () => (ST.emberWings || 0) > 0 && (S.plume || 'ember') === 'ember';
   const K = () => (typeof gkit !== 'undefined' ? gkit : null);
@@ -60,12 +62,12 @@ const flaps = (() => {
   function step(dt, pad, gl, stoop, vent, lane, free) {
     if (!owns()) return;
     const p = hero.pos, v = hero.vel, max = ST.flaps | 0;
-    if (hero.grounded) { left = max; up = 0; kind = 0; wind = 0; }
+    if (hero.grounded) { left = max; up = 0; kind = 0; wind = 0; shot = false; if (told === 1) told = 2; }
     cool -= dt; pulse = Math.max(0, pulse - dt);
-    const m = !!(free && !state.ride && (pad?.mine || keys.has('KeyR') || touch.mine)), hit = m && !prev; prev = m;
+    const m = !!(free && !state.ride && (pad?.mine || keys.has('KeyR') || touch.mine)), hit0 = m && !prev, ml = !!(free && !state.ride && fire() && (pad?.lb || keys.has('KeyT'))), hitL = ml && !prevL, hit = hit0 || hitL; prev = m; prevL = ml; /* LB with the fire wings out is the launch: once a flight, and it takes the place of one beat. LB only runs on the ground and sinks the barge, so in the air with the wings out it is free; RB is the charge blast */
     if (hit && !hero.grounded && hero.glide > .5 && hero.wantGlide && cool <= 0 && up <= 0 && wind <= 0) {
       if (stoop || lane || vent) pulse = .5;
-      else if (left > 0) { left--; const big = left === 0 && fire(); kind = big ? 2 : 1; up = big ? FLAP.launch : FLAP.rise; wind = big ? FLAP.launchWind : FLAP.windup; cool = big ? 1.2 : FLAP.gap; st = 0; top = p.y; whoosh(big); pullUp = 0;
+      else if (left > 0 && !(hitL && shot)) { left--; const big = hitL; if (big) shot = true; kind = big ? 2 : 1; up = big ? FLAP.launch : FLAP.rise; wind = big ? FLAP.launchWind : FLAP.windup; cool = big ? 1.2 : FLAP.gap; st = 0; top = p.y; whoosh(big); pullUp = 0;
         S.stats.flaps = (S.stats.flaps || 0) + 1; if (big) S.stats.fireLaunches = (S.stats.fireLaunches || 0) + 1; Save.dirty = true; }
       else { pulse = .5; sfx('pick', .35, .25); }
     }
@@ -79,7 +81,8 @@ const flaps = (() => {
           const k = K(); emit += dt; while (emit > .016) { emit -= .016; const a = Math.random() * 6.283, r = .15 + Math.random() * .45, ws = Math.random() < .5 ? 1 : -1, wx = Math.cos(hero.yaw) * ws * .45, wz = -Math.sin(hero.yaw) * ws * .45; flame(p.x + wx + Math.sin(a) * r * .5, p.y - .2 - Math.random() * .5, p.z + wz + Math.cos(a) * r * .5, Math.sin(a) * 1.3, v.y * (.25 + Math.random() * .45) - 2, Math.cos(a) * 1.3, .5 + Math.random() * .5, .4 + Math.random() * .35); if (k && Math.random() < .5) k.spark(p.x + Math.sin(a) * r, p.y - .1, p.z + Math.cos(a) * r, Math.random() < .3 ? cWhite : Math.random() < .5 ? cSun : cEmber, .13 + Math.random() * .12, .3 + Math.random() * .22, Math.sin(a) * 1.2, -v.y * .35 - 2, Math.cos(a) * 1.2, 2); } }
         if (up <= 0) up = 0; }
     }
-    if (!S.seen.flaps && hero.glide > .9 && !told) { told = 1; S.seen.flaps = 1; Save.dirty = true; toast(state.pad ? `Wings out. Press RT to beat them: ${max === 2 ? 'two' : 'three'} beats in a flight, and they come back when you land.` : `Wings out. Press R to beat them: ${max === 2 ? 'two' : 'three'} beats in a flight, and they come back when you land.`, 8000); }
+    if (!S.seen.flaps && hero.glide > .9 && told !== 1) { told = 1; S.seen.flaps = 1; Save.dirty = true; toast(state.pad ? `Wings out. Press RT to beat them: ${max === 2 ? 'two' : 'three'} beats in a flight, and they come back when you land.` : `Wings out. Press R to beat them: ${max === 2 ? 'two' : 'three'} beats in a flight, and they come back when you land.`, 8000); }
+    if (!S.seen.fireLaunch && fire() && hero.glide > .9 && told !== 1) { S.seen.fireLaunch = 1; Save.dirty = true; toast(`The flame wings can launch you. With your wings out, press ${state.pad ? 'LB' : 'T'}: once a flight, straight up. It uses one of your beats.`, 8000); }
   }
   /* the pose, read by hero.js: flapZ lifts and drives the wing roots, flapTip the outer wing a beat behind, soar sweeps the wings back along an upright body */
   const stroke = t => t < 0 ? 0 : t < .09 ? .62 * smooth(0, .09, t) : t < .26 ? lerp(.62, -.85, smooth(.09, .26, t)) : t < .6 ? -.85 * (1 - smooth(.26, .6, t)) : 0;
@@ -89,7 +92,7 @@ const flaps = (() => {
     const want = kind === 2 && (wind > 0 || up > 1.4) ? 1 : 0; hero.soar = lerp(hero.soar || 0, want, 1 - Math.exp(-(want ? 13 : 6) * dt)); if (hero.soar < .002) hero.soar = 0;
     /* the beats left, as shapes: a filled bar for each one he still has, an empty one for each used, and a point for the launch */
     const show = owns() && state.play && !state.panel && !hero.grounded && (hero.glide > .3 || left < (ST.flaps | 0)), max = ST ? ST.flaps | 0 : 0; let tx = '';
-    if (show) { const fl = fire(); for (let i = 0; i < max; i++) tx += i < left ? (fl && i === 0 ? '▲' : '▰') : (fl && i === 0 ? '△' : '▱'); tx = `Wingbeats ${tx.split('').join(' ')} · ${left ? (state.pad ? 'RT' : 'R') : 'land to get them back'}`; }
+    if (show) { const fl = fire(); for (let i = 0; i < max; i++) tx += i < left ? '▰' : '▱'; tx = `Wingbeats ${tx.split('').join(' ')} · ${left ? (state.pad ? 'RT' : 'R') + (fl && !shot ? (state.pad ? ' · ▲ Launch LB' : ' · ▲ Launch T') : '') : 'land to get them back'}`; }
     if (!hud && show) { hud = document.createElement('div'); hud.id = 'flapHud'; hud.style.cssText = 'font-size:.85em;background:#2a1f3dc0;border-radius:1em;padding:.25em .8em;margin-top:.3em;width:max-content;transition:transform .12s'; const h = document.getElementById('hud'); if (h) h.appendChild(hud); }
     if (hud) { if (tx !== hudTx) { hudTx = tx; hud.textContent = tx; hud.hidden = !tx; } hud.style.transform = pulse > 0 ? `translateX(${Math.sin(pulse * 40) * 3}px)` : ''; }
   }

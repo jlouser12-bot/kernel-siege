@@ -65,7 +65,7 @@ function readPad(dt) {
   if (!g) { if (state.pad) { state.pad = null; document.body.classList.remove('pad'); UI.bump(); } return null; }
   if (!state.pad) { document.body.classList.add('pad'); UI.bump(); } state.pad = g.id;
   const b = g.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !prev[i];
-  const o = { x: dz(g.axes[0] || 0), y: dz(g.axes[1] || 0), lx: dz(g.axes[2] || 0), ly: dz(g.axes[3] || 0), jump: b[0], mine: b[7], run: b[4] || b[6], dive: b[6] };
+  const o = { x: dz(g.axes[0] || 0), y: dz(g.axes[1] || 0), lx: dz(g.axes[2] || 0), ly: dz(g.axes[3] || 0), jump: b[0], mine: b[7], run: b[4] || b[6], dive: b[6], lb: b[4] };
   if (b.some((v, i) => v && !prev[i])) sfx('wake');
   if (!state.play) { if (hit(0)) { start(); o.jump = false; prev = b; return o; } }
   else if (state.panel) {
