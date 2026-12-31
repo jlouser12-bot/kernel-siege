@@ -204,7 +204,7 @@ const feats = (() => {
     if (own && ST.powerMul > 1 && n.alive && n.hp >= n.d.hp - .01 && !n.d.dig) { // pearl-set pick: the first blow on an untouched rock cracks it with cold
       mult *= FEAT.snapHit; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; sparks.add(q.set(n.x + Math.sin(a) * n.r * .8, n.y + (.3 + Math.random() * .9) * n.size, n.z + Math.cos(a) * n.r * .8), q2.set(Math.sin(a) * 2.2, 3 + Math.random() * 3, Math.cos(a) * 2.2), .55, 1.2, i % 3 ? COL.white : COL.star, 9); }
       sfx('ding', 2.6, .35); if (!seen('featSnap')) toast('Cold snap. The pearl in your pick cracks an untouched rock on the first blow.', 6000); }
-    const was = n.alive, c0 = chunks.length, erupt = own && ST.pickTier === FEAT.heatTier && heat.n >= FEAT.heatMax && was && n.hp - ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1) <= 0;
+    const nx = n.x, ny = n.y, nz = n.z, ns = n.size, was = n.alive, c0 = chunks.length, erupt = own && ST.pickTier === FEAT.heatTier && heat.n >= FEAT.heatMax && was && n.hp - ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1) <= 0;
     hit0(n, mult); if (!was || n.alive || !S) return; n.rung = false;
     if (own && ST.pickTier === FEAT.heatTier) { if (erupt) { eruption(n); for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris) { chunks[i].fly = 1; chunks[i].v.set((Math.random() - .5) * 4, 9 + Math.random() * 4, (Math.random() - .5) * 4); } } else { heat.n = Math.min(FEAT.heatMax, heat.n + 1); heat.idle = 0; if (heat.n === FEAT.heatMax) { sfx('ding', 1.5, .8); if (!seen('featHeat')) toast('Ember heat. The head is glowing white: the next rock you break erupts.', 6500); } } }
     // Josh: the pick's power-ups only answer a strike of the pick itself, never the lance beam, a gadget or a helper
@@ -213,7 +213,7 @@ const feats = (() => {
       if (k && !seen('featBurst')) toast('Vein burst. The breaking blow throws the pieces up, and they find their own way to your pack.', 6500); }
     if (own && ST.pickTier === FEAT.arcTier && !arcing) arcFrom(n);
     if (own && ST.pickTier === FEAT.lanceTier && !arcing) fanFrom(n);
-    if (own && ST.pickTier === FEAT.twinTier && !arcing) twinHop(n);
+    if (own && ST.pickTier === FEAT.twinTier && !arcing) { if (STAR) STAR.burst({ x: nx, y: ny, z: nz, size: ns }); /* a broken rock has already moved to where it will grow next */ twinHop(n); }
     gear.broke(n);
   };
   function chunkStep(dt) {
@@ -232,18 +232,53 @@ const feats = (() => {
   /* ----- star twin (starmetal pick): a starlight copy of the pick finishes the rock he walks away from ----- */
   const twin = { g: new T.Group(), arm: new T.Group(), m: null, tier: -1, n: null, t: 0, life: 0, k: 0, last: null };
   twin.g.add(twin.arm); twin.g.visible = false; scene.add(twin.g);
+  /* STAR (HELD.starpick, shapes in picks.js): how the starmetal pick and its twin LOOK. When the twin hits, how hard, for how long and on what is all below, unchanged. */
+  const STAR = typeof PICKS !== 'undefined' && PICKS ? (() => {
+    const N = 80, m = new T.InstancedMesh(PICKS.chip, new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, fog: false }), N), P = Array.from({ length: N }, () => ({ t: 9, life: 1, p: V3(), v: V3(), s: 0, g: 0, a: 0, w: 0, wait: 0, home: null, hv: V3() })), Z = V3(0, 0, 1), spin = new T.Quaternion(), tip = V3(), was = V3(), at = V3(), R = V3(), Up = V3(), v1 = V3(), notes = []; let next = 0, live = 0, tipOn = false;
+    m.frustumCulled = false; m.userData.keep = 1; m.instanceMatrix.setUsage(T.DynamicDrawUsage); dummy.scale.setScalar(0); dummy.updateMatrix(); for (let i = 0; i < N; i++) { m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, COL.white); } m.visible = false; scene.add(m);
+    const fig = new T.Mesh(PICKS.figure, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, fog: false })); fig.renderOrder = 3; fig.castShadow = false; fig.userData.keep = 1; twin.arm.add(fig);
+    const add = (p, v, life, s, g = 0, col = COL.white) => { const a = P[next]; a.p.copy(p); a.v.copy(v); a.t = 0; a.life = life; a.s = s; a.g = g; a.a = Math.random() * 1.6; a.w = (Math.random() - .5) * 7; a.wait = 0; a.home = null; m.setColorAt(next, col); m.instanceColor.needsUpdate = true; next = (next + 1) % N; return a; };
+    /* where his own pick is right now: in his hand, or hanging at his hip */
+    const ownPick = (out, y, z) => { const k = hero.mine > .05 ? hero.pickLevels[8] : hero.packPicks[8]; return out.set(0, y, z).applyMatrix4(k.matrixWorld); };
+    /* chips thrown off the rock by a blow */
+    const chips = (n, k, up) => { for (let i = 0; i < k; i++) { q.set(n.x + (Math.random() - .5) * n.r * .8, n.y + .85 * n.size, n.z + (Math.random() - .5) * n.r * .8); v1.set((Math.random() - .5) * 5, up * (.7 + Math.random() * .6), (Math.random() - .5) * 5); add(q, v1, .5 + Math.random() * .3, .09 + Math.random() * .07, 12, i % 3 ? COL.star : COL.white); } };
+    /* the rock is through: its chips jump into the shape of a star, hang there for a breath, then remember to fall */
+    const burst = n => { R.setFromMatrixColumn(camera.matrixWorld, 0); Up.setFromMatrixColumn(camera.matrixWorld, 1); const k = 24, S0 = .62 + .22 * n.size; at.set(n.x, n.y + 1.1 * n.size + 1, n.z); /* four long points, four short hollows, and two chips on every edge between them */
+      for (let i = 0; i < k; i++) { const c4 = i % 6 === 0 ? 0 : i % 6 === 3 ? 2 : 1, i3 = i % 3 / 3, i0 = Math.floor(i / 3), pt = j => [Math.sin(j * .7854) * (j % 2 ? .34 : 1), Math.cos(j * .7854) * (j % 2 ? .34 : 1)], p0 = pt(i0), p1 = pt(i0 + 1), px = lerp(p0[0], p1[0], i3), py = lerp(p0[1], p1[1], i3), a = add(q.set(n.x, n.y + .6 * n.size, n.z), v1.set(0, 0, 0), 1.15 + (i * 7 % k) * .02, c4 === 0 ? .2 : .1, 13, c4 === 2 ? COL.star : COL.white); a.home = (a.hm ||= V3()).copy(at).addScaledVector(R, px * S0).addScaledVector(Up, py * S0); a.from = (a.fr ||= V3()).copy(a.p); a.w = 0; a.a = 0; a.drop = .5 + (i * 5 % k) * .016; }
+      notes.push([.05, 1.5], [.13, 1.9], [.21, 2.5]); };
+    /* the twin's way to the rock and back */
+    const V = { on: 0, k: 0, p: V3(), from: V3(), yaw: 0, sw: -.4, fromYaw: 0, mode: '', t: 0 };
+    const go = mode => { V.mode = mode; V.t = 0; V.from.copy(V.p); V.fromYaw = V.yaw; };
+    function figureStep(dt, ok) { const n = twin.n; if (ok && n !== V.n) { if (V.mode === '' ) { ownPick(V.p, 0, .3); V.yaw = hero.yaw; V.k = .25; } V.n = n; { const cy = Math.atan2(camera.position.x - n.x, camera.position.z - n.z), l = cy + 1.25, r = cy - 1.25; const hy = Math.atan2(hero.pos.x - n.x, hero.pos.z - n.z); V.side = Math.cos(l - hy) < Math.cos(r - hy) ? l : r; } /* it stands where he sees it from the side (end on it would be a thin line), and across the rock from him so it never covers him */ go('out'); } else if (!ok && (V.mode === 'out' || V.mode === 'work')) { V.n = null; go('home'); }
+      if (!V.mode) { twin.g.visible = false; return; } V.t += dt; const G = 1.15; let sw = V.sw;
+      if (V.mode !== 'home') { const ph = (twin.t / FEAT.twinEvery) % 1, up = smooth(0, .46, ph) * (1 - smooth(.58, .69, ph)), dn = smooth(.58, .69, ph) * (1 - smooth(.76, 1, ph)), jolt = ph > .69 && ph < .84 ? Math.sin((ph - .69) / .15 * 9.4) * .07 * (1 - (ph - .69) / .15) : 0; sw = -.25 - 1.15 * up + .62 * dn - jolt;
+        const back = .35 * up - .1 * dn; at.set(n.x + Math.sin(V.side) * (n.r * .55 + .64 + back), n.y + .72 * n.size + .84 + .16 * up + Math.sin(state.t * 2.3) * .025, n.z + Math.cos(V.side) * (n.r * .55 + .64 + back)); }
+      if (V.mode === 'work') { V.p.copy(at); V.yaw = V.side + Math.PI; V.k = 1; }
+      else { const D = V.mode === 'out' ? .34 : .42, e = clamp(V.t / D), s = V.mode === 'out' ? 1 - Math.pow(1 - e, 3) : e * e * (1.6 * e - .6 < 0 ? e : 1) , far = V.from.distanceTo(V.mode === 'out' ? at : ownPick(at, 0, .4)); V.p.lerpVectors(V.from, at, s); V.p.y += Math.sin(Math.PI * s) * Math.min(1.5, .35 + far * .12); const ty = V.mode === 'out' ? V.side + Math.PI : hero.yaw; V.yaw = V.fromYaw + Math.atan2(Math.sin(ty - V.fromYaw), Math.cos(ty - V.fromYaw)) * s; V.k = V.mode === 'out' ? lerp(.25, 1, s) : lerp(1, .42, s); sw = V.mode === 'out' ? lerp(-6.5, sw, s) : V.sw - dt * 15; /* it goes out and comes home end over end, like a thrown pick */
+        if (Math.random() < dt * 40) add(q.copy(V.p).add(rv(.5)), v1.set(0, -.4, 0), .33, .06, 0, COL.star);
+        if (e >= 1) { if (V.mode === 'out') V.mode = 'work'; else { V.mode = ''; PICKS.stars.flare = 1; sfx('ding', 2.5, .22); for (let i = 0; i < 5; i++) add(at, rv(2.4, 1), .4, .07, 0, COL.white); } } }
+      V.sw = sw; twin.g.visible = !!V.mode; twin.g.position.copy(V.p); twin.g.rotation.y = V.yaw; twin.arm.rotation.x = sw; twin.g.scale.setScalar(G * V.k); }
+    function step(dt) { for (let i = notes.length - 1; i >= 0; i--) if ((notes[i][0] -= dt) <= 0) { sfx('ding', notes[i][1], .2); notes.splice(i, 1); }
+      /* the tail: small sharp stars left behind by the working point while it comes down */
+      const sw = hero.swing, own8 = S && ST.pickTier === 8 && hero.mine > .5 && sw > .42 && sw < .74; if (own8) { ownPick(tip, -.44, .72); if (tipOn) { const d = tip.distanceTo(was), k = Math.min(4, Math.floor(d / .13)); for (let i = 0; i < k; i++) add(q.lerpVectors(was, tip, (i + .5) / k), v1.set(0, -.25, 0), .3, .07 + .06 * Math.random(), 0, i % 2 ? COL.star : COL.white); } was.copy(tip); } tipOn = own8; { const lit = lerp(1.5, .85, U.uNight.value); m.material.color.setScalar(lit); fig.material.color.setScalar(lit); } /* white as white by day, soft by night */
+      let any = 0; for (let i = 0; i < N; i++) { const a = P[i]; if (a.t >= a.life) { if (a.up) { a.up = 0; dummy.scale.setScalar(0); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); any = 1; } continue; } any = 1; a.up = 1; a.t += dt; let s = a.s;
+        if (a.home) { const e = clamp(a.t / .2), b = 1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2); if (a.t < a.drop) { a.p.lerpVectors(a.from, a.home, b); s *= Math.min(1, e * 1.4) * (1 + .18 * Math.sin((a.t - .2) * 16) * (a.t > .2 ? 1 : 0)); } else { if (!a.fell) { a.fell = 1; a.v.set((Math.random() - .5) * 1.4, .9, (Math.random() - .5) * 1.4); a.w = (Math.random() - .5) * 9; } a.v.y -= a.g * dt; a.p.addScaledVector(a.v, dt); s *= clamp((a.life - a.t) / .3); } } else { a.fell = 0; a.v.y -= a.g * dt; a.p.addScaledVector(a.v, dt); const k = 1 - a.t / a.life; s *= Math.min(1, k * 1.8); }
+        a.a += a.w * dt; dummy.position.copy(a.p); dummy.quaternion.copy(camera.quaternion).multiply(spin.setFromAxisAngle(Z, a.a)); dummy.scale.setScalar(a.t >= a.life ? 0 : s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }
+      dummy.quaternion.identity(); m.visible = !!any || live > 0; if (any) m.instanceMatrix.needsUpdate = true; live = any; }
+    return { figureStep, step, chips, burst, V, m, fig, P };
+  })() : null;
   function twinStep(dt) {
     const n = twin.n, ok = n && n.alive && canBreak(n) && twin.life > 0 && packRoom() > 0 && !state.falling && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) < 45 && twin.last !== n;
-    twin.k = lerp(twin.k, ok ? 1 : 0, 1 - Math.exp(-(ok ? 8 : 12) * dt)); if (!ok) twin.n = null; if (twin.k < .02) { twin.g.visible = false; return; }
-    twin.g.visible = true; twin.g.scale.setScalar(1.5 * twin.k); if (!ok) return; twin.life -= dt;
+    twin.k = lerp(twin.k, ok ? 1 : 0, 1 - Math.exp(-(ok ? 8 : 12) * dt)); if (!ok) twin.n = null; if (STAR) STAR.figureStep(dt, !!ok); else if (twin.k < .02) { twin.g.visible = false; return; }
+    if (!STAR) { twin.g.visible = true; twin.g.scale.setScalar(1.5 * twin.k); } if (!ok) return; twin.life -= dt;
     const ph = (twin.t += dt / FEAT.twinEvery) % 1, sw = ph < .55 ? -1.1 * smooth(0, .55, ph) : -1.1 + 2.1 * smooth(.55, .7, ph) - 1 * smooth(.7, 1, ph);
-    twin.g.position.set(n.x + Math.sin(twin.yaw) * (n.r + .75), n.y + 1.25 * n.size + .35 + Math.sin(state.t * 3) * .05, n.z + Math.cos(twin.yaw) * (n.r + .75)); twin.g.rotation.y = twin.yaw + Math.PI; twin.arm.rotation.x = sw;
-    if (Math.random() < .5) sparks.add(q.copy(twin.g.position).add(rv(.5)), rv(.5, .6), .45, .8, COL.star);
-    if (ph > .68 && !twin.hit) { twin.hit = true; for (let i = 0; i < 8; i++) sparks.add(q.set(n.x, n.y + .9 * n.size, n.z), rv(4, 3), .4, 1.1, COL.star, 10); const c0 = chunks.length; arcing = true; try { if (twin.soft) softHit(n, FEAT.twinHit, FEAT.twinFloor); else hitNode(n, FEAT.twinHit); } finally { arcing = false; } for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris && !chunks[i].fly) { chunks[i].fly = 1; chunks[i].v.set(0, 7, 0); } } if (ph < .2) twin.hit = false;
+    if (!STAR) { twin.g.position.set(n.x + Math.sin(twin.yaw) * (n.r + .75), n.y + 1.25 * n.size + .35 + Math.sin(state.t * 3) * .05, n.z + Math.cos(twin.yaw) * (n.r + .75)); twin.g.rotation.y = twin.yaw + Math.PI; twin.arm.rotation.x = sw;
+    if (Math.random() < .5) sparks.add(q.copy(twin.g.position).add(rv(.5)), rv(.5, .6), .45, .8, COL.star); }
+    if (ph > .68 && !twin.hit) { twin.hit = true; if (STAR) STAR.chips(n, 7, 5); else for (let i = 0; i < 8; i++) sparks.add(q.set(n.x, n.y + .9 * n.size, n.z), rv(4, 3), .4, 1.1, COL.star, 10); const c0 = chunks.length; arcing = true; try { if (twin.soft) softHit(n, FEAT.twinHit, FEAT.twinFloor); else hitNode(n, FEAT.twinHit); } finally { arcing = false; } for (let i = c0; i < chunks.length; i++) if (!chunks[i].debris && !chunks[i].fly) { chunks[i].fly = 1; chunks[i].v.set(0, 7, 0); } } if (ph < .2) twin.hit = false;
   }
   function twinLeave(n) { // he has just stopped working on n
     if (ST.pickTier !== FEAT.twinTier || !n || !n.alive || n.hp >= n.d.hp || !canBreak(n) || twin.n === n) return;
-    if (twin.tier !== ST.pickTier) { if (twin.m) twin.arm.remove(twin.m); twin.m = hero.pickLevels[ST.pickTier].clone(); twin.m.visible = true; twin.m.position.set(0, 0, 0); twin.m.rotation.set(0, 0, 0); twin.arm.add(twin.m); twin.tier = ST.pickTier; }
+    if (!STAR && twin.tier !== ST.pickTier) { if (twin.m) twin.arm.remove(twin.m); twin.m = hero.pickLevels[ST.pickTier].clone(); twin.m.visible = true; twin.m.position.set(0, 0, 0); twin.m.rotation.set(0, 0, 0); twin.arm.add(twin.m); twin.tier = ST.pickTier; }
     twin.soft = false; twin.n = n; twin.life = FEAT.twinTime; twin.t = .2; twin.hit = false; twin.yaw = Math.atan2(hero.pos.x - n.x, hero.pos.z - n.z) + .9; sfx('ding', 1.9, .5);
     if (!seen('featTwin')) toast('Star twin. Walk on: a starlight twin of your pick stays to finish that rock, and the pieces follow you.', 7000);
   }
@@ -662,7 +697,7 @@ const feats = (() => {
     let b = false; try { let g = null; for (const pd of navigator.getGamepads()) if (pd?.connected && pd.buttons.length >= 10 && (!g || pd.mapping === 'standard')) { g = pd; if (pd.mapping === 'standard') break; } b = !!g && (g.buttons[1].pressed || g.buttons[1].value > .5); } catch { }
     b = b || (typeof keys !== 'undefined' && keys.has('KeyC')); if (b && !dash.prev) tryDash(); dash.prev = b;
     if (state.play && !state.panel) dash.cd = Math.max(0, dash.cd - dt); dashHud();
-    chunkStep(dt); twinStep(dt); bellStep(dt); heatStep(dt); fanStep(dt); loopStep(dt); gear.step(dt); more.step(dt); folds.step(t, dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
+    chunkStep(dt); twinStep(dt); if (STAR) STAR.step(dt); bellStep(dt); heatStep(dt); fanStep(dt); loopStep(dt); gear.step(dt); more.step(dt); folds.step(t, dt); streakStep(dt); FL.step(t, dt); sparks.step(dt); puffs.step(dt);
     for (const r of rings) { if (r.t > .6) { r.m.visible = false; continue; } r.t += dt; if (r.t < 0) continue; const k = r.t / .6; r.m.visible = true; const sc = .6 + (r.R * 1.1) * (1 - Math.pow(1 - k, 2.4)); r.m.scale.set(sc, sc * 1.5, sc); r.m.material.opacity = .9 * (1 - k * k); }
   });
 
@@ -690,5 +725,6 @@ const feats = (() => {
     p_float: () => { const g = new T.Group(); [[0, 0, 0], [.55, .32, -.2], [-.5, .5, .15]].forEach(o => { const m = new T.Mesh(FL.geo, MAT.prop); m.position.set(...o); g.add(m); }); return [g, .5, .15]; },
   };
   if (folds.on) Object.assign(models, folds.models(PV, boot));
-  return { folds, gear, more, earnWings: n => gear.earn(n), wings: { owned: () => gear.owned(), worn: () => (gear.owned().includes(S.plume) ? S.plume : gear.owned()[0] || ''), wear: n => gear.wear(n) }, twin, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
+  if (STAR) for (let i = 1; i < hero.pickLevels.length; i++) models['t_pick' + i] = () => { const g = new T.Group(), m = hero.pickLevels[i].clone(); m.visible = true; m.layers.set(0); m.position.set(0, 0, 0); m.rotation.set(-.8, 0, 0); g.add(m); return [g, 1.9, .2]; }; // laid corner to corner, so the whole pick fits its square
+  return { folds, gear, more, earnWings: n => gear.earn(n), wings: { owned: () => gear.owned(), worn: () => (gear.owned().includes(S.plume) ? S.plume : gear.owned()[0] || ''), wear: n => gear.wear(n) }, twin, star: STAR, bell, heat, models, dash, cloud, lance, met, impact, tryDash, get balloons() { return FL.n; }, get block() { return block; }, set block(f) { block = f; } };
 })();

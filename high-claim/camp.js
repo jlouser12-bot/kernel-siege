@@ -44,6 +44,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
     const w = choose(), b = S.bundle; let yaw = 2.2, ore = ''; const up = b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260);
     if (b && !up) { if (h2(b, w.p) > .8) yaw = Math.atan2(b.x - w.p.x, b.z - w.p.z); state.camPitch = clamp((w.p.y - b.y) * .01 + .16, -.05, .35); }
     if (state.lost) ore = up ? ' Your ore is where you last stood, under the light.' : ' Your ore is under the light.'; else if (b) ore = ' Your dropped ore is still under the light.';
+    stickT = 1.5;
     return { p: w.p, yaw, kind: w.kind, text: `You fell. You came round ${WORDS[w.kind]}.${ore}` };
   }
 
@@ -84,5 +85,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   })();
 
   tick.push(t => { if (!S) return; flag(t); if (!state.play) return; watch(t); const k = keyOf(lastCamp); if (lastCamp && k !== kept) { const drift = lastCamp === last; /* the same place, moving: a deck that travels. Written along, but not a reason to save */ last = lastCamp; kept = k; const c = rec(); c.p = [r2(lastCamp.x), r2(lastCamp.y), r2(lastCamp.z)]; if (lastCamp.ring) c.r = 1; else delete c.r; if (lastCamp.sh) c.s = lastCamp.sh; else delete c.s; if (!drift) Save.dirty = true; } });
-  return { wake, choose, places, restore };
+  /* he may still be holding the stick from before the fall, and he wakes facing his ore, which can be toward the rim: the stick rests until he lets go of it once, or for a second and a half (called from step in main.js) */
+  let stickT = 0; const hold = (x, z, dt) => { if (stickT <= 0) return false; stickT = Math.hypot(x, z) < .15 ? 0 : stickT - dt; return stickT > 0; };
+  return { wake, choose, places, restore, hold };
 })() : null;
