@@ -132,7 +132,7 @@
   // "Pack is full" used to come back every 5 seconds beside loose ore; now every 20, and it names the barge once he owns it
   const toast0 = toast; let fullAt = -1e9;
   toast = function (text, ms) {
-    if (text === 'Pack is full. Unload at the stockpile.') { const now = performance.now(); if (now - fullAt < 20000) return; fullAt = now; if (ST.skiff) return sideToast(`Pack is full. Call the cargo barge with ${state.pad ? 'D-pad right' : 'G'}, or unload at the stockpile.`, 3600); }
+    if (text === 'Pack is full. Unload at the stockpile.') { const now = performance.now(); if (window.calmnotes ? !calmnotes.packFull() : now - fullAt < 20000) return; fullAt = now; if (ST.skiff) return sideToast(`Pack is full. Call the cargo barge with ${state.pad ? 'D-pad right' : 'G'}, or unload at the stockpile.`, 3600); }
     if (text === 'An updraft. Keep your wings open and it carries you up.') { let n = 0; try { n = +localStorage.getItem('highclaim.qol.updraft') || 0; localStorage.setItem('highclaim.qol.updraft', n + 1); } catch (e) { } if (n >= 3) return; } // it came back for every vent after every update
     return sideToast(text, ms);
   };
@@ -159,15 +159,15 @@
       + ' #qtoasts.calm div.urg { border-left-width: .5em; border-left-style: double } #qtoasts.calm b.pg { display: flex; gap: .3em; justify-content: flex-end; margin: .2em -.2em .05em 0; height: .62em } #qtoasts.calm b.pg i { width: .42em; height: .42em; border: .1em solid #fff3e2; border-radius: 50%; opacity: .8 } #qtoasts.calm b.pg i.f { background: #fff3e2; width: 1.15em; border-radius: .3em; opacity: 1 }';
     document.head.appendChild(css); tBox.classList.add('calm');
     const meas = document.createElement('div'), mBox = document.createElement('div'); meas.id = 'qmeasure'; meas.appendChild(mBox); document.getElementById('ui').appendChild(meas);
-    const REPEAT = 150000, now = () => performance.now(), seen = new Map(); const queue = []; let cur = null, fading = null, pumpT = 0, keyAt = -1e9;
-    addEventListener('keydown', () => { keyAt = now(); }, true);
+    const N = window.calmnotes || null; /* calmnotes.js: what kind each message is, and which reminders may speak */ const REPEAT = 150000, now = () => performance.now(), seen = new Map(); const queue = []; let cur = null, fading = null, pumpT = 0, keyAt = -1e9;
+    addEventListener('keydown', e => { if (N && !inMenu() && /^(?:Key[WASD]|Arrow|Space|Shift)/.test(e.code)) return; keyAt = now(); }, true); /* walking and jumping are not questions */
     /* HELD.sofamenu: nothing lies on top of an open menu. What was up when it opened goes back in the line, what comes by itself waits, and the answer to a press is the menu's own bottom line (UI.answer in sofamenu.js) */
     const SOFA = !!(window.HELD && window.HELD.sofamenu); if (SOFA) addEventListener('pointerdown', () => { keyAt = now(); }, true);
     const stepAside = () => { if (!SOFA || !inMenu() || !cur) return; const m = cur, half = now() - m.t0 > dur(m) * .6, from = half ? m.i + 1 : m.i; clearTimeout(m.tm); m.el.remove(); cur = null; if (fading) { fading.remove(); fading = null; }
-      if (!m.small && from < m.pages.length) queue.unshift(from === 0 ? { text: m.text, ms: m.ms, K: m.K, key: m.key, data: m.data } : { text: m.pages.slice(from).join(' '), ms: m.ms }); pump(); };
+      if (!m.small && from < m.pages.length) put(from === 0 ? again(m) : { ...(N ? again(m) : {}), text: m.pages.slice(from).join(' '), ms: m.ms, K: undefined, key: undefined, data: undefined }, 1); pump(); };
     const inMenu = () => typeof state !== 'undefined' && !!state.panel;
-    const pressed = () => { if (now() - keyAt < 350) return true; try { for (const g of navigator.getGamepads()) if (g && g.connected) for (const i of [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15]) if (g.buttons[i] && g.buttons[i].pressed) return true; } catch (e) { } return false; };
-    const hushed = () => !!(window.arrive && window.arrive.quiet) && !inMenu(); // the first moments on a new sky (arrive.js): lines wait, none is lost
+    const pressed = () => { if (now() - keyAt < 350) return true; try { for (const g of navigator.getGamepads()) if (g && g.connected) for (const i of N ? [1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15] : [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15]) if (g.buttons[i] && g.buttons[i].pressed) return true; } catch (e) { } return false; };
+    const hushed = () => (!!(window.arrive && window.arrive.quiet) || !!N && N.quiet()) && !inMenu(); // the first moments on a new sky (arrive.js): lines wait, none is lost
     const URG = /picture (dropped|was too slow|is now)|richer picture|Measuring the picture|3D graphics|could not (?:save|start|load)|not saved|save failed|retrying/i;
     const FIRST = /^You fell/; // he needs this one right away (it says where his ore is): it goes to the front of the waiting line, and is never held back as a repeat
     const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -187,6 +187,11 @@
           if (c == null) { const w = s.split(' '); let n = w.length - 1; while (n > 1 && !fits(w.slice(0, n).join(' ') + '…')) n--; pages.push(w.slice(0, n).join(' ') + '…'); s = w.slice(n).join(' '); } else { pages.push(s.slice(0, c)); s = s.slice(c).trim(); } }
         p = s; }
       if (p) pages.push(p); return pages; };
+    /* with calmnotes: the waiting line stands in order of kind (danger, his act, news, reminder); front = before the others of its kind */
+    const rank = m => m.small ? 4 : N.RANK[m.kind] ?? 2, put = (m, front) => { if (!N) { front ? queue.unshift(m) : queue.push(m); return; } m.at ??= now(); const r = rank(m); let i = 0; while (i < queue.length && (front ? rank(queue[i]) < r : rank(queue[i]) <= r)) i++; queue.splice(i, 0, m); };
+    const again = c => ({ text: c.text, ms: c.ms, K: c.K, key: c.key, data: c.data, kind: c.kind, brief: c.brief, keys: c.keys, visit: c.visit }), reading = m => Math.max(2000, 1300 + m.pages[m.i].length * 40);
+    const late = m => { if (!N) return ''; if (m.brief && now() - m.at > 8000) return 'no longer true'; if (m.kind === 'remind' && (now() - m.at > N.WAIT || m.visit !== N.visit)) return 'he has moved on'; return ''; };
+    const hurry = () => { const m = cur; if (!N || !m || !m.el.isConnected || m.i < m.pages.length - 1) return; clearTimeout(m.tm); m.tm = setTimeout(() => step(m), Math.max(60, Math.min(dur(m), reading(m)) - (now() - m.t0))); };
     const dur = m => { const n = m.pages[m.i].length; if (queue.length) return Math.max(2000, 1300 + n * 40); const read = Math.max(2400, 1800 + n * 45); return m.pages.length > 1 ? read : Math.max(read, Math.min(m.ms, 9000)); }; // others waiting: reading time only
     // with a menu open the old spot is behind the panel, so the box sits on the panel's top right corner, over the empty end of its title row
     const place = () => { const p = document.getElementById('panel'), ui = document.getElementById('ui'); if (!inMenu() || !p || p.hidden) { if (tBox.style.cssText) tBox.style.cssText = ''; if (tBox.parentNode !== ui) ui.appendChild(tBox); return; }
@@ -197,28 +202,33 @@
     const arm = m => { clearTimeout(m.tm); m.tm = setTimeout(() => step(m), dur(m)); };
     const show = m => { clearTimeout(pumpT); place(); if (fading) { fading.remove(); fading = null; }
       let e = cur && cur.el.isConnected ? cur.el : null; if (cur) clearTimeout(cur.tm); if (!e) { e = document.createElement('div'); tBox.appendChild(e); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); }
-      m.el = e; m.pages = paginate(m.text, m.small); m.i = 0; m.t0 = now(); cur = m; seen.set(m.text, m.t0); if (seen.size > 300) seen.delete(seen.keys().next().value); paint(m); arm(m); };
+      m.el = e; m.pages = paginate(m.text, m.small); m.i = 0; m.t0 = now(); cur = m; if (N && m.keys) N.said(m.keys); seen.set(m.text, m.t0); if (seen.size > 300) seen.delete(seen.keys().next().value); paint(m); arm(m); };
     const step = m => { if (cur !== m) return; if (!m.el.isConnected) { cur = null; return pump(); }
       if (m.i < m.pages.length - 1) { m.i++; m.el.classList.add('turn'); setTimeout(() => { if (cur !== m) return; paint(m); }, 170); m.t0 = now(); return arm(m); }
       const e = m.el; cur = null; fading = e; e.gone = 1; e.classList.remove('on'); setTimeout(() => { e.remove(); if (fading === e) fading = null; }, 420); pumpT = setTimeout(pump, queue.length ? 440 : 560); };
-    const pump = () => { clearTimeout(pumpT); if (cur && !cur.el.isConnected) cur = null; if (cur || !queue.length) return; if (inMenu() || hushed()) { pumpT = setTimeout(pump, 400); return; } if (fading && fading.isConnected) { pumpT = setTimeout(pump, 150); return; } show(queue.shift()); };
+    const pump = () => { clearTimeout(pumpT); if (cur && !cur.el.isConnected) cur = null; if (cur || !queue.length) return; if (inMenu() || hushed()) { pumpT = setTimeout(pump, 400); return; } if (fading && fading.isConnected) { pumpT = setTimeout(pump, 150); return; } while (N && queue.length && late(queue[0])) { const x = queue.shift(); N.drop(x.text, late(x)); } if (queue.length) show(queue.shift()); };
     const urgent = (text, ms) => { let e = [...tBox.children].find(c => c.classList.contains('urg') && !c.gone); if (!e) { e = document.createElement('div'); e.className = 'urg'; tBox.insertBefore(e, tBox.firstChild); requestAnimationFrame(() => e.classList.add('on')); setTimeout(() => e.classList.add('on'), 60); } e.textContent = text;
       clearTimeout(e.tm); e.tm = setTimeout(() => { e.gone = 1; e.classList.remove('on'); setTimeout(() => e.remove(), 450); }, Math.max(ms, 1800 + text.length * 45)); };
     const say = (text, ms = 2400) => { text = String(text); if (URG.test(text)) return urgent(text, ms);
       const m = { text, ms };
       if (/^Saved .+ · Picture: /.test(text)) { const fact = text.replace(/^Saved on this device\. Checking your account…/, 'Saved to your account'); let o = null; try { o = JSON.parse(localStorage.getItem('highclaim.qol.saveline')); } catch (e) { } if (o && o.x === fact && Date.now() - o.t < 12 * 3600e3) return; try { localStorage.setItem('highclaim.qol.saveline', JSON.stringify({ x: fact, t: Date.now() })); } catch (e) { } m.small = 1; m.ms = 3500; }
+      let n = null; if (N && !m.small) { n = N.row(text); m.kind = n.kind; m.brief = n.brief; m.visit = N.visit; const gone = N.outdates(text);
+        if (gone) { for (let i = queue.length - 1; i >= 0; i--) if (gone(queue[i].text)) { N.drop(queue[i].text, 'overtaken'); queue.splice(i, 1); } if (cur && gone(cur.text)) cur.gone = 1; }
+        if (n.kind === 'remind') { const why = N.hold(n); if (why) return N.drop(text, why); m.keys = [n.key]; } }
       let mm = null; for (const K of KINDS) if ((mm = K.re.exec(text))) { m.K = K; m.key = K.k; m.data = {}; K.add(mm, m.data); m.text = K.text(m.data); break; }
-      const fold = x => { if (!m.K) return; m.K.add(mm, x.data); x.text = m.K.text(x.data); };
-      if (cur && cur.el.isConnected && (m.key ? cur.key === m.key : cur.text === m.text)) { if (m.K) { fold(cur); cur.pages = paginate(cur.text); cur.i = 0; seen.set(cur.text, now()); paint(cur); } cur.ms = Math.max(cur.ms, m.ms); cur.t0 = now(); return arm(cur); } // already up: it stays a little longer
+      const fold = x => { if (m.keys) x.keys = [...new Set([...(x.keys || []), ...m.keys])]; if (!m.K) return; m.K.add(mm, x.data); x.text = m.K.text(x.data); };
+      if (cur && cur.el.isConnected && (m.key ? cur.key === m.key : cur.text === m.text)) { if (m.K) { fold(cur); if (N && cur.keys) N.said(cur.keys); cur.pages = paginate(cur.text); cur.i = 0; seen.set(cur.text, now()); paint(cur); } cur.ms = Math.max(cur.ms, m.ms); cur.t0 = now(); return arm(cur); } // already up: it stays a little longer
       const w = queue.find(x => m.key ? x.key === m.key : x.text === m.text); if (w) return fold(w); // already waiting
       const inside = SOFA && inMenu() && UI.answer && !document.getElementById('panel').hidden; if (inside && !m.small && pressed()) return UI.answer(m.text, m.ms);
-      const reply = !inside && !m.small && (inMenu() || !hushed() && pressed());
-      if (!reply && !(m.K && m.K.event) && !FIRST.test(m.text)) { const s = seen.get(m.text); if (s && now() - s < REPEAT) return; }
+      const danger = !!N && m.kind === 'danger' && !inMenu(), reply = !inside && !m.small && m.kind !== 'remind' && (danger || inMenu() || (!hushed() || !!N && N.quiet() && !(window.arrive && window.arrive.quiet)) && pressed());
+      if (!reply && !(n && n.event) && !(m.K && m.K.event) && !FIRST.test(m.text)) { const s = seen.get(m.text); if (s && now() - s < REPEAT) return; }
+      if (N && !reply) { put(m); const c = cur && cur.el.isConnected ? cur : null; /* what he just did cuts a reminder short; anything else lets the line that is up be read, no longer */
+        if (c && m.kind === 'act' && c.kind === 'remind' && !hushed()) { if (now() - c.t0 < reading(c) * .6 && !c.i) put(again(c), 1); queue.splice(queue.indexOf(m), 1); return show(m); } if (!hushed()) hurry(); return pump(); }
       if (!reply) { if (FIRST.test(m.text)) { let i = 0; while (i < queue.length && FIRST.test(queue[i].text)) i++; queue.splice(i, 0, m); } else queue.push(m); return pump(); }
       const c = cur && cur.el.isConnected ? cur : null; // an answer to his press takes the box now; what it cuts short goes back to the front of the line
-      if (c && !c.reply && !c.small) { const half = now() - c.t0 > dur(c) * .6, from = half ? c.i + 1 : c.i; if (from < c.pages.length) queue.unshift(from === 0 ? { text: c.text, ms: c.ms, K: c.K, key: c.key, data: c.data } : { text: c.pages.slice(from).join(' '), ms: c.ms }); }
+      if (c && (!c.reply || danger) && !c.small && !(N && c.gone)) { const half = now() - c.t0 > (N ? Math.min(dur(c), reading(c)) : dur(c)) * .6, from = half ? c.i + 1 : c.i; if (from < c.pages.length) put(from === 0 ? again(c) : { ...(N ? again(c) : {}), text: c.pages.slice(from).join(' '), ms: c.ms, K: undefined, key: undefined, data: undefined }, 1); }
       m.reply = 1; show(m); };
-    window.QOL_MSG = { queue, /* take the box down now and tell that line again later */ hush() { const c = cur; if (!c || !c.el.isConnected || c.small) return; clearTimeout(c.tm); queue.unshift({ text: c.text, ms: c.ms, K: c.K, key: c.key, data: c.data }); cur = null; fading = c.el; c.el.gone = 1; c.el.classList.remove('on'); setTimeout(() => { c.el.remove(); if (fading === c.el) fading = null; }, 420); pumpT = setTimeout(pump, 560); }, waiting: () => queue.length, get now() { return cur ? cur.pages[cur.i] : ''; }, paginate, say, /* a line that is no longer true leaves the box and the waiting line */ forget: k => { for (let i = queue.length - 1; i >= 0; i--) if (queue[i].key === k) queue.splice(i, 1); if (cur && cur.key === k) { clearTimeout(cur.tm); cur.i = cur.pages.length - 1; step(cur); } } };
+    window.QOL_MSG = { queue, /* take the box down now and tell that line again later */ hush() { const c = cur; if (!c || !c.el.isConnected || c.small) return; clearTimeout(c.tm); put(again(c), 1); cur = null; fading = c.el; c.el.gone = 1; c.el.classList.remove('on'); setTimeout(() => { c.el.remove(); if (fading === c.el) fading = null; }, 420); pumpT = setTimeout(pump, 560); }, waiting: () => queue.length, get now() { return cur ? cur.pages[cur.i] : ''; }, paginate, say, /* a line that is no longer true leaves the box and the waiting line */ forget: k => { for (let i = queue.length - 1; i >= 0; i--) if (queue[i].key === k) queue.splice(i, 1); if (cur && cur.key === k) { clearTimeout(cur.tm); cur.i = cur.pages.length - 1; step(cur); } } };
     return say;
   })();
   const sideToast = calmToast || stackToast;

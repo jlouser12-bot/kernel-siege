@@ -574,10 +574,10 @@ rewards.mod((() => {
       geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(idx);
       const m = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, opacity: 0 })); m.frustumCulled = false; m.userData.keep = true; m.renderOrder = -5; m.visible = false; scene.add(m); R3.push(m); }
   }
-  M.load = on => { if (on) build(); for (const m of R3) m.visible = false; amt = 0; };
+  M.load = on => { if (typeof HIGHNIGHT !== 'undefined' && HIGHNIGHT) HIGHNIGHT.own = 0; if (on) build(); for (const m of R3) m.visible = false; amt = 0; };
   M.grant = () => { build(); if (typeof feats !== 'undefined' && feats.earnWings) try { feats.earnWings('aurora'); } catch (e) {} };
   M.tick = (t, dt) => {
-    build(); const want = U.uNight.value > .45 ? 1 : 0; amt = clamp(amt + (want ? dt * .12 : -dt * .3)); const on = amt > .003;
+    build(); const want = U.uNight.value > .45 ? 1 : 0; amt = clamp(amt + (want ? dt * .12 : -dt * .3)); if (typeof HIGHNIGHT !== 'undefined' && HIGHNIGHT) { HIGHNIGHT.own = amt; for (const m of R3) m.visible = false; return; } /* highnight.js draws it, all round the sky */ const on = amt > .003;
     R3.forEach((m, r) => { m.visible = on; if (!on) return; m.material.opacity = amt * (.75 + .25 * Math.sin(t * .23 + r * 2)); const p = m.geometry.attributes.position.array, cx = camera.position.x, cz = camera.position.z, base = Math.max(camera.position.y + 90, 150), a0 = r * 2.1 + .4, rad = 330 + r * 60;
       for (let i = 0; i <= SEG; i++) { const u = i / SEG, a = a0 + (u - .5) * 1.5, w = Math.sin(u * 9 + t * .17 + r * 3) * 26 + Math.sin(u * 23 - t * .11 + r) * 9, x = cx + Math.sin(a) * (rad + w), z = cz + Math.cos(a) * (rad + w), y = base + r * 22 + Math.sin(u * 6 + t * .13 + r) * 12, h = 95 + Math.sin(u * 13 + t * .21 + r * 2) * 32; const k = i * 9, sx = Math.sin(a), cz2 = Math.cos(a); p[k] = x; p[k + 1] = y - 14; p[k + 2] = z; p[k + 3] = x + sx * 2; p[k + 4] = y + 6; p[k + 5] = z + cz2 * 2; p[k + 6] = x + sx * 16; p[k + 7] = y + h; p[k + 8] = z + cz2 * 16; }
       m.geometry.attributes.position.needsUpdate = true; });

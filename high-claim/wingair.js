@@ -51,13 +51,14 @@ const wispGeo = (() => { const SEG = 18, g = new T.PlaneGeometry(1, WL, 4, SEG),
   const kindAt = y => y > 250 && y < 290 ? 'ash' : y > 210 ? 'leaf' : y > 168 ? 'snow' : y > 118 ? 'seed' : 'leaf';
   let nv = -1, scan = 0, stream = null; const list = [], fr = new T.Frustum(), pm = new T.Matrix4(), sp = new T.Sphere();
   const hide = () => { stream = scene.children.find(o => o.name === 'stream-wisps') || null; for (const o of scene.children) if (o.isMesh && (o.geometry === ventGeo || o.geometry === ventFoot) && o.material.visible) o.material.visible = false; };
+  const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }; // only what is in use goes to the graphics chip
   function drafts(t, dt) {
     { const k = U.uNight.value; airMat.color.setRGB(lerp(1, .3, k), lerp(1, .38, k), lerp(1, .56, k)); airMat.opacity = lerp(1, .82, k); if (stream) stream.material.color.copy(airMat.color); } // moonlit at night, never a lamp
     if (vents.length !== nv) { nv = vents.length; hide(); }
     if ((scan -= dt) <= 0) { scan = .4; list.length = 0; for (const v of vents) if (v.y0 > -900) { v.wd = Math.hypot(v.x - cp.x, clamp(cp.y, v.y0, v.y1) - cp.y, v.z - cp.z); if (v.wd < FARV) list.push(v); } list.sort((a, b) => a.wd - b.wd); if (list.length > NV) list.length = NV; }
     fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); let n = 0, b = 0, bk = 0, kind = list[0] ? kindAt((list[0].y0 + list[0].y1) / 2) : 'leaf';
     if (S) for (const v of list) { if (!ST.glide || v.gate && !v.gate()) continue; const H = v.y1 - v.y0, R = v.r || 4.2, d = Math.hypot(v.x - cp.x, v.z - cp.z); sp.center.set(v.x, (v.y0 + v.y1) / 2, v.z); sp.radius = H / 2 + 6; if (!fr.intersectsSphere(sp)) continue;
-      const far = clamp(d / 36, 1, 3.2), tall = lerp(1, 1.55, smooth(30, 80, d)) * (H < 14 ? .55 : 1), M = Math.min(PER - 6, 5 + Math.round(H / 5)), ph = v.x * .37 + v.z * .21, yaw0 = Math.atan2(cp.x - v.x, cp.z - v.z), out = 1 - smooth(FARV * .8, FARV, d);
+      const far = clamp(d / 26, 1, 4.6) * lerp(1, 1.25, U.uNight.value * smooth(40, 80, d)), tall = lerp(1, 2, smooth(28, 80, d)) * (H < 14 ? .55 : 1), M = Math.min(PER - 6, 5 + Math.round(H / 5)), ph = v.x * .37 + v.z * .21, yaw0 = Math.atan2(cp.x - v.x, cp.z - v.z), out = 1 - smooth(FARV * .8, FARV, d);
       const rate = clamp(26 / H, .8, 2.2);
       for (let i = 0; i < M && n < PER * NV; i++) { const g = (t * (.085 + (i % 3) * .012) * rate + i / M + ph) % 1, F = g < 0 ? g + 1 : g, a = i * 2.4 + ph + F * .9, q = R * lerp(1.05, .7, smooth(0, .35, F)) * (i % 4 === 3 ? .3 : 1), x = v.x + Math.sin(a) * q, z = v.z + Math.cos(a) * q, y = lerp(v.y0 + 2, v.y1, F), cd = Math.hypot(x - cp.x, y - cp.y, z - cp.z), fade = smooth(0, .2, F) * (1 - smooth(.74, 1, F)) * smooth(4, 12, cd) * out; if (fade < .04) continue;
         D3.set(Math.cos(a) * .13 - Math.sin(a) * .05, 1, -Math.sin(a) * .13 - Math.cos(a) * .05); lay(n++, x, y, z, (1.25 + (i % 3) * .4) * far * fade, (.7 + (i % 2) * .4) * (.5 + .5 * fade) * tall); }
@@ -67,7 +68,7 @@ const wispGeo = (() => { const SEG = 18, g = new T.PlaneGeometry(1, WL, 4, SEG),
       if (d < 90 && bk < NB && kindAt((v.y0 + v.y1) / 2) === kind) { bk++; const K = BITS[kind], sz = K.s * clamp(d / 22, 1, 2.6); for (let i = 0; i < PB; i++) { const f = (t * (.075 + (i % 5) * .013) * clamp(26 / H, .8, 2.2) + i * .377 + ph) % 1, F = f < 0 ? f + 1 : f, a = i * 1.7 + ph + F * (4 + i % 3), q = R * (.25 + .75 * ((i * .618) % 1)) * (1.15 - .3 * F), s = sz * (.75 + .5 * ((i * .37) % 1)) * smooth(0, .1, F) * (1 - smooth(.86, 1, F)); if (s < .02) continue;
           dm.position.set(v.x + Math.sin(a) * q, lerp(v.y0 + .3, v.y1 + 1, F), v.z + Math.cos(a) * q); if (dm.position.distanceTo(cp) < 2.4) continue; dm.rotation.set(t * (.9 + i % 3 * .3) + i, a, Math.sin(t * 1.3 + i) * .9); dm.scale.setScalar(s); dm.updateMatrix(); bm.setMatrixAt(b, dm.matrix); bm.setColorAt(b++, K.c[i % K.c.length]); } } }
     if (first > 0) { first--; if (!n) { dm.position.set(cp.x, cp.y - 30, cp.z); dm.scale.setScalar(.001); dm.updateMatrix(); wm.setMatrixAt(n++, dm.matrix); } if (!b) { bm.setMatrixAt(0, dm.matrix); bm.setColorAt(b++, C('#ffffff')); const G = Object.keys(BITS); bm.geometry = BITS[G[first % G.length]].g; } } else bm.geometry = BITS[kind].g; // every shape is on the graphics chip before play
-    wm.count = n; wm.visible = n > 0; bm.count = b; bm.visible = b > 0; if (n) wm.instanceMatrix.needsUpdate = true; if (b) { bm.instanceMatrix.needsUpdate = true; bm.instanceColor.needsUpdate = true; } }
+    wm.count = n; wm.visible = n > 0; bm.count = b; bm.visible = b > 0; if (n) send(wm.instanceMatrix, n); if (b) { send(bm.instanceMatrix, b); send(bm.instanceColor, b); } }
   tick.push(drafts);
   return { tm, wm, bm, BITS, list, get work() { return work; } };
 })();

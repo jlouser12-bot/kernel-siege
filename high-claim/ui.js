@@ -194,7 +194,7 @@ const UI = {
     const put = (id, html) => { const e = $(id); if (QUIET && e.quiet === html) return; e.quiet = html; morph(e, html); e.querySelectorAll('img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv))); };
     put('pack', `<div class="hh">Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b></div>` + (pc ? `<div class="hg">${ord(S.pack)}</div>` : ''));
     const base = ord(S.stock); $('base').hidden = !hub || !base; if (!(QUIET && UI.calmBase)) put('base', `<div class="hh">At base</div><div class="hg">${base}</div>`); /* the calm box in qol.js fills it instead */
-    if (!QUIET || this.promptWas !== prompt) { this.promptWas = prompt; $('prompt').innerHTML = prompt; } $('prompt').classList.toggle('on', !!prompt);
+    if (!QUIET || this.promptWas !== prompt) { this.promptWas = prompt; if (prompt || !window.calmnotes) $('prompt').innerHTML = prompt; else calmnotes.fade($('prompt')); } $('prompt').classList.toggle('on', !!prompt);
     { const gt = ''; /* Josh, build 65: the to-do never shows during play; it is at the top of the pause menu */ if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
     put('goal', goal ? `Suggested: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : '');
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
