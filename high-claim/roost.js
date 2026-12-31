@@ -149,7 +149,7 @@ const roost = (() => {
     const quick = !!state.zip || !!state.skiff || !!state.launch || hero.glide > .5 || state.falling || !!state.ride; r.home = dist < 27 && hero.grounded && !quick ? r.home + dp : dist > 32 || quick ? 0 : r.home; r.cd -= dp;
     if (r.on && o.mode !== 'nest' && o.mode !== 'hop') release();
     if (!r.on && o.mode === 'follow' && !g.stay && at.step && hero.grounded && !quick) { const calm = !o.act && !o.prac && !o.spurt && !o.find && !(o.greetT > 0) && !state.panel && o.pos.distanceTo(p) < 26;
-      if (at.step > (g.roost | 0) && dist < ROOST.near && calm && r.home > 1.5) { o.roam = null; o.mode = 'nest'; o.perched = 0; start(1); }
+      if (at.step > (g.roost | 0) && dist < ROOST.near && calm && r.home > 1.5 && (!window.stage || stage.ask('roost'))) { o.roam = null; o.mode = 'nest'; o.perched = 0; start(1); }
       else if (calm && !(hero.mine > .3) && r.cd <= 0 && !griffinHungry(o)) { const n = nightNow(), flies = n && o.ff && o.ff.P && o.ff.out > .5; if (r.home > (n ? flies ? ROOST.night.flies : ROOST.night.wait : ROOST.day.wait)) { o.roam = null; o.mode = 'nest'; o.perched = 0; start(0); r.stay = n ? 1e9 : lerp(...ROOST.day.rest, Math.random()); } } }
     if (r.on && !g.stay) { if (dist > 30 || quick) { release(); r.cd = 20; o.mode = (g.stage | 0) ? 'fly' : 'follow'; if (g.stage | 0) { o.flyTo = null; o.fv.set(0, 2.5, 0); } else { o.pos.y = main.at(o.pos.x, o.pos.z); } } } }
   const griffinHungry = o => o.asking ? o.asking() : false;

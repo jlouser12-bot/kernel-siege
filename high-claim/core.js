@@ -7,11 +7,19 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 function rng(seed) { let s = seed * 7919 + 13 | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const hash3 = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647 ^ 0x5bd1e995) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+/* noise() is called several million times while the islands are raised. Written out flat, with the shared parts worked out once and the
+   corners it does not need left out (y or z on a whole number), it gives the same numbers to the last bit in a third of the time. */
+const mixH = h => { h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 function noise(x, y = 0, z = 0) { // smooth value noise, -1..1
-  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
-  const f = t => t * t * t * (t * (t * 6 - 15) + 10), u = f(x - X), v = f(y - Y), w = f(z - Z);
-  const L = (dz) => lerp(lerp(hash3(X, Y, Z + dz), hash3(X + 1, Y, Z + dz), u), lerp(hash3(X, Y + 1, Z + dz), hash3(X + 1, Y + 1, Z + dz), u), v);
-  return lerp(L(0), L(1), w) * 2 - 1;
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), tx = x - X, ty = y - Y, tz = z - Z, HZ = 2147483647 ^ 0x5bd1e995;
+  const u = tx * tx * tx * (tx * (tx * 6 - 15) + 10), v = ty * ty * ty * (ty * (ty * 6 - 15) + 10), w = tz * tz * tz * (tz * (tz * 6 - 15) + 10);
+  const x0 = Math.imul(X, 374761393), x1 = Math.imul(X + 1, 374761393), y0 = Math.imul(Y, 668265263), y1 = Math.imul(Y + 1, 668265263);
+  let k = Math.imul(Z, HZ), a = mixH(x0 + y0 + k | 0), b, r; a = a + (mixH(x1 + y0 + k | 0) - a) * u;
+  if (v !== 0) { b = mixH(x0 + y1 + k | 0); b = b + (mixH(x1 + y1 + k | 0) - b) * u; a = a + (b - a) * v; }
+  if (w === 0) return a * 2 - 1;
+  k = Math.imul(Z + 1, HZ); r = mixH(x0 + y0 + k | 0); r = r + (mixH(x1 + y0 + k | 0) - r) * u;
+  if (v !== 0) { b = mixH(x0 + y1 + k | 0); b = b + (mixH(x1 + y1 + k | 0) - b) * u; r = r + (b - r) * v; }
+  return (a + (r - a) * w) * 2 - 1;
 }
 const fbm = (x, y, z, o = 3) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * noise(x, y, z); x = x * 2.03 + 7; y = y * 2.03 + 3; z = z * 2.03 + 5; a *= .5; } return s; };
 
@@ -113,19 +121,31 @@ const flat = (o = {}, p = {}) => patch(new T.MeshLambertMaterial({ vertexColors:
 /* ---------- geometry helpers ---------- */
 // Smooth shading: every corner takes the average direction of the faces that meet there, except across
 // edges sharper than `deg`, so round things look round and boxes keep their edges.
+/* Same result as the plain way (a list of corners per place, every pair compared), written for speed: places are found through a table of
+   whole numbers instead of written-out names, and each face's length is worked out once. */
+function hyp3(x, y, z) { x = Math.abs(x); y = Math.abs(y); z = Math.abs(z); const m = x > y ? (x > z ? x : z) : (y > z ? y : z); if (!(m > 0) || m === Infinity) return Math.hypot(x, y, z); let s, c = 0, p, n, t = 0; n = x / m; s = n * n; p = s; c = p - s; t = p; n = y / m; s = n * n - c; p = t + s; c = (p - t) - s; t = p; n = z / m; s = n * n - c; t = t + s; return Math.sqrt(t) * m; }
+const SN = { n: 0, cap: 0 }; /* working space, kept between calls while the islands are built and let go once play has begun (warm.js) */
 function smoothN(g, deg = 65) {
-  const p = g.attributes.position, n = p.count, cos = Math.cos(deg * Math.PI / 180), fx = new Float32Array(n * 3), out = new Float32Array(n * 3), a = V3(), b = V3(), c = V3(), map = new Map();
-  for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c); for (let j = i; j < i + 3; j++) { fx[j * 3] = b.x; fx[j * 3 + 1] = b.y; fx[j * 3 + 2] = b.z; } }
-  for (let i = 0; i < n; i++) { const k = Math.round(p.getX(i) * 2e3) + '_' + Math.round(p.getY(i) * 2e3) + '_' + Math.round(p.getZ(i) * 2e3); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i); }
-  for (const l of map.values()) for (const i of l) {
-    const x = fx[i * 3], y = fx[i * 3 + 1], z = fx[i * 3 + 2], li = Math.hypot(x, y, z) || 1; let sx = 0, sy = 0, sz = 0;
-    for (const j of l) { const u = fx[j * 3], v = fx[j * 3 + 1], w = fx[j * 3 + 2], lj = Math.hypot(u, v, w); if (lj && (x * u + y * v + z * w) / (li * lj) >= cos) { sx += u; sy += v; sz += w; } }
-    const s = Math.hypot(sx, sy, sz) || 1; out[i * 3] = sx / s; out[i * 3 + 1] = sy / s; out[i * 3 + 2] = sz / s;
+  const p = g.attributes.position, n = p.count, cos = Math.cos(deg * Math.PI / 180), out = new Float32Array(n * 3); let cap = 64; while (cap < n * 2) cap <<= 1; const mask = cap - 1;
+  if (SN.n < n) { SN.n = Math.max(n, 3000); SN.fx = new Float32Array(SN.n * 3); SN.len = new Float64Array(SN.n); SN.Q = new Float64Array(SN.n * 3); SN.last = new Int32Array(SN.n); SN.next = new Int32Array(SN.n); SN.own = new Int32Array(SN.n); } if (SN.cap < cap) SN.head = new Int32Array(SN.cap = cap);
+  const { fx, len, Q, last, next, own, head } = SN; head.fill(-1, 0, cap);
+  let A = p.array; if (p.isInterleavedBufferAttribute || p.itemSize !== 3 || p.normalized || !(A instanceof Float32Array)) { A = new Float64Array(n * 3); for (let i = 0; i < n; i++) { A[i * 3] = p.getX(i); A[i * 3 + 1] = p.getY(i); A[i * 3 + 2] = p.getZ(i); } }
+  for (let i = 0, o = 0; i < n; i += 3, o += 9) {
+    const ax = A[o], ay = A[o + 1], az = A[o + 2], bx = A[o + 3] - ax, by = A[o + 4] - ay, bz = A[o + 5] - az, cx = A[o + 6] - ax, cy = A[o + 7] - ay, cz = A[o + 8] - az;
+    fx[o] = fx[o + 3] = fx[o + 6] = by * cz - bz * cy; fx[o + 1] = fx[o + 4] = fx[o + 7] = bz * cx - bx * cz; fx[o + 2] = fx[o + 5] = fx[o + 8] = bx * cy - by * cx; len[i] = len[i + 1] = len[i + 2] = hyp3(fx[o], fx[o + 1], fx[o + 2]);
+  }
+  for (let i = 0, o = 0; i < n; i++, o += 3) { const x = Math.round(A[o] * 2e3), y = Math.round(A[o + 1] * 2e3), z = Math.round(A[o + 2] * 2e3); Q[o] = x; Q[o + 1] = y; Q[o + 2] = z; next[i] = -1; let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h = (h ^ h >>> 15) & mask;
+    for (;;) { const f = head[h]; if (f < 0) { head[h] = last[i] = own[i] = i; break; } const q = f * 3; if (Q[q] === x && Q[q + 1] === y && Q[q + 2] === z || (x !== x || y !== y || z !== z) && String([Q[q], Q[q + 1], Q[q + 2]]) === String([x, y, z])) { next[last[f]] = i; last[f] = i; own[i] = f; break; } h = h + 1 & mask; } }
+  for (let i = 0, o = 0; i < n; i++, o += 3) {
+    const x = fx[o], y = fx[o + 1], z = fx[o + 2], li = len[i] || 1; let sx = 0, sy = 0, sz = 0;
+    for (let j = own[i]; j >= 0; j = next[j]) { const q = j * 3, u = fx[q], v = fx[q + 1], w = fx[q + 2], lj = len[j]; if (lj && (x * u + y * v + z * w) / (li * lj) >= cos) { sx += u; sy += v; sz += w; } }
+    const s = hyp3(sx, sy, sz) || 1; out[o] = sx / s; out[o + 1] = sy / s; out[o + 2] = sz / s;
   }
   g.setAttribute('normal', new T.BufferAttribute(out, 3)); return g;
 }
 // rounder building blocks: enough sides that curves read as curves
-const ICO = (r, d = 0) => new T.IcosahedronGeometry(r, r < .12 ? Math.max(d, 1) : Math.max(d + 1, 2));
+/* the round ball is asked for over a thousand times in a few sizes: each is worked out once and copied */
+const BALLS = new Map(), ICO = (r, d = 0) => { d = r < .12 ? Math.max(d, 1) : Math.max(d + 1, 2); const k = r + '/' + d; let b = BALLS.get(k); if (!b) BALLS.set(k, b = new T.IcosahedronGeometry(r, d)); const g = new T.BufferGeometry(); g.type = b.type; g.parameters = { radius: r, detail: d }; for (const n in b.attributes) { const a = b.attributes[n]; g.setAttribute(n, new T.BufferAttribute(a.array.slice(), a.itemSize)); } return g; };
 const CYL = (a, b, h, n = 8, ...r) => new T.CylinderGeometry(a, b, h, n > 4 ? Math.max(n, 14) : n, ...r);
 const TOR = (R, r, a = 8, b = 16, ...x) => new T.TorusGeometry(R, r, Math.max(a, 8), Math.max(b, 22), ...x);
 function paint(g, fn, glow = 0) { // vertex colours from position; non-indexed, with normals smoothed across soft edges

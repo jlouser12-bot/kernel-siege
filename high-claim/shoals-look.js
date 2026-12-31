@@ -50,7 +50,10 @@ if (window.SH) SH.look = (() => {
 
   /* ---------- dressing ---------- */
   const zoneCol = () => colliders.filter(c => c.r && c.y0 < -20 && c.y0 > -70 && SH.inZone(c.x, c.z)); let ZC = zoneCol();
-  const taken = (x, z, r) => stations.some(s => Math.hypot(s.x - x, s.z - z) < r * 1.6 + 1.6) || nodes.some(n => Math.hypot(n.x - x, n.z - z) < r + 1.7) || SH.bare.some(b => Math.hypot(b.x - x, b.z - z) < b.r + r) || ZC.some(c => Math.hypot(c.x - x, c.z - z) < c.r + r + .7);
+  // the places of everything that takes up room, kept as plain numbers beside the lists (this is asked some thousands of times while the islands are dressed)
+  const flats = new Map(), flatOf = (L, own) => { let f = flats.get(L); if (!f) flats.set(L, f = { x: [], z: [], r: [] }); for (let i = f.x.length; i < L.length; i++) { f.x.push(L[i].x); f.z.push(L[i].z); f.r.push(own ? L[i].r : 0); } return f; };
+  const hit = (f, x, z, m, m2) => { const X = f.x, Z = f.z, R = f.r; for (let i = 0; i < X.length; i++) { const d = R[i] + m + m2, dx = X[i] - x, dz = Z[i] - z; if (dx < d && dx > -d && dz < d && dz > -d && Math.hypot(dx, dz) < d) return true; } return false; };
+  const taken = (x, z, r) => hit(flatOf(stations), x, z, r * 1.6, 1.6) || hit(flatOf(nodes), x, z, r, 1.7) || hit(flatOf(SH.bare, 1), x, z, r, 0) || hit(flatOf(ZC, 1), x, z, r, .7);
   const spot = (isl, r, d0, d1, tries = 30) => { for (let i = 0; i < tries; i++) { const a = R0() * TAU, d = (d0 + R0() * (d1 - d0)) * isl.outline(a), lx = Math.cos(a) * d, lz = Math.sin(a) * d, h = isl.local(lx, lz); if (h < -100 || isl.slope(lx, lz) > .8 || taken(isl.x + lx, isl.z + lz, r)) continue; return [isl.x + lx, isl.y + h, isl.z + lz, a]; } return null; };
   const solid = (x, y, z, r, h) => { const c = { x, z, r, y0: y - 1, y1: y + h }; colliders.push(c); ZC.push(c); };
   const keep = (x, z, r) => SH.bare.push({ x, z, r });

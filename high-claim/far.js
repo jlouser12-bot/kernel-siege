@@ -9,7 +9,7 @@
 const farLight = (() => {
   const isl = makeIsland({ x: 600, y: 270, z: 400, R: 20, depth: 36, detail: 26, seed: 777, hill: .32, warm: .1 }); ISLES.far1 = isl; isl.solo = true; /* gadget files that hand out goals per island skip a solo island */ isl.group.traverse(q => { if (q.isMesh) q.castShadow = false; });
   const at = (lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
-  const grp = new T.Group(), near = new T.Group(); scene.add(grp, near);   // grp: seen from anywhere (the tower). near: only when he is close.
+  const grp = new T.Group(), near = new T.Group(); near.userData.farNear = 1; scene.add(grp, near);   // grp: seen from anywhere (the tower). near: only when he is close.
   const white = C('#f3ecd6'), red = C('#d8433a'), stone = C('#8f8797'), stoneD = C('#5e566b'), wood = C('#8d583f'), woodD = C('#6d4440'), brass = C('#e0b04e'), dark = C('#2a2c3a'), glass = C('#bfe9ff'), slate = C('#56698c');
   const G = g => { if (!g.attributes.glow) g.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return g; };
   const P = [], N = [];   // far parts, near parts
@@ -29,28 +29,34 @@ const farLight = (() => {
   const beamG = new T.ConeGeometry(9, 150, 14, 1, true).rotateZ(Math.PI / 2).translate(75, 0, 0), beamM = new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .1, fog: false, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending });
   const beams = new T.Group(); beams.position.copy(lamp.position); for (const s of [0, Math.PI]) { const b = new T.Mesh(beamG, beamM); b.rotation.y = s; beams.add(b); } beams.visible = false; grp.add(beams);
 
-  /* ---- the keeper's cottage, wall, boat on its davits, bench and telescope ---- */
+  /* ---- the keeper's cottage, wall, boat on its davits, bench and telescope (with HELD.farlook, farlook.js builds all of this instead) ---- */
+  const OLD = !farLook;
+  if (OLD) {
   { const [x, y, z] = at(7, 3); N.push(paint(move(new T.BoxGeometry(4.2, 2.3, 3.2), x, y + 1.15, z, 0, .5, 0), (v, c) => c.copy(white).multiplyScalar(.72 + .2 * clamp((v.y - y) / 2.3))), paint(move(new T.CylinderGeometry(.02, 2.55, 1.7, 4, 1), x, y + 3.15, z, 0, .5 + .785, 0, 1.18, 1, .92), red), paint(move(new T.BoxGeometry(.6, 1.5, .6), x - 1.1, y + 3.4, z + .5), stone), paint(move(new T.BoxGeometry(.8, 1.5, .1), x + 1.75, y + .75, z - .95, 0, .5, 0), woodD), paint(move(new T.BoxGeometry(.7, .6, .08), x + .55, y + 1.3, z - 1.62, 0, .5, 0), glass, .5));
     colliders.push({ x, z, r: 2.5, y0: y - 1, y1: y + 4 }); }
   for (let i = 0; i < 16; i++) { const a = 2.1 + i * .16, r = 16.5, [x, y, z] = at(Math.cos(a) * r, Math.sin(a) * r); if (y < isl.y - 50) continue; N.push(paint(move(rough(new T.BoxGeometry(2.5, .8 + (i % 3) * .15, .6), .12, 1.5, i), x, y + .35, z, 0, -a + 1.57, 0), (v, c) => c.copy(stoneD).lerp(stone, clamp((v.y - y) * 1.3)))); }
   { const [x, y, z] = at(13, -6); for (const s of [-1, 1]) N.push(paint(move(CYL(.07, .09, 2.6, 5), x + s * 1.3, y + 1.3, z), woodD), paint(move(CYL(.05, .05, 1.2, 5), x + s * 1.3, y + 2.5, z + .5, 1.2, 0, 0), woodD), paint(move(CYL(.012, .012, 1.1, 3), x + s * 1.3, y + 1.9, z + 1), white));
     N.push(paint(move(new T.SphereGeometry(1, 10, 6, 0, 6.283, 1.57, 1.57), x, y + 1.55, z + 1, 0, 0, 0, 1.55, .55, .6), (v, c) => c.copy(Math.floor((v.y - y) * 9) % 2 ? wood : woodD)), paint(move(new T.BoxGeometry(2.6, .05, .5), x, y + 1.5, z + 1), wood)); colliders.push({ x, z: z + .5, r: 1.5, y0: y - 1, y1: y + 2.6 }); }
   for (let i = 0; i < 9; i++) { const k = i / 8, lx = lerp(2, -1.9, k) + Math.sin(i * 1.7) * .3, lz = lerp(7.4, -4.3, k), [x, y, z] = at(lx, lz); N.push(paint(move(rough(CYL(.5, .55, .1, 7), .15, 2, 40 + i), x, y + .03, z, 0, i, 0), (v, c) => c.copy(stone).multiplyScalar(.9 + (i % 3) * .06))); }
-  const [bx, by, bz] = at(-13, 5); N.push(paint(move(new T.BoxGeometry(1.8, .1, .5), bx, by + .5, bz, 0, .9, 0), wood), paint(move(new T.BoxGeometry(1.8, .5, .08), bx - .2, by + .85, bz - .16, 0, .9, 0), wood)); for (const s of [-1, 1]) N.push(paint(move(new T.BoxGeometry(.1, .5, .4), bx + s * .5, by + .25, bz + s * .62, 0, .9, 0), woodD));
-  const [sx, sy, sz] = at(-14.5, 2.5); for (let i = 0; i < 3; i++) N.push(paint(move(CYL(.03, .03, 1.5, 4), sx + Math.cos(i * 2.1) * .3, sy + .7, sz + Math.sin(i * 2.1) * .3, Math.sin(i * 2.1) * .4, 0, -Math.cos(i * 2.1) * .4), dark)); N.push(paint(move(CYL(.09, .14, 1.3, 8), sx, sy + 1.55, sz, 0, .5, 1.25), brass));
+  }
+  const [bx, by, bz] = at(-13, 5); if (OLD) N.push(paint(move(new T.BoxGeometry(1.8, .1, .5), bx, by + .5, bz, 0, .9, 0), wood), paint(move(new T.BoxGeometry(1.8, .5, .08), bx - .2, by + .85, bz - .16, 0, .9, 0), wood)); if (OLD) for (const s of [-1, 1]) N.push(paint(move(new T.BoxGeometry(.1, .5, .4), bx + s * .5, by + .25, bz + s * .62, 0, .9, 0), woodD));
+  const [sx, sy, sz] = at(-14.5, 2.5); if (OLD) for (let i = 0; i < 3; i++) N.push(paint(move(CYL(.03, .03, 1.5, 4), sx + Math.cos(i * 2.1) * .3, sy + .7, sz + Math.sin(i * 2.1) * .3, Math.sin(i * 2.1) * .4, 0, -Math.cos(i * 2.1) * .4), dark)); if (OLD) N.push(paint(move(CYL(.09, .14, 1.3, 8), sx, sy + 1.55, sz, 0, .5, 1.25), brass));
   // rest ring by the cottage path
-  const [rx, ry, rz] = at(2, 9); for (let i = 0; i < 8; i++) { const a = i * .785; N.push(paint(move(rough(ICO(.26, 1), .2, 2, 700 + i), rx + Math.cos(a) * 1.3, ry + .1, rz + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), white)); } N.push(paint(move(CYL(.12, .12, .05, 8), rx, ry + .03, rz), brass));
-  const farMesh = new T.Mesh(merge(P.map(G)), MAT.prop); grp.add(farMesh); const nearMesh = new T.Mesh(merge(N.map(G)), MAT.prop); nearMesh.castShadow = true; near.add(nearMesh);
+  const [rx, ry, rz] = at(2, 9); if (OLD) for (let i = 0; i < 8; i++) { const a = i * .785; N.push(paint(move(rough(ICO(.26, 1), .2, 2, 700 + i), rx + Math.cos(a) * 1.3, ry + .1, rz + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), white)); } if (OLD) N.push(paint(move(CYL(.12, .12, .05, 8), rx, ry + .03, rz), brass));
+  const farMesh = new T.Mesh(merge(P.map(G)), MAT.prop); grp.add(farMesh); if (OLD) { const nearMesh = new T.Mesh(merge(N.map(G)), MAT.prop); nearMesh.castShadow = true; near.add(nearMesh); }
+  const LG = [[-8, -12, 1.8], [3, -14, 1.6], [9, -11, 1.8], [15, 1, 1.6], [-15, -4, 1.8], [-6, 14, 1.6], [12, 11, 1.7]]; // where the lightglass stands
+  const look = farLook ? farLook.build({ isl, at, near, tower: [tx, ty, tz], H, scope: [sx, sy, sz], ring: [rx, ry, rz], ore: LG }) : null; if (OLD) {
   // wind-bent pines on the lee side, and grass
   for (const [lx, lz, s, lean] of [[10, 10, 1.25, .16], [12.5, 7.5, .95, .22], [-9, 11, 1.1, .12], [-11.5, -3, .9, .2], [4, 14, .8, .25]]) { const [x, y, z] = at(lx, lz); if (y < isl.y - 50) continue; const m = new T.Mesh(pineGeo, MAT.leaf); m.position.set(x, y - .1, z); m.scale.setScalar(s); m.rotation.set(lean * .6, lx, lean); m.castShadow = true; near.add(m); colliders.push({ x, z, r: .35 * s, y0: y - 1, y1: y + 4 * s }); }
   { const Rr = rng(4242), grass = [], fl = []; for (let i = 0; i < 2600; i++) { const a = Rr() * 6.28, d = Math.sqrt(Rr()) * isl.R * .95, x = Math.cos(a) * d, z = Math.sin(a) * d, h = isl.local(x, z); if (h < -100 || isl.slope(x, z) > .9 || Math.hypot(x + 3, z + 7) < 3.9 || Math.hypot(x - 7, z - 3) < 2.8) continue; const c = isl.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rr() * .3); grass.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: (.6 + Rr() * .6) * .62, ry: Rr() * 6.28, c }); if (Rr() < .03) fl.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: .8 + Rr() * .6, ry: Rr() * 6.28, c: C(['#ffe3a0', '#ffffff', '#ffb08f'][Rr() * 3 | 0]) }); }
     scatter(tuftGeo, MAT.grass, grass, { cast: false, far: 48, thin: 24, parent: near }); scatter(flowerGeo, MAT.plant, fl, { cast: false, far: 80, thin: 38, parent: near }); }
 
+  }
   /* ---- lightglass: tall clear prisms with a warm core. Only here. ---- */
   L6.item('lightglass', { name: 'Lightglass', price: 900, color: '#ffe9a8', glow: true }, move(new T.OctahedronGeometry(.16, 0), 0, 0, 0, 0, 0, 0, .7, 1.5, .7));
   NODE_TYPES.lightglass = { name: 'Lightglass', item: 'lightglass', hp: 46, drops: 2, tier: 7, regrow: 3600, crystal: true };
   const lgGeo = s => merge([0, 1, 2, 3].map(i => G(paint(move(new T.CylinderGeometry(.03, .3 - i * .04, 2.2 - i * .4, 5), Math.cos(i * 1.9) * .2 * (i > 0), 1 - i * .18, Math.sin(i * 1.9) * .2 * (i > 0), Math.sin(i * 1.9) * .22 * (i > 0), s + i, -Math.cos(i * 1.9) * .22 * (i > 0)), (v, c) => c.copy(C('#fff6d8')).lerp(C('#ffb347'), clamp(1 - v.y * 1.1)), .7))));
-  for (const [i, [lx, lz, s]] of [[-8, -12, 1.8], [3, -14, 1.6], [9, -11, 1.8], [15, 1, 1.6], [-15, -4, 1.8], [-6, 14, 1.6], [12, 11, 1.7]].entries()) L6.node('lightglass', 'far1', lx, lz, s, lgGeo(i));
+  for (const [i, [lx, lz, s]] of LG.entries()) L6.node('lightglass', 'far1', lx, lz, s, lgGeo(i));
   if (typeof SCARCE !== 'undefined' && SCARCE.add) SCARCE.add('lightglass');
 
   /* ---- what he can make of it ---- */
@@ -68,9 +74,9 @@ const farLight = (() => {
 
   /* ---- ticking: the wink, the beams, arrival, the ring ---- */
   let told = -99, clock = 0; const C0 = V3(isl.x, isl.y, isl.z);
-  tick.push((t, dt) => { const d = camera.position.distanceTo(C0); near.visible = d < 170; farMesh.visible = d < 1500; clock += dt;
-    const lit = typeof ST !== 'undefined' && !!ST.farLight, night = typeof U !== 'undefined' && U.uNight && U.uNight.value > .5, w = clock % 7;
-    if (lit) { beams.visible = true; beams.rotation.y = clock * .35; beamM.opacity = night ? .13 : .035; glint.material.opacity = night ? .9 : .4; glint.scale.setScalar(Math.max(1.6, d * .012)); lamp.scale.setScalar(1.25); }
+  tick.push((t, dt) => { const d = camera.position.distanceTo(C0); near.visible = d < 170; { /* the sky is a ball 2400 m across its half, set round home; from out here its far side lay beyond the end of sight and left a black hole in the sky toward home. It comes along once he is far out */ const c = camera.position, l = Math.hypot(c.x, c.y, c.z), k = l > 500 ? 1 - 500 / l : 0; if (k || sky.position.x) { sky.position.set(c.x * k, c.y * k, c.z * k); sky.updateMatrix(); } } farMesh.visible = d < 1500; clock += dt;
+    const lit = typeof ST !== 'undefined' && !!ST.farLight, night = typeof U !== 'undefined' && U.uNight && U.uNight.value > .5, w = clock % 7; if (look && S && typeof hero !== 'undefined') look.step(t, dt, d, lit);
+    if (lit) { beams.visible = true; beams.rotation.y = clock * .35; beamM.opacity = (night ? .13 : .035) * (look ? .4 + .6 * smooth(25, 70, d) : 1); glint.material.opacity = night ? .9 : .4; glint.scale.setScalar(Math.max(1.6, d * .012)); lamp.scale.setScalar(1.25); }
     else { beams.visible = false; const k = w < .5 ? Math.sin(w / .5 * Math.PI) : 0; glint.material.opacity = k * (night ? .9 : .7); glint.scale.setScalar(Math.max(.9, d * .012)); lamp.scale.setScalar(1); }   // unlit: the old glass catches the light once in a while, so it is noticed from far off
     if (!S || !state.play) { kb.visible = false; return; }
     kb.visible = !!ST.keeperLamp && night && !state.panel; if (kb.visible) { kb.position.set(hero.pos.x, hero.pos.y + 2.5, hero.pos.z); kb.rotation.y = clock * .8; }

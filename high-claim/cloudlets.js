@@ -20,6 +20,7 @@ const cloudlets = (() => {
 
   /* ---------- places ---------- */
   const all = [];
+  const by = (l, x, y, z, d) => { const a = l[0], b = l[1]; return !(x < a[0] - d && x < b[0] - d || x > a[0] + d && x > b[0] + d || z < a[2] - d && z < b[2] - d || z > a[2] + d && z > b[2] + d || y < a[1] - d && y < b[1] - d || y > a[1] + d && y > b[1] + d); }; // could the line come this close at all? most cannot, and the exact distance is only worked out for the rest
   const segD = (x, y, z, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], u = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)); return Math.hypot(a[0] + dx * u - x, a[1] + dy * u - y, a[2] + dz * u - z); };
   const Q3 = [0, 0, 0], segQ = (x, y, z) => { const dx = b0[0] - a0[0], dy = b0[1] - a0[1], dz = b0[2] - a0[2], u = clamp(((x - a0[0]) * dx + (y - a0[1]) * dy + (z - a0[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1)); Q3[0] = a0[0] + dx * u; Q3[1] = a0[1] + dy * u; Q3[2] = a0[2] + dz * u; };
   function lay() {
@@ -31,8 +32,8 @@ const cloudlets = (() => {
     const ok = (x, y, z, r) => { if (y < LOW) return false;
       for (const i of I) { const d = Math.hypot(x - i.x, z - i.z); if (d < i.R + r + 7 && y < i.y + 42 && y > i.y - i.R * 1.7 - r - 5) return false; }
       for (const v of vents) if (Math.hypot(x - v.x, z - v.z) < v.r + r + 5 && y > v.y0 - 8 && y < v.y1 + 24) return false;
-      for (const l of lines) if (segD(x, y, z, l[0], l[1]) < r + 7) return false;
-      for (const l of ways) if (segD(x, y, z, l[0], l[1]) < r * 1.1 + 4) return false;
+      for (const l of lines) if (by(l, x, y, z, r + 7) && segD(x, y, z, l[0], l[1]) < r + 7) return false;
+      for (const l of ways) if (by(l, x, y, z, r * 1.1 + 4) && segD(x, y, z, l[0], l[1]) < r * 1.1 + 4) return false;
       for (const c of all) if (Math.hypot(x - c.x, (y - c.y) * 1.3, z - c.z) < 20 + (r + c.r) * 1.1) return false; return true; };
     const put = (x, y, z, r) => { const k = Math.floor(R() * KINDS.length), rr = k === 3 ? r * .7 : r; if (!ok(x, y, z, rr)) return false; all.push({ x, y, z, r: rr, k, yaw: R() * 6.283, ph: R() * 6.283, sp: .011 + R() * .012, open: null, show: 0, px: x, pz: z }); return true; };
     // beside the ways he flies: close enough to weave round, never on them

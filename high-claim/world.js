@@ -11,6 +11,14 @@ function pathDist(x, z) { let m = 1e9; for (let i = 0; i < PATH.length - 1; i++)
 const streamDist = (x, z) => x < POND.x ? Math.abs(z - POND.z - Math.sin((x - POND.x) * .3) * 1.4) : 1e9;
 
 const COLD = new T.Color('#5568c4');
+/* The ball every island is pressed from lists each corner once per triangle that touches it, about six times over. It is made once per
+   fineness and each distinct corner (same place to the last digit) is worked out once: the islands come out exactly as before, far sooner. */
+const BALL = {};
+function ballOf(detail) { if (BALL[detail]) return BALL[detail];
+  const g = new T.IcosahedronGeometry(1, detail), A = g.attributes.position.array, n = A.length / 3, W = new Uint32Array(A.buffer, A.byteOffset, A.length), id = new Uint32Array(n), first = []; let cap = 64; while (cap < n) cap <<= 1; const mask = cap - 1, tab = new Int32Array(cap).fill(-1);
+  for (let i = 0; i < n; i++) { const o = i * 3, a = W[o], b = W[o + 1], c = W[o + 2]; let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791); h = (h ^ h >>> 15) & mask; for (;;) { const u = tab[h]; if (u < 0) { tab[h] = first.length; id[i] = first.length; first.push(i); break; } const q = first[u] * 3; if (W[q] === a && W[q + 1] === b && W[q + 2] === c) { id[i] = u; break; } h = h + 1 & mask; } }
+  return BALL[detail] = { A, id, first: Uint32Array.from(first), n }; }
+setTimeout(() => { for (const k in BALL) delete BALL[k]; BALLS.clear(); for (const k in SN) SN[k] = 0; }, 20000); /* only the building needs these: the memory goes back once he is in */
 function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed = 1, hill = 1, main = false, shape = .22, warm = 0, cold = 0, coldCol = COLD }) {
   const outline = a => R * (.92 + shape * noise(Math.cos(a) * 1.5 + seed * 9, Math.sin(a) * 1.5, seed) + shape * .4 * noise(Math.cos(a) * 4 + seed, Math.sin(a) * 4, seed + 4));
   const height = (px, pz) => {
@@ -27,8 +35,8 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
     }
     return h;
   };
-  const geo = new T.IcosahedronGeometry(1, detail), pos = geo.attributes.position, n = pos.count, v = V3();
-  for (let i = 0; i < n; i++) {
+  const ball = ballOf(detail), uid = ball.id, uq = ball.first, geo = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(ball.A.slice(), 3)), pos = geo.attributes.position, n = pos.count, v = V3();
+  for (let w = 0; w < uq.length; w++) { const i = uq[w];
     v.fromBufferAttribute(pos, i).normalize();
     const a = Math.atan2(v.z, v.x), t = Math.acos(clamp(v.y, -1, 1)) / (Math.PI / 2), o = outline(a), cx = Math.cos(a), cz = Math.sin(a);
     if (t <= 1.0001) { const r = o * Math.min(t, 1), px = cx * r, pz = cz * r, e = smooth(.9, 1, t); pos.setXYZ(i, px, height(px, pz) - e * e * .9, pz); }
@@ -42,6 +50,7 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
       pos.setXYZ(i, cx * r, rim * (1 - k) + yy, cz * r);
     }
   }
+  { const A = pos.array; for (let i = 0; i < n; i++) { const f = uq[uid[i]] * 3, o = i * 3; if (f !== o) { A[o] = A[f]; A[o + 1] = A[f + 1]; A[o + 2] = A[f + 2]; } } }
   geo.deleteAttribute('uv'); smoothN(geo, 75);
   // colour: grass gradients on flat faces, banded rock on steep ones
   const col = new Float32Array(n * 3), nor = geo.attributes.normal, c = new T.Color(), up = new Float32Array(n);
@@ -55,11 +64,12 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
     }
     return c;
   };
-  const tmpC = new T.Color();
+  const tmpC = new T.Color(), lastJ = new Int32Array(uq.length).fill(-1), NA = nor.array; /* a corner facing the same way as the last time it came by has the same colour */
   for (let i = 0; i < n; i += 3) {
     const my = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3; let isTop;
     for (let j = i; j < i + 3; j++) {
       const px = pos.getX(j), py = pos.getY(j), pz = pos.getZ(j), ny = nor.getY(j); isTop = ny > .62 && py > (main ? -1.4 : -1.1) - R * .02;
+      const w = uid[j], q = lastJ[w]; if (q >= 0 && NA[q * 3 + 1] === ny) { col[j * 3] = col[q * 3]; col[j * 3 + 1] = col[q * 3 + 1]; col[j * 3 + 2] = col[q * 3 + 2]; continue; } lastJ[w] = j;
       if (isTop) ground(px, pz, py, c);
       else {
         const band = Math.sin(py * 1.15 + noise(px * .12, py * .1, pz * .12) * 3.2) * .5 + .5, d = clamp(-py / (depth * 1.1));
@@ -99,7 +109,7 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
 }
 
 const MAT = {
-  land: flat({ rim: .35 }), leaf: flat({ sway: .16, bendH: 5, leaf: .30 }), plant: flat({ sway: .22, bendH: 1.2, push: .8, leaf: .28, glowAttr: 1, day: .7, nightGlow: 2.6 }),
+  land: flat({ rim: .35 }), leaf: typeof CANOPY !== 'undefined' && CANOPY ? CANOPY.leafMat() : flat({ sway: .16, bendH: 5, leaf: .30 }), plant: flat({ sway: .22, bendH: 1.2, push: .8, leaf: .28, glowAttr: 1, day: .7, nightGlow: 2.6 }),
   grass: flat({ sway: .20, bendH: .55, push: .55, leaf: .26 }, { side: T.DoubleSide }), prop: flat({ rim: .4, glowAttr: 1, day: 1.4, nightGlow: 2.4 }),
   crystal: patch(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .18, metalness: .05 }), { rim: 1.6, glowAttr: 1, day: .55, nightGlow: 1.7 }),
 };
@@ -115,7 +125,7 @@ function scatter(geo, mat, list, { cast = true, depth, parent = scene, far = 0, 
 }
 /* Which patch a small plant belongs to. It used to be an 18 m square of the map whatever the height, so grass on one island was tied to grass on another a hundred metres above it: the pair counted as one huge patch that was always near and always drawn. Now a patch never reaches past its own island, and a small island is one patch. */
 function patchKey(o) {
-  let n = o.ii; if (n === undefined) { let bd = 1e9; n = -1; islands.forEach((s, i) => { const d = Math.hypot(o.x - s.x, o.z - s.z) / s.R + Math.abs(o.y - s.y) / 12; if (d < bd) { bd = d; n = i; } }); o.ii = n; }
+  let n = o.ii; if (n === undefined) { let bd = 1e9; n = -1; for (let i = 0; i < islands.length; i++) { const s = islands[i], e = Math.abs(o.y - s.y) / 12; if (e >= bd || Math.abs(o.x - s.x) / s.R + e >= bd) continue; const d = Math.hypot(o.x - s.x, o.z - s.z) / s.R + e; if (d < bd) { bd = d; n = i; } } o.ii = n; }
   const s = islands[n]; return n + (s.R <= 10 ? '' : s.R <= 16 ? (o.x > s.x ? 'e' : 'w') + (o.z > s.z ? 's' : 'n') : '_' + Math.floor(o.x / 18) + '_' + Math.floor(o.z / 18));
 }
 /* One draw per patch instead of two: the half that disappears sooner sits at the end of the list and is simply not counted from further off. Far enough away for a blade to be a pixel or two wide, the patch also wears a simpler shape of the same plant. */
@@ -152,10 +162,10 @@ function treeGeo(seed, h, blobs, cols, det = 3) {
       return c.multiplyScalar(tone * (1 - .4 * Math.min(occ, 1)) * (.8 + .2 * smooth(0, .35, t))); })); });
   return merge(parts);
 }
-const TREES = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'])];
+const TREES = typeof CANOPY !== 'undefined' && CANOPY ? CANOPY.trees() : [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'])];
 // simple copies for the far-off islands nobody can walk on
 const TREES_FAR = [treeGeo(1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a'], 1), treeGeo(4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85'], 1), treeGeo(7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487'], 1)];
-TREES.forEach((g, i) => { g.userData.far = TREES_FAR[i]; }); /* post.js swaps a whole batch of trees to the light shape once it is far off, and back as you come near */
+TREES.forEach((g, i) => { g.userData.far = TREES_FAR[i]; }); if (typeof CANOPY !== 'undefined' && CANOPY) CANOPY.far(TREES_FAR); /* post.js swaps a whole batch of trees to the light shape once it is far off, and back as you come near */
 const pineGeo = (() => { /* five skirts of boughs, each with drooping scalloped tips; dark underneath and inside, light at the tips and the crown */
   const parts = [paint(CYL(.09, .26, 1.6, 6).translate(0, .8, 0), grad('#4a2f3f', '#6b4550', 0, 1.6))], dark = C('#0f4650'), mid = C('#2f8f80'), tip = C('#8fd9a6'), N = 14;
   for (let i = 0; i < 5; i++) { const R0 = 1.42 - i * .25, H = 1.5 - i * .1, y0 = 1.05 + i * .78, g = new T.ConeGeometry(R0, H, N, 2).translate(0, y0 + H / 2, 0), gp = g.attributes.position;
@@ -431,7 +441,7 @@ const sky = new T.Mesh(new T.SphereGeometry(2400, 48, 32), new T.ShaderMaterial(
 const billow = (() => { // tileable cauliflower noise: rounded tops, dark creases
   const S = 512, d = new Uint8Array(S * S * 4), h = new Float32Array(S * S);
   [[5, .5], [11, .27], [23, .15], [47, .08]].forEach(([n, a], o) => { const px = [], py = []; for (let i = 0; i < n * n; i++) { px.push(hash3(i, o, 1)); py.push(hash3(i, o, 2)); }
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * n, v = y / S * n, i = Math.floor(u), j = Math.floor(v); let m = 9; for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const k = (j + b + n) % n * n + (i + c + n) % n, q = i + c + px[k] - u, w = j + b + py[k] - v, e = q * q + w * w; if (e < m) m = e; } h[y * S + x] += a * (1 - Math.min(1, m)); } });
+    for (let y = 0; y < S; y++) { const v = y / S * n, j = Math.floor(v); for (let x = 0; x < S; x++) { const u = x / S * n, i = Math.floor(u); let m = 9; for (let b = -1; b < 2; b++) { const J = j + b, r = (J < 0 ? J + n : J >= n ? J - n : J) * n; for (let c = -1; c < 2; c++) { const I = i + c, k = r + (I < 0 ? I + n : I >= n ? I - n : I), q = I + px[k] - u, w = J + py[k] - v, e = q * q + w * w; if (e < m) m = e; } } h[y * S + x] += a * (1 - Math.min(1, m)); } } });
   for (let i = 0; i < S * S; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = clamp((h[i] - .35) / .65) * 255; d[i * 4 + 3] = 255; }
   const t = new T.DataTexture(d, S, S); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; })();
 const SEA = `uniform sampler2D uBil; uniform float uTime;
@@ -481,7 +491,7 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
     const EY = 4.9, EL = 13.6, ER = 2.55, rad = t => ER * Math.pow(Math.sin(Math.PI * Math.pow(clamp(t, .0001, .9999), 1.38)), .62), zAt = t => (t - .5) * EL, GORES = 14;
     const env = new T.LatheGeometry(Array.from({ length: 23 }, (_, k) => new T.Vector2(Math.max(rad(k / 22), .001), zAt(k / 22))), GORES * 2); env.rotateX(Math.PI / 2); env.translate(0, EY, 0);
     A.push(tri(env, (m, c) => { const t = m.z / EL + .5, g = Math.floor((Math.atan2(m.x, m.y - EY) + Math.PI) / (Math.PI * 2 / GORES) + .0001) % 2; if (t > .93) c.copy(brass); else if (t < .07) c.copy(teal); else if (t > .885 && t < .93 || t > .07 && t < .1) c.copy(cream); else c.copy(g ? coral : cream); return c.multiplyScalar(.78 + .22 * smooth(EY - 2.4, EY + 1.6, m.y)); }, 0, true));
-    for (const t of [.24, .5, .74]) A.push(paint(move(TOR(rad(t) + .025, .045, 5, 30), 0, EY, zAt(t)), rope)); // belts
+    for (const t of [.24, .5, .74]) A.push(paint(move(new T.TorusGeometry(rad(t) + .025, .045, 5, 28), 0, EY, zAt(t)), rope)); // belts
     A.push(paint(move(new T.ConeGeometry(.2, .7, 10), 0, EY, zAt(1) + .2, Math.PI / 2), brass)); // nose spike
     for (const sx of [-1, 1]) { A.push(paint(move(CYL(.62, .62, .05, 20), sx * (rad(.6) - .02), EY + .1, zAt(.6), 0, 0, Math.PI / 2), brass)); A.push(paint(move(CYL(.4, .4, .07, 18), sx * (rad(.6) - .01), EY + .1, zAt(.6), 0, 0, Math.PI / 2), C('#f3c766'))); A.push(paint(move(new T.BoxGeometry(.08, .44, .12), sx * rad(.6), EY + .1, zAt(.6)), dark)); } // the merchant's coin mark on each flank
     // four swept fins
@@ -489,10 +499,10 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
       for (let k = 0; k < 4; k++) { const g = new T.ExtrudeGeometry(sh, { depth: .09, bevelEnabled: false }); g.translate(0, .35, -.045); g.rotateY(-Math.PI / 2); g.rotateZ(k * Math.PI / 2 + Math.PI / 4); g.translate(0, EY, zAt(.1)); A.push(tri(g, (m, c) => { const r = Math.hypot(m.x, m.y - EY); return c.copy(r > 2.35 ? cream : teal); })); } }
     // gondola: a lofted boat hull with a deck, a rail and a keel
     const GL = 5.8, GW = 1.05, GD = 1.0, GY = 1.0, NS = 16, NA = 8, hw = s => GW * Math.pow(Math.sin(Math.PI * clamp(s * .88 + .07)), .55), sec = (s, a) => V3(Math.cos(a) * hw(s), GY - Math.pow(Math.sin(a), .8) * GD * (.55 + .45 * Math.sin(Math.PI * s)), (s - .5) * GL);
-    { const P = []; for (let k = 0; k < NS; k++) for (let a = 0; a < NA; a++) { const p0 = sec(k / NS, a / NA * Math.PI), p1 = sec((k + 1) / NS, a / NA * Math.PI), p2 = sec((k + 1) / NS, (a + 1) / NA * Math.PI), p3 = sec(k / NS, (a + 1) / NA * Math.PI); P.push(p0, p2, p1, p0, p3, p2); }
+    { const P = []; for (let k = 0; k < NS; k++) for (let a = 0; a < NA; a++) { const p0 = sec(k / NS, a / NA * Math.PI), p1 = sec((k + 1) / NS, a / NA * Math.PI), p2 = sec((k + 1) / NS, (a + 1) / NA * Math.PI), p3 = sec(k / NS, (a + 1) / NA * Math.PI); P.push(p0, p1, p2, p0, p2, p3); }
       for (let k = 0; k < NS; k++) { const a = sec(k / NS, 0), b = sec((k + 1) / NS, 0), c = sec((k + 1) / NS, Math.PI), d = sec(k / NS, Math.PI); for (const q of [a, b, c, d]) q.y -= .12; P.push(a, b, c, a, c, d); } // deck
       const g = new T.BufferGeometry().setFromPoints(P); g.computeVertexNormals();
-      A.push(tri(g, (m, c) => m.y > GY - .14 ? c.copy(C('#e2bb88')).multiplyScalar(Math.floor(m.z * 2.2) % 2 ? 1 : .93) : c.copy(Math.floor((GY - m.y) / .2) % 2 ? wood : wood2).multiplyScalar(.82 + .18 * smooth(GY - GD, GY, m.y))));
+      A.push(tri(g, (m, c) => m.y > GY - .14 ? c.copy(C('#e2bb88')).multiplyScalar(Math.floor(m.z * 2.2) % 2 ? 1 : .93) : c.copy(Math.floor((GY - m.y) / .2) % 2 ? wood : wood2).multiplyScalar(.82 + .18 * smooth(GY - GD, GY, m.y)), 0, true));
       for (let k = 0; k < NS; k++) for (const sx of [0, Math.PI]) rod(sec(k / NS, sx), sec((k + 1) / NS, sx), .05, brass, 6); // gunwale
       rod(V3(0, GY - GD - .03, -GL * .36), V3(0, GY - GD - .03, GL * .36), .06, dark, 6); }
     // cabin aft with lit windows, awning roof and a stove pipe
@@ -502,7 +512,7 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
     A.push(paint(move(new T.BoxGeometry(.34, .6, .04), 0, GY + .28, -.39), dark)); A.push(paint(move(CYL(.06, .07, .7, 6), .35, GY + 1.2, -1.75), dark));
     // cargo forward: crates, a barrel, sacks and a bow lantern
     for (const [x, z, w, h, r, col] of [[-.32, .55, .52, .46, .2, '#b98452'], [.3, .7, .44, .4, -.3, '#a8703f'], [-.05, .62, .4, .36, .6, '#c99660'], [.05, 1.4, .46, .42, .1, '#b98452']]) { A.push(paint(move(new T.BoxGeometry(w, h, w), x, GY - .12 + h / 2 + (col === '#c99660' ? .44 : 0), z, 0, r, 0), C(col))); A.push(paint(move(new T.BoxGeometry(w + .03, .05, w + .03), x, GY - .12 + h * .5 + (col === '#c99660' ? .44 : 0), z, 0, r, 0), dark)); }
-    A.push(paint(move(CYL(.2, .2, .5, 10), .42, GY + .13, 1.55), wood2)); for (const y of [.0, .26]) A.push(paint(move(TOR(.205, .02, 4, 12), .42, GY + y, 1.55, Math.PI / 2), brass));
+    A.push(paint(move(CYL(.2, .2, .5, 10), .42, GY + .13, 1.55), wood2)); for (const y of [.0, .26]) A.push(paint(move(new T.TorusGeometry(.205, .02, 5, 12), .42, GY + y, 1.55, Math.PI / 2), brass));
     for (const [x, z] of [[-.4, 1.6], [-.2, 1.95]]) A.push(paint(move(ICO(.2, 1), x, GY + .02, z, 0, 0, 0, 1, .7, 1.1), C('#dcc7a0')));
     rod(V3(0, GY - .1, GL * .42), V3(0, GY + .55, GL * .47), .03, dark); A.push(paint(move(ICO(.11, 1), 0, GY + .47, GL * .47), C('#ffd27a'), 1.2)); A.push(paint(move(new T.ConeGeometry(.13, .12, 6), 0, GY + .62, GL * .47), dark));
     // rigging: paired lines from the rail up to the belly, and a string of pennants to the stern
@@ -510,7 +520,7 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
     { const a = V3(0, EY + rad(.16) * .7, zAt(.16)), b = V3(0, GY + 1.5, -GL * .43), N = 9; let prev = a; for (let k = 1; k <= N; k++) { const t = k / N, q = a.clone().lerp(b, t); q.y -= Math.sin(Math.PI * t) * .55; rod(prev, q, .012, rope); if (k < N) { const g = new T.BufferGeometry().setFromPoints([V3(0, 0, -.13), V3(0, 0, .13), V3(0, -.36, 0), V3(0, 0, .13), V3(0, 0, -.13), V3(0, -.36, 0)]); g.computeVertexNormals(); g.translate(q.x, q.y, q.z); A.push(paint(g, [coral, cream, teal, brass][k % 4])); } prev = q; } rod(V3(0, GY + .3, -GL * .43), b, .03, dark); }
     // twin engines on outriggers
     const props = []; const ship = new T.Mesh(merge(A), MAT.prop);
-    for (const sx of [-1, 1]) { const E = []; E.push(paint(move(new T.CapsuleGeometry(.2, .55, 3, 10), 0, 0, 0, Math.PI / 2), grad('#b8752f', '#e0aa4a', -.2, .2))); E.push(paint(move(TOR(.205, .025, 4, 12), 0, 0, .12), dark)); E.push(paint(move(new T.BoxGeometry(.75, .07, .3), -sx * .45, .04, .05), wood)); const e = new T.Mesh(merge(E), MAT.prop); e.position.set(sx * 1.62, GY - .15, -1.1); e.castShadow = true; ship.add(e);
+    for (const sx of [-1, 1]) { const E = []; E.push(paint(move(new T.CapsuleGeometry(.2, .55, 3, 10), 0, 0, 0, Math.PI / 2), grad('#b8752f', '#e0aa4a', -.2, .2))); E.push(paint(move(new T.TorusGeometry(.205, .025, 5, 12), 0, 0, .12), dark)); E.push(paint(move(new T.BoxGeometry(.75, .07, .3), -sx * .45, .04, .05), wood)); const e = new T.Mesh(merge(E), MAT.prop); e.position.set(sx * 1.62, GY - .15, -1.1); e.castShadow = true; ship.add(e);
       const pr = new T.Mesh(merge([paint(move(new T.ConeGeometry(.09, .2, 8), 0, 0, -.08, -Math.PI / 2), brass), ...[0, 1, 2].map(k => paint(move(new T.BoxGeometry(.16, .62, .03).translate(0, .33, 0), 0, 0, 0, 0, .35, k * 2.094), cream))]), MAT.prop); pr.position.set(sx * 1.62, GY - .15, -1.62); ship.add(pr); props.push(pr); }
     ship.scale.setScalar(1.35); ship.castShadow = true; scene.add(ship); window.airship = ship; return { ship, props };
   })();

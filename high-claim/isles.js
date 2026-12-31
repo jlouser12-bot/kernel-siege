@@ -22,13 +22,15 @@ const isleLook = (() => {
   /* the ball every island is pressed from: its corners are stored once per triangle, so work is done once per distinct corner */
   const unit = {}, unitOf = d => {
     if (unit[d]) return unit[d];
-    const U = new T.IcosahedronGeometry(1, d).attributes.position.array, n = U.length / 3, id = new Uint32Array(n), map = new Map(), t = [], a = [], x = [], z = [];
-    for (let i = 0; i < n; i++) {
-      const ux = U[i * 3], uy = U[i * 3 + 1], uz = U[i * 3 + 2], l = Math.hypot(ux, uy, uz), key = (Math.round(ux / l * 8e3) + 8192) * 268435456 + (Math.round(uy / l * 8e3) + 8192) * 16384 + Math.round(uz / l * 8e3) + 8192;
-      let u = map.get(key); if (u === undefined) { u = t.length; map.set(key, u); t.push(Math.acos(clamp(uy / l, -1, 1)) / (Math.PI / 2)); a.push(Math.atan2(uz, ux)); x.push(ux / l); z.push(uz / l); } id[i] = u;
+    const B = ballOf(d), U = B.A, n = B.n, id = new Uint32Array(n), map = new Map(), t = [], a = [], x = [], z = [], to = new Uint32Array(B.first.length); /* ballOf (world.js) has already found the distinct corners: only those are looked at */
+    for (let w = 0; w < to.length; w++) {
+      const i = B.first[w], ux = U[i * 3], uy = U[i * 3 + 1], uz = U[i * 3 + 2], l = Math.hypot(ux, uy, uz), key = (Math.round(ux / l * 8e3) + 8192) * 268435456 + (Math.round(uy / l * 8e3) + 8192) * 16384 + Math.round(uz / l * 8e3) + 8192;
+      let u = map.get(key); if (u === undefined) { u = t.length; map.set(key, u); t.push(Math.acos(clamp(uy / l, -1, 1)) / (Math.PI / 2)); a.push(Math.atan2(uz, ux)); x.push(ux / l); z.push(uz / l); } to[w] = u;
     }
+    for (let i = 0; i < n; i++) id[i] = to[B.id[i]];
     return unit[d] = { id, nu: t.length, t: Float32Array.from(t), a: Float32Array.from(a), x: Float32Array.from(x), z: Float32Array.from(z) };
   };
+  setTimeout(() => { for (const k in unit) delete unit[k]; }, 20000);
   const done = new WeakSet(), stats = { isles: 0, tris0: 0, tris1: 0, ms: 0 };
 
   function rework(isl) {

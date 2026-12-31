@@ -21,7 +21,7 @@ const SeeThru = (() => {
         int bi = 4 * (pq.x ^ pq.y) * 2 + 4 * pq.y + 2 * (pr.x ^ pr.y) + pr.y; if (sk * KEEP > (float(bi) + .5) / 16.) discard; } }`;
   const KEEP = window.SEE_KEEP || '1.0';
   const twins = new Map();
-  function twin(m) { let v = twins.get(m); if (v) return v; v = m.clone(); v.color = m.color; if (m.emissive) v.emissive = m.emissive; v.userData = { seeTwin: 1 }; const leafy = m === MAT.leaf || m === MAT.plant || m === (window.DRESS && DRESS.MATP); /* leaves he walks among may lie almost against him; solid things keep a little more room */
+  function twin(m) { let v = twins.get(m); if (v) return v; v = m.clone(); v.color = m.color; if (m.emissive) v.emissive = m.emissive; v.userData = { seeTwin: 1 }; v.seeOf = m; /* post.js: the joined shadow shapes look past the twin */ const leafy = m === MAT.leaf || m === MAT.plant || m === (window.DRESS && DRESS.MATP); /* leaves he walks among may lie almost against him; solid things keep a little more room */
     v.onBeforeCompile = (s, r) => { m.onBeforeCompile(s, r); Object.assign(s.uniforms, US);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee, uSeeS, uSeeAim;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + CUT.replace('KEEP', KEEP).replace('NEAR0', leafy ? '.02' : '.2').replace('NEAR1', leafy ? '.22' : '.42')); };
     v.customProgramCacheKey = () => 'see|' + m.customProgramCacheKey(); twins.set(m, v); return v; }
