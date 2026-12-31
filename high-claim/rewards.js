@@ -279,13 +279,15 @@ rewards.mod((() => {
       marks.sort((a, b) => a[0] - b[0]); marks.length = Math.min(marks.length, 5); P.forEach((q, i) => { const mk = marks[Math.floor(i / 3)]; q.node = i < marks.length * 3 && mk ? mk[1] : null; });
     }
     const fast = Math.hypot(hero.vel.x, hero.vel.z) > 9 || !hero.grounded;
+    if (typeof griffin !== 'undefined' && griffin.flies) griffin.flies(P, t, dt, out, want); /* HELD.skyeflies: the griffin may borrow lights 15 to 27 (q.to, q.tk, q.sk, q.gone); without the switch this is null and nothing below changes */
     P.forEach((q, i) => {
       q.a += q.w * dt * (q.node ? 2.2 : 1); let tx, ty, tz;
       if (out < .999 && !want) { hero.hips.getWorldPosition(_t); tx = _t.x; ty = _t.y; tz = _t.z; } // home to the jar at dawn
       else if (q.node && !fast) { const n = q.node, rr = .55 * n.size + .25; tx = n.x + Math.sin(q.a) * rr; tz = n.z + Math.cos(q.a) * rr; ty = n.y + n.size * 1.25 + .25 + Math.sin(t * 2 + q.ph) * .12; }
       else { const rr = q.r * (fast ? .55 : 1); tx = cen.x + Math.sin(q.a) * rr; tz = cen.z + Math.cos(q.a) * rr; ty = cen.y + q.h + Math.sin(t * 1.3 + q.ph) * .35; const g = groundAt(tx, tz, ty + 2); if (g > -1e3 && ty < g + .35) ty = g + .35; }
-      const k = 1 - Math.exp(-q.k * (want ? 1 : 2.2) * dt); q.p.x += (tx - q.p.x) * k; q.p.y += (ty - q.p.y) * k; q.p.z += (tz - q.p.z) * k;
-      const blink = .55 + .45 * Math.sin(t * (2.2 + (i % 5) * .35) + q.ph), s = q.s * (.6 + .9 * blink) * smooth(0, 1, clamp(out * 1.6 - (i / N) * .6));
+      if (q.to) { tx = q.to.x; ty = q.to.y; tz = q.to.z; }
+      const k = 1 - Math.exp(-(q.to ? q.tk : q.k * (want ? 1 : 2.2)) * dt); q.p.x += (tx - q.p.x) * k; q.p.y += (ty - q.p.y) * k; q.p.z += (tz - q.p.z) * k;
+      const blink = .55 + .45 * Math.sin(t * (2.2 + (i % 5) * .35) + q.ph), s = q.s * (.6 + .9 * blink) * smooth(0, 1, clamp(out * 1.6 - (i / N) * .6)) * (q.gone > 0 ? 0 : q.sk || 1);
       _e.set(q.sx + t * .9, q.sy + t * 1.3, 0); _q.setFromEuler(_e); _s.set(s, s, s); _m.compose(q.p, _q, _s); motes.setMatrixAt(i, _m);
     });
     motes.instanceMatrix.needsUpdate = true;
