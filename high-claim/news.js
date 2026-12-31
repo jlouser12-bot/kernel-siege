@@ -17,6 +17,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [111, 'Fall, and you come round nearby on that sky. A tall lantern marks the ore you dropped', 6],
     [110, 'A surprise waits on the frost crown. And what you make now gets a proud moment', 8],
     [109, 'Something has surfaced in the cloud sea, east of home. Look for the new signboard', 9],
     [108, 'If the picture drops, it comes back faster and you keep your place', 6],
