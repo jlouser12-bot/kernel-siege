@@ -170,7 +170,7 @@ if (!(window.HELD && HELD.herolook)) (() => {
       hero.bankT = ease(bt, want, Math.abs(want) > Math.abs(bt) || want * bt < 0 ? (BK ? 6 : 7) : (BK ? 1.35 : 1.7), dt); if (hero.bank === undefined || dt > .1) { hero.bank = 0; hero.bankV = 0; } hero.bankV += ((hero.bankT - hero.bank) * (BK ? 30 : 34) - hero.bankV * (BK ? 7.2 : 8.5)) * dt; hero.bank += hero.bankV * dt;
       if (BK) { const rollNow = hero.bank * G * (1 - hero.dive); hero.bankRoll = rollNow; hero.bankShift = ease(hero.bankShift || 0, rollNow / BKMAX, Math.abs(rollNow) > Math.abs((hero.bankShift || 0) * BKMAX) ? 3.2 : 1.9, dt); /* -1..1, trails the roll by a beat: main.js slides the camera by it */ } }
     const L2 = lerp((BK ? clamp(hero.bank, -.72, .72) : hero.bank) / 2.1, hero.lean, hero.dive), WB = BK ? hero.bank / BKMAX * (1 - hero.dive) * G : 0;
-    const gBase = .8 - .32 * hov + .2 * fast - hero.flare * .22 - vnt * .35 - land * .5 - pull * .45, gT = G * lerp(gBase, Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, hs + .01), 0, 1.3) * .75, hero.dive);
+    const gBase = .8 - .32 * hov + .2 * fast - hero.flare * .22 - vnt * .35 - land * .5 - pull * .45, gT0 = G * lerp(gBase, Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, hs + .01), 0, 1.3) * .75, hero.dive), SO = hero.soar || 0, DV = Math.max(hero.dive, SO), gT = lerp(gT0, .06, SO); /* hero.soar (flaps.js): the fire launch. He stands straight up in the air, limbs and wings swept back as in a dive */
     if (hero.gp === undefined || dt > .1) { hero.gp = gT; hero.gpV = 0; } hero.gpV += ((gT - hero.gp) * 62 - hero.gpV * 8.5) * dt; hero.gp += hero.gpV * dt;
     b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + hero.gp + Mn * .12, -L2 * lerp(.7, 1.1, hero.dive) * G, hero.lean * .6 * (1 - G) + (BK ? hero.lean * hero.dive : L2) * 2.1 * G);
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .045 * W);
@@ -188,8 +188,8 @@ if (!(window.HELD && HELD.herolook)) (() => {
       const plant = Math.pow(Math.max(0, -Math.cos(ph + .35)), 2);       // weight-bearing leg
       const knee = amp * (.12 + fold * lerp(1.15, 1.9, run) + plant * .12);
       L.rotation.set(swing - A * (side > 0 ? .55 : -.25) * (1 - G) + G * (side > 0 ? .3 : .15) - hov * .42 + fast * .12 - land * .7 + Math.sin(t * 1.7 + side) * .05 * hov, 0, side * .03 * W - L2 * G * .7);
-      L.low.rotation.x = (knee + A * (side > 0 ? .95 : .55)) * (1 - .9 * Math.max(hero.dive, fast * .6)) + hov * .45; L.rotation.x = lerp(L.rotation.x, .04 * side, hero.dive); L.rotation.z = lerp(L.rotation.z, -side * .05, hero.dive);
-      L.foot.rotation.x = amp * (-.38 * Math.max(0, s) * (1 - fold) + .55 * Math.max(0, -s) * Math.max(0, c2) - fold * .3) + A * .45 + hero.dive * .75;
+      L.low.rotation.x = (knee + A * (side > 0 ? .95 : .55)) * (1 - .9 * Math.max(DV, fast * .6)) + hov * .45; L.rotation.x = lerp(L.rotation.x, .04 * side, DV); L.rotation.z = lerp(L.rotation.z, -side * .05, DV);
+      L.foot.rotation.x = amp * (-.38 * Math.max(0, s) * (1 - fold) + .55 * Math.max(0, -s) * Math.max(0, c2) - fold * .3) + A * .45 + DV * .75;
     };
     legPose(hero.lL, p, 1); legPose(hero.lR, p + Math.PI, -1);
 
@@ -197,7 +197,7 @@ if (!(window.HELD && HELD.herolook)) (() => {
     const up = hero.vel.y > 0 ? 1 : .7, armAmp = amp * lerp(.5, .95, run);
     const armPose = (Arm, sgn, side) => {
       const sw = sgn * S * armAmp, lag = sgn * Math.sin(p - .5) * armAmp;
-      Arm.rotation.set(sw - A * .45 - G * 2.2 + hero.dive * 2.75, 0, side * (.16 + W * .05 + A * up * .9 * (1 - G) + hero.dive * .1));
+      Arm.rotation.set(sw - A * .45 - G * 2.2 + DV * 2.75, 0, side * (.16 + W * .05 + A * up * .9 * (1 - G) + hero.dive * .1));
       Arm.low.rotation.x = -.22 - run * .95 * W * (1 - A) - Math.max(0, -lag) * .55 - W * .12;
     };
     armPose(hero.aL, 1, 1); armPose(hero.aR, -1, -1);
@@ -220,7 +220,7 @@ if (!(window.HELD && HELD.herolook)) (() => {
     hero.pack.rotation.z = -Q * .03 * W;
 
     // wings: folded on his back when he walks, unfolding from the shoulders and open as the glide takes hold, lifted in a flare. In a dive they lie back along the body like a falcon's: wrists out, feathers shut and trailing to the feet.
-    { const D = hero.dive, F = hero.flare, o = hero.open = clamp(hero.open + (G > .5 ? 1.65 : -2.5) * dt, 0, 1), show = hero.hasWings || G > .02 || o > .02, Fm = 1 - smooth(0, .45, o), FO = hero.FOLD, pitch = b.rotation.x, e = smooth(0, .7, o), eo0 = smooth(.25, .9, o), eo = eo0 + Math.sin(eo0 * Math.PI) * .1 * (G > .5 ? 1 : 0), fanO = smooth(.5, 1, o), Dm = Math.max(smooth(.15, .9, D), 1 - fanO - Math.sin(fanO * Math.PI) * .14 * (G > .5 ? 1 : 0)), LK = LOOKS[hero.wingLook] || LOOKS[0], Dt = clamp(Dm, 0, 1);
+    { const D = DV, F = hero.flare, FZ = hero.flapZ || 0, FT = hero.flapTip || 0, /* flaps.js: one wingbeat, roots first and tips a moment behind */ o = hero.open = clamp(hero.open + (G > .5 ? 1.65 : -2.5) * dt, 0, 1), show = hero.hasWings || G > .02 || o > .02, Fm = 1 - smooth(0, .45, o), FO = hero.FOLD, pitch = b.rotation.x, e = smooth(0, .7, o), eo0 = smooth(.25, .9, o), eo = eo0 + Math.sin(eo0 * Math.PI) * .1 * (G > .5 ? 1 : 0), fanO = smooth(.5, 1, o), Dm = Math.max(smooth(.15, .9, D), 1 - fanO - Math.sin(fanO * Math.PI) * .14 * (G > .5 ? 1 : 0)), LK = LOOKS[hero.wingLook] || LOOKS[0], Dt = clamp(Dm, 0, 1);
       /* standing still for a while, he shakes his folded wings out and settles them again, the way a resting bird does */
       const still = W < .04 && G < .02 && o < .01 && A < .04 && Mn < .04; hero.idleT = still ? (hero.idleT || 0) + dt : 0; if (hero.idleT > (hero.rufAt || 7)) { hero.ruf = 1.3; hero.idleT = 0; hero.rufAt = 9 + (Math.sin(t * 12.9898) * .5 + .5) * 7; } hero.ruf = still ? Math.max(0, (hero.ruf || 0) - dt) : 0; /* and just after they fold away from a glide they give one small settling shrug */ if (o < .02 && hero.oWas >= .02) hero.settle = .6; hero.oWas = o; hero.settle = Math.max(0, (hero.settle || 0) - dt); const RF = Math.max(hero.ruf > 0 ? Math.pow(Math.sin(Math.PI * (1 - hero.ruf / 1.3)), 2) : 0, hero.settle > 0 ? .55 * Math.pow(Math.sin(Math.PI * (1 - hero.settle / .6)), 2) : 0);
       for (const w of hero.wings) { const s0 = w.side.userData.s; w.looks.forEach(pair => pair.forEach(m => { m.visible = show && !!m.userData.on; if (m.visible) { const I = m.morphTargetInfluences; I[0] = Dm * (1 - Fm); I[1] = Fm * (1 - .2 * RF); if (I.length > 3) { const ig = hero.ignite === undefined ? 1 : clamp(hero.ignite), q = (1 - .55 * Fm) * ig; I[4] = 1 - ig; /* hero.ignite 0..1: the flames grow out of the feather tips (0 = plain ember feathers) */ I[2] = (.5 + .5 * Math.sin(t * 11.3 + s0)) * q; I[3] = (.5 + .5 * Math.sin(t * 7.1 + 2 + s0 * 2)) * q; } } })); if (!show) continue;
@@ -230,8 +230,8 @@ if (!(window.HELD && HELD.herolook)) (() => {
         const rest = (1 - e) * (Math.sin(t * 1.6 + s * .4) * .012 + RF * (.2 + Math.sin(t * 27 + s) * .04) + A * .1 + W * Math.sin(p * 2 + .9) * .02), zT = lerp(FO.rz, .2, e) + rest + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * (BK ? .12 : .34) + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * (BK ? .16 : .34) + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
         const flat = BK ? smooth(0, .55, Math.abs(WB)) * e * (1 - D) : 0, zF = lerp(zT, .03 + Math.sin(ph) * .02, flat), tF = lerp(tipT, .02 + Math.sin(ph - 1.1) * .03, flat); /* BK: in a bank the upward V of the wings flattens out, so both wings lie on one straight tilted line through his shoulders */
         if (w.z === undefined || dt > .1) { w.z = zF; w.tz = tF; w.vz = w.vt = 0; } w.vz += ((zF - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tF - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
-        w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z);
-        w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz); } }
+        w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z + FZ * e * (1 - D));
+        w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz + FT * e * (1 - D)); } }
     hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); if (BK && hero.bankRoll) b.quaternion.premultiply(bkQ.setFromAxisAngle(bkAx, hero.bankRoll)); /* the bank rolls him about his line of flight, not about his tilted spine, so from behind the whole tilt shows */ hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
@@ -466,7 +466,7 @@ else (() => {
       hero.bankT = ease(bt, want, Math.abs(want) > Math.abs(bt) || want * bt < 0 ? (BK ? 6 : 7) : (BK ? 1.35 : 1.7), dt); if (hero.bank === undefined || dt > .1) { hero.bank = 0; hero.bankV = 0; } hero.bankV += ((hero.bankT - hero.bank) * (BK ? 30 : 34) - hero.bankV * (BK ? 7.2 : 8.5)) * dt; hero.bank += hero.bankV * dt;
       if (BK) { const rollNow = hero.bank * G * (1 - hero.dive); hero.bankRoll = rollNow; hero.bankShift = ease(hero.bankShift || 0, rollNow / BKMAX, Math.abs(rollNow) > Math.abs((hero.bankShift || 0) * BKMAX) ? 3.2 : 1.9, dt); /* -1..1, trails the roll by a beat: main.js slides the camera by it */ } }
     const L2 = lerp((BK ? clamp(hero.bank, -.72, .72) : hero.bank) / 2.1, hero.lean, hero.dive), WB = BK ? hero.bank / BKMAX * (1 - hero.dive) * G : 0;
-    const gBase = .8 - .32 * hov + .2 * fast - hero.flare * .22 - vnt * .35 - land * .5 - pull * .45, gT = G * lerp(gBase, Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, hs + .01), 0, 1.3) * .75, hero.dive);
+    const gBase = .8 - .32 * hov + .2 * fast - hero.flare * .22 - vnt * .35 - land * .5 - pull * .45, gT0 = G * lerp(gBase, Math.PI / 2 + clamp(Math.atan2(-hero.vel.y, hs + .01), 0, 1.3) * .75, hero.dive), SO = hero.soar || 0, DV = Math.max(hero.dive, SO), gT = lerp(gT0, .06, SO); /* hero.soar (flaps.js): the fire launch. He stands straight up in the air, limbs and wings swept back as in a dive */
     if (hero.gp === undefined || dt > .1) { hero.gp = gT; hero.gpV = 0; } hero.gpV += ((gT - hero.gp) * 62 - hero.gpV * 8.5) * dt; hero.gp += hero.gpV * dt;
     b.rotation.set(W * lerp(.05, .24, run) * (1 - A) + hero.gp + Mn * .12 + hero.al * (1 - A) * (1 - G), -L2 * lerp(.7, 1.1, hero.dive) * G, hero.lean * .6 * (1 - G) + (BK ? hero.lean * hero.dive : L2) * 2.1 * G);
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .06 * W + sh * .05); hero.hips.position.x = sh * .024;
@@ -485,8 +485,8 @@ else (() => {
       const plant = Math.pow(Math.max(0, -Math.cos(ph + .35)), 2);       // weight-bearing leg
       const knee = amp * (.12 + fold * lerp(1.15, 1.9, run) + plant * .2), rel = Math.max(0, -sh * side);
       L.rotation.set(swing - A * (side > 0 ? .55 : -.25) * (1 - G) + G * (side > 0 ? .3 : .15) - hov * .42 + fast * .12 - land * .7 + Math.sin(t * 1.7 + side) * .05 * hov, 0, side * .03 * W - L2 * G * .7);
-      L.low.rotation.x = (knee + A * (side > 0 ? .95 : .55)) * (1 - .9 * Math.max(hero.dive, fast * .6)) + hov * .45; L.rotation.x = lerp(L.rotation.x, .04 * side, hero.dive); L.rotation.z = lerp(L.rotation.z, -side * .05, hero.dive);
-      L.foot.rotation.x = amp * (-.38 * Math.max(0, s) * (1 - fold) + .55 * Math.max(0, -s) * Math.max(0, c2) - fold * .3) + A * .45 + hero.dive * .75;
+      L.low.rotation.x = (knee + A * (side > 0 ? .95 : .55)) * (1 - .9 * Math.max(DV, fast * .6)) + hov * .45; L.rotation.x = lerp(L.rotation.x, .04 * side, DV); L.rotation.z = lerp(L.rotation.z, -side * .05, DV);
+      L.foot.rotation.x = amp * (-.38 * Math.max(0, s) * (1 - fold) + .55 * Math.max(0, -s) * Math.max(0, c2) - fold * .3) + A * .45 + DV * .75;
       /* the crouch (both knees, feet flat under him), the push of a take-off down through the toes, and the easy leg when he stands */
       L.rotation.x -= crA + rel * .16; L.low.rotation.x += crA + crB + rel * .36; L.foot.rotation.x += -crB * (1 - A) + tkE * .8 * A - rel * .12; L.rotation.z += side * (hero.mine * .07 + crP * .06);
     };
@@ -496,7 +496,7 @@ else (() => {
     const up = hero.vel.y > 0 ? 1 : .7, armAmp = amp * lerp(.5, .95, run);
     const armPose = (Arm, sgn, side) => {
       const sw = sgn * S * armAmp, lag = sgn * Math.sin(p - .5) * armAmp;
-      Arm.rotation.set(sw - A * .45 - G * 2.2 + hero.dive * 2.75, 0, side * (.16 + W * .05 + A * up * .9 * (1 - G) + hero.dive * .1));
+      Arm.rotation.set(sw - A * .45 - G * 2.2 + DV * 2.75, 0, side * (.16 + W * .05 + A * up * .9 * (1 - G) + hero.dive * .1));
       Arm.low.rotation.x = -.22 - run * .95 * W * (1 - A) - Math.max(0, -lag) * .55 - W * .12 - crP * .5 * (1 - G);
       Arm.rotation.x += -armsUp * 1.25 + crP * .3 * (1 - G) * (1 - A) + Math.sin(t * 1.05 + side) * .03 * idK; Arm.rotation.z += side * (crP * .5 * (1 - G) + idle * .012 * idK);
     };
@@ -520,7 +520,7 @@ else (() => {
     hero.pack.rotation.z = -Q * .03 * W;
 
     // wings: folded on his back when he walks, unfolding from the shoulders and open as the glide takes hold, lifted in a flare. In a dive they lie back along the body like a falcon's: wrists out, feathers shut and trailing to the feet.
-    { const D = hero.dive, F = hero.flare, o = hero.open = clamp(hero.open + (G > .5 ? 1.65 : -2.5) * dt, 0, 1), show = hero.hasWings || G > .02 || o > .02, Fm = 1 - smooth(0, .45, o), FO = hero.FOLD, pitch = b.rotation.x, e = smooth(0, .7, o), eo0 = smooth(.25, .9, o), eo = eo0 + Math.sin(eo0 * Math.PI) * .1 * (G > .5 ? 1 : 0), fanO = smooth(.5, 1, o), Dm = Math.max(smooth(.15, .9, D), 1 - fanO - Math.sin(fanO * Math.PI) * .14 * (G > .5 ? 1 : 0)), LK = LOOKS[hero.wingLook] || LOOKS[0], Dt = clamp(Dm, 0, 1);
+    { const D = DV, F = hero.flare, FZ = hero.flapZ || 0, FT = hero.flapTip || 0, /* flaps.js: one wingbeat, roots first and tips a moment behind */ o = hero.open = clamp(hero.open + (G > .5 ? 1.65 : -2.5) * dt, 0, 1), show = hero.hasWings || G > .02 || o > .02, Fm = 1 - smooth(0, .45, o), FO = hero.FOLD, pitch = b.rotation.x, e = smooth(0, .7, o), eo0 = smooth(.25, .9, o), eo = eo0 + Math.sin(eo0 * Math.PI) * .1 * (G > .5 ? 1 : 0), fanO = smooth(.5, 1, o), Dm = Math.max(smooth(.15, .9, D), 1 - fanO - Math.sin(fanO * Math.PI) * .14 * (G > .5 ? 1 : 0)), LK = LOOKS[hero.wingLook] || LOOKS[0], Dt = clamp(Dm, 0, 1);
       /* standing still for a while, he shakes his folded wings out and settles them again, the way a resting bird does */
       const still = W < .04 && G < .02 && o < .01 && A < .04 && Mn < .04; hero.idleT = still ? (hero.idleT || 0) + dt : 0; if (hero.idleT > (hero.rufAt || 7)) { hero.ruf = 1.3; hero.idleT = 0; hero.rufAt = 9 + (Math.sin(t * 12.9898) * .5 + .5) * 7; } hero.ruf = still ? Math.max(0, (hero.ruf || 0) - dt) : 0; /* and just after they fold away from a glide they give one small settling shrug */ if (o < .02 && hero.oWas >= .02) hero.settle = .6; hero.oWas = o; hero.settle = Math.max(0, (hero.settle || 0) - dt); const RF = Math.max(hero.ruf > 0 ? Math.pow(Math.sin(Math.PI * (1 - hero.ruf / 1.3)), 2) : 0, hero.settle > 0 ? .55 * Math.pow(Math.sin(Math.PI * (1 - hero.settle / .6)), 2) : 0);
       for (const w of hero.wings) { const s0 = w.side.userData.s; w.looks.forEach(pair => pair.forEach(m => { m.visible = show && !!m.userData.on; if (m.visible) { const I = m.morphTargetInfluences; I[0] = Dm * (1 - Fm); I[1] = Fm * (1 - .2 * RF); if (I.length > 3) { const ig = hero.ignite === undefined ? 1 : clamp(hero.ignite), q = (1 - .55 * Fm) * ig; I[4] = 1 - ig; /* hero.ignite 0..1: the flames grow out of the feather tips (0 = plain ember feathers) */ I[2] = (.5 + .5 * Math.sin(t * 11.3 + s0)) * q; I[3] = (.5 + .5 * Math.sin(t * 7.1 + 2 + s0 * 2)) * q; } } })); if (!show) continue;
@@ -530,8 +530,8 @@ else (() => {
         const rest = (1 - e) * (Math.sin(t * 1.6 + s * .4) * .012 + RF * (.2 + Math.sin(t * 27 + s) * .04) + A * .1 + W * Math.sin(p * 2 + .9) * .02), zT = lerp(FO.rz, .2, e) + rest + F * .28 - D * .3 + (1 - D) * (.07 * sink + .05 * sp + hov * .16 + vnt * .26 + land * .34 + pull * .22 - fast * .1 + Math.sin(t * 23 + s) * .018 * hov - turn * (BK ? .12 : .34) + Math.sin(ph) * .045) * e, tipT = (.1 + .13 * sink + .06 * sp + hov * .14 + Math.sin(t * 31 + s * 2) * .05 * vnt - turn * (BK ? .16 : .34) + Math.sin(ph - 1.1) * .07 + Math.sin(t * 15 + s) * .012 * sp) * e * (1 - D);
         const flat = BK ? smooth(0, .55, Math.abs(WB)) * e * (1 - D) : 0, zF = lerp(zT, .03 + Math.sin(ph) * .02, flat), tF = lerp(tipT, .02 + Math.sin(ph - 1.1) * .03, flat); /* BK: in a bank the upward V of the wings flattens out, so both wings lie on one straight tilted line through his shoulders */
         if (w.z === undefined || dt > .1) { w.z = zF; w.tz = tF; w.vz = w.vt = 0; } w.vz += ((zF - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tF - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
-        w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z);
-        w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz); } }
+        w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z + FZ * e * (1 - D));
+        w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz + FT * e * (1 - D)); } }
     hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); if (BK && hero.bankRoll) b.quaternion.premultiply(bkQ.setFromAxisAngle(bkAx, hero.bankRoll)); /* the bank rolls him about his line of flight, not about his tilted spine, so from behind the whole tilt shows */ hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();
