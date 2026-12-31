@@ -5,3 +5,8 @@ Read: all 409 new texts between build 104 and next/ (116) plus the waiting folde
 - Nothing given away was found in the new prompts, price lists or what is new. Skye is "he" everywhere.
 - Checked: every file still parses, s70 the same before and after, a second run changes nothing. Not checked: pictures of every box (row 100 has the menus); no new text is longer than the old one by more than a few letters, except one line of Skye's.
 - Second pass after 04:00 ET with what lands until then.
+
+## Second pass, 04:43 ET, build 124 (row 73)
+- FOUND: build 124 as published has none of these changes; the public skymap.js still says "First hub isle". Please run `node words.js <build folder>` as the last step of each build. It changes 55 places in 124; a second run changes 0.
+- Keys are locked since 03:20: a text that another file compares, looks up or matches is left alone. Shown on two saves and six play tests then, and on 124 with boxroom joined: s70 no errors, s37, s33 as without it, pe madeInPlay [].
+- Read: all 199 new texts between build 116 and 124. Nothing to correct by hand, nothing given away in texts he can reach.

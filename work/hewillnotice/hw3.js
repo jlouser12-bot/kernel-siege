@@ -1,0 +1,4 @@
+window.NO_WARM=1;setLevel(0,1);tap(0);run(.5);tap(0);run(3);const at=(x,z,y,cy)=>{hero.pos.set(x,groundAt(x,z,(y??main.y)+9)+.05,z);hero.vel.set(0,0,0);hero.grounded=true;hero.yaw=cy-Math.PI;state.camYaw=cy;look.copy(hero.pos)};
+at(main.x+5,main.z+6,main.y,.5);run(4);await shot('hw3a');
+const pts=[[.62,.16],[.7,.2],[.78,.1],[.72,.05]];const rc=new THREE.Raycaster();const out=[];const seen={};for(let i=0;i<30;i++)for(let j=0;j<18;j++){const x=.45+i*.018,y=-.05+j*.03;rc.setFromCamera({x,y},camera);rc.far=20;let h=[];scene.traverseVisible(o=>{if((o.isMesh)&&o.geometry.attributes.position){try{const r=rc.intersectObject(o,false);if(r.length)h.push([r[0].distance,o])}catch(e){}}});h.sort((a,b)=>a[0]-b[0]);if(h[0]){const o=h[0][1],k=(o.name||'')+'|'+o.type+'|'+o.geometry.attributes.position.count+'|'+(o.count||'')+'|'+o.material.type+'|'+Object.keys(o.userData);seen[k]=(seen[k]||0)+1}}
+return seen
