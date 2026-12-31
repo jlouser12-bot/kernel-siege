@@ -63,7 +63,7 @@ const farLight = (() => {
   L6.upgrades('g_lens2', [{ id: 'g_farlight', track: 'project', name: 'Relight the Far Light', desc: 'New lightglass in the old lamp room, and the clockwork wound. Its two beams sweep the whole sky every night, and you can see them from home.', mats: { lightglass: 8, cloudsteel: 6, gear: 6 }, fx: { farLight: 1 }, get locked() { return !(typeof S !== 'undefined' && S && S.seen && S.seen.far1); } }]);
   L6.upgrades('n_cable7', [{ id: 'n_farline', track: 'network', name: 'The long line', desc: 'A line from the lighthouse gallery all the way down to your yard: the longest ride in the sky, and the way back up to the Far Light.', mats: { lightglass: 6, cloudsteel: 8, steel: 12 }, needs: 'g_farlight', fx: { farLine: 1 }, get locked() { return !(typeof S !== 'undefined' && S && S.seen && S.seen.far1); } }]);
   L6.upgrades('p_loop', [{ id: 'p_keeper', track: 'pack', name: "Keeper's lamp", desc: 'A lightglass lens on your pack lantern. After dark a small beam of your own turns slowly above you, so you are a little lighthouse wherever you stand.', mats: { lightglass: 4, bronze: 6 }, fx: { keeperLamp: 1 }, get locked() { return !(typeof S !== 'undefined' && S && S.seen && S.seen.far1); } }]);
-  const line = L6.cable('farLine', isl, -1.5, -4, main, 9, 14, 'Long line');
+  const line = L6.cable('farLine', isl, -1.5, -4, main, 9, 14, 'Long line'); line.secs = 22;  
    
   const kb = new T.Mesh(new T.ConeGeometry(.7, 9, 10, 1, true).rotateZ(Math.PI / 2).translate(4.5, 0, 0), new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .13, fog: false, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); kb.visible = false; scene.add(kb);
 

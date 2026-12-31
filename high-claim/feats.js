@@ -302,6 +302,11 @@ const feats = (() => {
   }
    
   const beam = ribbon(2, '#f6c8e6', .85), core = ribbon(2, '#fff0fa', .95, 2.4), lance = { n: null, t: 0, on: 0 };
+   
+  const lanceSees = m => { if (!(window.HELD && HELD.lancesee)) return 0; if (m.lsT > state.t && m.lsT < state.t + .2) return m.ls; m.lsT = state.t + .16; const p = hero.pos, x0 = p.x, y0 = p.y + 1.1, z0 = p.z, dx = m.x - x0, dy = m.y + .75 * m.size - y0, dz = m.z - z0, D = Math.hypot(dx, dz) || .01, I = m.isl; let k = 0;
+    for (let s = .7; s < D - m.r - .2; s += .4) { const u = s / D; if (I.y + I.local(x0 + dx * u - I.x, z0 + dz * u - I.z) > y0 + dy * u + .12) return m.ls = 2; }
+    for (const c of colliders) { if (c === m.col) continue; const u = ((c.x - x0) * dx + (c.z - z0) * dz) / (D * D); if (u * D < .5 || u * D > D - m.r) continue; const y = y0 + dy * u; if (y > c.y1 || y < c.y0 || Math.hypot(x0 + dx * u - c.x, z0 + dz * u - c.z) > c.r * .8) continue; if (c.r >= .6) return m.ls = 2; k = 1; }
+    return m.ls = k; };
   const mine0 = updateMining;
   updateMining = function (dt, wantMine) {
     const hd0 = mining.hitDone; own = true; let act; try { act = mine0(dt, wantMine); } finally { own = false; } let n = null; const tg = act ? mining.target : null;
@@ -309,7 +314,7 @@ const feats = (() => {
     if (twin.last && twin.last !== tg) twinLeave(twin.last); twin.last = tg;
     if (!act && wantMine && !mining.target && hero.grounded && ST.pickTier === FEAT.lanceTier && !busy()) {
       const cx = -Math.sin(state.camYaw), cz = -Math.cos(state.camYaw); let bs = 1e9;
-      for (const m of nodes) { if (!canBreak(m) || Math.abs(m.y - hero.pos.y) > 6) continue; const dx = m.x - hero.pos.x, dz = m.z - hero.pos.z, d = Math.hypot(dx, dz); if (d - m.r > FEAT.lanceRange || d < .5) continue; const f = (dx * cx + dz * cz) / d; if (f < .82 && m !== lance.n) continue; if (m === lance.n) { n = m; break; }   const sc = d * (1.6 - f) + (m === lance.n ? -3 : 0); if (sc < bs) { bs = sc; n = m; } }
+      for (const m of nodes) { if (!canBreak(m) || Math.abs(m.y - hero.pos.y) > 6) continue; const dx = m.x - hero.pos.x, dz = m.z - hero.pos.z, d = Math.hypot(dx, dz); if (d - m.r > FEAT.lanceRange || d < .5) continue; const f = (dx * cx + dz * cz) / d; if (f < .82 && m !== lance.n) continue; const see = lanceSees(m); if (see > 1) continue; if (m === lance.n) { n = m; break; }   const sc = d * (1.6 - f) + (m === lance.n ? -3 : 0) + see * 5; if (sc < bs) { bs = sc; n = m; } }
     }
     if (n && packRoom() <= 0) { if (state.t - (lance.told || -9) > 6) { lance.told = state.t; toast('Pack is full. Unload at the stockpile.'); } n = null; }
     if (n) { act = true; if (n !== lance.n) lance.t = .12; lance.n = n;
@@ -561,6 +566,7 @@ const feats = (() => {
        
       if (has('veils') && S.equip && S.equip.includes('p_loop')) S.equip = S.equip.filter(id => id !== 'p_loop');
     }
+      window.FOLDED = id => { for (const k in live) if (live[k].out.some(o => o[1].id === id)) return live[k].car; return null; };  
     const undoAll = () => { for (const f of FEAT.folds.slice().reverse()) undo(f); };
     if (on) { const cs0 = computeStats; computeStats = function () { sync(); undoAll(); const lp = has('veils') && byId('p_loop'); if (lp) lp.gadget = false; try { cs0(); } finally { if (lp) lp.gadget = true; } sync(); }; }  
 

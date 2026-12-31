@@ -27,15 +27,17 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   const WORDS = { cable: 'at the cable', ring: 'in the rest ring', fire: 'by the brazier', home: 'at the workshop', near: 'close by', beside: 'beside the rest ring' };
   const kindOf = p => { for (const q of places()) if (h2(q, p) < (q.kind === 'ring' ? 1.2 : 3) && Math.abs(q.y - p.y) < 3) return q.kind; return 'near'; };
 
+   
+  const isleBy = p => { const a = isleAt(p); if (a) return a; let best = '', bd = 45; for (const id in ISLES) { const I = ISLES[id], d = h2(I, p) - I.R; if (Math.abs(p.y - I.y) < 14 && d < bd) { bd = d; best = id; } } return best; };
   const skyOf = id => { const m = /^(reef|belt|crest|frost|ruin|ember|quiet)/.exec(id); return m ? m[1] : 'home'; };
   function choose() {
     if (lastCamp && h2(lastCamp, safe) < far2(lastCamp)) return { p: lastCamp.clone(), kind: kindOf(lastCamp) };  
-    const here = isleAt(safe), sky = skyOf(here), home = { p: HOME.clone(), kind: 'home' }; if (here === 'main') return home;
+    const here = isleBy(safe), sky = skyOf(here), home = { p: HOME.clone(), kind: 'home' }; if (here === 'main') return home;
      
-    const list = []; for (const q of places()) { const d = h2(q, safe), dy = q.y - safe.y; if (d > FAR || dy > SKY - 10) continue; const near = d <= REACH && dy <= UP, other = dy < -SKY || skyOf(isleAt(q)) !== sky; if (!near && other || dy < -75) continue; list.push({ q, c: d + 2 * Math.abs(dy) + (other ? 1000 : near ? 0 : 500) }); }
+    const list = []; for (const q of places()) { const d = h2(q, safe), dy = q.y - safe.y; if (d > FAR || dy > SKY - 10) continue; const near = d <= REACH && dy <= UP, other = dy < -SKY || skyOf(isleBy(q)) !== sky; if (!near && other || dy < -75) continue; list.push({ q, c: d + 2 * Math.abs(dy) + (other ? 1000 : near ? 0 : 500) }); }
     const dh = h2(HOME, safe); if (dh < REACH && Math.abs(safe.y - HOME.y) < SKY) list.push({ q: null, c: dh + 2 * Math.abs(safe.y - HOME.y) });
     list.sort((a, b) => a.c - b.c);
-    for (const { q } of list) { if (!q) return home; const id = isleAt(q); if (id !== here && !been(id)) continue; const I = ISLES[id]; if (q.kind === 'ring') { const g = ground(q.x, q.y, q.z); if (g !== null) return { p: V3(q.x, g, q.z), kind: 'ring' }; } const p = I && beside(q, I.x, I.z); if (p) return { p, kind: q.kind }; }
+    for (const { q } of list) { if (!q) return home; const id = isleBy(q); if (!id || id !== here && !been(id)) continue; const I = ISLES[id]; if (q.kind === 'ring') { const g = ground(q.x, q.y, q.z); if (g !== null) return { p: V3(q.x, g, q.z), kind: 'ring' }; } const p = I && beside(q, I.x, I.z); if (p) return { p, kind: q.kind }; }
     return home;
   }
 

@@ -1,7 +1,7 @@
  
  
 const Preview = (() => {
-  const SIZE = 224, SS = 2, BIG = SIZE * SS, cache = {}; let scn, cam, rt, buf, cvs, ctx;
+  const SIZE = 224, SS = 2, BIG = SIZE * SS, cache = {}; let tone = null, scn, cam, rt, buf, cvs, ctx;
   const ico = (r, d = 1) => ICO(r, d), box = (w, h, d, r = .03) => new T.RoundedBoxGeometry(w, h, d, 1, r), cyl = (a, b, h, n = 8) => CYL(a, b, h, n);
   const mesh = (parts, mat = MAT.prop) => new T.Mesh(merge(parts), mat);
   const show = o => { o = o.clone(true); o.traverse(c => { c.visible = true; }); o.position.set(0, 0, 0); return o; };
@@ -66,7 +66,9 @@ const Preview = (() => {
     const nu = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = !window.PV_OLD_LIGHTS; renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scn, cam); renderer.shadowMap.needsUpdate = nu; renderer.readRenderTargetPixels(rt, 0, 0, BIG, BIG, buf);
     renderer.setRenderTarget(prevT); renderer.setClearColor(col, a); scn.remove(holder); holder.traverse(c => { if (c.geometry && !inWorld(c.geometry)) c.geometry.dispose(); });  
     const img = ctx.createImageData(SIZE, SIZE), o = img.data;  
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = (y * SIZE + x) * 4, acc = [0, 0, 0, 0]; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const s = ((BIG - 1 - (y * SS + j)) * BIG + x * SS + i) * 4; for (let k = 0; k < 4; k++) acc[k] += buf[s + k]; } for (let k = 0; k < 3; k++) { const v = acc[k] / (SS * SS) / 255; o[t + k] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } o[t + 3] = acc[3] / (SS * SS); }
+     
+    if (!tone) { tone = new Uint8ClampedArray(255 * SS * SS + 1); for (let a = 0; a < tone.length; a++) { const v = a / (SS * SS) / 255; tone[a] = Math.pow(1 - Math.exp(-v * 3), 1 / 2.2) * 262; } }
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const t = (y * SIZE + x) * 4; let r = 0, g = 0, b = 0, a = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const s = ((BIG - 1 - (y * SS + j)) * BIG + x * SS + i) * 4; r += buf[s]; g += buf[s + 1]; b += buf[s + 2]; a += buf[s + 3]; } o[t] = tone[r]; o[t + 1] = tone[g]; o[t + 2] = tone[b]; o[t + 3] = a / (SS * SS); }
     ctx.putImageData(img, 0, 0); const url = cvs.toDataURL('image/png'); store.put(key, sig, url, like); return url;
   }
    

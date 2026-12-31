@@ -161,7 +161,11 @@ function paint(g, fn, glow = 0) {
 const grad = (a, b, y0, y1) => { a = C(a); b = C(b); return (v, c) => c.copy(a).lerp(b, clamp((v.y - y0) / (y1 - y0))); };
 function move(g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { return g.applyMatrix4(new T.Matrix4().compose(V3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V3(sx, sy, sz))); }
 function rough(g, amt, f = 1, seed = 0) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + amt * noise(x * f + seed, y * f + seed * 2, z * f); p.setXYZ(i, x * k, y * k, z * k); } return g; }
-const merge = a => T.mergeGeometries(a.map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'glow'].includes(k)) g.deleteAttribute(k); return g; }));
+ 
+
+const fullForm = g => { const c = g.index ? g.toNonIndexed() : g.clone(); for (const k in c.attributes) { const w = c.attributes[k]; if (w.isInterleavedBufferAttribute || w.array instanceof Float32Array) continue; const z = k === 'normal' || k === 'color' ? 3 : w.itemSize, o = new Float32Array(w.count * z); for (let i = 0; i < w.count; i++) for (let j = 0; j < z; j++) o[i * z + j] = w.getComponent(i, j); c.setAttribute(k, new T.BufferAttribute(o, z)); } return c; };
+const oddShape = (g, h) => !g.index !== !h.index || Object.keys(g.attributes).some(k => h.attributes[k] && (g.attributes[k].array.constructor !== h.attributes[k].array.constructor || g.attributes[k].itemSize !== h.attributes[k].itemSize)), joinAny = l => T.mergeGeometries(l.length > 1 && l.some(g => oddShape(g, l[0])) ? l.map(fullForm) : l);
+const merge = a => joinAny(a.map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'glow'].includes(k)) g.deleteAttribute(k); return g; }));
 
  
 

@@ -103,7 +103,7 @@ function makeIsland({ x = 0, y = 0, z = 0, R = 10, depth = 14, detail = 12, seed
     if (Math.min(a, b, c, d) < -1e3) return Math.max(a, b, c, d) < -1e3 ? -1e4 : Math.max(a, b, c, d);
     return lerp(lerp(a, b, u), lerp(c, d, u), w);
   };
-  const isl = { x, y, z, R, group, outline, local, ground, seed, main, at: (wx, wz) => local(wx - group.position.x, wz - group.position.z) + group.position.y };
+  const isl = { x, y, z, R, depth, group, outline, local, ground, seed, main, at: (wx, wz) => local(wx - group.position.x, wz - group.position.z) + group.position.y };
   isl.slope = (px, pz) => { const e = .5, h = local(px, pz); return Math.hypot(local(px + e, pz) - h, local(px, pz + e) - h) / e; };
   islands.push(isl); return isl;
 }
@@ -371,11 +371,11 @@ const mill = new T.Group();
   P.push(paint(move(CYL(.34, .42, 3.0, 8), -1.5, 4.3, -.9), C('#7d6672'))); for (let i = 0; i < 30; i++) { const a = i * 2.4, y = 3.1 + (i / 30) * 2.6; P.push(paint(move(rough(ICO(.2, 1), .15, 2, i + 9), -1.5 + Math.cos(a) * .27, y, -.9 + Math.sin(a) * .27, 0, a, 0, 1, .7, 1), stone())); }
   P.push(paint(move(CYL(.5, .46, .2, 8), -1.5, 5.85, -.9), C('#8a7480'))); P.push(paint(move(CYL(.3, .32, .22, 8), -1.5, 6.02, -.9), C('#4b3a4c')));
    
-  cut.push(P.length); box(.9, .9, .9, 3.5, .45, 1.4, wood('#b87f52'), .3); box(.7, .7, .7, 3.6, 1.25, 1.35, wood('#c79060'), .7); box(.8, .8, .8, 4.3, .4, .7, wood('#a06a48'), 1.1);
-  P.push(paint(move(CYL(.42, .42, 1.05, 10), -3.3, .5, 1.7), wood('#7a4b45'))); P.push(paint(move(TOR(.43, .04, 5, 12), -3.3, .75, 1.7, Math.PI / 2), C('#d6a15c')));
+  cut.push(P.length); box(.9, .9, .9, 3.5, .45, 1.4, wood('#b87f52'), .3); box(.7, .7, .7, 3.6, 1.25, 1.35, wood('#c79060'), .7); box(.8, .8, .8, 4.3, .4, .7, wood('#a06a48'), 1.1); if (typeof Carpentry !== 'undefined' && Carpentry) { P.length -= 3; P.push(...Carpentry.put(Carpentry.crate(.9, .9, .9, 1), 3.5, .45, 1.4, .3), ...Carpentry.put(Carpentry.crate(.7, .7, .7, 2), 3.6, 1.27, 1.35, .7), ...Carpentry.put(Carpentry.crate(.8, .8, .8, 3), 4.3, .4, .7, 1.1)); }
+  P.push(paint(move(CYL(.42, .42, 1.05, 10), -3.3, .5, 1.7), wood('#7a4b45'))); P.push(paint(move(TOR(.43, .04, 5, 12), -3.3, .75, 1.7, Math.PI / 2), C('#d6a15c'))); if (typeof Carpentry !== 'undefined' && Carpentry) { P.length -= 2; P.push(...Carpentry.put(Carpentry.barrel(.44, 1.08), -3.3, -.04, 1.7)); }
   P.push(paint(move(TOR(.75, .16, 6, 14), -3.6, .75, -.4, 0, 1.3, .1), C('#c4713f'))); for (let i = 0; i < 9; i++) P.push(paint(move(new T.BoxGeometry(.2, .28, .2).translate(0, .95, 0), -3.6, .75, -.4, 0, 1.3, i * .698), C('#a85d3a')));
   box(1.7, .7, 1.1, -3.1, .75, 4.0, wood('#8d583f', 1), .5); for (const [x, z] of [[-.6, .62], [.6, .62], [-.6, -.62], [.6, -.62]]) { const c = Math.cos(.5), s = Math.sin(.5); P.push(paint(move(CYL(.3, .3, .12, 10), -3.1 + x * c + z * s, .3, 4 - x * s + z * c, Math.PI / 2, 0, .5), C('#4b3a4c'))); }
-  for (let i = 0; i < 7; i++) P.push(paint(move(rough(ICO(.27, 0), .3, 3, i), -3.1 + (R() - .5) * 1.1, 1.15 + R() * .15, 4 + (R() - .5) * .6), i % 2 ? C('#57e4ff') : C('#b07a78'), i % 2 ? .8 : 0));
+  for (let i = 0; i < 7; i++) P.push(paint(move(rough(ICO(.27, 0), .3, 3, i), -3.1 + (R() - .5) * 1.1, 1.15 + R() * .15, 4 + (R() - .5) * .6), i % 2 ? C('#57e4ff') : C('#b07a78'), i % 2 ? .8 : 0)); if (typeof Carpentry !== 'undefined' && Carpentry) { P.length -= 12; P.push(...Carpentry.put(Carpentry.oreCart(), -3.1, .75, 4, .5)); }
    
   box(.16, 2.8, .16, 2.6, 1.4, 4.2, wood('#6d4440', 1)); box(.8, .12, .12, 2.3, 2.75, 4.2, wood('#6d4440', 1)); P.push(paint(move(ICO(.2, 1), 1.98, 2.4, 4.2), C('#ffc45e'), 1.5));
   const m = new T.Mesh(merge(P), MAT.prop); m.position.copy(g); m.rotation.y = -.35; m.castShadow = m.receiveShadow = true; scene.add(m);
@@ -482,7 +482,7 @@ const SEA = `uniform sampler2D uBil; uniform float uTime;
    
   const len = 34, N = 26, S = 14, prof = t => Math.pow(Math.sin(Math.pow(t, .62) * Math.PI), .75) * (1 - t * .35) * 5.2 + .25, wp = [], wc = [], wi = [], top = C('#3f4f8f'), mid = C('#7d78b8'), bel = C('#ffd9c0');
   for (let i = 0; i <= N; i++) for (let j = 0; j <= S; j++) { const t = i / N, a = j / S * 6.28318, r = prof(t), y = Math.sin(a) * r * .82, x = Math.cos(a) * r; wp.push(x, y, (.45 - t) * len); }
-  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j; wi.push(a, a + 1, a + S + 1, a + 1, a + S + 2, a + S + 1); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j; wi.push(a, a + S + 1, a + 1, a + 1, a + S + 1, a + S + 2); }  
   let wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(wp, 3)); wg.setIndex(wi); wg = paint(wg, (v, c) => { c.copy(bel).lerp(mid, smooth(-2.6, -.8, v.y)).lerp(top, smooth(-.5, 2.4, v.y)); if (v.y < -.8) c.multiplyScalar(.9 + .1 * Math.sin(v.x * 5)); return c; });
   const fin = (sx, z, L, W, y = -1.2, sw = .8) => { const g = new T.BoxGeometry(L, .5, W, 5, 1, 2).translate(L / 2, 0, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = p.getX(i) / L; p.setXYZ(i, p.getX(i) * sx, y + p.getY(i) * (1 - k * .8) - k * k * 1.6, z + p.getZ(i) * (1 - k * .7) - k * L * sw); } if (sx < 0) for (let i = 0, q = g.index.array; i < q.length; i += 3) { const a = q[i]; q[i] = q[i + 1]; q[i + 1] = a; } return paint(g, (v, c) => c.copy(top).lerp(mid, clamp(Math.abs(v.x) / 10))); };
   const eye = s => paint(move(ICO(.36, 1), s * 4.05, -.3, len * .30), C('#ffe9a8'), 2);

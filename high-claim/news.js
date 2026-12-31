@@ -17,6 +17,7 @@
  
 const News = (() => {
   const NEWS = [
+    [125, 'Both hands on the pick, no accidental buys, better-built carts, smoother at home', 6],
     [124, 'New water at home, a calmer camera, safer bounce drums and new music for every sky', 7],
     [123, 'Your first belt lays itself, outpost drills go down where you want them, a soft rumble', 6],
     [122, 'A goal step done gets a tick. Grass on bare islands. Wind rushes past in fast flight', 6],

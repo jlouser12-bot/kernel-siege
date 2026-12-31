@@ -58,9 +58,10 @@ hold('bUse', () => state.panel ? UI.input({ b: 1 }) : useStation()); hold('bMenu
 function useStation() { if (state.panel || state.zip || !state.play) return; if (state.skiff) return skiff.leave(); if (launchers.aim) return launchers.send(); if (typeof yard !== 'undefined' && yard.lay) return yard.pick(); const s = nearestStation(); if (s) s.use(); }
 
  
-let prev = [], runToggle = false, navT = 0, navDir = ''; const camV = { x: 0, y: 0 };
+let prev = [], runToggle = false, navT = 0, navDir = '', menuNew = 0, menuWas = null; const camV = { x: 0, y: 0 };
 const dz = v => { const a = Math.abs(v); return a < .16 ? 0 : Math.sign(v) * Math.pow((a - .16) / .84, 1.5); };
 const padSafe = typeof PadSafe !== 'undefined' ? PadSafe : null;
+const rowName = () => { const r = UI.rows[UI.sel]; return r ? r.qid || r.id || r.html.replace(/<[^>]*>|&[#\w]+;|[\d.,k★•✓\s]/g, '') : ''; };
 function readPad(dt) {
   let g = null; try { for (const p of navigator.getGamepads()) if (p?.connected && p.buttons.length >= 10 && (!g || p.mapping === 'standard')) { g = p; if (p.mapping === 'standard') break; } } catch { }
   if (!g && padSafe) { const o = padSafe.lost(dt); if (o) return o; }  
@@ -74,17 +75,22 @@ function readPad(dt) {
   if (!state.play) { if (hit(0)) { start(); state.aStart = typeof TitleView !== 'undefined' && !!TitleView; o.jump = false; prev = b; return o; } }
   else if (state.panel) { if (b[0]) state.aStart = true;  
      
-    const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dir = b[12] || ay < -.6 ? 'up' : b[13] || ay > .6 ? 'down' : b[14] || ax < -.6 ? 'left' : b[15] || ax > .6 ? 'right' : '';
+    const ax = g.axes[0] || 0, ay = g.axes[1] || 0, st = navDir === 'held' ? .45 : .6, keep = { up: b[12] || ay < -.4, down: b[13] || ay > .4, left: b[14] || ax < -.4, right: b[15] || ax > .4 }[navDir],  
+      dir = keep ? navDir : b[12] || ay < -st ? 'up' : b[13] || ay > st ? 'down' : b[14] || ax < -st ? 'left' : b[15] || ax > st ? 'right' : '';
     const i = { a: hit(0), b: hit(1) || hit(11) || (hit(3) && state.panel === 'pack'), x: hit(2), lb: hit(4), rb: hit(5) };
-    if (dir !== navDir) { navDir = dir; navT = .38; if (dir) i[dir] = 1; } else if (dir && (navT -= dt) <= 0) { navT = .13; i[dir] = 1; }
-    if (Object.values(i).some(Boolean)) { try { UI.input(i); } catch (e) { fault(e, 'menu'); if (i.b) { try { UI.close(); } catch (x) { } if (state.panel) { state.panel = null; $('panel').hidden = true; } } } }
+    if (state.panel !== menuWas) { if (!menuWas) menuNew = .12; menuWas = state.panel; } else if (menuNew > 0) menuNew -= dt;
+    if (menuNew > 0) i.a = i.x = false;  
+    if (i.b) i.a = i.x = false; else if (i.a) i.x = false;  
+    if (navDir === 'held') { if (!dir) navDir = ''; }  
+    else if (dir !== navDir) { navDir = dir; navT = .38; if (dir) i[dir] = 1; } else if (dir && (navT -= dt) <= 0) { navT = .13; i[dir] = 1; }
+    if (Object.values(i).some(Boolean)) { try { { const p0 = state.panel, was = i.a && rowName(); UI.input(i); if (i.a && state.panel === p0 && rowName() !== was) menuNew = .4; }   } catch (e) { fault(e, 'menu'); if (i.b) { try { UI.close(); } catch (x) { } if (state.panel) { state.panel = null; $('panel').hidden = true; } } } }
     o.x = o.y = o.lx = o.ly = 0; o.jump = o.mine = false;
   } else {
     const act = f => { try { f(); } catch (e) { fault(e, 'button'); } }; if (hit(2)) act(useStation); if (hit(5) && !state.ride) act(blast); if (hit(15)) act(() => skiff.call()); if (hit(3)) act(() => UI.open('pack')); if (hit(11)) act(() => UI.open('pause')); if (hit(10)) runToggle = !runToggle;  
     if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
-    if (hit(1) && nearestStation()?.id === 'bench') UI.open('catalog');
+    if (hit(1) && nearestStation()?.id === 'bench' && !(window.HOMECARE && window.HOMECARE.shut(1200))) UI.open('catalog');
   }
-  if (Math.hypot(o.x, o.y) < .3) runToggle = false; o.run = o.run || runToggle; prev = b; if (padSafe) padSafe.keep(o); return o;
+  if (Math.hypot(o.x, o.y) < .3) runToggle = false; o.run = o.run || runToggle; if (!state.panel || !menuWas) { navDir = 'held'; menuWas = null; } prev = b; if (padSafe) padSafe.keep(o); return o;
 }
 
  
@@ -101,7 +107,7 @@ function step(dt, pad, mining) {
   state.camYaw -= camV.x * dt + (fp ? touch.lx * .0042 * sens : 0); state.camPitch = clamp(state.camPitch + camV.y * dt + (fp ? touch.ly * .0034 * sens * (S.settings.invertY ? -1 : 1) : 0), -1.05, 1.3); touch.lx = touch.ly = 0;
   const v = hero.vel, p = hero.pos;
   if (state.zip) {  
-    const z = state.zip, zc = z.c || zip, len = zc.A.distanceTo(zc.B); z.t += z.dir * dt * Math.max(15, len / 6) / len * (typeof Journey !== 'undefined' && Journey ? Journey.pace(z, zc, len, dt, mz) : 1); if (ST.trolley && frostRoad.zip(z, zc, len, dt, held)) return; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p, zc); p.y -= 2.25;
+    const z = state.zip, zc = z.c || zip, len = zc.A.distanceTo(zc.B); z.t += z.dir * dt * Math.max(15, len / (zc.secs || 6)) / len * (typeof Journey !== 'undefined' && Journey ? Journey.pace(z, zc, len, dt, mz) : 1); if (ST.trolley && frostRoad.zip(z, zc, len, dt, held)) return; const done = z.t <= 0 || z.t >= 1; z.t = clamp(z.t); zipPoint(z.t, p, zc); p.y -= 2.25;
     hero.yaw = Math.atan2((zc.B.x - zc.A.x) * z.dir, (zc.B.z - zc.A.z) * z.dir); v.set(Math.sin(hero.yaw) * 9, 0, Math.cos(hero.yaw) * 9); hero.grounded = false; hero.glide = 0;
     if (done) { const e = z.dir > 0 ? zc.B : zc.A; const sd = typeof Journey !== 'undefined' && Journey ? Journey.step(e) : 1.2; p.set(e.x + Math.sin(hero.yaw) * sd, 0, e.z + Math.cos(hero.yaw) * sd); p.y = groundAt(p.x, p.z, e.y + 1); v.set(0, 0, 0); hero.grounded = true; state.zip = null; safe.copy(p); lastCamp = p.clone(); if (z.dir > 0) S.stats.spire = 1; }
     return;
@@ -126,7 +132,7 @@ function step(dt, pad, mining) {
   const FL = flareOn ? flare.step(dt, m, wx, wz, v, gliding, stoop || pullUp > 0 || (hero.vent || 0) > .2 || (typeof flaps !== 'undefined' && flaps.rising()) || (typeof roadN !== 'undefined' && !!roadN.lane(p))) : null;   if (FL) { wx = FL.x; wz = FL.z; glideS = Math.min(glideS, Math.max(ST.glideSpeed, glideS - 14 * dt)); }
   const gh = gliding ? p.y - groundAt(p.x, p.z, p.y + .5) : 99; hero.landing = lerp(hero.landing || 0, gliding && !stoop && (FL || gh < 3.4) && v.y < 0 ? 1 : 0, 1 - Math.exp(-7 * dt)); hero.pulling = lerp(hero.pulling || 0, pullUp > 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
   if (!hero.grounded) airGlide = hero.glide; else if (airGlide > .4) { const hs = Math.hypot(v.x, v.z); airGlide = 0; if (hs > 7) { landRun = clamp(hs / 40, .2, .45); const c = Math.min(1, 11 / hs); v.x *= c; v.z *= c; } } else airGlide = 0; landRun = Math.max(0, landRun - dt); if (m > .3 && wx * v.x + wz * v.z < 0) landRun = 0;
-  { const el = document.getElementById('ballo'), nb = typeof feats !== 'undefined' ? feats.balloons || 0 : 0, tx = nb ? `🎈 ${nb} balloon${nb > 1 ? 's' : ''} in tow: ${nb * 6}% slower. Unload to go faster.` : ''; if (el && el.textContent !== tx) { el.textContent = tx; el.hidden = !tx; } }
+  { const el = document.getElementById('ballo'), nb = typeof feats !== 'undefined' ? feats.balloons || 0 : 0, since = nb && state.balN === nb ? state.t - state.balT : (state.balN = nb, state.balT = state.t, 0), tx = nb ? since < 8 || !(window.HELD && HELD.boxroom) ? `🎈 ${nb} balloon${nb > 1 ? 's' : ''} in tow: ${nb * 6}% slower. Unload to go faster.` : `🎈 ${nb} in tow: ${nb * 6}% slower` : ''; if (el && el.textContent !== tx) { el.textContent = tx; el.hidden = !tx; } }
   const drag = typeof feats !== 'undefined' ? 1 - .06 * (feats.balloons || 0) : 1;  
   const sp = (FL ? FL.v : gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1) * drag * (flareOn ? flare.settle(dt, m, hero.grounded) : 1), acc = FL ? FL.k : hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
   if (stoop && m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); }  
@@ -150,7 +156,7 @@ function step(dt, pad, mining) {
   const ox = p.x, oz = p.z; p.x += v.x * dt; p.z += v.z * dt;
   for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .3, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
   if (hero.grounded) { const g = groundAt(p.x, p.z, p.y + 1.2); const run2 = Math.hypot(p.x - ox, p.z - oz); if (g > p.y + .02 && (g - p.y) / Math.max(run2, .004) > 2.1) { p.x = ox; p.z = oz; v.x *= .5; v.z *= .5; } } else { const g = groundAt(p.x, p.z, p.y + 3); if (g > p.y + .55 && groundAt(ox, oz, p.y + 3) <= p.y + .55) { p.x = ox; p.z = oz; v.x = v.z = 0; } }
-  if (!hero.grounded && !(state.climbed && performance.now() / 1000 - state.climbed < .5) && groundAt(p.x, p.z, p.y + .6) < -1e3) for (const i of islands) { const dx = p.x - i.x, dzz = p.z - i.z, r = Math.hypot(dx, dzz), o = i.R * 1.35; if (r > o || p.y > i.y + 1 || p.y < i.y - i.R * .9) continue; const lim = i.outline(Math.atan2(dzz, dx)) * (1.16 + .02 * (p.y - i.y) / i.R) + .5; if (r < lim) { const q = Math.min(lim - r, 9 * dt) / Math.max(r, .01); p.x += dx * q; p.z += dzz * q; } }  
+  if (!hero.grounded && !(state.climbed && performance.now() / 1000 - state.climbed < .5) && groundAt(p.x, p.z, p.y + .6) < -1e3) for (const i of islands) { const dx = p.x - i.x, dzz = p.z - i.z, r = Math.hypot(dx, dzz), o = i.R * 1.35; if (r > o || p.y > i.y + 1 || p.y < i.y - (ROCK ? Math.max(i.R * .9, i.depth || 0) : i.R * .9)) continue; const lim = p.y < i.y - i.R * .9 ? 0 : i.outline(Math.atan2(dzz, dx)) * (1.16 + .02 * (p.y - i.y) / i.R) + .5; if (r < lim) { const q = Math.min(lim - r, 9 * dt) / Math.max(r, .01); p.x += dx * q; p.z += dzz * q; } if (ROCK && i.depth && r > .5) {   const k = clamp(Math.pow(clamp((i.y - .6 - p.y) / (i.depth * .85 + 1.5)), .87)), body = i.outline(Math.atan2(dzz, dx)) * Math.pow(1 - k, .72) * .98 + .35, nx = dx / r, nz = dzz / r, r2 = Math.hypot(p.x - i.x, p.z - i.z); if (r2 < body) { const out = Math.min(body - r2, 45 * dt); p.x += nx * out; p.z += nz * out; const vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= vn * nx; v.z -= vn * nz; } } } }  
   p.y += v.y * dt; const g = groundAt(p.x, p.z, p.y + (hero.grounded ? .75 : Math.max(.6, .05 - v.y * dt)));  
   if (v.y <= 0 && (p.y <= g || hero.grounded && p.y - g < .45)) {
     if (!hero.grounded && v.y < -4) { hero.squashV = clamp(v.y * .33, -7, -1.5); sfx('drop', .7); } p.y = g; v.y = 0; hero.grounded = true;
@@ -162,6 +168,7 @@ function step(dt, pad, mining) {
   else state.fade = Math.min(1, state.fade + dt * 1.6);
 }
 
+const ROCK = window.HELD && HELD.solidrock;
  
 const look = V3(5, 3, 18), want = V3(), aim = V3(), cA = V3(), sv2 = V3();
 let camD = 6.2; const CC = window.HELD && HELD.calmcam ? { v: 0, lift: 0, dv: 0, k: 0, zip: false, p: V3(), a: V3(), at: V3() } : null;  

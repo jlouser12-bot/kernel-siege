@@ -55,7 +55,7 @@ const CREST = (() => {
 
    
    
-  X.basalt = (h, r, n, seed) => Array.from({ length: n }, (_, i) => { const a = i * 2.4 + seed, d = i ? r * 1.45 : 0, k = i ? .45 + .5 * h3(seed, i) : 1, hh = h * k; return paint(move(cy(r * .93, r, hh + .8, 6), Math.cos(a) * d, hh / 2 - .4, Math.sin(a) * d, .04 * Math.sin(a), a, 0), (v, c) => c.set('#474d6b').lerp(C('#a9b3d8'), clamp(v.y / (h + .3)) * .5 + (v.y > hh - .05 ? .35 : 0)), .05); });
+  X.basalt = (h, r, n, seed) => Array.from({ length: n }, (_, i) => { const a = i * 2.4 + seed, d = i ? r * 1.45 : 0, k = i ? .45 + .5 * h3(seed, i) : 1, hh = h * k; if (typeof Carpentry !== 'undefined' && Carpentry) return merge(Carpentry.basalt(hh, r, seed * 7 + i).map(g => move(g, Math.cos(a) * d, 0, Math.sin(a) * d, .04 * Math.sin(a), a, 0))); return paint(move(cy(r * .93, r, hh + .8, 6), Math.cos(a) * d, hh / 2 - .4, Math.sin(a) * d, .04 * Math.sin(a), a, 0), (v, c) => c.set('#474d6b').lerp(C('#a9b3d8'), clamp(v.y / (h + .3)) * .5 + (v.y > hh - .05 ? .35 : 0)), .05); });
   X.shard = (h, r, seed) => { const g = [cy(r * .8, r, h * .68, 6, 1, true).translate(0, h * .34, 0), cy(0, r * .8, h * .32, 6, 1, true).translate(0, h * .84, 0)]; return g.map(q => paint(q, (v, c) => c.set('#6fb4d6').lerp(C('#f3fbff'), clamp(v.y / h * .85 + .16 * Math.sin(Math.atan2(v.z, v.x) * 3 + seed))), v => .03 + .12 * clamp(v.y / h))); };
   X.slab = () => paint(rough(each(bx(5.8, 1.1, 4.2, 6, 2, 5), v => { const k = Math.hypot(v.x / 2.9, v.z / 2.1); if (v.y < 0) v.y -= .5 * (1 - k * .8); else v.y *= 1 - .3 * k * k; }), .16, 1.1, 733), (v, c) => c.set('#5b6284').lerp(C('#a9b3d8'), clamp(v.y * .9 + .15)), .05);
   X.ringStone = i => rough(new G.IcosahedronGeometry(.28, 1), .22, 2, i);

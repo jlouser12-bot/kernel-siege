@@ -51,5 +51,5 @@ const MakeFlow = (() => {
     if (missingFor(u).length) return; if (state.falling || (typeof rewards !== 'undefined' && rewards && rewards.cine)) return; if ((wait += .2) < .7) return;   wait = 0;
     if (!home()) return;  
     S.quickFor = ''; if (craft(u) && state.panel === 'catalog') { UI.jump = true; UI.render(); } });
-  return { plan, step, home };
+  return { plan, step, home, ready: u => !missingFor(u).length || !!plan(u) };
 })();

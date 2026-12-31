@@ -237,18 +237,19 @@
     walk(scene); return true;
   }
   const CELL = .5;
-  function survey(isl, only) {  
+    const survey = (isl, only) => { const g = surveyG(isl, only); let r; do r = g.next(); while (!r.done); return r.value; };
+  function* surveyG(isl, only) {  
     const R = isl.R, half = R * 1.12, N = Math.ceil(half * 2 / CELL) + 1, H = only ? null : new Float32Array(N * N), occ = only ? null : new Uint8Array(N * N), gx = isl.group.position.x, gy = isl.group.position.y, gz = isl.group.position.z;
-    if (!only) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = isl.local(i * CELL - half, j * CELL - half);
+    if (!only) for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) H[j * N + i] = isl.local(i * CELL - half, j * CELL - half); if (j % 8 === 7) yield; }
     const mark = (lx, lz, wy) => { const i = Math.round((lx + half) / CELL), j = Math.round((lz + half) / CELL); if (i < 0 || j < 0 || i >= N || j >= N) return; const h = H[j * N + i]; if (h < -1e3) return; if (wy === undefined || (wy > gy + h - .9 && wy < gy + h + 7)) occ[j * N + i] = 1; };
     const disc = only ? () => {} : (lx, lz, r) => { const n = Math.ceil(r / CELL); for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (a * a + b * b <= (r / CELL + .5) ** 2) mark(lx + a * CELL, lz + b * CELL); };
      
     const a = V3(), b = V3(), c = V3(), M = new T.Matrix4();
     if (!only) for (const q of cand) {
-      if (Math.hypot(q.c.x - gx, q.c.z - gz) > q.r + R * 1.15 || q.c.y + q.r < gy - 4 || q.c.y - q.r > gy + 12) continue; const o = q.o;
-      if (q.inst) { const gr = Math.min(1.2, (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)).radius * .45); for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, M); M.premultiply(o.matrixWorld); a.setFromMatrixPosition(M); const sc = Math.hypot(M.elements[0], M.elements[1], M.elements[2]); if (sc < .01) continue; const lx = a.x - gx, lz = a.z - gz; if (Math.abs(lx) > half || Math.abs(lz) > half) continue; const h = isl.local(lx, lz); if (h < -1e3 || Math.abs(a.y - gy - h) > 4) continue; disc(lx, lz, Math.max(.3, gr * sc)); } continue; }
+      if (Math.hypot(q.c.x - gx, q.c.z - gz) > q.r + R * 1.15 || q.c.y + q.r < gy - 4 || q.c.y - q.r > gy + 12) continue; const o = q.o; yield;
+      if (q.inst) { const gr = Math.min(1.2, (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)).radius * .45); for (let k = 0; k < o.count; k++) { if (k % 400 === 399) yield; o.getMatrixAt(k, M); M.premultiply(o.matrixWorld); a.setFromMatrixPosition(M); const sc = Math.hypot(M.elements[0], M.elements[1], M.elements[2]); if (sc < .01) continue; const lx = a.x - gx, lz = a.z - gz; if (Math.abs(lx) > half || Math.abs(lz) > half) continue; const h = isl.local(lx, lz); if (h < -1e3 || Math.abs(a.y - gy - h) > 4) continue; disc(lx, lz, Math.max(.3, gr * sc)); } continue; }
       const g = o.geometry, P = g.attributes.position, ix = g.index, nt = (ix ? ix.count : P.count) / 3; if (nt > 2e5 || P.isInterleavedBufferAttribute) continue; const mw = o.matrixWorld;
-      for (let t = 0; t < nt; t++) {
+      for (let t = 0; t < nt; t++) { if (t % 1000 === 999) yield;
         a.fromBufferAttribute(P, ix ? ix.getX(t * 3) : t * 3).applyMatrix4(mw); const lx = a.x - gx, lz = a.z - gz; if (Math.abs(lx) > half + 14 || Math.abs(lz) > half + 14) continue;
         b.fromBufferAttribute(P, ix ? ix.getX(t * 3 + 1) : t * 3 + 1).applyMatrix4(mw); c.fromBufferAttribute(P, ix ? ix.getX(t * 3 + 2) : t * 3 + 2).applyMatrix4(mw);
         const L = Math.max(Math.hypot(b.x - a.x, b.z - a.z), Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z));
@@ -259,20 +260,20 @@
      
     const near = (x, z, r = 0) => Math.hypot(x - gx, z - gz) < R * 1.15 + r, sig = [];
     for (const n of nodes) if (n.isl === isl || near(n.x, n.z)) { if (Math.abs(n.y - gy) < 30) { if (Math.abs(n.y - gy - isl.local(n.x - gx, n.z - gz)) > 4) continue; disc(n.x - gx, n.z - gz, n.r + .8); sig.push('n' + Math.round(n.x * 4) + '_' + Math.round(n.z * 4)); } }
-    const nodeCols = new Set(nodes.map(n => n.col));
+    const nodeCols = new Set(nodes.map(n => n.col)); if (typeof only === 'undefined' || !only) yield;
     for (const s of stations) { const x = +s.x, z = +s.z; if (!isFinite(x) || !isFinite(z) || !near(x, z)) continue; const h = isl.local(x - gx, z - gz); if (h < -1e3 || (s.y !== undefined && Math.abs(s.y - gy - h) > 8)) continue; disc(x - gx, z - gz, clamp((s.r || 2) * .7, 1.2, 1.8)); sig.push('s' + s.id); }
     for (const q of colliders) { if (nodeCols.has(q) || q.dress || !near(q.x, q.z)) continue; const h = isl.local(q.x - gx, q.z - gz); if (h < -1e3) continue; if (q.y0 !== undefined && (q.y0 > gy + h + 7 || q.y1 < gy + h - 2)) continue; disc(q.x - gx, q.z - gz, (q.r || .5) + .7); sig.push('c' + Math.round(q.x) + '_' + Math.round(q.z)); }
     if (only) return { sig: sig.sort().join('|') };
     for (const L of [window.L6, window.L7]) { if (!L) continue; for (const q of L.bare || []) if (near(q.x, q.z, q.r)) disc(q.x - gx, q.z - gz, q.r + .5);
       for (const d of L.decks || []) if (near(d.x, d.z, d.r) && Math.abs(d.y - gy) < 12) disc(d.x - gx, d.z - gz, d.r + .8);
       for (const s of L.spans || []) { if (!near(s.ax, s.az, 30)) continue; const len = Math.hypot(s.bx - s.ax, s.bz - s.az), n = Math.ceil(len / CELL); for (let k = 0; k <= n; k++) { const t = k / n; mark(s.ax + (s.bx - s.ax) * t - gx, s.az + (s.bz - s.az) * t - gz, s.ay + (s.by - s.ay) * t); } } }
-    if (typeof walks !== 'undefined' && walks.length) for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) { const wx = i * CELL - half + gx, wz = j * CELL - half + gz; for (const w of walks) { let y; try { y = w.at(wx, wz); } catch (e) { y = -1e4; } if (y > gy - 3 && y < gy + 9) { disc(wx - gx, wz - gz, .8); break; } } }
+    if (typeof walks !== 'undefined' && walks.length) for (let j = 0; j < N; j += 2) for (let i = 0; i < N; i += 2) { if (!i && j % 8 === 0) yield; const wx = i * CELL - half + gx, wz = j * CELL - half + gz; for (const w of walks) { let y; try { y = w.at(wx, wz); } catch (e) { y = -1e4; } if (y > gy - 3 && y < gy + 9) { disc(wx - gx, wz - gz, .8); break; } } }
      
     const dist = seed => { const d = new Float32Array(N * N); for (let k = 0; k < N * N; k++) d[k] = seed(k) ? 0 : 1e3; const s2 = Math.SQRT2;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; let v = d[k]; if (i) v = Math.min(v, d[k - 1] + 1); if (j) { v = Math.min(v, d[k - N] + 1); if (i) v = Math.min(v, d[k - N - 1] + s2); if (i < N - 1) v = Math.min(v, d[k - N + 1] + s2); } d[k] = v; }
       for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { const k = j * N + i; let v = d[k]; if (i < N - 1) v = Math.min(v, d[k + 1] + 1); if (j < N - 1) { v = Math.min(v, d[k + N] + 1); if (i < N - 1) v = Math.min(v, d[k + N + 1] + s2); if (i) v = Math.min(v, d[k + N - 1] + s2); } d[k] = v; }
       return d; };
-    const D = dist(k => occ[k]), E = dist(k => H[k] < -1e3 || (k % N) === 0 || (k % N) === N - 1 || k < N || k >= N * (N - 1));
+    yield; const D = dist(k => occ[k]); yield; const E = dist(k => H[k] < -1e3 || (k % N) === 0 || (k % N) === N - 1 || k < N || k >= N * (N - 1));
     const at = (A, x, z) => { const i = Math.round((x + half) / CELL), j = Math.round((z + half) / CELL); return i < 0 || j < 0 || i >= N || j >= N ? 0 : A[j * N + i] * CELL; };
     return { free: (x, z) => at(D, x, z), edge: (x, z) => at(E, x, z), sig: sig.sort().join('|'), taken: occ.reduce((s, v) => s + v, 0), N };
   }
@@ -462,8 +463,8 @@
 
     const T0 = performance.now(); let k;
     if (!KIT[rec.theme]) { KIT[rec.theme] = kits[rec.theme](); k = 0; }
-    else if (!rec.sv && scan(clock)) return false;  
-    else if (!rec.sv) { rec.sv = survey(rec.isl); k = 1; }
+    else if (!rec.sv && !rec.sg && scan(clock)) return false;  
+    else if (!rec.sv) { if (!rec.sg) rec.sg = surveyG(rec.isl); const e = T0 + (typeof state !== 'undefined' && state.play ? DRESS.slice : 1e9); let r; do r = rec.sg.next(); while (!r.done && performance.now() < e); k = 1; if (!r.done) return false; rec.sg = null; rec.sv = r.value; }
     else if (!rec.L) { rec.L = layout(rec); k = 2; }
     else if (!rec.grounded) { drop(rec); ground(rec, rec.L); rec.grounded = 1; k = 3; }
     else { const L = rec.L; rec.grounded = 0; rec.solid = L.S.mesh(MAT.land); rec.plant = L.P.mesh(MATP); rec.sig = L.sig; rec.at = clock; rec.tris = (L.S.i.length + L.P.i.length) / 3; rec.sv = rec.L = null;
@@ -471,7 +472,7 @@
       built.push(rec); if (!rec.solid && !rec.plant) rec.empty = 1; k = 4; }
     const ms = performance.now() - T0; DRESS.t[k] = Math.max(DRESS.t[k], ms); DRESS.ms = Math.max(DRESS.ms, ms); return k === 4;
   }
-  const _c = V3();
+  const _c = V3(), _was = V3(1e9), EV = (window.HELD || {}).even !== 0 ? 4 : 1;  
   const distTo = rec => { const g = rec.isl.group.position; return Math.hypot(g.x - _c.x, g.y - _c.y, g.z - _c.z) - rec.isl.R; };
    
   const firGuard = { x: 0, y: -9999, z: 0, r: 1 }; canopies.push(firGuard);
@@ -493,9 +494,9 @@
      
     { const ri = renderer.info.render; if (ri.calls < keepLo[1]) { keepLo[0] = ri.triangles; keepLo[1] = ri.calls; }
       if (frame % 10 === 0) { if (keepLo[1] > DRESS.maxCalls || keepLo[0] > DRESS.maxTris) DRESS.k = Math.max(.22, DRESS.k * .86); else if (keepLo[1] < DRESS.maxCalls - 14 && keepLo[0] < DRESS.maxTris - 60000) DRESS.k = Math.min(1, DRESS.k * 1.04); keepLo[0] = keepLo[1] = 1e9; } }
-    for (const rec of built) { const d = distTo(rec); if (rec.plant) rec.plant.visible = d < DRESS.plantFar * DRESS.k; if (rec.solid) rec.solid.visible = d < DRESS.solidFar * DRESS.k; }
-    if (job) { if (!shown(job.isl)) { job.sv = job.L = null; job = null; } else if (build(job)) { job = null; lastBuild = frame; DRESS.n++; } return; }
-    if (frame - lastBuild < DRESS.every) return;
+    const cj = _was.distanceToSquared(_c) > 4; if (cj || frame % EV === 0) { _was.copy(_c); for (const rec of built) { const d = distTo(rec); if (rec.plant) rec.plant.visible = d < DRESS.plantFar * DRESS.k; if (rec.solid) rec.solid.visible = d < DRESS.solidFar * DRESS.k; } }
+    if (job) { if (!shown(job.isl)) { job.sv = job.L = job.sg = null; job = null; } else if (build(job)) { job = null; _was.x = 1e9; lastBuild = frame; DRESS.n++; } return; }
+    if (frame - lastBuild < DRESS.every || EV > 1 && frame % 4 !== 2) return;
      
     let best = null, bd = DRESS.reach; for (const rec of recs.values()) { if (rec.solid || rec.plant || rec.empty) { if (rec.at > -1e8 && clock - rec.at > 20 && rec.check !== (rec.check = stations.length + '_' + colliders.length) && distTo(rec) < 60) { const s = survey(rec.isl, true).sig; if (s !== rec.sig) { best = rec; break; } } continue; } const d = distTo(rec); if (d < bd && shown(rec.isl)) { bd = d; best = rec; } }
     if (best) job = best;
@@ -504,7 +505,7 @@
     if (frame % 120 === 0) for (const rec of built.slice()) if (!shown(rec.isl) && distTo(rec) > DRESS.reach * 1.5) drop(rec);
   });
   const keepLo = [1e9, 1e9];
-  const DRESS = window.DRESS = { themes, kits, KIT, Buf, MATP, recs, built, reach: 200, plantFar: 95, solidFar: 210, k: 1, maxCalls: 238, maxTris: 740000, every: 3, keep: 30, ms: 0, n: 0, t: [0, 0, 0, 0, 0],
+  const DRESS = window.DRESS = { slice: 2.5, themes, kits, KIT, Buf, MATP, recs, built, reach: 200, plantFar: 95, solidFar: 210, k: 1, maxCalls: 238, maxTris: 740000, every: 3, keep: 30, ms: 0, n: 0, t: [0, 0, 0, 0, 0],
     stats() { let tris = 0; for (const r of built) tris += r.tris; return { built: built.length, tris, slowest: +DRESS.ms.toFixed(1), t: DRESS.t.map(v => +v.toFixed(1)), builds: DRESS.n }; },
     debug(key) { const rec = recs.get(key), isl = rec.isl; scan(1e9 + Math.random()); const all = cand.slice(), top = []; let base = null; for (const q of [null, ...all]) { cand.length = 0; if (q) cand.push(q); const sv = survey(isl); if (!q) { base = sv.taken; continue; } if (sv.taken > base) top.push([sv.taken - base, q.o.name || q.o.type, q.inst ? 'inst' + q.o.count : q.o.geometry.attributes.position.count, +q.r.toFixed(1), q.o.material && q.o.material.transparent ? 'T' : '', q.o.visible ? '' : 'hid']); } cand.length = 0; cand.push(...all); const sv = survey(isl); let map = ''; const half = isl.R * 1.12; for (let z = -half; z <= half; z += 1) { for (let x = -half; x <= half; x += .5) map += isl.local(x, z) < -1e3 ? ' ' : sv.free(x, z) <= 0 ? '#' : sv.free(x, z) < 1.2 ? '+' : '.'; map += '\n'; } return { map, base, top: top.sort((a, b) => b[0] - a[0]).slice(0, 14) }; },
     sigOf(key) { return survey(recs.get(key).isl, true).sig; },

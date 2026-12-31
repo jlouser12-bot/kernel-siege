@@ -53,6 +53,7 @@ window.wayOn = (() => {
   const way = () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S && !(JOURNEY && last.n !== Object.keys(S.up).length)) return last.v; at = S.playtime; let v = null;
     let id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; }); const climb = ONE && id ? stage(id) : null;
     if (climb && window.QOL_CANMAKE) { const cur = JOURNEY && climb.left.find(u => u.id === (last && last.S === S && last.v && last.v.id || id)), c = climb.left.filter(u => !blockerOf(u) && QOL_CANMAKE(u) && !(cur && cur !== u && !QOL_CANMAKE(cur) && window.QOL_EATS && QOL_EATS(u, cur))); if (JOURNEY && !c.length && cur && !blockerOf(cur)) id = cur.id; if (c.length) id = (c.find(u => u.id === kept) || c[0]).id; kept = id; }
+    for (let n = 0, q; n < 9 && id && (q = blockerOf(UPGRADES.find(x => x.id === id))) && !q.locked && UPGRADES.includes(q); n++) id = q.id;    
     if (id) { const u = UPGRADES.find(x => x.id === id), miss = Object.keys(u.mats || {}).filter(k => have(k) < u.mats[k]), road = miss.find(k => ROAD[k] && !ROAD[k][0]());
       let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}` + (road === 'northlight' ? lightBring() : '');
       else if (miss.length) { const k = miss[0], r = RECIPES.find(q => q.out === k); text = `The way on: ${u.name}. Still short of ${miss.map(m => u.mats[m] - have(m) + ' ' + nm(m, u.mats[m] - have(m))).join(', ')}` + (r ? ` (${nm(k)} is smelted from ${Object.keys(r.in).map(q => nm(q)).join(' and ')})` : ''); }
@@ -68,6 +69,9 @@ window.wayOn = (() => {
 
  
 { const BRING = { ruinpostS: ['ruin', 's', 'done', { brass_ore: 8, sunbrass: 6, heart: 4, stone: 20 }], ruinpostD: ['ruin', 'd', 'done', { stone: 40, gear: 3, sunbrass: 2 }], emberpostW: ['ember', 'w', 'done', { gear: 4, sunbrass: 4, embersteel: 3, ember: 10 }], emberpostE: ['ember', 'e', 'done', { ember: 6, skyglass: 16, sunstone: 2, prism: 3 }], emberpostS: ['ember', 's', 'done', { glacier: 13, cloudsteel: 3 }] };
+   
+  const ROADOF = { ruinpostS: 'runeslate', ruinpostD: 'anchorlead', emberpostW: 'emery', emberpostE: 'sunglass', emberpostS: 'pumice' };
+  window.ROAD_TAKES = left => { const o = {}; for (const id in BRING) { const [r, k, f, m] = BRING[id], b = S[r] && S[r][k] || {}; if (b[f] || Object.keys(b).some(q => b[q]) || !left.some(u => (u.mats || {})[ROADOF[id]])) continue; for (const q in m) o[q] = (o[q] || 0) + m[q]; } return o; };
   for (const id in BRING) { const st = stations.find(q => q.id === id); if (!st) continue; const [r, k, f, m] = BRING[id], use = st.use;
     st.use = function () { const b = S[r] && S[r][k] || {}; if (b[f] || Object.keys(b).some(q => b[q])) return use.call(this); const miss = Object.keys(m).filter(i => have(i) < m[i]); if (!miss.length) return use.call(this);
       const t0 = toast; let said = ''; try { toast = (t, ms) => { said = t; }; use.call(this); } finally { toast = t0; }

@@ -166,6 +166,9 @@ const launchers = (() => {
     const d = aim.d, r = n => Math.round(n * 100) / 100; drums().push({ x: r(d.x), y: r(d.y), z: r(d.z), yaw: d.yaw, tilt: d.tilt }); endAim(); sfx('drop'); boing(1.2, .7); Save.tick(true); UI.bump(); }
   function cancel() { if (!aim) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (aim.moved) { for (const k in K.cost) give(S.pack, k, K.cost[k]); toast(`${K === VENT ? 'Bellows' : 'Drum'} taken apart: ${costText(K)} back in your pack.`); Save.tick(true); UI.bump(); } endAim(); sfx('pick', .8); }
   const cancelQuiet = () => { if (aim && aim.moved) (aim.kind === 'vent' ? winds() : drums()).push(aim.was); endAim(); };  
+   
+  let hangS = null, hangT = 0; tick.push((t, dt) => { if (!S || !state.play) return; if (hangS !== S) { hangS = S; hangT = 6; }
+    if (hangT > 0 && (hangT -= dt) <= 0) for (const [L, K] of [[drums(), DRUM], [winds(), VENT]]) for (let i = L.length - 1; i >= 0; i--) { const d = L[i]; if (Math.abs(groundAt(d.x, d.z, d.y + 1.6) - d.y) < 4 || Math.abs(groundAt(d.x, d.z, d.y + 6) - d.y) < 7) continue; L.splice(i, 1); for (const k in K.cost) give(S.stock, k, K.cost[k]); Save.dirty = true; toast(`A ${K === VENT ? 'wind bellows' : 'bounce drum'} was left hanging in open air. ${costText(K)} are back in your stockpile.`, 6000); } });
   let pA = true, pB = true;
   function input() {  
     let a = keys.has('Space'), b = keys.has('KeyQ'); try { for (const g of navigator.getGamepads()) if (g?.connected && g.buttons.length >= 10) { a = a || g.buttons[0].pressed; b = b || g.buttons[1].pressed; } } catch (e) {}
@@ -211,7 +214,7 @@ const launchers = (() => {
     if (state.launch || aim || !state.play || state.panel || state.falling || state.zip || state.skiff ) return; const p = hero.pos;
     { let nd = null, bd = 4.6; for (const d of drums().concat(fixed)) { const q2 = Math.hypot(p.x - d.x, p.z - d.z); if (q2 < bd && Math.abs(p.y - d.y) < 4) { bd = q2; nd = d; } } if (nd) { const land = arcTrace(nd, nd), good = !!land && (land.ground || !!land.drum); arcDraw(!good); ring.visible = beam.visible = good; cross.visible = !!land && !good; if (land) { const mk = good ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (!good) cross.quaternion.copy(camera.quaternion); beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } showing = true; } else if (showing) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; } }
     if (cool && ((!drums().includes(cool) && !fixed.includes(cool)) || Math.hypot(p.x - cool.x, p.z - cool.z) > PR + .9)) cool = null;
-    for (const d of drums().concat(fixed)) if (d !== cool && Math.hypot(p.x - d.x, p.z - d.z) < PR - .1 && p.y > d.y - .3 && p.y < d.y + TOP + .7 && hero.vel.y <= .5) { start(d); break; }
+    if (!state.ride)   for (const d of drums().concat(fixed)) if (d !== cool && Math.hypot(p.x - d.x, p.z - d.z) < PR - .1 && p.y > d.y - .3 && p.y < d.y + TOP + .7 && hero.vel.y <= .5) { start(d); break; }
   });
    
   const anim = hero.animate; hero.flipX = 0;
