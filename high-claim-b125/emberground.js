@@ -1,0 +1,59 @@
+'use strict';
+ 
+
+
+const EG = (() => {
+  if (!(window.HELD && HELD.emberground)) return null;
+  const TAU = Math.PI * 2;
+  const PALS = {  
+    slate: ['#6d5b5c', '#b39d90', '#33272c'], brick: ['#96523a', '#d79668', '#4a2826'], pale: ['#a08a6c', '#dcc7a0', '#54443a'], hearth: ['#5d4a4c', '#97827c', '#2a2025'] };
+  const pal = k => PALS[k].map(h => C(h));
+   
+  const sheet = () => { const P = [], N = [], K = [], G = [], a = V3(), b = V3(), n = V3();
+    const tri = (p, q, r, cp, cq, cr, gl = 0) => { a.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); b.set(r[0] - p[0], r[1] - p[1], r[2] - p[2]); n.crossVectors(a, b); if (n.lengthSq() < 1e-10) return; n.normalize(); P.push(...p, ...q, ...r); for (let i = 0; i < 3; i++) { N.push(n.x, n.y, n.z); G.push(gl); } K.push(cp.r, cp.g, cp.b, cq.r, cq.g, cq.b, cr.r, cr.g, cr.b); };
+    const quad = (p, q, r, s, cp, cq = cp, cr = cp, cs = cp) => { tri(p, q, r, cp, cq, cr); tri(p, r, s, cp, cr, cs); };
+    const geo = () => { const g = new T.BufferGeometry(); for (const [k, l, s] of [['position', P, 3], ['normal', N, 3], ['color', K, 3], ['glow', G, 1]]) g.setAttribute(k, new T.Float32BufferAttribute(l, s)); return g; };
+    return { tri, quad, geo }; };
+   
+  const stone = (S, at, u0, u1, v0, v1, bev, out, c, j, lite) => { const bu = Math.min(bev, (u1 - u0) * .3), bv = Math.min(bev, (v1 - v0) * .3), o = [at(u0, v0, -.03), at(u1, v0, -.03), at(u1, v1, -.03), at(u0, v1, -.03)], f = [at(lite ? u0 : u0 + bu, v0 + bv, out), at(u1 - bu, v0 + bv, out), at(u1 - bu, v1 - bv, out), at(lite ? u0 : u0 + bu, v1 - bv, out)], up = c.clone().multiplyScalar(1.12), dn = c.clone().multiplyScalar(.8);
+    S.quad(f[0], f[1], f[2], f[3], dn, dn, up, up); for (let i = 0; i < (lite ? 3 : 4); i++) { const k = (i + 1) % 4; S.quad(o[i], o[k], f[k], f[i], j, j, c, c); } };
+  const tone = (p, R) => { const c = p[0].clone().lerp(p[1], R()); return c.multiplyScalar(.92 + R() * .16); };
+   
+  const tally = {}, count = (k, gs) => { for (const g of gs) tally[k] = (tally[k] || 0) + g.attributes.position.count / 3; return gs; };
+  function round(x, y, z, prof, o = {}) { const S = sheet(), R = rng(o.seed || 1), p = pal(o.pal || 'brick'), pb = o.band ? pal(o.bandPal || 'pale') : p, bw = o.bw || .55, dark = C('#1f171b'); let ph = 0;
+    for (let k = 0; k < prof.length - 1; k++) { const [y0, r0] = prof[k], [y1, r1] = prof[k + 1], rm = Math.max(r0, r1), n = Math.max(6, Math.min(26, Math.round(TAU * rm / bw))), q = o.band && k % o.band === o.band - 1 ? pb : p; ph += .5 + (R() - .5) * .2;
+      const at = (u, v, out) => { const a = (u + ph) / n * TAU, r = lerp(r0, r1, v) + out; return [x + Math.sin(a) * r, y + lerp(y0, y1, v), z + Math.cos(a) * r]; };
+      for (let i = 0; i < n; i++) { if (k && k < prof.length - 2 && R() < (o.miss || 0)) continue; const c = tone(q, R); if (o.soot) c.lerp(dark, clamp((k / (prof.length - 1) - .45) * 1.5) * .6 * (.7 + R() * .4)); stone(S, at, i, i + 1, 0, 1, .09, q === pb && o.band ? .07 : .015 + R() * .035, c, q[2], prof[0][1] < 1.3); } }
+    const g = [S.geo()], top = prof[prof.length - 1], n = 10;  
+    const back = new T.LatheGeometry(prof.filter((_, i) => i % 2 === 0 || i === prof.length - 1).map(([h, r]) => new T.Vector2(Math.max(.02, r - .1), h)), n); g.push(paint(move(back, x, y, z), dark)); if (!o.open) g.push(paint(move(new T.CircleGeometry(top[1] - .02, n), x, y + top[0] - .01, z, -Math.PI / 2), p[0])); return g; }
+   
+  function box(x, y, z, w, h, d, yaw = 0, o = {}) { const S = sheet(), R = rng(o.seed || 1), p = pal(o.pal || 'slate'), rows = Math.max(1, Math.round(h / (o.row || .42))), cy = Math.cos(yaw), sy = Math.sin(yaw), put = (lx, ly, lz) => [x + lx * cy + lz * sy, y + ly, z - lx * sy + lz * cy];
+    for (let s = 0; s < 4; s++) { const W = s % 2 ? d : w, D = s % 2 ? w : d, a = s * Math.PI / 2, ca = Math.round(Math.cos(a)), sa = Math.round(Math.sin(a)), at = (u, v, out) => { const e = D / 2 + out, uu = clamp(u, -W / 2 - out, W / 2 + out); return put(uu * ca + e * sa, v, -uu * sa + e * ca); };
+      const n = Math.max(1, Math.round(W / (o.bw || .75))); for (let k = 0; k < rows; k++) { const cuts = [-W / 2]; for (let i = 0; i < n; i++) { const u = -W / 2 + W * (i + ((k + s) % 2 ? .5 : 1)) / n + (R() - .5) * .12 * W / n; if (u < W / 2 - .12 && u > cuts[cuts.length - 1] + .12) cuts.push(u); } cuts.push(W / 2); for (let i = 0; i < cuts.length - 1; i++) { if (o.miss && k > 0 && k < rows - 1 && R() < o.miss) continue; const v0 = h * k / rows, v1 = h * (k + 1) / rows; stone(S, at, cuts[i] - (i ? 0 : .015), cuts[i + 1] + (i === cuts.length - 2 ? .015 : 0), v0, v1, .07, .015 + R() * .03, tone(p, R), p[2]); } } }
+    const t = o.flat || p[1].clone().lerp(p[0], .4); S.quad(put(-w / 2, h, d / 2), put(w / 2, h, d / 2), put(w / 2, h, -d / 2), put(-w / 2, h, -d / 2), t); return [S.geo(), paint(move(new T.BoxGeometry(w - .14, h - .06, d - .14), x, y + h / 2 - .03, z, 0, yaw, 0), C('#1f171b'))]; }
+   
+  function arch(x, y, z, r, th, dp, yaw, o = {}) { const R = rng(o.seed || 1), p = pal(o.pal || 'slate'), out = [], n = o.n || 9, S = sheet(), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    for (let i = 0; i < n; i++) { if (o.gone && i >= o.gone[0] && i <= o.gone[1]) continue; const a0 = Math.PI * i / n + .012, a1 = Math.PI * (i + 1) / n - .012, key = i === (n - 1) / 2 ? .1 : 0, r0 = r - th / 2, r1 = r + th / 2 + key + R() * .04, h = dp / 2 + key * .5 + R() * .03, c = tone(p, R), q = (a, rr, s) => { const lx = Math.cos(a) * rr, lz = s * h; return [x + lx * cy + lz * sy, y + Math.sin(a) * rr, z - lx * sy + lz * cy]; }, dn = c.clone().multiplyScalar(.75);
+      const A = [q(a0, r0, 1), q(a0, r1, 1), q(a1, r1, 1), q(a1, r0, 1)], B = [q(a0, r0, -1), q(a0, r1, -1), q(a1, r1, -1), q(a1, r0, -1)]; S.quad(A[0], A[1], A[2], A[3], dn, c, c, dn); S.quad(B[3], B[2], B[1], B[0], dn, c, c, dn); S.quad(A[1], B[1], B[2], A[2], c); S.quad(A[3], B[3], B[0], A[0], dn); S.quad(A[0], B[0], B[1], A[1], p[2]); S.quad(A[2], B[2], B[3], A[3], p[2]); }
+    out.push(S.geo()); return out; }
+   
+  function bedded(x, y, z, w, h, d, yaw, seed) { const g = new T.BoxGeometry(w, h, d, 3, 9, 8), p = g.attributes.position, lo = C('#5a474a'), hi = C('#a08a7e'), rust = C('#9a5836'), ash = C('#b9a698'); for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); const t = Y / h + .5, bed = Math.floor(t * 9 + noise(Z * .5, seed, 0) * .8), k = 1 + (((bed * 7919 + seed) % 5) / 5 - .4) * .3 - t * .12, e = noise(X * 1.1 + seed, Y * 1.3, Z * 1.1) * .16; if (Y > h / 2 - .01) Y += noise(Z * .9, seed, X) * .35 - .1; p.setXYZ(i, X * k + e, Y, Z * (.96 + (k - 1) * .3) + e); }
+    return paint(move(g, x, y, z, 0, yaw, 0), (v, c) => { const b = .5 + .5 * Math.sin((v.y - y) * 7 + noise(v.x * .6, 0, v.z * .6) * 3); c.copy(lo).lerp(hi, b * .75 + noise(v.x * 2, v.y * 2, v.z * 2) * .2).lerp(rust, smooth(.35, .8, noise(v.x * .8 + 5, v.y * 2.4, v.z * .8)) * .6); if (v.y > y + h / 2 - .22) c.lerp(ash, .55); }); }
+  const timber = (v, c) => c.set('#5d3d30').lerp(C('#a5745a'), clamp(.45 + noise(v.x * 5, v.y * 1.2, v.z * 5) * .6)), rusty = (v, c) => c.set('#4a4048').lerp(C('#8a7f86'), clamp(.5 + noise(v.x * 2, v.y * 2, v.z * 2) * .5)).lerp(C('#a0562f'), smooth(.1, .6, noise(v.x * 3 + 4, v.y * 3, v.z * 3)) * .7);
+  const beam = (a, b, t, fn = timber) => { const d = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), g = new T.BoxGeometry(t, L, t); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())); return paint(g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), fn); };
+   
+  const GR = { w: [C('#4b3d45'), C('#a38b7e'), C('#b8592c')], e: [C('#a07c55'), C('#dcc08e'), C('#8c5a3a')] };
+  function ground(isl, road) { const q = GR[road]; if (!q) return; const was = isl.ground, sd = isl.x * .013, tint = (px, pz, c, k = 1) => { const g = clamp(fbm(px * .13 + sd, 3, pz * .13, 3) + .5), b = noise(px * .34 + 7, sd, pz * .34), t = V3(); c.lerp(GC.copy(q[0]).lerp(q[1], smooth(.2, .8, g)).lerp(q[2], smooth(road === 'w' ? .02 : .12, road === 'w' ? .38 : .55, b) * (road === 'w' ? .66 : .62)), .86 * k); if (road === 'e') { const rip = Math.sin(px * 2.1 + pz * 1.2 + noise(px * .4, 1, pz * .4) * 3); c.multiplyScalar(1 + rip * .035); } return c; };
+    isl.ground = (px, pz, h, c) => tint(px, pz, was(px, pz, h, c));
+    let land = null; isl.group.traverse(m => { if (!land && m.isMesh && m.material === MAT.land) land = m; }); if (!land) return; const P = land.geometry.attributes.position, N = land.geometry.attributes.normal, K = land.geometry.attributes.color, c = new T.Color();
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i), top = N.getY(i) > .62 && y > -1.1 - isl.R * .02; if (!top && !(y > -1.6 && N.getY(i) > -.2)) continue; c.setRGB(K.getX(i), K.getY(i), K.getZ(i)); tint(P.getX(i), P.getZ(i), c, top ? 1 : smooth(-1.6, .2, y) * .8); K.setXYZ(i, c.r, c.g, c.b); } K.needsUpdate = true; }
+  const GC = new T.Color();
+   
+  const sign = (x, y, z, yaw) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), q = (lx, ly, lz) => [x + lx * cy + lz * sy, y + ly, z - lx * sy + lz * cy], bar = (a, b, t, fn) => beam(q(...a), q(...b), t, fn); return [...[-1, 0, 1].map(i => paint(move(new T.BoxGeometry(1.3 - (i ? .04 : 0), .25, .05), ...q(i * .015, i * .262, 0), 0, yaw, i * .008), timber)), ...[-1, 1].flatMap(s => [bar([s * .66, -.46, 0], [s * .66, .46, 0], .085, rusty), bar([-.7, s * .43, 0], [.7, s * .43, 0], .07, rusty)]), bar([0, -.9, -.06], [0, .3, -.06], .1, timber)]; };
+   
+  const mouth = (x, y, z, r, floor, yaw) => { const S = sheet(), cy = Math.cos(yaw), sy = Math.sin(yaw), q = (u, v) => [x + u * cy, y + v, z - u * sy], hot = C('#ffb052'), mid = C('#e2702c'), lip = C('#5e2219'), O = [[r, -floor]]; for (let i = 0; i <= 10; i++) O.push([Math.cos(i / 10 * Math.PI) * r, Math.sin(i / 10 * Math.PI) * r]); O.push([-r, -floor]); const c0 = [0, -floor * .42]; const sc = k => O.map(([u, v]) => [lerp(c0[0], u, k), lerp(c0[1], v, k)]), A = sc(.42), B = sc(.74), n = O.length; for (let i = 0; i < n; i++) { const j = (i + 1) % n; S.tri(q(...c0), q(...A[i]), q(...A[j]), hot, hot, hot, .75); S.tri(q(...A[i]), q(...B[i]), q(...B[j]), hot, mid, mid, .6); S.tri(q(...A[i]), q(...B[j]), q(...A[j]), hot, mid, hot, .6); S.tri(q(...B[i]), q(...O[i]), q(...O[j]), mid, lip, lip, .3); S.tri(q(...B[i]), q(...O[j]), q(...B[j]), mid, lip, mid, .3); } return S.geo(); };
+  const calm = (P, from, k = .74) => { for (let i = from; i < P.length; i++) {   if (P[i].attributes.position.count > 600) { const b = new T.Box3().setFromBufferAttribute(P[i].attributes.position), o = b.getCenter(V3()), z = b.getSize(V3()); P[i] = paint(move(rough(new T.SphereGeometry(.5, 9, 6), .1, 2.4, i), o.x, o.y, o.z, 0, 0, 0, z.x, z.y, z.z), (v, c) => c.set('#8f7f72').lerp(C('#f3ecd6'), clamp((v.y - b.min.y) / z.y * .9 + .15))); } const c = P[i].attributes.color; for (let j = 0; j < c.count; j++) c.setXYZ(j, c.getX(j) * k, c.getY(j) * k * .97, c.getZ(j) * k * .92); } };
+   
+  const pad = (x, y, z, seed) => { const S = sheet(), R = rng(seed), p = pal('pale'), n = 14; for (let i = 0; i < n; i++) { const c = tone(p, R).multiplyScalar(.9), a0 = i / n * TAU + .03, a1 = (i + 1) / n * TAU - .03, h = .13 + R() * .05, q = (a, r, yy) => [x + Math.sin(a) * r, y + yy, z + Math.cos(a) * r], A = [q(a0, 1.42, h), q(a1, 1.42, h), q(a1, 1.17, h), q(a0, 1.17, h)], B = [q(a0, 1.48, -.1), q(a1, 1.48, -.1), q(a1, 1.13, -.1), q(a0, 1.13, -.1)]; S.quad(...A, c); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; S.quad(B[k], B[m], A[m], A[k], p[2], p[2], c, c); } } return S.geo(); };
+  return { tally, round: (...a) => count('round', round(...a)), box: (...a) => count('box', box(...a)), arch: (...a) => count('arch', arch(...a)), bedded, beam, timber, rusty, ground, mouth, calm, sign: (...a) => count('sign', sign(...a)), pad, pal, sheet };
+})();

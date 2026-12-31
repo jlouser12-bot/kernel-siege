@@ -162,9 +162,9 @@ const UI = {
       title = 'The claim is whole again'; const st = S.stats; head = `Every machine runs, every cable sings, and the beacon is lit. Whoever left that letter on the workbench would not know the place.<br><br>${UPGRADES.filter(x => !x.locked).length} things built · ${st.mined} rocks broken · ${st.smelted} ingots melted · ${st.earned} coin earned · ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m on the claim.<br><br>More is coming; your claim and everything on it will carry over.`;
       rows.push({ html: 'Back to the claim', act: () => this.close() }); foot = `${key('A', 'Enter')} continue`;
     } else if (k === 'cloud') {
-      title = 'A save with more progress was found'; const r = this.remote; head = `Your account has a save with ${Object.keys(r.up).length} upgrades and ${Math.floor(r.playtime / 60)} minutes played. This device has ${Object.keys(S.up).length} upgrades and ${Math.floor(S.playtime / 60)} minutes.`;
-      rows.push({ html: 'Continue from the account save', sub: 'Recommended. This device will follow it from now on.', act: () => { startGame(r); Save.writeLocal(); this.close(); toast('Loaded the save from your account'); } });
-      rows.push({ html: 'Keep the save on this device', sub: 'It will replace the one in your account.', act: () => { Save.dirty = true; Save.cloudDirty = true; this.close(); } });
+        const r = this.remote, tell = s => `${Object.keys(s.up).length} upgrades, ${num(s.stats.mined)} rocks broken and ${Math.max(0, Math.floor(minutesOf(s) / 60))} minutes played`, w = r.id === S.id ? weigh(r, S) : null, n_ = s => Object.keys(s.up).length * 1e6 + num(s.stats.mined), more = w ? w > 0 : n_(r) >= n_(S); title = 'Which save do you want to keep playing?'; head = `The save in your account has ${tell(r)}. The one on this device has ${tell(S)}. The one you leave stays stored.`;
+      const acc = { html: 'Continue from the account save', sub: (more ? 'Recommended: it is further along. ' : '') + 'This device will follow it from now on.', act: () => { Save.take(r, startGame); this.close(); toast('Loaded the save from your account'); } }, dev = { html: 'Keep the save on this device', sub: (more ? '' : 'Recommended: it is further along. ') + 'Your account will follow it from now on.', act: () => { Save.stay(); this.close(); } };
+      rows.push(...(more ? [acc, dev] : [dev, acc]));
       foot = `${key('A', 'Enter')} choose`;
     }
     return { title, head, rows, foot, tabs, cols };

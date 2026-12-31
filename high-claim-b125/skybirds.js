@@ -1,0 +1,22 @@
+ 
+
+
+(() => { if (!(window.HELD && HELD.skybirds)) return; const N = 5, W = C('#f4f1ea'), G = C('#aab6c9'), D = C('#39435a'), A = C('#e8a24a');
+  const body = (() => { const g = new T.SphereGeometry(.13, 10, 8); g.scale(.92, .86, 2.5); const h = new T.SphereGeometry(.092, 9, 7); h.translate(0, .055, .37); const b = new T.ConeGeometry(.026, .13, 5); b.rotateX(Math.PI / 2 + .12); b.translate(0, .04, .5);
+    const t = new T.BufferGeometry(), p = [], n = 4; for (let i = 0; i < n; i++) { const a = (i / n - .5) * .95, e = ((i + 1) / n - .5) * .95, L = .36; const r = [0, .02, -.24, Math.sin(a) * L, .005, -.26 - Math.cos(a) * L, Math.sin(e) * L, .005, -.26 - Math.cos(e) * L]; p.push(...r, r[0], r[1] - .012, r[2], r[6], r[7] - .012, r[8], r[3], r[4] - .012, r[5]); } t.setAttribute('position', new T.Float32BufferAttribute(p, 3)); t.computeVertexNormals();
+    return merge([paint(g, (v, c) => c.copy(W).lerp(G, smooth(-.02, .08, v.y))), paint(h, W), paint(b, A), paint(t, (v, c) => c.copy(W).lerp(D, smooth(-.5, -.6, v.z)))]); })();
+   
+  const wing = (() => { const R = [[0, 0, .15, -.17], [.22, .045, .17, -.16], [.48, .085, .16, -.13], [.72, .075, .09, -.14], [.95, .03, -.02, -.18], [1.14, -.035, -.17, -.25]], p = [], q = (a, b, c) => p.push(...a, ...b, ...c); const up = R.map(([x, y, f, b]) => [[x, y, f], [x, y + .022 * (1 - x * .7), lerp(f, b, .35)], [x, y - .012, b]]), dn = R.map(([x, y, f, b]) => [[x, y, f], [x, y - .012, lerp(f, b, .4)], [x, y - .012, b]]);
+    for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < 2; k++) { q(up[i][k], up[i + 1][k], up[i][k + 1]); q(up[i + 1][k], up[i + 1][k + 1], up[i][k + 1]); q(dn[i][k], dn[i][k + 1], dn[i + 1][k]); q(dn[i + 1][k], dn[i][k + 1], dn[i + 1][k + 1]); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p.map(v => v), 3)); { const P = g.attributes.position.array; const a = V3(P[3] - P[0], P[4] - P[1], P[5] - P[2]), b = V3(P[6] - P[0], P[7] - P[1], P[8] - P[2]); if (a.cross(b).y < 0) for (let i = 0; i < P.length; i += 9) for (let d = 0; d < 3; d++) { const s = P[i + 3 + d]; P[i + 3 + d] = P[i + 6 + d]; P[i + 6 + d] = s; } } g.computeVertexNormals();
+    return paint(g, (v, c) => c.copy(G).lerp(W, smooth(.02, .14, v.z + v.x * .12)).lerp(D, smooth(.82, .98, v.x))); })();
+  const other = wing.clone(); { const P = other.attributes.position.array, Q = other.attributes.normal.array; for (let i = 0; i < P.length; i += 3) { P[i] *= -1; Q[i] *= -1; } for (const k in other.attributes) { const at = other.attributes[k], s = at.itemSize, a = at.array; for (let i = 0; i < at.count; i += 3) for (let d = 0; d < s; d++) { const x = a[(i + 1) * s + d]; a[(i + 1) * s + d] = a[(i + 2) * s + d]; a[(i + 2) * s + d] = x; } } }
+  const mk = (g, n) => { const m = new T.InstancedMesh(g, MAT.prop, n); m.frustumCulled = false; m.castShadow = false; m.userData.keep = true; m.userData.noSee = true; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.name = 'sky-birds'; scene.add(m); return m; }, B = mk(body, N), L = mk(wing, N), Rr = mk(other, N);
+  const c = V3(), p = V3(), s = V3(), e = new T.Euler(0, 0, 0, 'YXZ'), q = new T.Quaternion(), m = new T.Matrix4(), w = new T.Matrix4(), r = new T.Matrix4(), last = Array.from({ length: N }, () => V3()); let init = false;
+  tick.push((t, dt) => { const h = hero.pos; if (!init || c.distanceTo(h) > 140) { c.copy(h); init = true; } c.lerp(h, 1 - Math.exp(-.12 * dt));
+    for (let i = 0; i < N; i++) { const a = t * (.16 + i * .012) + i * 1.3, R = 34 + i * 4 + Math.sin(t * .11 + i) * 6; p.set(c.x + Math.cos(a) * R, c.y + 17 + i * 1.6 + Math.sin(t * .3 + i * 2) * 2.5, c.z + Math.sin(a) * R * .8);
+      const dx = -Math.sin(a) * R, dz = Math.cos(a) * R * .8, climb = Math.cos(t * .3 + i * 2) * .75 / 6; e.set(-climb, Math.atan2(dx, dz), .3 + .08 * Math.sin(t * .7 + i)); q.setFromEuler(e); s.setScalar(1.75 - i * .06); m.compose(p, q, s); B.setMatrixAt(i, m);
+      const ph = (t * .16 + i * .37) % 1, beat = smooth(0, .06, ph) * smooth(.46, .38, ph), f = .07 + Math.sin(t * (9.5 + i * .5) + i * 1.7) * .52 * beat + .05 * Math.sin(t * 1.3 + i);  
+      L.setMatrixAt(i, w.multiplyMatrices(m, r.makeRotationZ(f).setPosition(.07, .03, .06))); Rr.setMatrixAt(i, w.multiplyMatrices(m, r.makeRotationZ(-f).setPosition(-.07, .03, .06))); }
+    B.instanceMatrix.needsUpdate = L.instanceMatrix.needsUpdate = Rr.instanceMatrix.needsUpdate = true; });
+  window.SkyBirds = { B, c }; })();

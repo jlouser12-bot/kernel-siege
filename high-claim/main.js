@@ -255,7 +255,9 @@ startGame(Save.loadLocal());
 const titleText = () => { const n = Object.keys(S.up).length; $('titleSub').textContent = Save.fresh && !S.playtime ? 'Press A, Space or tap to begin' : `Welcome back. Your claim is saved: ${(window.BIG || String)(S.coin)} coin, ${n} upgrade${n === 1 ? '' : 's'}, ${Math.max(1, Math.round(S.playtime / 60))} min played. Press A, Space or tap to carry on`; };
 titleText();
 addEventListener('resize', () => setLevel(level)); applyQuality(); applyLook(); state.camYaw = 0;
-Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.play) { startGame(remote); Save.writeLocal(); Save.fresh = false; titleText(); } else UI.open('cloud'); };
+ 
+Save.onCloudNewer = remote => { UI.remote = remote; if (Save.other !== remote) { Save.take(remote, startGame); if (!state.play) titleText(); } else UI.open('cloud'); };
+Save.canAsk = () => state.play && !state.panel && hero.grounded && !state.falling && !state.frostMove && !state.launch && !state.rayRide && !state.ride && !state.zip;
 Save.initCloud();
 addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.writeLocal(); Save.writeCloud(true); } });
 addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
