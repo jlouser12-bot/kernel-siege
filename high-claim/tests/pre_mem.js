@@ -1,0 +1,1 @@
+window.ML=[];let nS=0;document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT'&&++nS%12===0){const b=performance.memory.usedJSHeapSize;const t0=performance.now();if(window.gc)gc();const m=performance.memory;ML.push([t.src.replace(/.*\/|\?.*/g,''),Math.round(b/1e6),Math.round(m.usedJSHeapSize/1e6),Math.round(performance.now()-t0)]);}},true);

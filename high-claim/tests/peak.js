@@ -1,0 +1,2 @@
+module.exports=async({p})=>{const a=TL.length;await p.waitForTimeout(9000);const b=TL.length;await p.evaluate(()=>{setLevel(0,1);tap(0);});await p.waitForTimeout(12000);const top=(x)=>x.reduce((m,q)=>q[1]>m[1]?q:m,[0,0,0]),gp=x=>Math.max(...x.map(q=>q[2]));
+console.log('PEAK loading',top(TL.slice(0,a)).join('/'),'gpu',gp(TL.slice(0,a)),'| title',top(TL.slice(a,b)).join('/'),'gpu',gp(TL.slice(a,b)),'| play',top(TL.slice(b)).join('/'),'gpu',gp(TL.slice(b)),'| end',TL[TL.length-1].join('/'));};
