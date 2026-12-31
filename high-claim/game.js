@@ -357,6 +357,9 @@ const cart = (() => {
 })();
 // The storm belt stays out of the world until the lift engine runs; its rocks appear with it.
 for (const k in HI) { let was = null; tick.push(() => { const open = !!HI[k](); if (open === was) return; was = open; for (const n of nodes) if (hiKey(n.isle) === k) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
+/* a rock is only there while its island is: the roads of the higher skies open one by one, and their rocks hung in the open air before that */
+{ let w = 0; tick.push((t, dt) => { if ((w -= dt) > 0) return; w = .3; for (const n of nodes) { const I = ISLES[n.isle]; if (!I || !I.group || !n.mesh) continue; const shut = !I.group.visible; if (shut) { if (n.mesh.visible) { n.mesh.visible = false; n.col.y1 = n.col.y0 - 5; n.shut = 1; } }
+  else if (n.shut) { n.shut = 0; const show = n.alive && nodeOpen(n); n.mesh.visible = show; n.col.y1 = show ? n.y + 1.4 * n.size : n.col.y0 - 5; } } }); }
 { let was = null; tick.push(() => { const open = !!ST.cable6; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('frost')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = ST.beacon >= 2; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('crest')) { n.mesh.visible = open && n.alive && nodeOpen(n); n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
 { let was = null; tick.push(() => { const open = !!ST.ride; if (open === was) return; was = open; for (const n of nodes) if (n.isle.startsWith('wreck')) { n.mesh.visible = open && n.alive; n.col.y1 = open && n.alive ? n.y + 1.4 * n.size : n.col.y0 - 5; } }); }
@@ -466,9 +469,9 @@ const skiff = (() => {
   tick.push((t, dt) => { const el = document.getElementById('gull'); grp.visible = !!(S && ST.skiff); if (!grp.visible || !playing()) { if (el && !el.hidden) { el.hidden = true; shown = ''; } return; } const b = B();
     if (b.mode === 'out' || b.mode === 'back') { if (b.hold > 0) b.hold = Math.max(0, b.hold - dt); else b.k = Math.min(1, b.k + SPEED() * dt / dist(b)); Save.dirty = true;
       if (b.k >= 1) { if (b.mode === 'out') { b.mode = 'wait'; sfx('ding'); toast(b.order ? `The barge is here with enough for ${NUM[b.order.n]} ${b.order.name}. Press X beside it to take it.` : 'The barge is here. Press X beside it to load your pack.', 6000); } else { const n = aboard(); for (const k in b.items) give(S.stock, k, b.items[k]); b.items = {}; delete b.order; b.mode = 'home'; if (n) { S.stats.barge = (S.stats.barge || 0) + n; toast(`The barge is home. ${n} piece${n > 1 ? 's are' : ' is'} in the stockpile.`, 5000); UI.bump(); } } Save.tick(true); } }
-    const k = b.mode === 'out' || b.mode === 'back' ? b.k : 1, e = k * k * (3 - 2 * k), flying = k < 1, arc = flying ? Math.sin(k * Math.PI) * Math.min(14, dist(b) * .12) : 0, px = grp.position.x, pz = grp.position.z;
-    const bx = lerp(b.f[0], b.t[0], e), bz = lerp(b.f[2], b.t[2], e), hd = Math.hypot(bx - main.x + .6, bz - main.z + 9.6), lift_ = flying ? 9.5 * smooth(.2, 3.4, hd) * (1 - smooth(32, 56, hd)) : 0; /* up from the dock first, over the cabin and the trees, and the same way down */
-    grp.position.set(bx, lerp(b.f[1], b.t[1], e) + arc + lift_ + Math.sin(t * 1.6) * .06, bz);
+    const k = b.mode === 'out' || b.mode === 'back' ? b.k : 1, e = k * k * (3 - 2 * k), ferried = !!o.ferry && b.mode === 'home', flying = k < 1 || ferried, arc = k < 1 ? Math.sin(k * Math.PI) * Math.min(14, dist(b) * .12) : 0, px = grp.position.x, pz = grp.position.z;
+    const bx = lerp(b.f[0], b.t[0], e), bz = lerp(b.f[2], b.t[2], e), hd = Math.hypot(bx - main.x + .6, bz - main.z + 9.6), lift_ = flying ? 9.5 * smooth(.2, 3.4, hd) * (1 - smooth(32, 56, hd)) * smooth(0, 6, Math.hypot(bx - b.f[0], bz - b.f[2])) * smooth(0, 6, Math.hypot(bx - b.t[0], bz - b.t[2])) : 0; /* up from the dock first, over the cabin and the trees, and the same way down */
+    grp.position.set(bx, lerp(b.f[1], b.t[1], e) + arc + lift_ + Math.sin(t * 1.6) * .06, bz); if (o.ferry && b.mode === 'home') { grp.position.add(o.ferry); } /* projects.js: it brings the first stones to a building site at home */
     if (flying) { const dx = grp.position.x - px, dz = grp.position.z - pz; if (Math.hypot(dx, dz) > .0005) { let d = Math.atan2(dx, dz) - grp.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); grp.rotation.y += d * Math.min(1, dt * 3); } }
     grp.rotation.z = Math.sin(t * 1.1) * .04; st.x = grp.position.x; st.z = grp.position.z; st.y = grp.position.y - 1.1; const fill = aboard() / CAP(), tier = Math.min(3, ST.skiff | 0); loads.forEach((m, i) => m.visible = fill > i / 4); trim2.visible = tier >= 2; trim3.visible = tier >= 3;
     fly = lerp(fly, flying ? 1 : 0, 1 - Math.exp(-2.2 * dt)); grp.rotation.x = -fly * .06 + Math.sin(t * .9) * .025; const fold = 1 - fly;
@@ -740,10 +743,10 @@ function unloadPack() {
 }
 // Walking up to the stockpile unloads what you dug up by itself. Ingots and built parts stay in the pack, so they can still be carried to a machine by hand; X unloads everything.
 const MADE = new Set(RECIPES.map(r => r.out));
-{ const fly = [], pool = []; let armed = true;
+{ const fly = [], pool = []; let armed = true, trip = false;
   tick.push((t, dt) => { if (!S || !state.play) return; const s = stations.find(q => q.id === 'stock'); if (!s) return; const p = hero.pos, d = Math.hypot(p.x - s.x, p.z - s.z), py = s.pile.position.y;
-    if (d > 5.5) armed = true;
-    if (armed && d < 3.4 && Math.abs(p.y - py) < 3 && !state.panel && S.settings.autoUnload !== false) { const ks = Object.keys(S.pack).filter(k => !MADE.has(k)); if (ks.length) { armed = false; let n = 0, i = 0;
+    if (d > 5.5) armed = true; if (window.HELD && HELD.packhome && (d > 90 || p.y - py > 30)) trip = true; /* home from a trip: the bars his pocket smelter made up there go in too. Bars he picks up in the yard still stay with him */
+    if (armed && d < 3.4 && Math.abs(p.y - py) < 3 && !state.panel && S.settings.autoUnload !== false) { const ks = Object.keys(S.pack).filter(k => trip || !MADE.has(k)); if (ks.length) { armed = trip = false; let n = 0, i = 0;
         for (const k of ks) { const q = S.pack[k]; n += q; give(S.stock, k, q); delete S.pack[k]; for (let j = 0; j < Math.min(3, q) && i < 10; j++, i++) { const m = pool.pop() || new T.Mesh(chunkGeo[k], MAT.prop); m.geometry = chunkGeo[k]; m.visible = true; scene.add(m); fly.push({ m, t: -i * .07, x: p.x, y: p.y + 1.25, z: p.z, r: Math.random() * 6 }); } }
         S.stats.unloaded++; Save.tick(true); sfx('drop'); UI.bump(); s.pop = 1; toast(`${n} piece${n > 1 ? 's' : ''} unloaded into the stockpile`, 2600); } }
     for (let i = fly.length - 1; i >= 0; i--) { const f = fly[i]; f.t += dt * 2.2; const k = clamp(f.t, 0, 1); f.m.visible = f.t > 0; f.m.position.set(lerp(f.x, s.pile.position.x, k), lerp(f.y, py + .6, k) + Math.sin(k * Math.PI) * 1.5, lerp(f.z, s.pile.position.z, k)); f.m.rotation.set(f.r + k * 5, f.r, k * 4); f.m.scale.setScalar(1 - k * .35);

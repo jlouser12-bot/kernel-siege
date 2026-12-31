@@ -190,10 +190,10 @@ const UI = {
   hudKey: '', guideText: null, guideAt: 0,
   hud() {
     if (!S) return; $('guide').classList.toggle('rest', performance.now() - this.guideAt > 25000); const st = nearestStation(), n = mining.target, g = guideStep(); if (BESTX) BESTX.hud();
-    const prompt = state.panel || state.zip || !state.play ? '' : st && !(BESTX && BESTX.rock) ? `${key('X', 'F')} ${esc(st.prompt())}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
+    const prompt = state.panel || state.zip || !state.play ? '' : st && !(BESTX && BESTX.rock) ? `${key('X', 'F')} ${esc((window.BIG || String)(st.prompt()))}` : n ? (ST.pickTier >= n.d.tier ? `${key('RT', 'E')} hold to ${n.d.loot ? 'dig in the' : n.d.dig ? 'dig up the' : 'break'} ${esc(n.d.name.toLowerCase())}` : `${esc(n.d.name)}: needs the ${PICK_NAMES[n.d.tier]} pick (you have the ${PICK_NAMES[ST.pickTier]} pick)`) : '';
     const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), JSON.stringify(S.stock), S.settings.todo, S.settings.hub, ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
     if (k === this.hudKey) return; this.hudKey = k;
-    $('coin').textContent = S.coin; const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');
+    $('coin').textContent = (window.BIG || String)(S.coin); const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');
     const put = (id, html) => { const e = $(id); if (QUIET && e.quiet === html) return; e.quiet = html; morph(e, html); e.querySelectorAll('img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv))); };
     put('pack', `<div class="hh">Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b></div>` + (pc ? `<div class="hg">${ord(S.pack)}</div>` : ''));
     const base = ord(S.stock); $('base').hidden = !hub || !base; if (!(QUIET && UI.calmBase)) put('base', `<div class="hh">At base</div><div class="hg">${base}</div>`); /* the calm box in qol.js fills it instead */

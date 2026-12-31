@@ -27,6 +27,7 @@ window.calmnotes = (() => {
     [/^Made: (.+?)\. /, m => t => t.startsWith(`Everything for ${m[1]} is poured`) || t.startsWith(`Smelting for ${m[1]}: `)],
     [/^Everything for (.+) is poured/, m => t => t.startsWith(`Smelting for ${m[1]}: `)],
     [/^The star is down/, () => t => t.startsWith('A falling star!')], [/^Star iron and/, () => t => /^The star is down|^A falling star!/.test(t)],
+    [/^(?:Loaded \d|The barge casts off)/, () => t => /^You call the barge|^The barge is here/.test(t)], // he has already loaded it
     [/^The barge is (?:here|home)/, () => t => /^You call the barge|^The barge (?:is on its way|turns for|casts off)/.test(t)],
   ];
   const now = () => performance.now(), drops = [], drop = (text, why) => { drops.push([Math.round(S ? S.playtime : 0), why, text]); if (drops.length > 200) drops.shift(); };

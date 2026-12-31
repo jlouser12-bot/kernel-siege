@@ -33,16 +33,16 @@ if (window.SH) SH.ray = (() => {
     r.point = (s, out) => { const u = 1 - s, w = Math.sin(s * Math.PI) * bend; out.set(A.x * u + B.x * s + sx * w, 0, A.z * u + B.z * s + sz * w); const e = clamp(Math.min(s, 1 - s) / .2), ee = e * e * (3 - 2 * e); out.y = lerp(A.y * u + B.y * s - .46 * sc, SH.sea(out.x, out.z) + .45, ee); return out; };
     SH.follow(grp, grp.position, 240); rays.push(r); return r;
   }
-  const edge = (a, b) => { const p = SH.rim(a, b.x, b.z, .7), d = Math.hypot(b.x - a.x, b.z - a.z); p.x += (b.x - a.x) / d * 2.6; p.z += (b.z - a.z) / d * 2.6; return p; };   // just off the rim, level with it
+  const edge = (a, b, sc = 1) => { const p = SH.rim(a, b.x, b.z, .7), d = Math.hypot(b.x - a.x, b.z - a.z); p.x += (b.x - a.x) / d * Math.max(1.86 * sc - .2, 1.2); p.z += (b.z - a.z) / d * Math.max(1.86 * sc - .2, 1.2); return p; };   // just off the rim, level with it
   const R = [ray(0, edge(hub, I[1]), edge(I[1], hub))]; for (let k = 1; k <= 4; k++) R[k] = ray(k, edge(I[k], I[k + 1]), edge(I[k + 1], I[k]));
   // gap 5 is two young rays in relay: each swims half the way and they idle side by side in the middle
   const midP = V3().lerpVectors(I[5], I[6], .5), mA = V3(midP.x - 2.1, -40, midP.z), mB = V3(midP.x + 2.1, -40, midP.z); for (const m of [mA, mB]) m.y = -99;   // set each frame from the sea
-  R[5] = ray(5, edge(I[5], I[6]), mA, { scale: .8, bend: 5, speed: 7.5 }); const R5b = ray(5.5, edge(I[6], I[5]), mB, { scale: .8, bend: -5, speed: 7.5, tame: () => tame(5) });
+  R[5] = ray(5, edge(I[5], I[6], .8), mA, { scale: .8, bend: 5, speed: 7.5 }); const R5b = ray(5.5, edge(I[6], I[5], .8), mB, { scale: .8, bend: -5, speed: 7.5, tame: () => tame(5) });
   // the old one: three times the size, with a garden on her back
   const garden = (() => { const P = [paint(move(new T.SphereGeometry(1, 10, 5, 0, 6.283, 0, 1.2), 0, .12, -.1, 0, 0, 0, .8, .22, 1.2), (v, c) => c.set('#5d8f5a').lerp(C('#a8c96a'), clamp(noise(v.x * 4, 1, v.z * 4) + .5)))]; for (let i = 0; i < 7; i++) { const a = i * 2.4, d = .2 + (i % 3) * .22; P.push(paint(move(rough(ICO(.13 + (i % 2) * .06, 1), .2, 3, i), Math.cos(a) * d, .34 + (i % 2) * .05, Math.sin(a) * d * 1.5 - .1), i % 3 ? C('#4f9a62') : C('#ffd0dc'))); } P.push(paint(move(CYL(.02, .03, .5, 5), .1, .5, .3), K.woodD), paint(move(ICO(.07, 1), .1, .78, .3), C('#ffe9a8'), 1.6)); return new T.Mesh(merge(P), mat); })();
-  R[6] = ray(6, edge(I[6], I[7]), edge(I[7], I[6]), { scale: 2.1, bend: 26, speed: 4.2, extra: garden });
-  const RS = ray(7, edge(I[5], sideI), edge(sideI, I[5]), { scale: .7, bend: 3, tame: () => tame(5) });
-  const ALL = [...R, R5b, RS];
+  R[6] = ray(6, edge(I[6], I[7], 1.5), edge(I[7], I[6], 1.5), { scale: 2.1, bend: 26, speed: 4.2, extra: garden });
+  const RS = ray(7, edge(I[5], sideI, .7), edge(sideI, I[5], .7), { scale: .7, bend: 3, tame: () => tame(5) });
+  const ALL = [...R, R5b, RS]; for (const r of ALL) r.isl = [r.A, r.B].map(e => SH.mine.reduce((b, i) => Math.hypot(i.x - e.x, i.z - e.z) - i.R < Math.hypot(b.x - e.x, b.z - e.z) - b.R ? i : b));
 
   /* ---------- how a ray behaves ---------- */
   let now = 0; const heroOn = r => r.deck.on && L6.onDeck(r.deck);
@@ -61,6 +61,7 @@ if (window.SH) SH.ray = (() => {
       let leap = 0, nose = 0; { const idle = !tm || (r.state === 'idle' && !heroOn(r)); r.jt = (r.jt || 0) + dt; const every = 7 + (r.ph * 3.1) % 5; if (r.jt > every) { const k = (r.jt - every) / 1.5; if (k >= 1 || !idle) r.jt = idle ? 0 : every; else { leap = Math.sin(Math.PI * k) * 1.7 * Math.sqrt(r.sc); nose = -Math.cos(Math.PI * k) * .55; if (k < .08 || k > .9) SH.foam(px, pz, 1.6 * r.sc, 7, r.ph + k * 9); } } }
       py += leap; g.position.set(px, py + bob, pz); g.rotation.set(flap * .03 + nose, r.yaw, -dy * 6 + Math.sin(now * .7 + r.ph) * .03); const amp = r.deck.on && L6.onDeck(r.deck) ? .1 : .3, lag = Math.sin(now * (tm ? 2.1 : 1.6) / Math.sqrt(r.sc) + r.ph - .5); r.wl.rotation.z = -flap * amp - .04; r.wr.rotation.z = flap * amp + .04; r.wl.rotation.x = r.wr.rotation.x = lag * amp * .25;
       r.deck.x = px; r.deck.y = py + bob + .44 * r.sc; r.deck.z = pz; r.deck.spin = r.deck.on ? dy : 0;
+      if (tm) { const far = r.s > .5; if (r.state === 'go') SH.hold(r.deck); else if (!(far && (r.B === mA || r.B === mB))) { const e = far ? r.B : r.A, i = r.isl[far ? 1 : 0], q = Math.hypot(i.x - e.x, i.z - e.z); SH.hold(r.deck, (i.x - e.x) / q, (i.z - e.z) / q); } }   // he can run aboard without running off the other side
       if (py - SH.sea(px, pz) < 1.3) SH.foam(px, pz, 2.3 * r.sc, r.sc > 1.5 ? 9 : 5, r.ph, undefined); }
     // the relay pair meet in the middle
     const my = SH.sea(midP.x, midP.z) + .5; mA.y = mB.y = my + .46 * .96;

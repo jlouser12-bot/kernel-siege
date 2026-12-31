@@ -60,13 +60,16 @@ function useStation() { if (state.panel || state.zip || !state.play) return; if 
 /* ---------- controller ---------- */
 let prev = [], runToggle = false, navT = 0, navDir = ''; const camV = { x: 0, y: 0 };
 const dz = v => { const a = Math.abs(v); return a < .16 ? 0 : Math.sign(v) * Math.pow((a - .16) / .84, 1.5); };
+const padSafe = typeof PadSafe !== 'undefined' ? PadSafe : null;
 function readPad(dt) {
   let g = null; try { for (const p of navigator.getGamepads()) if (p?.connected && p.buttons.length >= 10 && (!g || p.mapping === 'standard')) { g = p; if (p.mapping === 'standard') break; } } catch { }
+  if (!g && padSafe) { const o = padSafe.lost(dt); if (o) return o; } /* padsafe.js: a short gap changes nothing, a long one opens the pause menu */
   if (!g) { if (state.pad) { state.pad = null; document.body.classList.remove('pad'); UI.bump(); } return null; }
   if (!state.pad) { document.body.classList.add('pad'); UI.bump(); } state.pad = g.id;
-  const b = g.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !prev[i];
+  const b = g.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !prev[i]; if (padSafe) { padSafe.frozen(g); if (padSafe.back()) prev = b; }
   const o = { x: dz(g.axes[0] || 0), y: dz(g.axes[1] || 0), lx: dz(g.axes[2] || 0), ly: dz(g.axes[3] || 0), jump: b[0], mine: b[7], run: b[4] || b[6], dive: b[6], lb: b[4] };
   if (b.some((v, i) => v && !prev[i])) sfx('wake');
+  if (padSafe && state.aStart && !state.panel && padSafe.wings()) state.aStart = false;
   if (state.aStart) { if (b[0]) o.jump = false; else state.aStart = false; } /* the press that starts the game does not also make him jump: A counts again once it is let go */
   if (!state.play) { if (hit(0)) { start(); state.aStart = typeof TitleView !== 'undefined' && !!TitleView; o.jump = false; prev = b; return o; } }
   else if (state.panel) { if (b[0]) state.aStart = true; /* the A that picks a line in a menu, or ends a scene, does not also make him jump when it closes: A counts again once it is let go */
@@ -81,7 +84,7 @@ function readPad(dt) {
     if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
     if (hit(1) && nearestStation()?.id === 'bench') UI.open('catalog');
   }
-  if (Math.hypot(o.x, o.y) < .3) runToggle = false; o.run = o.run || runToggle; prev = b; return o;
+  if (Math.hypot(o.x, o.y) < .3) runToggle = false; o.run = o.run || runToggle; prev = b; if (padSafe) padSafe.keep(o); return o;
 }
 
 /* ---------- movement ---------- */
@@ -226,7 +229,7 @@ function settle(t) { settled = true; const dirty = Save.dirty, st = Save.tick; s
 /* ---------- start ---------- */
 if (onXbox) document.body.classList.add('xbox');
 startGame(Save.loadLocal());
-const titleText = () => { const n = Object.keys(S.up).length; $('titleSub').textContent = Save.fresh && !S.playtime ? 'Press A, Space or tap to begin' : `Welcome back. Your claim is saved: ${S.coin} coin, ${n} upgrade${n === 1 ? '' : 's'}, ${Math.max(1, Math.round(S.playtime / 60))} min played. Press A, Space or tap to carry on`; };
+const titleText = () => { const n = Object.keys(S.up).length; $('titleSub').textContent = Save.fresh && !S.playtime ? 'Press A, Space or tap to begin' : `Welcome back. Your claim is saved: ${(window.BIG || String)(S.coin)} coin, ${n} upgrade${n === 1 ? '' : 's'}, ${Math.max(1, Math.round(S.playtime / 60))} min played. Press A, Space or tap to carry on`; };
 titleText();
 addEventListener('resize', () => setLevel(level)); applyQuality(); applyLook(); state.camYaw = 0;
 Save.onCloudNewer = remote => { UI.remote = remote; if (Save.fresh || !state.play) { startGame(remote); Save.writeLocal(); Save.fresh = false; titleText(); } else UI.open('cloud'); };

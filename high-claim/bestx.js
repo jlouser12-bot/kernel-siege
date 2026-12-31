@@ -14,8 +14,8 @@ const BESTX = window.BESTX = (() => {
   const pv = new T.Vector3(), truly = s => { if (s.id !== 'gpet') return faced(s); const d = Math.hypot(s.x - hero.pos.x, s.z - hero.pos.z); if (face(s) < (s === cur ? .86 : .92) || d > Math.min(s.r, 2.6)) return false; pv.set(s.x, (s.y ?? hero.pos.y) + .4, s.z).project(camera); return Math.abs(pv.x) < .92 && Math.abs(pv.y) < .92 && pv.z < 1; };
   /* the machine the goal line names wins a tie */
   let goalAt = '', goalN = 0; const goal = () => { if (goalN-- <= 0) { goalN = 30; const e = document.getElementById('goal'), t = e && !e.hidden ? e.textContent : ''; goalAt = /at the workbench/i.test(t) ? 'bench' : /at the smelter/i.test(t) ? 'smelter' : /at the trade post/i.test(t) ? 'trade' : ''; } return goalAt; };
-  X.pick = () => { const p = hero.pos, main = [], low = []; let close = false; goal();
-    for (const s of stations) { const d = Math.hypot(s.x - p.x, s.z - p.z), r = s.r + (s === cur ? .35 : 0); if (!(d < r + 1.3)) continue; if (Math.abs((s.y ?? p.y) - p.y) >= 3 || (s.hidden && s.hidden())) continue;
+  X.pick = () => { const p = hero.pos, main = [], low = [], gy = hero.grounded ? p.y : groundAt(p.x, p.z, p.y + .5); /* a machine without a height of its own stands on the ground: it does not answer him in the air above it */ let close = false; goal();
+    for (const s of stations) { const d = Math.hypot(s.x - p.x, s.z - p.z), r = s.r + (s === cur ? .35 : 0); if (!(d < r + 1.3)) continue; if (Math.abs((s.y ?? gy) - p.y) >= 3 || (s.hidden && s.hidden())) continue;
       if (d < r) (LOW[s.id] ? low : main).push({ s, v: d - LOOK * Math.max(face(s), near(d)) /* a step away is as good as facing it: he walked up to it */ - (s === cur ? KEEP : 0) - (goalAt && s.id === goalAt ? .4 : 0) }); else if (!LOW[s.id] && face(s) > .6) close = true; }
     main.sort((a, b) => a.v - b.v); low.sort((a, b) => a.v - b.v); X.other = null; X.rock = false;
     let best = main[0] && main[0].s, cl = low.find(q => q.s.id === 'cloudline'), l = cl && !/^(Cast|The drift)/.test(cl.s.prompt()) ? cl : low.find(q => q !== cl && faced(q.s)) || cl || low.find(q => asks(q.s)); const reel = l && l === cl && !/^(Cast|The drift)/.test(cl.s.prompt()); l = l && l.s;
@@ -26,7 +26,7 @@ const BESTX = window.BESTX = (() => {
     const now = state.t * 1000, at0 = best && Math.hypot(best.x - p.x, best.z - p.z) < .6; if (best !== cur) { if (cur && best && !at0 && now - curT < 300 && (main.some(q => q.s === cur) || low.some(q => q.s === cur))) { X.other = LOW[best.id] ? null : best; X.rock = false; best = cur; } else curT = now; }
     return cur = best || null; };
   /* the small line beneath: what else is here, and which way to turn for it. It never changes more than about twice a second */
-  const dir = new T.Vector3(), low1 = t => t.charAt(0).toLowerCase() + t.slice(1), short = s => s.id === 'gpet' ? low1(s.prompt().split(' a piece')[0].split(' behind')[0]) : s.name.replace(/^The /, 'the ');
+  const dir = new T.Vector3(), low1 = t => t.charAt(0).toLowerCase() + t.slice(1), short = s => s.id === 'gpet' ? low1(s.prompt().split(' a piece')[0].split(' behind')[0]) : s.name.replace(/^(?:The|An?) /, a => a.toLowerCase());
   X.small = () => { if (!cur || state.panel || state.zip || !state.play) return ''; if (X.rock) return `${state.pad ? 'X' : 'F'}  ${short(cur)}`; const o = X.other; if (!o) return '';
     camera.getWorldDirection(dir); const n = Math.hypot(dir.x, dir.z) || 1, dx = o.x - hero.pos.x, dz = o.z - hero.pos.z, d = Math.hypot(dx, dz) || 1, f = (dx * dir.x + dz * dir.z) / n / d, r = (dz * dir.x - dx * dir.z) / n / d;
     /* would turning alone get it? If he stands right at the first one, he has to take a step */
