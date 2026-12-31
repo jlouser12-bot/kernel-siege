@@ -58,13 +58,14 @@ const L6 = (() => {
       d.px = d.x; d.py = d.y; d.pz = d.z; d.spin = 0; } }
 
   /* ---------- small shared builders ---------- */
-  const stone = C('#b9ad92'), stoneD = C('#7d745f'), brass = C('#e0b04e'), dark = C('#2a2c3a'), pale = C('#f3ecd6'), wood = C('#8d583f');
+  const stone = C('#b9ad92'), stoneD = C('#7d745f'), brass = Object.assign(C('#e0b04e'), { green: 1 }), dark = C('#2a2c3a'), pale = C('#f3ecd6'), wood = C('#8d583f');
   // old stone: a dark damp foot, a slow climb to sun-bleached tops, big weather blotches and moss low down on the shaded grain
-  const stoneT = C('#d9cba6'), moss = C('#6d7a4f'), stoneFn = (y0, h) => (v, c) => { const d = v.y - y0, t = clamp(d / h), n1 = noise(v.x * .45, v.y * .3, v.z * .45), n2 = noise(v.x * 1.7 + 9, v.y * 1.7, v.z * 1.7 + 4);
+  const old = (f, y0, h) => { f.old = [y0, h]; return f; }; /* ruinstone.js knows builders' stone by this mark */
+  const stoneT = C('#d9cba6'), moss = C('#6d7a4f'), stoneFn = (y0, h) => old((v, c) => { const d = v.y - y0, t = clamp(d / h), n1 = noise(v.x * .45, v.y * .3, v.z * .45), n2 = noise(v.x * 1.7 + 9, v.y * 1.7, v.z * 1.7 + 4);
     c.copy(stoneD).lerp(stone, Math.pow(t, .7)); if (t > .72) c.lerp(stoneT, (t - .72) / .28 * .55); const m = clamp((n1 - .05) * 2.2) * clamp(1.15 - t * 2.1); if (m > 0) c.lerp(moss, m * .5);
-    return c.multiplyScalar((.86 + .16 * (n1 * .5 + .5) + .07 * n2) * (.62 + .38 * clamp(d / .5))); };
+    return c.multiplyScalar((.86 + .16 * (n1 * .5 + .5) + .07 * n2) * (.62 + .38 * clamp(d / .5))); }, y0, h);
   // a builders' column: drum, shaft with flutes cut as rings, capital. Broken ones are short and leaning.
-  function column(P, x, y, z, h = 4, r = .42, lean = 0, cap = true) { const f = stoneFn(y, h); P.push(paint(move(CYL(r * 1.35, r * 1.5, .3, 10), x, y + .1, z), f), paint(move(CYL(r * .88, r, h, 10), x, y + .25 + h / 2, z, lean, 0, lean * .6), f)); for (let i = 1; i < h / 1.1; i++) P.push(paint(move(TOR(r * .97, .035, 5, 14), x, y + .25 + i * 1.1, z, 1.5708), stoneD)); if (cap) P.push(paint(move(new T.BoxGeometry(r * 2.7, .28, r * 2.7), x, y + .4 + h, z), f)); colliders.push({ x, z, r: r * 1.25, y0: y - 1, y1: y + h + .5 }); }
+  function column(P, x, y, z, h = 4, r = .42, lean = 0, cap = true) { const f = stoneFn(y, h); P.push(paint(move(CYL(r * 1.35, r * 1.5, .3, 10), x, y + .1, z), f), paint(move(CYL(r * .88, r, h, 10), x, y + .25 + h / 2, z, lean, 0, lean * .6), f)); for (let i = 1; i < h / 1.1; i++) P.push(paint(move(TOR(r * .97, .035, 5, 14), x, y + .25 + i * 1.1, z, 1.5708), stoneD)); if (cap) P.push(paint(move(new T.BoxGeometry(r * 2.7, .28, r * 2.7), x, y + .4 + h, z), f)); if (cap && h > 3 && typeof RSTONE !== 'undefined' && RSTONE) RSTONE.hang(P, x, y, z, h, r); colliders.push({ x, z, r: r * 1.25, y0: y - 1, y1: y + h + .5 }); }
   // rest ring: eight pale stones and a brass stud. Standing in one makes it the place a fall returns him to.
   const rings = [];
   function ring(P, isl, lx, lz) { const [x, y, z] = at(isl, lx, lz); for (let i = 0; i < 8; i++) { const a = i * .785; P.push(paint(move(rough(ICO(.26, 1), .2, 2, 900 + i), x + Math.cos(a) * 1.3, y + .1, z + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), pale)); } P.push(paint(move(CYL(.12, .12, .05, 8), x, y + .03, z), brass)); rings.push({ x, y, z, told: -99 }); }

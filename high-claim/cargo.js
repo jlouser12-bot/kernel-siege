@@ -21,6 +21,9 @@ const cargo = (() => {
   const trim = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - .16) < 1e-4 && p.getZ(i) > .9) { const u = (p.getZ(i) + 1.75) / 3.8, w = Math.max(.86 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, .8))), .6), .03), d = .62 * (.5 + .5 * Math.sin(Math.PI * Math.pow(u, .9))), top = .3 + .55 * Math.pow(Math.abs(u - .42) * 1.72, 2.2) + .12 * (u - .42), sn = Math.pow(clamp((top - .16) / d, 0, 1), 1 / .75), hw = Math.sqrt(Math.max(0, 1 - sn * sn)) * w * (1 - .12 * sn) * .93; if (Math.abs(p.getX(i)) > hw) p.setX(i, Math.sign(p.getX(i)) * hw); } return g; };
   try { const g = merge([trim(body.geometry.clone()), ...CR.flatMap(crateParts)]); if (g) { body.geometry.dispose(); body.geometry = g; } } catch (e) { console.warn('cargo crates', e.message); }
 
+  /* the barge's own wings (their shapes are not shared with his) burned white in full sun right in front of the camera: only the palest feathers are taken down */
+  for (const s of sides) s.traverse(m => { const c = m.isMesh && m.geometry.attributes.color; if (!c || m.userData.calm) return; m.userData.calm = 1; for (let i = 0; i < c.count; i++) { const l = c.getX(i) * .3 + c.getY(i) * .55 + c.getZ(i) * .15, k = 1 - .36 * clamp((l - .3) / .5, 0, 1); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } c.needsUpdate = true; });
+
   /* ----- places in the crates, from the floor up: 15 + 12 + 8 ----- */
   const PLAN = [[[3, 2], [3, 2], [2, 1], [1, 1]], [[3, 2], [2, 2], [2, 1]], [[2, 2], [3, 1], [1, 1]]];
   const SLOTS = CR.map((c, i) => { const L = []; PLAN[i].forEach(([nx, nz], lay) => { const sh = 1 - lay * .2; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const h = q => hash3(a * 7 + b, lay * 5 + q, i + 3), x = ((a + .5) / nx - .5) * (c.w - .16) * sh + (h(1) - .5) * .06, z = ((b + .5) / nz - .5) * (c.d - .16) * sh + (h(2) - .5) * .06, cs = Math.cos(c.ry), sn = Math.sin(c.ry);

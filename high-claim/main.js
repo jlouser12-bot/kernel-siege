@@ -67,7 +67,8 @@ function readPad(dt) {
   const b = g.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !prev[i];
   const o = { x: dz(g.axes[0] || 0), y: dz(g.axes[1] || 0), lx: dz(g.axes[2] || 0), ly: dz(g.axes[3] || 0), jump: b[0], mine: b[7], run: b[4] || b[6], dive: b[6], lb: b[4] };
   if (b.some((v, i) => v && !prev[i])) sfx('wake');
-  if (!state.play) { if (hit(0)) { start(); o.jump = false; prev = b; return o; } }
+  if (state.aStart) { if (b[0]) o.jump = false; else state.aStart = false; } /* the press that starts the game does not also make him jump: A counts again once it is let go */
+  if (!state.play) { if (hit(0)) { start(); state.aStart = typeof TitleView !== 'undefined' && !!TitleView; o.jump = false; prev = b; return o; } }
   else if (state.panel) {
     // stick or D-pad moves the selection, with a gentle repeat when held
     const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dir = b[12] || ay < -.6 ? 'up' : b[13] || ay > .6 ? 'down' : b[14] || ax < -.6 ? 'left' : b[15] || ax > .6 ? 'right' : '';
@@ -173,6 +174,7 @@ function moveCamera(dt, t) {
   { const dv = hero.dive || 0; if (dv > 0) { const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); aim.x += fx * 5 * dv; aim.z += fz * 5 * dv; aim.y -= 2.2 * dv; } /* diving: look past him to where he is heading, so the ground he dives at is in view (camera only; the dive is untouched) */ }
   if (typeof LineRide !== 'undefined' && LineRide) LineRide.cam(want, aim, look, dt); /* lineride.js, HELD.lineview: on a cable the camera stands beside the line, so the cable never covers him */
   const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) { const lift = g + 1.05 - want.y; want.y += lift; aim.y += lift; } if (upK > 0) aim.set(want.x + vdx, want.y + vdy, want.z + vdz); /* the ground stops the camera, not the view: he keeps tilting up */
+  if (typeof TitleView !== 'undefined' && TitleView && TitleView.cam(dt, t, want, aim)) return; /* the title: a view of him where he left off, and the swing in behind him (titleview.js, HELD.titleview) */
   state.blend = clamp(state.blend + (state.play ? dt / 2.2 : -dt / 2.2)); const k = smooth(0, 1, state.blend);
   if (k < 1) { // slow opening flight around the island
     const a = t * .05 + .62, r = 42 + Math.sin(t * .11) * 7; cA.set(Math.sin(a) * r + 2, 11 + Math.sin(t * .13 + 1) * 5.5, Math.cos(a) * r - 4); if (state.shot) cA.copy(state.shot.p); sv2.set(2, 2.2, -4); if (state.shot) sv2.copy(state.shot.a); camera.position.lerpVectors(cA, want, k); sv2.lerp(aim, k); camera.lookAt(sv2);
@@ -200,14 +202,14 @@ let menuF = 0;
 function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05)); /* while a menu is open the world behind it is paused and mostly covered, so it is redrawn only every fourth frame, and not at all for the first few frames while the browser lays the menu out: the picture has dropped half a second after a menu opened */ menuF = state.panel && state.panel !== 'still' && state.panel !== 'reward' && state.panel !== 'ending' ? menuF + 1 : 0; if (!menuF || (menuF > 8 && menuF % 4 === 0)) renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
 function advance(dt) {
   state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
-  const paused = state.panel === 'pause' || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';
+  const paused = state.panel === 'pause' || ((state.panel === 'more' || state.panel === 'controls') && window.HELD && window.HELD.sofamenu) || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';
   const wantMine = state.play && !state.panel && (pad?.mine || keys.has('KeyE') || touch.mine) && !(typeof flaps !== 'undefined' && flaps.hold()); /* with the wings out RT beats them (flaps.js), so the pick rests */
   const mining = paused ? false : updateGame(dt, wantMine && !state.ride);
   applyLook();
   for (const f of tick) f(t, dt);
   if (!paused) { let left = dt; if (dt > .025) { step(dt / 2, pad, mining); left = dt / 2; } step(left, pad, mining); }
   hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); trails.step(); UI.hud();
-  const c = state.play ? hero.pos : V3(3, 0, -4), s = 68 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
+  const c = state.play || (typeof TitleView !== 'undefined' && TitleView && TitleView.here()) ? hero.pos : V3(3, 0, -4), s = 68 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
 }
 
 /* ---------- start ---------- */
