@@ -22,8 +22,9 @@
       const dx = g.x - at.x, dz = g.z - at.z, c = Math.cos(at.yaw), s = Math.sin(at.yaw), bx = c * dx - s * dz + (i % 3 - 1) * .45, bz = s * dx + c * dz + (Math.floor(i / 3) - 1) * .4, by = g.y - at.y + .5, k = clamp((T0 - t0) / .7); put(i * STONE, lerp(bx, x, k), lerp(by, y, k * k) + Math.sin(k * Math.PI) * .6, lerp(bz, z, k), true, i * .7 * k); } }
   function skye(dt, r) { /* Skye thinks the first course was laid for him. Only what his own file offers to others is used: where he is to wander, and what he does there */
     const g = typeof griffin !== 'undefined' && griffin; if (D.skye === 3 || !g || !g.pos || !S.griffin || !S.griffin.born || S.griffin.stay) return false; const c = g.pos, d = Math.hypot(c.x - at.x, c.z - at.z), hd = dist(), nest = typeof roost !== 'undefined' && roost && roost.r; if (nest && hd < 12.5) nest.cd = Math.max(nest.cd || 0, 12); /* not to bed just now */
-    if (D.skye === 0) { if (r.p * FULL > COLS * 2.4 && hd < 12 && d < 40) { /* he is about: the masons wait a moment for him */ if ((D.hold = (D.hold || 0) + dt) > 14) { D.skye = 3; return false; } }
-      if (r.p * FULL < COLS || !['follow', 'point', 'nest'].includes(g.mode) || !hero.grounded || hd > 11 || hd < R + .8 || d > 34 || g.act) return D.hold > 0; if (window.stage && !window.stage.ask('foundation', { w: 1, on: () => D.skye === 1 || D.skye === 2 })) return false; D.skye = 1; D.skyeT = 0; g.mode = 'follow'; }
+    if (D.waited > 75) { if (D.skye > 0) { g.roam = null; g.workT = 0; } D.skye = 3; return false; } /* all told, whatever happens: nothing holds the house up for longer */
+    let hold = false; if (D.skye === 0) { if (r.p * FULL > COLS * 2.4 && hd < 12 && d < 40) { hold = true; /* he is about: the masons wait a moment for him */ if ((D.hold = (D.hold || 0) + dt) > 14) { D.skye = 3; return false; } }
+      if (r.p * FULL < COLS || !['follow', 'point', 'nest'].includes(g.mode) || !hero.grounded || hd > 11 || hd < R + .8 || d > 34 || g.act) return hold; if (window.stage && !window.stage.ask('foundation', { w: 1, on: () => D.skye === 1 || D.skye === 2 })) return false; D.skye = 1; D.skyeT = 0; g.mode = 'follow'; }
     g.senseCd = Math.max(g.senseCd || 0, 25);
     D.skyeT += dt; const off = () => { D.skye = 3; g.roam = null; g.workT = 0; g.act = ''; g.idle = 0; };
     if (g.mode !== 'follow' && D.skye === 1) { D.skye = 0; return false; } /* something of his own came first: again later, if there is still time */
@@ -31,7 +32,7 @@
     /* first to the open doorway, then in */ const door = W3(0, 0, R + 1.3), inside = d < R - .9; D.no = g.roam ? 0 : (D.no || 0) + dt; if (D.no > 4) { D.skye = 3; return false; } /* hungry, or busy with something of his own */ g.workT = 4;
     if (D.skye === 1) { const near = inside || D.in || Math.hypot(c.x - door.x, c.z - door.z) < 1.1; D.in = near; g.roam = near ? { x: at.x, z: at.z, t: 9, st: 0, fast: true } : { x: door.x, z: door.z, t: 9, st: 0, fast: true }; if (d < .9) { D.skye = 2; D.skyeT = 0; sfx('ui', .6, .4); toast((S.griffin.name || 'Skye') + ' has sat down in the middle of it. Walk up to him if you want a house there.', 6000); } else if (D.skyeT > 20) { off(); return false; } return D.skyeT > 1; }
     g.roam = { x: at.x, z: at.z, t: 9, st: 1 }; g.act = 'preen'; g.actT = 1; if (hd < R + 1.6 && D.skyeT > 1.2 || D.skyeT > 24) { off(); if (g.voice) g.voice('peep', 1.2); for (let i = 0; i < 6; i++) { const a = i * 1.05; gkit.puff(at.x + Math.sin(a) * .7, at.y + .5, at.z + Math.cos(a) * .7, .6, .9, Math.sin(a), .4, Math.cos(a)); } return false; } return true; }
-  function begin(n) { store().rise = { n, p: 0 }; Save.dirty = true; Object.assign(D, { T: 0, k: 0, set: 0, skye: n === 1 ? 0 : 3, skyeT: 0, hold: 0, in: false, heap: null, ferry: 0, hello: true, push: 0 }); }
+  function begin(n) { store().rise = { n, p: 0 }; Save.dirty = true; Object.assign(D, { T: 0, k: 0, set: 0, skye: n === 1 ? 0 : 3, skyeT: 0, hold: 0, waited: 0, in: false, heap: null, ferry: 0, hello: true, push: 0 }); }
   function hello(n) { D.hello = false; if (n !== 1) { sfx('stage', 1.06, .8); return; }
     if (berth() && close(90)) { D.ferry = 1; for (let i = 0; i < HEAP; i++) put(i * STONE, 0, 0, 0, false); } else D.heap = 99; sfx('stage', 1.06, .8);
     if (window.Merchant && !Merchant.leg) D.hoot = 6; /* the ship that circles home has seen the strings */
@@ -49,7 +50,7 @@
     if (n && !state.panel) { if (D.hello) hello(n); const near = close(30); let look = false; if (near) { camera.getWorldDirection(gap); const x = at.x - camera.position.x, z = at.z - camera.position.z; look = (x * gap.x + z * gap.z) / (Math.hypot(x, z) * Math.hypot(gap.x, gap.z) + .001) > .72; }
       if (D.hoot > 0 && (D.hoot -= dt) <= 0) { sfx('fanfare', .5, .22); }
       if (n === 1) { ferry(dt); if (D.heap === 99) { D.heap = 1; for (let i = 0; i < HEAP; i++) { const [x, z, row] = heapAt(i); put(i * STONE, x, heapY() + .22 + row * .44, z, true, i * .7); } D.set = HEAP; } }
-      const wait = n === 1 && (D.ferry && D.set < 2 || skye(dt, r) || r.p * FULL > COLS * 2.6 && dist() < R + .9 && Math.abs(hero.pos.y - at.y) < 4 /* he stands inside: nobody is walled in */);
+      const wait = n === 1 && (D.ferry && D.set < 2 || skye(dt, r) && (D.waited += dt) > 0 || r.p * FULL > COLS * 2.6 && dist() < R + .9 && Math.abs(hero.pos.y - at.y) < 4 /* he stands inside: nobody is walled in */);
       if (!wait) { const add = Math.min(D.push || 0, dt * (n === 1 ? .055 : .12)); D.push = Math.max(0, (D.push || 0) - add); r.p = Math.min(1, r.p + dt / SECS[n][near ? look ? 2 : 1 : 0] + add); if ((D.saved -= dt) < 0) { D.saved = 6; Save.dirty = true; } } }
     if (n === 1) k = r.p * FULL;
     /* what is shown of each part */

@@ -1,4 +1,4 @@
-# obsday: the day he starts the observatory (row 106), handed over 04:40 ET Dec 31
+# obsday: the day he starts the observatory (row 106), handed over 03:40 ET Dec 31
 LIVE, switch `obsday: 1` (0 = as before, checked). Built on next/ of 03:21 ET (build 119). projects.js md5 f7c1d641a0b739c41336cc5d52a0ebe9, base a5ece638.
 `python3 apply.py <game folder>`: replaces projects.js, two exact changes in the barge line of game.js (it can be led to a building site while it lies at home), the switch in index.html. Stops if an anchor is missing. No new tag. Then words.js as always.
 
@@ -10,3 +10,4 @@ COST: +1 draw while part one rises (the stones), +1 for the door within 70 m aft
 TESTS on build 119: buy, leave for 60 s, come back; load at 45%; load with parts one and two built before this; part two bought while one rises; all three in a row; switch 0 with a half-risen save. Barge called away in the middle of the delivery: it goes, its load is untouched, the stones are set down. Walking into it from the door and both sides, low and high. pe s70 s38 s37 s33 the same with 0 and 1; s45 and s4 differ by the usual noise of the bot. Organ and mill have their own arrivals and were not touched.
 NOT CHECKED: Xbox, sounds by ear, frame time on the console.
 Pictures: pending/observatory-start.jpg (fine for him). Parts two and three are not for him to hear about beyond "it can be built on".
+03:50 ET, SECOND COPY of projects.js: whatever Skye does, after 75 s of waiting in all the house goes on. tests/ob14.js plays it: he goes to sky 5 at once and stays (210 s, stands), walks off while the masons wait, Skye never settles (109 s, stands), he stands inside (waits only for the spot he is in), part two bought at once (rises 1, then 2, in 350 s, first scene not skipped), pause menu holds it.
