@@ -224,14 +224,15 @@ addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
 let lostTimer = 0;
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault(); if (S) Save.writeLocal(); state.gone = true;
-  $('fail').hidden = false; $('fail').textContent = 'The picture dropped for a moment. Bringing it back… Your progress is saved.';
-  clearTimeout(lostTimer); lostTimer = setTimeout(() => {
+  if (!(typeof QuickBack !== 'undefined' && QuickBack.covering())) $('fail').hidden = false; $('fail').textContent = 'The picture dropped for a moment. Bringing it back… Your progress is saved.';
+  clearTimeout(lostTimer); const giveUp = () => {
+    if (typeof QuickBack !== 'undefined' && QuickBack.holding()) { lostTimer = setTimeout(giveUp, 1000); return; } /* barred for a while: a restart would not help, so wait in place */
     gfx.no = [...new Set([...(gfx.no || []), level])]; if (level > 0) gfx.cap = level - 1; else gfx.scale = Math.max(.55, resScale * .8); gfx.booting = false; gfx.lowered = true; saveGfx();
     $('fail').textContent = 'The picture did not come back, so the game is restarting. Your progress is saved.'; setTimeout(() => location.reload(), 1200);
-  }, 6000);
+  }; lostTimer = setTimeout(giveUp, 6000);
 });
 canvas.addEventListener('webglcontextrestored', () => {
   clearTimeout(lostTimer); state.gone = false; $('fail').hidden = true; renderer.shadowMap.needsUpdate = true; fps.reset(); last = performance.now();
-  try { RunLog.recovered(); } catch (e) { } toast('The picture dropped for a moment and is back.', 3500);
+  try { RunLog.recovered(); } catch (e) { } if (!(typeof QuickBack !== 'undefined' && QuickBack.quiet())) toast('The picture dropped for a moment and is back.', 3500);
 });
 requestAnimationFrame(t => { last = t; frame(t); });
