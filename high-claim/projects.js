@@ -152,6 +152,8 @@ const projects = !PROJ_ON ? null : (() => {
   const solid = v => { if (v === colOn) return; colOn = v; if (v) colliders.push(col); else { const i = colliders.indexOf(col); if (i >= 0) colliders.splice(i, 1); } };
 
   function find() {
+     
+    const kept = stage() > 0 && S && S.proj && S.proj.at; if (kept && !(Array.isArray(kept) && kept.length === 3 && kept.every(Number.isFinite) && Math.hypot(kept[0], kept[1]) > 11 && Math.hypot(kept[0], kept[1]) < main.R)) delete S.proj.at;   else if (kept) { const x = main.x + kept[0], z = main.z + kept[1]; let lo = main.at(x, z), bad = lo < -100; for (let i = 0; i < 12; i++) { const h = main.at(x + Math.sin(i * .5236) * PROJ.R, z + Math.cos(i * .5236) * PROJ.R); if (h < -100) { bad = true; break; } lo = Math.min(lo, h); } if (!bad) { Object.assign(at, { x, z, y: lo + (DAY ? .75 : .15), yaw: kept[2], ok: true }); return; } delete S.proj.at; }
     const Rr = PROJ.R, cand = [...PROJ.spots]; for (let r = 23; r >= 12; r -= 2) for (let i = 0; i < 24; i++) cand.push([Math.sin(i * .2618 + 3.6) * r, Math.cos(i * .2618 + 3.6) * r]);
     for (const [lx, lz] of cand) { const x = main.x + lx, z = main.z + lz, y = main.at(x, z); if (y < -100) continue; let lo = y, hi = y, bad = false;
       for (let i = 0; i < 12; i++) { const h = main.at(x + Math.sin(i * .5236) * Rr, z + Math.cos(i * .5236) * Rr); if (h < -100) { bad = true; break; } lo = Math.min(lo, h); hi = Math.max(hi, h); } if (bad || hi - lo > 1.7) continue;
@@ -289,6 +291,7 @@ const projects = !PROJ_ON ? null : (() => {
   let inited = false, domeYaw = 0, tubePit = .5, beenT = 0, lastS = -1;
   tick.push((t, dt) => {
     if (!S || !playing()) return; if (!inited) { inited = true; place(); wrapUI(); wrapCam(); }
+    if (stage() > 0 && !store().at && at.ok) { store().at = [+(at.x - main.x).toFixed(3), +(at.z - main.z).toFixed(3), +at.yaw.toFixed(4)]; Save.dirty = true; }
     const s = DAY ? day(t, dt) : stage(); if (s !== lastS) { if (!DAY && lastS >= 0 && s > lastS) { sfx(s >= 3 ? 'project' : 'stage', s >= 3 ? 1 : 1 + s * .06);  
         const k = K(); if (k) { for (let i = 0; i < 10; i++) { const a = i * .628; k.burst(at.x + Math.sin(a) * (R + 1.2), at.y + .5, at.z + Math.cos(a) * (R + 1.2), cream, 4, 1.8, .09, 1.1); } k.burst(at.x, at.y + (s === 1 ? H : H + 4), at.z, brass, 26, 4, .08, 1.6); } } lastS = s; }
     if (!DAY) { if (G.visible !== s > 0) { G.visible = s > 0; solid(s > 0); } if (mHouse.visible !== s > 0) mHouse.visible = s > 0;

@@ -24,7 +24,7 @@ const CAIRN = {
 const cairns = (() => {
   const on = () => (ST.cairn || 0) > 0, store = () => S.cairns || (S.cairns = {}), paid = () => S.cairnSky || (S.cairnSky = {});
   const wood = C('#6d4440'), dark = C('#3d3346'), cream = C('#f6ecd8'), brass = C('#d9a441'), red = C('#d8433a'), rockA = C('#8f8791'), rockB = C('#a59ca6'), rockC = C('#77707c');
-  const SKY = ['the home isles', 'the canyon reefs', 'the storm belt', 'the crystal heights', 'the frost crown', 'the ruins', 'the high ruins', 'the quiet sky', 'the summit'];
+  const SKY = ['the home isles', 'the canyon reefs', 'the storm belt', 'the crystal heights', 'the frost crown', 'the ruins and the ember isles', 'the quiet sky', 'the quiet sky', 'the summit'];
    
   const stakeGeo = merge([paint(move(CYL(.03, .045, 1.5, 6), 0, .75, 0), wood), paint(move(new T.ConeGeometry(.2, .5, 3), .27, 1.25, 0, 0, 0, -1.5708, 1, 1, .12), cream, .15), paint(move(ICO(.06, 0), 0, 1.53, 0), brass, .4), ...[0, 1, 2].map(i => paint(move(rough(ICO(.16, 0), .2, 2, i), Math.sin(i * 2.1) * .3, .07, Math.cos(i * 2.1) * .3, 0, i, 0, 1, .6, 1), rockC))]);
   const cairnGeo = merge([...[[.5, .13, rockC], [.42, .36, rockA], [.34, .57, rockB], [.26, .75, rockA], [.17, .9, rockB]].map(([r, y, c], i) => paint(move(rough(ICO(r, 1), .14, 2.5, i * 3), Math.sin(i * 2.4) * .04, y, Math.cos(i * 2.4) * .04, 0, i * 1.3, 0, 1, .48, 1), c)), paint(move(CYL(.022, .03, 1.1, 5), 0, 1.5, 0), wood), paint(move(new T.ConeGeometry(.16, .4, 3), .22, 1.86, 0, 0, 0, -1.5708, 1, 1, .12), red, .15), paint(move(new T.ConeGeometry(.1, .26, 3), .16, 1.62, 0, 0, 0, -1.5708, 1, 1, .12), cream, .15), paint(move(ICO(.05, 0), 0, 2.07, 0), brass, .4)]);

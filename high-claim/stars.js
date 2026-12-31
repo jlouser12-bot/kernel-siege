@@ -49,7 +49,7 @@ const stars = (() => {
       if (colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1.8) || nodes.some(n => n.isle === 'main' && Math.hypot(n.x - x, n.z - z) < 2.6) || stations.some(s => Math.hypot(s.x - x, s.z - z) < (s.r || 2) + 2.2) || canopies.some(c => Math.hypot(c.x - x, c.z - z) < c.r + .5) || (typeof POND !== 'undefined' && (Math.hypot(POND.x - x, POND.z - z) < POND.r + 3 || streamDist(x, z) < 3))) continue;
       Object.assign(jar, { x, y, z }); got = true; break; }
     if (!got) Object.assign(jar, { x: main.x - 6, z: main.z + 10, y: main.at(main.x - 6, main.z + 10) });
-    G.position.set(jar.x, jar.y, jar.z); jar.placed = true; const col = { x: jar.x, z: jar.z, r: .4, top: jar.y + 2.1 }; let colOn = false;
+    G.position.set(jar.x, jar.y, jar.z); jar.placed = true; const col = { x: jar.x, z: jar.z, r: .4, top: jar.y + 2.1, y0: jar.y - 1, y1: jar.y + 2.1 }; let colOn = false;
     jar.col = v => { if (v && !colOn) { colliders.push(col); colOn = true; } else if (!v && colOn) { const i = colliders.indexOf(col); if (i >= 0) colliders.splice(i, 1); colOn = false; } };
     const next = () => STARS.gifts[store().gifts], say = () => { const s = store(), nx = next(); return `Star jar: ${s.n} star${s.n === 1 ? '' : 's'}${s.wing ? `, ${s.wing} caught on the wing` : ''}${nx ? `. A gift at ${nx}` : ''}`; };
     stations.push({ id: 'starjar', name: 'Star jar', x: jar.x, z: jar.z, y: jar.y, r: 1.6, hidden: () => !on(), prompt: say, use: () => toast(store().n ? say() + '. Stars fall after dark, up in the crystal heights and higher.' : 'The jar is empty. Stars fall after dark, up in the crystal heights and higher: touch one before it fades, or glide through it as it falls.', 6500) });

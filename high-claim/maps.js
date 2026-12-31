@@ -52,7 +52,7 @@ const maps = (() => {
     toast(S.seen.mapFirst ? 'Another scrap of map in the rock. The pointer shows the way.' : 'A scrap of an old map was folded into that rock. It shows a place on another island: follow the pointer at the top left, find the ring of stones, and dig.', S.seen.mapFirst ? 4500 : 8500); S.seen.mapFirst = 1; return true; }
 
   let digT = -1, openT = -1, armK = 0, pt = null; const hp = V3();
-  function open() { const s = store(), c = s.cur, cap = (s.n + 1) % MAPS.captain === 0, base = (MAPS.coin[0] + Math.random() * (MAPS.coin[1] - MAPS.coin[0])) * Math.max(1, c.band - 1), pay = Math.round(base * (cap ? 3 : 1) / 5) * 5; s.n++; S.coin += pay; S.stats.earned = (S.stats.earned || 0) + pay; S.stats.chests = (S.stats.chests || 0) + 1;
+  function open() { const s = store(), c = s.cur, cap = (s.n + 1) % MAPS.captain === 0, base = (MAPS.coin[0] + Math.random() * (MAPS.coin[1] - MAPS.coin[0])) * Math.max(1, c.band - 1), pay = Math.round(base * (cap ? 3 : 1) / 5) * 5; s.n++; c.paid = 1;   S.coin += pay; S.stats.earned = (S.stats.earned || 0) + pay; S.stats.chests = (S.stats.chests || 0) + 1;
     sfx('coin', 1.1, .7); if (cap) sfx('fanfare', 1, .6); const k = K(); if (k) { k.burst(c.x, c.y + .6, c.z, brass, cap ? 18 : 10, 1.5, .06, 2.4); } toast(cap ? `A captain's chest: ${pay} coins. That is chest number ${s.n}.` : `The chest holds ${pay} coins.`, 5000); }
   const st = { id: 'mapdig', name: 'Ring of stones', x: 0, z: 0, y: 0, r: 1.8, hidden: () => !on() || !store().cur || digT >= 0 || openT >= 0, prompt: () => 'Dig here', use: () => { if (digT < 0 && openT < 0) { digT = 0; sfx('drop', .9, .5); } } };
   let hooked = false;
@@ -66,7 +66,7 @@ const maps = (() => {
     if (pt && !pt.alive) { const n = pt; pt = null; if (!c && hero.mine > .3 && !n.geode && K() && K().bandOf(ISLES[n.isle] ? ISLES[n.isle].y : 0) >= MAPS.from) { s.rocks++; if (s.rocks >= (s.n || S.seen.mapFirst ? MAPS.pity : MAPS.first) || (s.rocks > 3 && (s.n || S.seen.mapFirst) && Math.random() < MAPS.chance)) { if (!found()) s.rocks = Math.max(0, s.rocks - 8); } } }
     const mt = typeof mining !== 'undefined' ? mining.target : null; if (mt && mt.alive && hero.mine > .3) pt = mt; else if (pt && pt.alive && !(hero.mine > .3)) pt = null;
     if (!c) { G.visible = false; return; }
-    const I = ISLES[c.k]; if (!I) { s.cur = null; return; }
+    const I = ISLES[c.k]; if (!I || c.paid && openT < 0) { s.cur = null; G.visible = false; return; }  
     st.x = c.x; st.z = c.z; st.y = c.y; const dx = c.x - hero.pos.x, dz = c.z - hero.pos.z, d = Math.hypot(dx, dz), dy = c.y - hero.pos.y;
     G.visible = d < 220 && I.group.visible !== false; if (G.visible) G.position.set(c.x, c.y, c.z);
     hud(); if (el.style.display !== 'none') { const rel = Math.atan2(dx, dz) - Math.atan2(-Math.sin(state.camYaw), -Math.cos(state.camYaw)); elArrow.style.transform = `rotate(${(-rel).toFixed(2)}rad)`; elArrow.style.visibility = d < 4 ? 'hidden' : ''; elTxt.textContent = digT >= 0 || openT >= 0 ? 'digging' : d < 4 && Math.abs(dy) < 4 ? 'here: dig' : `${Math.round(d)} m${dy > 12 ? ', above you' : dy < -12 ? ', below you' : ''}`; }

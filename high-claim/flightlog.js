@@ -57,7 +57,7 @@ const flightlog = (() => {
      
     let a = Math.atan2(mark.x - HOME.x, mark.z - HOME.z), sx = 0, sz = 0, sy = -1e4; for (const da of [0, .6, -.6, 1.2, -1.2, 3.14]) { sx = mark.x + Math.sin(a + da) * (R + 1.1); sz = mark.z + Math.cos(a + da) * (R + 1.1); sy = main.at(sx, sz); if (sy > -100 && Math.abs(sy - mark.y) < .6 && !colliders.some(c => Math.hypot(c.x - sx, c.z - sz) < c.r + .8)) break; }
     Object.assign(stand, { x: sx, z: sz, y: sy < -100 ? mark.y : sy, yaw: Math.atan2(mark.x - sx, mark.z - sz) });
-    GM.position.set(mark.x, mark.y, mark.z); GS.position.set(stand.x, stand.y, stand.z); GS.rotation.y = stand.yaw; Object.assign(col, { x: stand.x, z: stand.z, top: stand.y + 2.2 });
+    GM.position.set(mark.x, mark.y, mark.z); GS.position.set(stand.x, stand.y, stand.z); GS.rotation.y = stand.yaw; Object.assign(col, { x: stand.x, z: stand.z, top: stand.y + 2.2, y0: stand.y - 1, y1: stand.y + 2.2 });
     stations.push({ id: 'flightlog', name: 'Flight ledger', x: stand.x + Math.sin(stand.yaw) * .8, z: stand.z + Math.cos(stand.yaw) * .8, y: stand.y, r: 1.5, hidden: () => !on(),
       prompt: () => { const s = store(); return `Flight ledger: glide ${fmt('glide')}, dive ${fmt('dive')}, on the mark ${s.mark}`; },
       use: () => { const parts = ROW.map(k => { const n = next(k); return n ? (k === 'mark' ? `${n} landing${n === 1 ? '' : 's'} on the mark` : `a ${k} of ${n} m`) : null; }).filter(Boolean); toast(parts.length ? `Next medals: ${parts.join(', ')}. Only your own wings count, and a landing on the mark counts after a flight of ${FLOG.markFrom} m.` : 'Every medal hangs on the stand.', 7500); } });

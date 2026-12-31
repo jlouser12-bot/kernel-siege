@@ -29,7 +29,7 @@ const HOOPS = {
 const hoops = (() => {
   const on = () => (ST.hoops || 0) > 0, store = () => S.hoops || (S.hoops = {}), paid = () => S.hoopSky || (S.hoopSky = {}), K = () => (typeof gkit !== 'undefined' ? gkit : null);
   const wood = C('#6d4440'), dark = C('#3d3346'), cream = C('#f6ecd8'), brass = C('#d9a441'), red = C('#d8433a'), rockC = C('#77707c');
-  const SKY = ['the home isles', 'the canyon reefs', 'the storm belt', 'the crystal heights', 'the frost crown', 'the ruins', 'the high ruins', 'the quiet sky', 'the summit'];
+  const SKY = ['the home isles', 'the canyon reefs', 'the storm belt', 'the crystal heights', 'the frost crown', 'the ruins and the ember isles', 'the quiet sky', 'the quiet sky', 'the summit'];
    
   const horn = () => [paint(move(CYL(.035, .05, 1.25, 6), 0, .62, 0), wood), paint(move(new T.ConeGeometry(.16, .42, 8, 1, true), 0, 1.2, .2, -1.5708), brass, .3), paint(move(CYL(.03, .03, .16, 5), 0, 1.2, -.05, 1.5708), brass, .3), ...[0, 1, 2].map(i => paint(move(rough(ICO(.15, 0), .2, 2, i), Math.sin(i * 2.1) * .26, .06, Math.cos(i * 2.1) * .26, 0, i, 0, 1, .6, 1), rockC))];
   const postGeo = merge(horn()), doneGeo = merge([...horn(), paint(move(CYL(.02, .02, .7, 5), 0, 1.6, 0), wood), paint(move(new T.ConeGeometry(.15, .4, 3), .2, 1.78, 0, 0, 0, -1.5708, 1, 1, .12), red, .15), paint(move(ICO(.045, 0), 0, 1.97, 0), brass, .4)]);
