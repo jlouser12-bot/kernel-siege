@@ -1,0 +1,5 @@
+// break glacier and prism on sky 5: no shader may be made by it. Run with ice 0 and 1: the added counts must match
+const errs=[];addEventListener('error',e=>errs.push(e.message));const gl=renderer.getContext();gl.drawElements=gl.drawArrays=gl.drawElementsInstanced=gl.drawArraysInstanced=()=>{};
+setLevel(0,1);const P=renderer.info.programs;for(let f=0;f<600&&!(Warm.ready&&f>20);f++){advance(1/60);renderFrame()}const fr=s=>{for(let i=0;i<s*60;i++){advance(1/60);renderFrame()}};tap(0);fr(.5);tap(0);fr(1);const o={title:P.length,errs};
+for(const ty of ['chime','bellquartz','aurora','northlight','sunstone','heart','skyglass']){const n=nodes.filter(n=>n.type===ty&&n.alive)[0];hero.pos.set(n.x+n.r+.75,n.y,n.z);hero.pos.y=Math.max(n.y-.4,groundAt(hero.pos.x,hero.pos.z,n.y+2));hero.vel.set(0,0,0);hero.grounded=true;hero.yaw=-1.57;look.copy(hero.pos);fr(1.5);const a=P.length;B(7,1);let f=0;for(;f<200&&n.alive;f++){advance(1/60);renderFrame()}B(7,0);fr(2);(o.r=o.r||[]).push([ty,!n.alive,a,P.length])}
+o.mf=minefeel.err;return o;

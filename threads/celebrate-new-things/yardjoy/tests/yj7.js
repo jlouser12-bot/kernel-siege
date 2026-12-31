@@ -1,0 +1,1 @@
+tap(0);run(.5);tap(0);run(.6);const o={h:[]};put(7,5);run(1);for(let i=0;i<4;i++){const f=yard.joy.offer;o.h.push(!!f);const x=8.8,z=2.7;put(x+1.5,z+1);run(1.2);put(0,14);run(1.2)}o.no=JSON.stringify(S.base.no);o.pl=stations.length;return o

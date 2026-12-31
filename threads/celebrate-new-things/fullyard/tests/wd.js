@@ -1,0 +1,4 @@
+window.NO_WARM=1;const errs=[],o=[];let at='';addEventListener('error',e=>errs.push(at+' '+e.message));const ce=console.error;console.error=(...a)=>errs.push(at+' '+String(a[0]).slice(0,90)+' '+(new Error().stack.split('\n').slice(3,6).join(' < ').replace(/http:..localhost:\d+./g,'')));
+tap(0);run(.5);tap(0);run(1);put(HOME.x+3,HOME.z+4);let n=0;const t0=performance.now();
+for(const u of UPGRADES){if(u.locked||S.up[u.id]||!/^(g_|w_|m_|p_|y_|h_)/.test(u.id)&&u.track!=='project')continue;at=u.id;S.up[u.id]=1;computeStats();for(let k=0;k<3;k++){run(.7);try{weldScene()}catch(e){errs.push(at+' weld '+e.message)}}run(4.5);try{renderFrame()}catch(e){errs.push(at+' DEAD '+e.message);let bad=null;scene.traverse(m=>{if(m.isMesh&&!m.geometry)bad=m});if(bad)bad.parent.remove(bad)}n++;if(performance.now()-t0>95000){o.push('stopped at '+u.id);break}}
+return {n,o,errs}

@@ -1,0 +1,8 @@
+const errs=[];addEventListener('error',e=>errs.push(e.message));{const gl=renderer.getContext();gl.drawElements=gl.drawArrays=gl.drawElementsInstanced=gl.drawArraysInstanced=()=>{}}
+setLevel(0,1);state.freeze=true;const P=renderer.info.programs;for(let f=0;f<600&&!(Warm.ready&&f>20);f++){advance(1/60);renderFrame()}const keys=new Set(P.map(p=>p.cacheKey)),made=[];let mx=0,at='';
+const fr=(s,tag)=>{for(let i=0;i<s*60;i++){const t=performance.now();advance(1/60);const d=performance.now()-t;if(d>mx){mx=d;at=tag}renderFrame();for(const p of P)if(!keys.has(p.cacheKey)){keys.add(p.cacheKey);made.push(tag)}}};
+const X=()=>{B(2,1);fr(.06,'x');B(2,0);fr(.06,'x')};
+tap(0);fr(.5,'in');tap(0);fr(3,'in');mx=0;for(const k of ['steel','gear','bronze','iron','copper','tin'])give(S.stock,k,400);const o={};put(7,5);fr(1.5,'near');renderer.info.autoReset=false;const info=()=>{renderer.info.reset();renderFrame();return [renderer.info.render.calls,renderer.info.render.triangles]};o.rest0=info();
+const st=stations.find(s=>s.id==='yardoffer');if(st&&!st.hidden()){put(st.x+.6,st.z+1.3);fr(.4,'ghost');o.prompt=document.querySelector('#prompt').textContent;X();o.rack=S.base.racks.length;fr(2,'rack');o.next=st.hidden()?null:st.prompt();put(st.x,st.z+.2);fr(.5,'g2');X();o.belt=S.base.belts.length;fr(6,'belt')}
+else{put(8.8,4.6);hero.yaw=Math.PI;yard.setRack();fr(2,'rack');S.base.belts.push('smelter>rack0');fr(6,'belt')}
+put(7,5);fr(1,'rest');o.rest1=info();put(0,12);hero.yaw=0;yard.setPot();fr(2,'pot');yard.beginMove();fr(.3,'mv');yard.cancel();fr(.3,'mv');o.made=made;o.mx=+mx.toFixed(1);o.at=at;o.errs=errs;return o

@@ -1,0 +1,3 @@
+// what all the new shapes cost by sky: one view round four ways beside one of each kind, lowest of 5 frames
+setLevel(0,1);tap(0);run(.5);tap(0);run(2);const o={};for(const ty of ['skyglass','sunstone','heart','chime','bellquartz','aurora','northlight']){const n=nodes.find(n=>n.type===ty);hero.pos.set(n.x+4,n.y,n.z+4);hero.pos.y=Math.max(n.y,groundAt(n.x+4,n.z+4,n.y+4));hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);o[ty]=[];for(const y of [0,1.57,3.14,4.71]){state.camYaw=y;run(.4);let a=[1e9,1e9];for(let i=0;i<5;i++){advance(1/60);renderFrame();const r=renderer.info.render;a=[Math.min(a[0],r.calls),Math.min(a[1],r.triangles)]}o[ty].push(a.join('/'))}}
+return JSON.stringify(o);

@@ -1,0 +1,3 @@
+const o={};tap(0);run(.5);tap(0);run(.6);const s=stations.find(q=>q.id==='stock');const at=(x,y,z)=>{hero.pos.set(x,y,z);hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos)};
+const p0={...S.pack},b=k=>S.stock[k]||0;const sum=()=>{const o={};for(const k in {...S.pack,...S.stock})o[k]=(S.pack[k]||0)+(S.stock[k]||0);return JSON.stringify(Object.entries(o).sort())};const t0=sum();run(1);at(s.x+2,s.pile.position.y,s.z+2);run(1);o.home=JSON.stringify(S.pack);o.same=sum()===t0;
+S.pack={iron:5,glacier:3};at(s.x+12,groundAt(s.x+12,s.z+4,20),s.z+4);run(.6);at(s.x+2,s.pile.position.y,s.z+2);run(1);o.yard=JSON.stringify(S.pack);o.off=!HELD.packhome;return o

@@ -1,0 +1,8 @@
+window.NO_WARM=1;const o=[];tap(0);run(.5);tap(0);run(14);setLevel(0,1);
+const pix=()=>{const gl=renderer.getContext(),a=new Uint8Array(4);let s=0;for(let i=1;i<8;i++){gl.readPixels(40*i,60,1,1,gl.RGBA,gl.UNSIGNED_BYTE,a);s+=a[1]}return s};
+S.clock=.3;const y=3.14;put(HOME.x+4,HOME.z+9);state.camYaw=y+Math.PI;state.camPitch=.22;hero.yaw=y;run(.7);renderFrame();run(1/60);renderFrame();o.push('dark? '+pix());
+
+const P=HAUL.mesh.geometry.attributes.position,N=HAUL.mesh.geometry.attributes.normal,C_=HAUL.mesh.geometry.attributes.color,G_=HAUL.mesh.geometry.attributes.glow;const CAP=3600;const s0=P.array.slice();const f=()=>{P.clearUpdateRanges();P.needsUpdate=true;renderFrame();return pix()};
+for(const b of HAUL.bays){P.array.set(s0);P.array.fill(0,b.off*3,(b.off+CAP)*3);o.push('without '+b.k+' '+f())}
+for(const b of HAUL.bays){P.array.fill(0);P.array.set(s0.slice(b.off*3,(b.off+CAP)*3),b.off*3);const p=f();o.push('only '+b.k+' '+p);if(p<20){/* which triangles */let c=[];for(let v=b.off;v<b.off+CAP;v+=3)c.push(v);let n=0;const show=l=>{P.array.fill(0);for(const v of l)for(let q=0;q<9;q++)P.array[v*3+q]=s0[v*3+q];return f()<20};const bad=[];const rec=l=>{if(n++>60||bad.length>2||!show(l))return;if(l.length<2){bad.push(l[0]);return}rec(l.slice(0,l.length>>1));rec(l.slice(l.length>>1))};rec(c);for(const v of bad)o.push(b.k+' tri '+JSON.stringify([v-b.off,[...s0.slice(v*3,v*3+9)].map(q=>+q.toFixed(4)),[...N.array.slice(v*3,v*3+9)].map(q=>+q.toFixed(3)),[...C_.array.slice(v*3,v*3+9)].map(q=>+q.toFixed(2)),[...G_.array.slice(v,v+3)]]))}}
+return o

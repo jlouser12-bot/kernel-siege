@@ -1,0 +1,3 @@
+window.NO_WARM=1;const o=[];tap(0);run(.5);tap(0);run(10);setLevel(0,1);const pix=()=>{const gl=renderer.getContext(),a=new Uint8Array(4);let s=0;for(let i=1;i<14;i++){gl.readPixels(40*i,50+i*17,1,1,gl.RGBA,gl.UNSIGNED_BYTE,a);s+=a[1]}return s};
+let dark=0,n=0;const W=[];for(const c of [.3,.88]){S.clock=c;for(const [x,z] of [[-1,1],[3,-5],[-6,-4],[-1,-9],[4,1],[-9,2],[2,7],[9,-3]]){put(HOME.x+x,HOME.z+z);state.camYaw=Math.atan2(-1-x,-4.1-z)+Math.PI;state.camPitch=.25;for(let k=0;k<3;k++){run(.25);renderFrame();n++;const p=pix();if(p<60){dark++;W.push(x+','+z+' '+c)}}}}
+return {dark,n,W:W.join(' ; '),bays:HAUL.bays.map(b=>b.k+b.lv).join(),iron:S.stock.iron}

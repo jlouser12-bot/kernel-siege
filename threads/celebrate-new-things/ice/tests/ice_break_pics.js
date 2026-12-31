@@ -1,0 +1,8 @@
+const errs=[];addEventListener('error',e=>errs.push(e.message));const ce=console.error;console.error=(...a)=>{errs.push(a.map(String).join(' ').slice(0,300))};
+setLevel(0,1);tap(0);run(.5);tap(0);run(2);document.getElementById('ui').style.visibility='hidden';let F=null;const mc=moveCamera;moveCamera=(d,t)=>{mc(d,t);if(F){camera.position.set(F[0],F[1],F[2]);camera.lookAt(F[3],F[4],F[5]);camera.updateMatrixWorld()}};
+const o={errs,log:[]};const c=@CLK;let k=0;for(const [ty,g] of @L){const n=nodes.find(n=>n.type===ty&&n.isle.startsWith('frost')&&GLACIERS.concat(PRISMS).indexOf(n.mesh.geometry)===g)||nodes.find(n=>n.type===ty);setNodeAlive(n,true);n.mesh.visible=true;n.grow=1;const a=1.2;const at=()=>{hero.pos.set(n.x+Math.sin(a)*(n.r+.75),n.y,n.z+Math.cos(a)*(n.r+.75));hero.pos.y=Math.max(n.y-.5,groundAt(hero.pos.x,hero.pos.z,n.y+2))};at();hero.vel.set(0,0,0);hero.grounded=true;hero.yaw=a+3.14;look.copy(hero.pos);state.camYaw=a+.35;S.clock=c;const b=a-1.15;F=[n.x+Math.sin(b)*3.5,n.y+1.7,n.z+Math.cos(b)*3.5,n.x+Math.sin(a)*.3,n.y+.8,n.z+Math.cos(a)*.3];run(1.5);S.clock=c;
+let hp=n.hp,h=0,f=0;B(7,1);let shots=0;const snap=async()=>{renderFrame();await shotRaw('brk_@N_'+k+'_'+shots);shots++};await snap();let since=99,dead=-1;const per=Math.ceil(n.d.hp/ST.pickPower);
+for(;f<260&&shots<6;f++){advance(1/60);if(n.hp!==hp){hp=n.hp;h++;since=0;if(!n.alive){dead=0}}else since++;
+ if(dead<0){if(h===1&&(since===5||since===13))await snap();if(h===2&&since===6&&shots===3)await snap()}else{dead++;if(dead===9||dead===30)await snap()}}
+B(7,0);o.log.push([ty,ST.pickTier,ST.pickPower,h,f,shots]);k++;run(2)}
+o.mf=minefeel.err;return o;

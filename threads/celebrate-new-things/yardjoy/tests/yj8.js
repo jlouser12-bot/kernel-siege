@@ -1,0 +1,2 @@
+// half way through an arrival: save, load
+tap(0);run(.5);tap(0);run(.6);const o={};give(S.stock,'steel',9);put(7,5);run(1);stations.find(s=>s.id==='yardoffer').use();run(.3);Save.tick(true);const j=localStorage.getItem('highclaim.save');o.racks=JSON.parse(j).base.racks;o.live=Object.keys(yard.joy.live).length;S=JSON.parse(JSON.stringify(S));run(.5);o.after=Object.keys(yard.joy.live).length;return o

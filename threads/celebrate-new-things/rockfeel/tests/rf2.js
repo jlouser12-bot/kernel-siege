@@ -1,0 +1,5 @@
+// ten in a row of each kind, pieces and frame time; same seed off and on
+const errs=[];addEventListener('error',e=>errs.push(e.message+' '+e.lineno));tap(0);run(.5);tap(0);run(.6);setLevel(0,1);const o={};let sd=7;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+for(const ty of ['prism','northlight','storm']){const L=nodes.filter(n=>n.type===ty).slice(0,10);let ms=[],pieces=0,blows=0,left=0;for(const n of L){if(!n.alive){delete S.nodes[n.id];setNodeAlive(n,true)}n.grow=0;const g=groundAt(n.x+n.r+.7,n.z,n.y+1.5);hero.pos.set(n.x+n.r+.7,Math.max(g,n.y-.5),n.z);hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);run(.7);const x=n.x,z=n.z;let b=0;while(n.alive&&b<20){b++;hitNode(n,1);for(let i=0;i<15;i++){const t=performance.now();advance(1/60);ms.push(performance.now()-t)}}blows+=b;pieces+=n.given;}
+for(let i=0;i<180;i++)advance(1/60);left=minefeel.slots.filter(s=>s.mode).length;ms.sort((a,b)=>a-b);o[ty]={n:L.length,blows,pieces,med:+ms[ms.length>>1].toFixed(2),p99:+ms[ms.length*.99|0].toFixed(2),left}}
+o.err=minefeel.err;o.errs=errs;return o;

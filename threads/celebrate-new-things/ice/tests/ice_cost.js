@@ -1,0 +1,3 @@
+// what the new shapes cost in his views of sky 5, lowest of 12 frames
+setLevel(0,1);tap(0);run(.5);tap(0);run(2);const o={v:[]};for(const [ty,k] of [['glacier',0],['glacier',5],['prism',0],['glacier',10]]){const n=nodes.filter(n=>n.type===ty&&/^frost/.test(n.isle))[k];if(!n)continue;hero.pos.set(n.x+4,n.y,n.z+4);hero.pos.y=Math.max(n.y,groundAt(n.x+4,n.z+4,n.y+4));hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);let lo=[1e9,1e9];for(const y of [0,1.57,3.14,4.71]){state.camYaw=y;run(.5);let a=[1e9,1e9];for(let i=0;i<6;i++){advance(1/60);renderFrame();const r=renderer.info.render;a=[Math.min(a[0],r.calls),Math.min(a[1],r.triangles)]}o.v.push(a.join('/'))}}
+return o;
