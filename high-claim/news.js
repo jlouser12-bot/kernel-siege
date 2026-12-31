@@ -17,9 +17,10 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [110, 'A surprise waits on the frost crown. And what you make now gets a proud moment', 8],
     [109, 'Something has surfaced in the cloud sea, east of home. Look for the new signboard', 9],
     [108, 'If the picture drops, it comes back faster and you keep your place', 6],
-    [107, 'Skye grows up faster now. Watch for it, and look at its nest for what comes next', 9],
+    [107, 'Skye grows up faster now. Watch for it, and look at his nest for what comes next', 9],
     [106, 'You and Skye have a new look, and so do the skies above the storm', 8],
     [105, 'New in the Air tab: wingbeats. And Skye has found the fireflies after dark', 8],
     [104, 'Steadier frames at home: shadows now take far fewer drawing steps', 4],

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Loftstone</title>
+<meta name="claude:search" content="A 3D sky island mining game played in the browser with an Xbox controller, keyboard or touch. You are a goggled prospector who breaks rock on floating islands, hauls ore to an old workshop, smelts it into ingots, sells it and crafts upgrades such as better picks, boots, gliders and a rope bridge. Stylised low-poly graphics over a sea of clouds with a day and night cycle.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css?v=109">
+</head><body>
+<canvas id="view"></canvas>
+<div id="ui">
+  <div id="stats" hidden></div>
+  <div id="hud"><div id="coinBox"><span class="coin"></span><b id="coin">0</b></div><div id="pack"></div><div id="base" hidden></div><div id="melt" hidden></div><div id="ballo" hidden style="font-size:.85em;background:#2a1f3dc0;border-radius:1em;padding:.25em .8em;margin-top:.3em;width:max-content"></div><div id="charge" hidden></div><div id="warm" hidden></div><div id="gull" hidden></div></div>
+  <div id="guide" hidden></div>
+  <div id="goal"></div>
+  <div id="toast"></div>
+  <div id="prompt"></div>
+  <div id="title"><h1>Loftstone</h1><p id="titleSub">Press A, Space or tap to begin</p><small class="xb">On Xbox: first press A once on this page with the pointer (that switches the sound on). Then hold the Menu button (three lines) and choose game controls.</small></div>
+  <div id="help"><div class="c">Left stick walk · Right stick look · A jump · RT break rock · X use · Y pack · LB run · press the right stick to pause</div><div class="k">WASD walk · drag to look · Space jump · E break rock · F use · Tab pack · Shift run · Esc pause</div></div>
+  <button id="bMenu">Menu</button><button id="bPack">Pack</button><button id="bUse">Use</button><button id="bMine">Mine</button><button id="bJump">Jump</button>
+</div>
+<div id="panel" hidden></div>
+<div id="load">Raising the islands…</div><div id="fail" hidden>The 3D view stopped. Reload the page to start it again.</div>
+<script>window.HELD = Object.assign({ quietui: 1, quickback: 1, yard2: 1, outpost: 1, observatory: 1, soonride: 1, bank: 1, yardmove: 1, folds: 1, savings: 1, organ: 1, dig: 1, firsthour: 1, homeground: 1, mill: 1, calmhud: 1, minefeel: 1, sights: 1, moods: 1, calmmsg: 1, herolook: 1, isles: 1, skyelook: 1, dress: 1, shoals: 1, heroshade: 1, flaps: 1, skyeflies: 1, skyepace: 1 }, window.HELD_TEST);window.BUILD = 109;let firstError='';addEventListener('error',e=>{const f=document.getElementById('fail');f.hidden=false;if(!firstError)firstError=(e.message||'unknown error')+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+')';f.textContent='The game could not start. '+firstError+'  [build 109]'})</script>
+<script src="crash.js?v=109"></script>
+<script src="three.js?v=109"></script><script src="core.js?v=109"></script><script src="homeground.js?v=109"></script><script src="world.js?v=109"></script><script src="isles.js?v=109"></script><script src="hero.js?v=109"></script><script src="post.js?v=109"></script>
+<script src="data.js?v=109"></script><script src="frost-data.js?v=109"></script><script src="save.js?v=109"></script><script src="game.js?v=109"></script><script src="griffin.js?v=109"></script>
+<script src="launch.js?v=109"></script><script src="base.js?v=109"></script><script src="outpost.js?v=109"></script><script src="yardlife.js?v=109"></script>
+<script src="grapple.js?v=109"></script>
+<script src="thumper.js?v=109"></script>
+<script src="streams.js?v=109"></script>
+<script src="gkit.js?v=109"></script><script src="cloudline.js?v=109"></script>
+<script src="garden.js?v=109"></script>
+<script src="orders.js?v=109"></script><script src="trinkets.js?v=109"></script><script src="loupe.js?v=109"></script><script src="cairns.js?v=109"></script><script src="stars.js?v=109"></script><script src="gems.js?v=109"></script><script src="flightlog.js?v=109"></script><script src="maps.js?v=109"></script><script src="hoops.js?v=109"></script><script src="projects.js?v=109"></script><script src="windorgan.js?v=109"></script><script src="mill.js?v=109"></script>
+<script src="roads.js?v=109"></script><script src="frost.js?v=109"></script><script src="ruins.js?v=109"></script><script src="ruins-east.js?v=109"></script><script src="ruins-north.js?v=109"></script><script src="ruins-south.js?v=109"></script><script src="ruins-down.js?v=109"></script><script src="ruins-end.js?v=109"></script><script src="far.js?v=109"></script><script src="ember.js?v=109"></script><script src="ember-west.js?v=109"></script><script src="ember-east.js?v=109"></script><script src="ember-south.js?v=109"></script><script src="ember-end.js?v=109"></script><script src="dress.js?v=109"></script>
+<script src="shoals.js?v=109"></script><script src="shoals-east.js?v=109"></script><script src="shoals-south.js?v=109"></script><script src="shoals-raft.js?v=109"></script><script src="shoals-vine.js?v=109"></script><script src="shoals-look.js?v=109"></script><script src="shoals-end.js?v=109"></script><script src="feats.js?v=109"></script>
+<script src="flaps.js?v=109"></script><script src="minefeel.js?v=109"></script><script src="dig.js?v=109"></script><script src="rewards.js?v=109"></script><script src="previews.js?v=109"></script><script src="ui.js?v=109"></script>
+<script src="ember-quiet.js?v=109"></script><script src="moods.js?v=109"></script>
+<script src="qol.js?v=109"></script>
+<script src="after.js?v=109"></script>
+<script src="audio.js?v=109"></script><script src="news.js?v=109"></script><script src="saving.js?v=109"></script><script src="firsthour.js?v=109"></script><script src="sights.js?v=109"></script><script src="quickback.js?v=109"></script><script src="main.js?v=109"></script><script src="warm.js?v=109"></script>
+</body></html>
