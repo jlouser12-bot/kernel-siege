@@ -1,0 +1,12 @@
+window.NO_WARM=1;setLevel(0,.5);tap(0);run(.5);tap(0);run(4);const o=[],G=skiff.grp;const last=[];const t0=toast;toast=function(m){last.push(String(m).slice(0,90));return t0.apply(this,arguments)};
+const b=()=>S.barge.mode+' '+S.barge.t.map(v=>v.toFixed(0));
+/* on a moving deck, on a line, in the cabin, at the bench menu, sitting in the pond */
+const I=ISLES.frost1,z=stations.find(s=>s.id==='zip1'&&Math.hypot(s.x-I.x,s.z-I.z)<60);hero.pos.set(z.x,z.y,z.z);z.use();run(1);last.length=0;tap(15);o.push('on a line: '+b()+' '+last);while(state.zip)run(1);
+hero.pos.set(HOME.x,main.at(HOME.x,HOME.z)+.1,HOME.z);hero.grounded=true;run(.2);last.length=0;tap(15);o.push('in the yard '+b()+' '+last);run(1);tap(15);run(.1);o.push('again '+last.slice(-1));
+/* order while pack is full, then twice quickly */
+S.barge.mode='home';S.barge.items={};S.barge.k=0;S.stock.iron=100;S.stock.copper=100;const J=ISLES.belt1;hero.pos.set(J.x,J.at(J.x,J.z)+.1,J.z);hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);run(.4);S.pack={stone:ST.packCap};last.length=0;const i0=S.stock.iron;o.push('req '+skiff.request({iron:10,copper:5},'a','b')+' '+skiff.request({iron:10,copper:5},'a','b')+' stock '+i0+'>'+S.stock.iron+' aboard '+JSON.stringify(S.barge.items)+' '+last.slice(-1));run(2);S.barge.hold=0;S.barge.k=.99;run(4);{const p=G.position;hero.pos.set(p.x+2,groundAt(p.x+2,p.z,p.y+1)+.05,p.z);hero.yaw=-Math.PI/2;run(.4)}last.length=0;tap(2);o.push('full pack takes: '+JSON.stringify(S.pack)+' aboard '+JSON.stringify(S.barge.items)+' cap '+ST.packCap+' '+last);tap(2);run(3);tap(2);o.push('then X loads '+JSON.stringify(S.barge.items)+JSON.stringify(S.pack));
+/* order refused and sent home */
+tap(15);run(1);o.push(b()+' '+last.slice(-1));S.barge.k=.999;run(1);o.push('home '+S.barge.mode+' iron '+S.stock.iron);
+skiff.request({iron:10,copper:5},'a','b');run(1);S.barge.hold=0;S.barge.k=.99;run(4);{const p=G.position;hero.pos.set(p.x+2,groundAt(p.x+2,p.z,p.y+1)+.05,p.z)}run(.3);const a=S.stock.iron;tap(15);run(.5);S.barge.k=.999;run(1);o.push('order sent back unopened '+a+'>'+S.stock.iron+' order '+S.barge.order+' '+S.barge.mode);
+skiff.request({iron:1},'a','b');o.push('ask again works '+S.barge.mode);S.barge.mode='home';S.barge.items={};delete S.barge.order;
+/* more than there is */ last.length=0;o.push('too much '+skiff.request({iron:5000},'one','many')+' '+last);S.stock={};S.pack={};last.length=0;o.push('nothing '+skiff.request({iron:2},'one','many')+' '+last);return o

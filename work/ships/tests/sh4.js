@@ -1,0 +1,8 @@
+window.NO_WARM=1;setLevel(0,.5);tap(0);run(.5);tap(0);run(4);const o=[],M=Merchant,G=skiff.grp;let paid=0;const s0=sell;sell=function(){const c=s0.apply(this,arguments);paid+=c;return c};S.coin=1000;S.griffin.fedAt=S.playtime+9999;
+const at=(dx,dz)=>{const x=main.x+dx,z=main.z+dz;hero.pos.set(x,groundAt(x,z,main.y+9)+.05,z);hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);advance(1/60)};
+const dep=()=>{const p=airship.position,y=airship.rotation.y;let m=99;for(const b of [-8,-5.5,-3,-.5,2,4.5,7,8.8]){m=Math.min(m,Math.hypot(p.x+Math.sin(y)*b-G.position.x,p.y+4-G.position.y,p.z+Math.cos(y)*b-G.position.z))}return m};
+/* sale, then the barge leaves / comes home at each moment of the visit */
+at(-6,-9);const res=[];for(const [w,mode] of [[0,'out'],[8,'out'],[12,'out'],[14,'back'],[10,'back']]){S.stock.copper=200;s0('copper',200);let k=0;while(!(M.leg&&M.leg.stage>=1)&&k<90){run(1);k++}run(w);
+ if(mode==='out'){const I=ISLES.frost1;hero.pos.set(I.x,I.at(I.x,I.z)+.1,I.z);look.copy(hero.pos);advance(1/60);S.barge.mode='home';skiff.call();}else{const d=[main.x-.6,main.y+main.local(-.6,-9.6)+1.5,main.z-9.6];S.barge.f=[d[0]-60,d[1]+30,d[2]-90];S.barge.t=d;S.barge.k=.82;S.barge.mode='back'}
+ let m=99,mt=0,lb=99;for(let i=0;i<60*22;i++){advance(1/60);const d=dep();if(d<m){m=d;mt=i/60}if(M.hook.on)lb=Math.min(lb,M.hook.p.distanceTo(G.position))}res.push(mode+' +'+w+'s: hull centre '+m.toFixed(1)+' m at '+mt.toFixed(1)+' s, net '+lb.toFixed(1));at(-6,-9);S.barge.mode='home';{const d=[main.x-.6,main.y+main.local(-.6,-9.6)+1.5,main.z-9.6];S.barge.f=S.barge.t=d;S.barge.k=0}run(25)}o.push(res);
+return o

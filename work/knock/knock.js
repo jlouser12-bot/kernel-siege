@@ -1,5 +1,5 @@
 /* Loftstone: a light knock in the hands. HELD.knock, 0 or missing = this file does nothing.
-   A few short, weak rumbles of the controller, never longer than 120 ms and never two within a quarter of a second:
+   A few short, weak rumbles of the controller, never longer than 120 ms and never two within half a second:
      a rock breaks, the big blow lands, a bounce drum throws, he lands from high up, he hooks onto a line, his wings open at the end of a dive.
    Nothing for walking, wind or menus, nothing while a scene runs (stage.js), nothing when the controller lay still for a minute.
    It only watches: no function of the game is changed but UI.build, which gets one row in the pause menu. Saved as S.settings.knock (missing = soft, false = off).
@@ -9,8 +9,8 @@ const knock = (() => {
   if (!(window.HELD && HELD.knock)) return null;
   // ms, big slow motor, small quick motor. rank: of two in the same moment the bigger one is felt
   const KIND = {
-    rock: [55, .16, .3, 1], drum: [90, .3, .22, 3], blow: [120, .45, .3, 4], land: [80, .3, .1, 2], line: [45, 0, .3, 1], wings: [70, .12, .22, 2],
-  }, REST = .25, HARD = 14, o = { log: [], n: 0, off: false, last: -9, fail: '', bad: 0 };
+    rock: [40, .06, .18, 1], drum: [90, .3, .22, 3], blow: [120, .45, .3, 4], land: [80, .3, .1, 2], line: [45, 0, .3, 1], wings: [70, .12, .22, 2],
+  }, REST = .5, HARD = 14, o = { log: [], n: 0, off: false, last: -9, fail: '', bad: 0 };
   const pad = () => { try { let g = null; for (const p of navigator.getGamepads()) if (p?.connected && p.buttons.length >= 10 && (!g || p.mapping === 'standard')) { g = p; if (p.mapping === 'standard') break; } return g; } catch { return null; } };
   const on = () => !!S && S.settings.knock !== false;
   const scene = () => { const s = window.stage; if (!s || !s.on) return false; try { return s.on().some(k => s.SCENES[k].w > 1); } catch { return false; } };
