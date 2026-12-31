@@ -141,9 +141,15 @@
       K.log = shape([paint(move(new T.CylinderGeometry(.21, .25, 2.3, 10, 2), 0, .16, 0, 0, 0, Math.PI / 2), (v, c) => { c.set('#4a3540').lerp(C('#7a5a58'), clamp(.5 + noise(v.x * 1.5, v.y * 8, v.z * 8) * .6)); if (Math.abs(v.x) > 1.14) c.set('#c9a888').multiplyScalar(.8 + .2 * Math.cos(Math.hypot(v.y - .16, v.z) * 60)); return c; }), paint(move(rough(ico(1, 2), .14, 2.5, 4), 0, .33, 0, 0, 0, 0, 1.05, .13, .22), (v, c) => c.copy(snS).lerp(sn, smooth(.3, .42, v.y)))], { cut: -.03 });
       // ice-fishing sign of the wind: a snow fence post? no. The signature is the frost fir: tiers of dark boughs, each carrying its snow
       { const parts = [], N = 5, r = rng(29); parts.push(paint(move(CYL(.08, .2, 5, 8), 0, 2.5, 0), grad('#3a2630', '#6a4850', 0, 2)));
-        for (let k = 0; k < N; k++) { const t = k / (N - 1), y = .95 + t * 3.35, R0 = 1.55 - t * 1.05, hgt = 1.25 - t * .35;
-          for (const snow of [0, 1]) { const g = new T.ConeGeometry(R0 * (snow ? .86 : 1), hgt * (snow ? .78 : 1), 11, 2, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), yy = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), e = clamp(.5 - yy / hgt), sc = 1 + e * .16 * Math.sin(a * 5.5 + k * 1.7), droop = e * e * .34 * (1 + .4 * Math.sin(a * 3 + k)); p.setXYZ(i, x * sc, yy - droop + (snow ? .09 + .05 * (1 - e) : 0), z * sc); }
-            parts.push(paint(move(g, 0, y + hgt / 2, 0, 0, r() * 3, 0), snow ? (v, c) => c.copy(snS).lerp(sn, smooth(-.2, .5, (v.y - y) / hgt)) : (v, c) => c.set('#173f46').lerp(C('#3f8a80'), clamp(Math.hypot(v.x, v.z) / R0 * .8 + noise(v.x * 4, v.y * 4, v.z * 4) * .2)))); } }
+        // one tier: rings from its top to its hem, the hem pinched into bough tips that hang; the snow is the same surface a hand's breadth out, ending in tongues, so the two never cut through each other
+        const NEED_ = C('#1b4a4e'), TIP_ = C('#4f9a8a'), turn = Array.from({ length: N }, () => r() * TAU), M = 18, skirt = (k, snow) => { const t = k / (N - 1), y = .95 + t * 3.35, R0 = 1.5 - t * 1.0, H = 1.42 - t * .32, EB = [.12, .48, .78, 1], rows = snow ? [.1, .34, .74, 1] : EB, pos = [], col = [], idx = [], c = new T.Color();
+          const ring = (e, i, an) => { const tipQ = e === 1 ? i % 2 ? -1 : 1 : 0; return [Math.pow(e, .86) * R0 * (1 + .07 * Math.sin(an * 3 + k * 1.7)) * (1 + .1 * tipQ), H * (1 - e) - e * e * .36 * (1 + .25 * Math.sin(an * 3 + k)) - .1 * tipQ]; }; /* how far out, how high */
+          rows.forEach((q, j) => { for (let i = 0; i < M; i++) { const an = i / M * TAU + turn[k], tipQ = i % 2 ? -1 : 1, e = snow ? q * (.7 + .15 * Math.sin(an * 5 + k * 2.1) + .07 * tipQ) : q; let n = 0; while (n < 2 && e > EB[n + 1]) n++; const A_ = ring(EB[n], i, an), B_ = ring(EB[n + 1], i, an), w = clamp((e - EB[n]) / (EB[n + 1] - EB[n])), out = lerp(A_[0], B_[0], w), up = lerp(A_[1], B_[1], w), lift = snow ? j === 3 ? .02 : .085 : 0;
+            pos.push(Math.cos(an) * (out + lift * .75), y + up + lift, Math.sin(an) * (out + lift * .75));
+            if (snow) c.copy(snS).lerp(sn, j === 3 ? .25 : .75 + .25 * (1 - e)); else c.copy(NEED_).lerp(TIP_, clamp((e - .35) * 1.1 + .12 * tipQ * (q === 1))); col.push(c.r, c.g, c.b); } });
+          for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < M; i++) { const a0 = j * M + i, b0 = j * M + (i + 1) % M, c0 = a0 + M, d0 = b0 + M; idx.push(a0, b0, c0, b0, d0, c0); }
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(idx); g.computeVertexNormals(); return g.toNonIndexed(); };
+        for (let k = 0; k < N; k++) parts.push(skirt(k, false), skirt(k, true));
         parts.push(paint(move(ico(.2, 1), 0, 5.02, 0, 0, 0, 0, .8, 1.5, .8), (v, c) => c.copy(sn)));
         K.fir = shape(parts, { bend: (y, top) => .07 * Math.pow(y / top, 2.4) }); }
       // plume reeds: pale stalks, each with a white feather of frost
@@ -309,6 +315,7 @@
       for (let k = 1; k < rings; k++) for (let i = 0; i < seg; i++) { const a = ids[k][i], b = ids[k][(i + 1) % seg], c = ids[k + 1][i], d = ids[k + 1][(i + 1) % seg]; S.tri(a, b, d); S.tri(a, d, c); } };
     const ctx = { useC, isl, R, K, rnd, S, P, sv, spot, take, patch, strew, cover, wash, vary, disc, nor, Y, ok, used, patches, shade, inHard, big: R >= 9, tiny: R < 4 };
     themes[rec.theme].lay(ctx);
+    rec.firs = used.filter(u => u.s).map(u => ({ x: u.x, z: u.z, y: isl.local(u.x, u.z), s: u.s }));
     rec.info = { taken: sv.taken, pieces: used.length, patches: patches.length, used: used.map(u => [+u.x.toFixed(1), +u.z.toFixed(1), +u.r.toFixed(1), u.kind]) };
     return { S, P, patches, shade, sig: sv.sig };
   }
@@ -368,7 +375,7 @@
     frost: { test: /^frost/, lay(c) {
       const { K, R, rnd, S, P, spot, take, patch, strew, cover, wash, vary, nor, Y } = c, wind = .6 + (hashS(c.isl.seed + 'w') % 10) * .02, ice0 = C('#d4f2f8'), ice1 = C('#8ec6de'), ice2 = C('#6ea4cc'), snow = C('#f3f8ff');
       // frost firs
-      for (let n = 0, m = c.tiny ? 0 : R < 6 ? 1 : c.big ? 4 : 2; n < m; n++) { const p = spot({ tall: 5.5, free: 1.5, edge: 1.3, slope: .45, sep: 2, r0: .35, r1: .92, tries: 140 }); if (!p) continue; take(p, 1.3, 'fir'); const s = .75 + rnd() * .45; P.add(K.fir, p.x, p.y - .1, p.z, { ry: rnd() * TAU, s, sy: .95 + rnd() * .25, tint: vary(.05)() }); S.add(K.drift[1], p.x, p.y - .12, p.z, { ry: rnd() * TAU, s: .7 * s, sx: .8, sy: .6 }); c.shade.push({ x: p.x, z: p.z, r: 1.8 * s, a: .4 }); for (let g = 0, gm = 1 + (rnd() * 2 | 0); g < gm; g++) { const q = spot({ tall: 5, free: 1.1, edge: 1, near: p, nr: 2.6, sep: 1, tries: 16 }); if (q) { take(q, .9, 'fir2'); P.add(K.fir, q.x, q.y - .1, q.z, { ry: rnd() * TAU, s: .4 + rnd() * .3, tint: vary(.05)() }); c.shade.push({ x: q.x, z: q.z, r: 1, a: .35 }); } } }
+      for (let n = 0, m = c.tiny ? 0 : R < 6 ? 1 : c.big ? 4 : 2; n < m; n++) { const p = spot({ tall: 5.5, free: 1.5, edge: 1.3, slope: .45, sep: 2, r0: .35, r1: .92, tries: 140 }); if (!p) continue; take(p, 1.3, 'fir'); const s = .75 + rnd() * .45; c.used[c.used.length - 1].s = s; P.add(K.fir, p.x, p.y - .1, p.z, { ry: rnd() * TAU, s, sy: .95 + rnd() * .25, tint: vary(.05)() }); S.add(K.drift[1], p.x, p.y - .12, p.z, { ry: rnd() * TAU, s: .7 * s, sx: .8, sy: .6 }); c.shade.push({ x: p.x, z: p.z, r: 1.8 * s, a: .4 }); for (let g = 0, gm = 1 + (rnd() * 2 | 0); g < gm; g++) { const q = spot({ tall: 5, free: 1.1, edge: 1, near: p, nr: 2.6, sep: 1, tries: 16 }); if (q) { take(q, .9, 'fir2'); P.add(K.fir, q.x, q.y - .1, q.z, { ry: rnd() * TAU, s: .4 + rnd() * .3, tint: vary(.05)() }); c.shade.push({ x: q.x, z: q.z, r: 1, a: .35 }); } } }
       // bare ice: wind-swept plates, paler where the light comes off them, a frost line across
       const sheets = c.tiny ? 1 : R < 6 ? 2 : c.big ? 4 : 3;
       for (let n = 0; n < sheets; n++) { const r = lerp(1.25, c.big ? 3 : 2.3, rnd()), p = spot({ free: r * .55 + .3, edge: r * .7 + .4, slope: .22, sep: r + .9, r1: .8, tries: 70 }); if (!p) continue; take(p, r * .4, 'ice'); const q = patch(p, r, { hard: true, col: ice1, gk: .9, grass: 'clear' }), sd = rnd() * 50;
@@ -458,8 +465,16 @@
   }
   const _c = V3();
   const distTo = rec => { const g = rec.isl.group.position; return Math.hypot(g.x - _c.x, g.y - _c.y, g.z - _c.z) - rec.isl.R; };
+  /* the big firs: he is kept out of the trunk and the low boughs, and where the camera would stand inside a tree, a ball the size of the tree top stands there and it stops short of it; a tree merely between them is made see-through by seethru.js as ever */
+  const firGuard = { x: 0, y: -9999, z: 0, r: 1 }; canopies.push(firGuard);
+  function firs() {
+    firGuard.y = -9999; if (typeof hero === 'undefined' || state.zip || state.frostMove || (typeof griffin !== 'undefined' && griffin && griffin.mode === 'ride')) return; const p = hero.pos, cq = Math.cos(camPit()), cx = p.x + Math.sin(state.camYaw) * cq * 6.2, cz = p.z + Math.cos(state.camYaw) * cq * 6.2, cy = p.y + 1.5 + Math.sin(camPit()) * 6.2;
+    for (const r of built) { if (!r.plant || !r.firs || !r.firs.length) continue; const g = r.isl.group.position; if (Math.abs(p.x - g.x) > r.isl.R + 8 || Math.abs(p.z - g.z) > r.isl.R + 8 || Math.abs(p.y - g.y) > 12) continue;
+      for (const f of r.firs) { const x = g.x + f.x, z = g.z + f.z, y = g.y + f.y, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = .85 * f.s; const cd = Math.hypot(cx - x, cz - z); if (cd < 1.3 * f.s && cy < y + 5 * f.s && cy > y - 1 && d > R + .8) { firGuard.x = x; firGuard.z = z; firGuard.y = cy; firGuard.r = 1.3 * f.s; }
+        if (d < R && p.y > y - 1 && p.y < y + 3 * f.s) { const k = R / Math.max(d, .001); p.x = x + dx * k; p.z = z + dz * k; } } }
+  }
   tick.push((t, dt) => {
-    frame++; clock += dt || 1 / 60; if (typeof camera === 'undefined' || typeof ISLES === 'undefined') return; _c.copy(camera.position);
+    firs(); frame++; clock += dt || 1 / 60; if (typeof camera === 'undefined' || typeof ISLES === 'undefined') return; _c.copy(camera.position);
     if (clock - lastList > 2) { lastList = clock; list(); }
     // the shapes of each sky he has are made early, one sky per frame, while the title is still up; they touch nothing in the world
     if (frame % 5 === 0) for (const th in kits) if (!KIT[th]) { let has = false; for (const r of recs.values()) if (r.theme === th) { has = true; break; } if (has) { const T0 = performance.now(); KIT[th] = kits[th](); DRESS.t[0] = Math.max(DRESS.t[0], performance.now() - T0); break; } }

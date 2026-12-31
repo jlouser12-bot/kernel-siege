@@ -8,9 +8,13 @@
    Shadows: far things cast none (the shadow square reaches 34 m around him).
    The shapes are copied once, on the title screen, in a small format (about 26 bytes a corner, LIMIT corners at most, those
    that save the most first). The places are sent once. In play only the list of what is in view changes.
-   Trees, plants, grass and scattered stones belong to meadow.js and are never taken. window.NO_FARPOOL = 1 stops it. */
+   Trees, plants, grass and scattered stones belong to meadow.js and are never taken. window.NO_FARPOOL = 1 stops it.
+   Careful, because his console has never drawn this way: the first lost picture of a visit switches it off, and it stays off
+   on that device until the next build (localStorage highclaim.farpool). crash.js gets the words "farpool on" and "farpool off". */
 const FarPool = (() => {
   if (!(window.HELD && HELD.farpool) || !T.BatchedMesh) return null;
+  const KEY = 'highclaim.farpool', B_ = String(window.BUILD || 0), word = w => { try { if (typeof RunLog !== "undefined" && RunLog && RunLog.mark) RunLog.mark(w); } catch { } };
+  try { if (localStorage.getItem(KEY) === B_) { word('farpool off'); return null; } } catch { }
   const IN = 50, OUT = 46, MASK = 64, LIMIT = 150000, items = [], pools = [], stats = { items: 0, verts: 0, bytes: 0, ms: 0, taken: 0, shown: 0 };
   const fr = new T.Frustum(), pm = new T.Matrix4(), cp = new T.Vector3(), was = new T.Vector3(1e9, 0, 0), NAMES = ['position', 'normal', 'color', 'glow'];
   let ran = 0;
@@ -47,8 +51,9 @@ const FarPool = (() => {
   function step(cam) { const k = RT.scene.height / Math.tan(cam.fov * Math.PI / 360); cp.setFromMatrixPosition(cam.matrixWorld); const jump = was.distanceToSquared(cp) > 4; if (jump) was.copy(cp); turn = (turn + 1) & 3; clock++;
     for (let i = jump ? 0 : turn; i < items.length; i += jump ? 1 : 4) look(items[i], k);
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let a = 0, b = 0; for (const it of items) if (it.on) { const m = it.o.layers.mask; if (m !== MASK) { if (m === 1 || m === 32) it.o.layers.mask = MASK; else { it.on = false; flip(it, false); continue; } } /* another file has just switched this thing on or off for the camera: on is ours to show, off is off */ a++; const v = it.big && it.o.visible && fr.intersectsSphere(it.s); if (v) b++; flip(it, v); } stats.taken = a; stats.clock = clock; stats.shown = b; }
-  function allBack() { for (const it of items) if (it.on) put(it); }
-  { const p = scene.onBeforeRender; scene.onBeforeRender = function (r, s, cam) { if (p) p.apply(this, arguments); if (cam !== camera || !ran) return; if (window.NO_FARPOOL) { allBack(); return; } if (typeof state === 'undefined' || !state.play) return; step(cam); }; }
+  function allBack() { for (const it of items) if (it.on) put(it); for (const B of pools) B.visible = false; lit = false; }
+  let lit = false; if (typeof canvas !== 'undefined') canvas.addEventListener('webglcontextlost', () => { if (window.LEAVING || window.NO_FARPOOL) return; window.NO_FARPOOL = 1; try { localStorage.setItem(KEY, B_); } catch { } word('farpool off'); });
+  { const p = scene.onBeforeRender; scene.onBeforeRender = function (r, s, cam) { if (p) p.apply(this, arguments); if (cam !== camera || !ran) return; if (window.NO_FARPOOL) { allBack(); return; } if (typeof state === 'undefined' || !state.play) return; if (!lit) { lit = true; for (const B of pools) B.visible = true; word('farpool on'); } step(cam); }; }
   let wait = 3; tick.push(() => { if (!ran && --wait <= 0) scan(); }); /* a few frames in: every file has put its things in place */
   return { stats, items, pools, allBack };
 })();
