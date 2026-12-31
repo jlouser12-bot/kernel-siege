@@ -160,10 +160,10 @@ const Merchant = (() => {
      
     if (leg && t > leg.t0 && leg.go !== undefined && t >= leg.go + T2) { if (!leg.done) { leg.done = 1; yo = leg.B[leg.B.length - 3] - circY(leg.go + T2); yoT = leg.go + T2; yw = 0; off = offAt(leg.go); yw = wrapA(leg.B[leg.B.length - 1] - yawC(yoT, off)); } }
     const p = airship.position; prevP.copy(p); let yaw; if (leg && t >= leg.t0) { const s = t - leg.t0;
-        if (!leg.stage) leg.stage = 1; if (leg.stage === 1 && s > T1 - 3.2 && !leg.horn) { leg.horn = 1; leg.big = top5(pile.v); horn(leg.big); if (leg.big) blink = 3.2; }
+        if (!leg.stage) leg.stage = 1; if (leg.stage === 1 && s > T1 - 3.2 && !leg.horn) { leg.horn = 1; leg.big = top5(pile.v) || !!window.bigSale && pile.v >= 5000; horn(leg.big); if (leg.big) blink = 3.2; }
         if (leg.stage === 1 && s > T1 - .7 && !hook.on) { hook.on = 1; hook.L = .55; hook.g = 0; hook.v.set(0, 0, 0); hook.p.set(0, 0, 0); leg.fresh = 1; leg.low = 0; leg.gift = purse.on ? 0 : 1; }
       } yaw = at(t, p); 
-    const bob = leg && t > leg.t0 ? smooth(0, 2, t - leg.t0) * (leg.go ? 1 - smooth(T2 - 2, T2, t - leg.go) : 1) : 0; if (bob) { p.y += Math.sin(t * .9) * .16 * bob; }
+    const bob = leg && t > leg.t0 ? smooth(0, 2, t - leg.t0) * (leg.go ? 1 - smooth(T2 - 2, T2, t - leg.go) : 1) : 0; if (bob) { p.y += Math.sin(t * .9) * .16 * bob; if (window.bigSale && leg.go && pile.v >= 5000) p.y -= .9 * smooth(0, 1.6, t - leg.go) * (1 - smooth(T2 - 3, T2, t - leg.go));   }
     if (dt > 0) { v1.copy(p).sub(prevP).divideScalar(dt); if (v1.lengthSq() > 900) v1.set(0, 0, 0); v2.copy(v1).sub(prevV).divideScalar(dt); prevV.copy(v1); acc.lerp(v2, 1 - Math.exp(-2.5 * dt)); if (acc.lengthSq() > 100) acc.set(0, 0, 0); } const s_ = Math.sin(yaw), c_ = Math.cos(yaw), fw = acc.x * s_ + acc.z * c_, sd = acc.x * c_ - acc.z * s_; pit += (clamp(fw * .045, -.13, .13) - pit) * (1 - Math.exp(-2 * dt)); roll += (clamp(-sd * .06, -.14, .14) - roll) * (1 - Math.exp(-2 * dt));
     airship.rotation.set(Math.sin(t * .5) * .03 * (1 - bob * .6) + pit * bob, yaw, Math.sin(t * .37) * .05 * (1 - bob * .7) + roll * bob); if (bob && props[0]) { const k = 6 + v1.length() * 1.6; props[0].rotation.z += dt * k; if (props[1]) props[1].rotation.z -= dt * k; }
     if (!mesh.visible && !pile.n && !hook.on && !purse.on) return; const keys = [];

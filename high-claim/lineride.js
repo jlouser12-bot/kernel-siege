@@ -84,7 +84,7 @@ const LineRide = (() => {
   function cam(want, aim, look, dt) { if (R.z) turnView(dt);
     let to = 0; if (R.on) { to = smooth(0, .12, R.t + .06); R.stay = 1; } else if (R.stay) { const e = R.dir > 0 ? R.c.B : R.c.A, far = Math.hypot(hero.pos.x - e.x, hero.pos.z - e.z); to = hero.grounded && Math.abs(hero.pos.y - e.y) < 6 && !state.ride ? 1 - smooth(2, 7, far) : 0; if (!to) R.stay = 0; }  
     R.camK += (to - R.camK) * (1 - Math.exp(-(R.on ? 8 : 4) * dt)); if (R.camK < .003 || !R.c) { R.camK = R.on ? R.camK : 0; return; }
-    const ru = clamp(R.u); at(ru); { const b = ru - R.dir * 6 / R.len; if (R.t > 0 && b > 0 && b < 1) { zipPoint(b, q, R.c); D.subVectors(W, q).normalize(); } }   const l = Math.hypot(D.x, D.z) || 1; sv.set(D.z / l, 0, -D.x / l); uv.crossVectors(sv, D); if (uv.y < 0) uv.negate();
+    const ru = clamp(R.u); at(ru); { const calm = window.HELD && HELD.calmcam, b0 = ru - R.dir * 6 / R.len, b = calm ? clamp(b0, .0001, .9999) : b0; if (R.t > 0 && (calm ? Math.abs(ru - b) * R.len > 1.5 : b > 0 && b < 1)) {   zipPoint(b, q, R.c); D.subVectors(W, q).normalize(); } }   const l = Math.hypot(D.x, D.z) || 1; sv.set(D.z / l, 0, -D.x / l); uv.crossVectors(sv, D); if (uv.y < 0) uv.negate();
     { const f = R.on ? .92 * R.camK : 0, x = (hero.pos.x - look.x) * f, y = (hero.pos.y - look.y) * f, z = (hero.pos.z - look.z) * f; want.x += x; want.y += y; want.z += z; aim.x += x; aim.y += y; aim.z += z; }  
     cw.subVectors(want, W); const a = cw.dot(D), al = smooth(.35, .8, Math.abs(cw.x * D.x + cw.z * D.z) / (l * (Math.hypot(cw.x, cw.z) || 1))); let ex = cw.dot(sv), ey = cw.dot(uv);
     if (ex * R.side < -1.1) { R.side = Math.sign(ex); } R.sh += (R.side - R.sh) * (1 - Math.exp(-4 * dt));  

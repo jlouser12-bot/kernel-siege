@@ -69,7 +69,7 @@
 
      
     const calm = still && kF > .9 && Mn < .02 && quiet() && !other && F.kneelT > 1 && F.digT > .7; F.rt = calm ? F.rt + dt : 0; if (!calm) noseat = 0;
-    const fr = calm && F.rt > 2.5 && F.sit <= 0 ? ((F.ft = (F.ft || 0) - dt) < 0 ? (F.ft = .5, F.fr = fireNear(3.4)) : F.fr) : calm ? F.fr : null, wantFire = calm && F.rt > 3 && !!fr;
+    const fr = calm && F.rt > (hero.coldIn ? .3 : 2.5) && F.sit <= 0 ? ((F.ft = (F.ft || 0) - dt) < 0 ? (F.ft = .5, F.fr = fireNear(hero.coldIn ? 4.4 : 3.4)) : F.fr) : calm ? F.fr : null, wantFire = calm && F.rt > (hero.coldIn ? .5 : 3) && !!fr;
     F.fire = calm ? clamp(F.fire + (wantFire ? dt / .7 : -dt / .5)) : Math.max(0, F.fire - dt / .22);
     if (calm && F.rt > 25 && !F.sitT && !noseat) { if (seat()) F.sitT = .0001; else noseat = 1; }
     if (F.sitT) { F.sitT = calm ? Math.min(3, F.sitT + dt) : Math.min(F.sitT, 2) - dt * 9; if (F.sitT <= 0) F.sitT = 0; }

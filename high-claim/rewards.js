@@ -122,6 +122,7 @@ const rewards = (() => {
 
    
    
+  const tries = {};
   function sync(first) {
     if (!S) return; const w = rw(), used = Object.values(R.caskets);
     for (const L of LAYERS) {
@@ -138,6 +139,7 @@ const rewards = (() => {
       if (w.home[L.id] === undefined) { w.home[L.id] = first ? 1 : 0; Save.dirty = true; if (!first) setTimeout(() => toast(`${L.sky} ${/s$/.test(L.sky) ? 'are' : 'is'} done, and something has woken ${R.sites[L.id] && R.sites[L.id].where || 'where the next line begins'}. Go and see.`, 9000), 2600); }
       let p = null, yaw = 0;
       if (w.home[L.id]) p = homeSpot(used); else if (R.sites[L.id]) { p = R.sites[L.id]; yaw = p.yaw || 0; } else { const c = L.near && L.near(); p = c && spotNear(c, 5.2, 10); }
+      if (!p && !w.home[L.id] && (tries[L.id] = (tries[L.id] || 0) + 1) > 12 && (p = homeSpot(used))) w.home[L.id] = 1;  
       if (!p) continue;  
       const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); used.push(o);
     }

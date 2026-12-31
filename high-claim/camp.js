@@ -18,7 +18,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   const inRock = (x, y, z) => colliders.some(c => y < c.y1 && y + 1.2 > c.y0 && Math.hypot(x - c.x, z - c.z) < c.r + .3);
    
   const ground = (x, y, z) => { const g = groundAt(x, z, y + 1.4); if (!(Math.abs(g - y) < 1.4) || inRock(x, g, z)) return null; for (const [a, b] of [[.7, 0], [-.7, 0], [0, .7], [0, -.7]]) if (Math.abs(groundAt(x + a, z + b, g + 1.4) - g) > 1.1) return null; return g; };
-  const beside = (q, tx, tz) => { const a0 = Math.atan2(tx - q.x, tz - q.z); for (const d of [1.3, 1.9]) for (const t of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 3.14]) { const x = q.x + Math.sin(a0 + t) * d, z = q.z + Math.cos(a0 + t) * d, g = ground(x, q.y, z); if (g !== null) return V3(x, g, z); } return null; };
+  const beside = (q, tx, tz) => { const a0 = Math.atan2(tx - q.x, tz - q.z); for (const d of q.kind === 'fire' ? [2.2, 2.7, 1.7] : [1.3, 1.9]) for (const t of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 3.14]) { const x = q.x + Math.sin(a0 + t) * d, z = q.z + Math.cos(a0 + t) * d, g = ground(x, q.y, z); if (g !== null) return V3(x, g, z); } return null; };
   const south = [['crests3', -3.5, 3], ['crests6', -4.5, -2.5], ['crests7', -7, 6]];  
   function rings() { const out = []; for (const m of [typeof road !== 'undefined' && road, typeof roadN !== 'undefined' && roadN, typeof frostRoad !== 'undefined' && frostRoad, typeof L6 !== 'undefined' && L6]) if (m && m.rings) out.push(...m.rings);
     for (const [id, x, z] of south) { const I = ISLES[id]; if (I) out.push({ x: I.x + x, y: I.y + I.local(x, z), z: I.z + z }); } return out; }
@@ -64,10 +64,13 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
     let n = 0; for (let k = 0; k < 21; k++) if (hit[k]) n += Math.abs(AZ[k / 3 | 0]) < .2 ? 2 : 1; return n / 30; }
    
    
-  const trunk = (p, y) => { const a = -Math.sin(y), c = -Math.cos(y); return colliders.some(q => { const x = q.x - p.x, z = q.z - p.z, f = x * a + z * c; return q.r < 2.5 && f > .9 && f < 6.8 && Math.abs(x * c - z * a) < q.r + .45 && q.y1 > p.y + 1 && q.y0 < p.y + 2.6; }) ? .6 : 0; };
+  const trunk = (p, y) => { const a = -Math.sin(y), c = -Math.cos(y); return colliders.some(q => { const x = q.x - p.x, z = q.z - p.z, f = x * a + z * c; return q.r < 2.5 && f > .4 && f < 6.8 && Math.abs(x * c - z * a) < q.r + .45 && q.y1 > p.y + (f < 3.4 ? .45 : 1) && q.y0 < p.y + 2.6; }) ? .6 : 0; };
   function* face(p, b, pitch = .2) { const w = (a, c) => reach(p.x, p.y, p.z, a, c, 14), I = ISLES[isleAt(p)], ways = []; let ore = null; if (b) { const d = h2(b, p); if (d > .8) { const a = (b.x - p.x) / d, c = (b.z - p.z) / d; if (w(a, c) >= Math.min(d, 7)) ore = [a, c]; } }
     if (ore) ways.push([...ore, 40]); for (const [a, c] of DIR) { let k = w(a, c); if (k < 3) continue; if (I) { const d = h2(I, p); if (d > 1) k += 2.5 * (a * (I.x - p.x) + c * (I.z - p.z)) / d; } if (inRock(p.x + a * 1.6, p.y, p.z + c * 1.6)) k -= 6; if (ore) k += 24 * (a * ore[0] + c * ore[1]); ways.push([a, c, k]); }
     if (!ways.length) return 2.2; ways.sort((x, y) => y[2] - x[2]); yield; const tris = []; yield* gather(p, tris); let yaw = 2.2, bs = -1e9; for (const [a, c, k] of ways.slice(0, 9)) { yield; const y = Math.atan2(a, c), v = Math.max(covered(p, y, pitch, tris), trunk(p, y)), s = k - 45 * Math.max(0, v - .06); if (s > bs) { bs = s; yaw = y; } if (v <= .06) break; } return yaw; }
+
+   
+  const byFire = b => { const p = beside({ x: b.x, y: b.y, z: b.z, kind: 'fire' }, b.isl ? b.isl.x : b.x, b.isl ? b.isl.z : b.z - 1); if (!p) return; const J = face(p, b); let r; do r = J.next(); while (!r.done); hero.pos.copy(p); hero.yaw = r.value; state.camYaw = r.value + Math.PI; state.camPitch = .2; };
 
    
   function* plan() { const w = choose(); yield; { const q = inland(w.p); if (w.kind === 'ring' && h2(q, w.p) > 1.2) w.kind = 'beside'; w.p = q; } yield; const b = S.bundle, up = !!b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260), pitch = b && !up ? clamp((w.p.y - b.y) * .01 + .16, -.05, .35) : null; w.up = up; w.pitch = pitch; w.yaw = yield* face(w.p, up ? null : b, pitch === null ? state.camPitch : pitch); return w; }
@@ -135,5 +138,5 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
    
   tick.push(() => { if (typeof griffin !== 'undefined' && griffin && griffin.carry && griffin.carry.kind === 'catch') { stickT = REST; held = null; } });
   if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const x = hero.pos.x, h = hero.pos.y, z = hero.pos.z, y = r0.apply(this, arguments);   if (y && Math.hypot(hero.pos.x - x, hero.pos.y - h, hero.pos.z - z) > 3) { stickT = REST; held = null; } return y; }; }
-  return { wake, choose, places, restore, hold, room, inland, face, covered, gather, plan };
+  return { byFire, wake, choose, places, restore, hold, room, inland, face, covered, gather, plan };
 })() : null;

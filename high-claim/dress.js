@@ -153,7 +153,8 @@
         parts.push(paint(move(ico(.2, 1), 0, 5.02, 0, 0, 0, 0, .8, 1.5, .8), (v, c) => c.copy(sn)));
         K.fir = shape(parts, { bend: (y, top) => .07 * Math.pow(y / top, 2.4) }); }
        
-      { const parts = [], r = rng(31); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r(), h = .5 + r() * .42, x = Math.cos(a) * .1, z = Math.sin(a) * .1, lx = Math.cos(a) * .28, lz = Math.sin(a) * .28; parts.push(paint(move(prism(.008, .016, h, 3), x + lx * .5, h / 2, z + lz * .5, lz / h, 0, -lx / h), grad('#a9c0cb', '#eef5f8', 0, h))); parts.push(paint(move(new T.OctahedronGeometry(.1, 0), x + lx * 1.08, h + .1, z + lz * 1.08, lz * .8, 0, -lx * .8, .8, 2.1, .8), (v, c) => c.set('#cfe4f5').lerp(C('#ffffff'), clamp((v.y - h) * 4)), .08)); }
+      { const parts = [], r = rng(31); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + r(), h = .5 + r() * .42, x = Math.cos(a) * .1, z = Math.sin(a) * .1, lx = Math.cos(a) * .28, lz = Math.sin(a) * .28; const bud = (q, s, up) => { const bx = x + lx * q, by = h * q + up, bz = z + lz * q, g = new T.OctahedronGeometry(.1, 0), y0 = by - .21 * s; parts.push(paint(move(g, bx, by, bz, lz * .8, a, -lx * .8, .62 * s, 2.3 * s, .84 * s), (v, c) => { const u = clamp((v.y - y0) / (.42 * s)), side = .5 + .5 * Math.sin(Math.atan2(v.z - bz, v.x - bx) * 2 + a); return c.set('#3f9bd2').lerp(C('#a6dcf5'), smooth(.1, .6, u) * (.55 + .45 * side)).lerp(C('#ffffff'), smooth(.62, 1, u)); }, .1)); };
+          parts.push(paint(move(new T.CylinderGeometry(.008, .016, h, 3, 1, true), x + lx * .5, h / 2, z + lz * .5, lz / h, 0, -lx / h), grad('#6fa3bd', '#e4f2fa', 0, h))); bud(1.06, 1, .1); if (i % 2) bud(.66, .5, .03); }
         for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; parts.push(paint(move(blade(.34, .04, .15, 2, .6), 0, 0, 0, 0, -a, 0), grad('#8fb0b8', '#e6f2f5', 0, .34))); }
         K.reed = shape(parts, { bend: (y, top) => Math.pow(y / top, 1.5) * .9 }); }
        
@@ -167,7 +168,11 @@
       const worn = h => (v, c) => { const t = clamp(v.y / h), n = noise(v.x * 1.6, v.y * 1.6, v.z * 1.6); c.copy(peD).lerp(pe, smooth(0, .4, t)).lerp(peL, smooth(.45, 1.05, t + n * .2)); return c.multiplyScalar(.95 + .08 * noise(v.x * 6, 2, v.z * 6)); };
        
       K.ring = [[.62, .25, 1.3, .8], [.5, .22, 1.75, .7], [.78, .3, 1, .95]].map(([R0, r0, sy, sz], k) => { const g = new T.TorusGeometry(R0, r0, 9, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), fat = 1 + .5 * smooth(.2, -1, y / (R0 + r0)) + .16 * noise(x * 2 + k * 5, y * 2, z * 2); p.setXYZ(i, x * (1 + .12 * noise(y * 2, k, 0)), y * sy + (R0 + r0) * sy * .78, z * sz * fat); } const h = (R0 + r0) * sy * 1.78; return shape(paint(g, worn(h)), { cut: -.02 }); });
-      K.pebble = [0, 1, 2].map(k => shape(paint(move(rough(ico(.17, 1), .16, 2.1, 120 + k * 4), 0, .06, 0, 0, 0, 0, 1 + k * .2, .5, .8), (v, c) => c.copy(k === 2 ? peD : pe).lerp(peL, clamp(v.y * 6 + .15))), { cut: -.02 }));
+      const peTone = (k, a) => (v, c) => c.copy(k).lerp(a, clamp(v.y * 6 + .1 + .3 * noise(v.x * 9, 3, v.z * 9))), peMoss = C('#7d8f86');
+      K.pebble = [  
+        shape(paint(move(rough(ico(.19, 1), .3, 3.4, 121), 0, .015, 0, 0, 0, .12, 1.1, .62, .85), (v, c) => c.copy(peMoss).lerp(pe, smooth(0, .035, v.y)).lerp(peL, smooth(.05, .12, v.y))), { cut: 0 }),
+        shape([[-.1, .02, .125, 0], [.1, -.05, .09, 1], [.03, .12, .07, 2]].map(([x, z, r, j]) => paint(move(rough(ico(r, j ? 0 : 1), .22, 5, 40 + j * 3), x, r * .42, z, 0, j * 1.3, 0, 1.15, .72, .95), peTone(j === 1 ? peD : pe, j === 1 ? pe : peL))), { cut: -.02 }),
+        shape([[-.085, 0, .02, .05], [.1, .02, -.05, -.09]].map(([x, z, y, t], j) => { const g = new T.CylinderGeometry(.13, .16, .07, 6, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, Math.max(-.105, Math.min(.105, p.getX(i))) * (j ? .8 : 1)); return paint(move(g, x, .035 + y * .2, z, t, j * .16, t), peTone(peD, pe)); }), { cut: .0 })];
        
       K.heath = [0, 1].map(k => shape(paint(move(rough(rough(ico(.5, 2), .2, 2, 130 + k * 9), .1, 7, 2), 0, .03, 0, 0, 0, 0, 1 + k * .25, .5, 1), (v, c) => { const n = noise(v.x * 11, v.y * 11, v.z * 11); return c.set('#6a4a8f').lerp(C('#b889d6'), smooth(.02, .2, v.y + n * .04)).lerp(C('#f3d9f7'), smooth(.4, .9, n) * .7); }), { cut: 0 }));
        
@@ -208,7 +213,7 @@
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3));
       const n8 = new Int8Array(nv * 3); for (let i = 0; i < nv * 3; i++) n8[i] = Math.round(clamp(this.n[i], -1, 1) * 127); g.setAttribute('normal', new T.BufferAttribute(n8, 3, true));
       const c16 = new Uint16Array(nv * 3); for (let i = 0; i < nv * 3; i++) c16[i] = Math.round(clamp(this.c[i]) * 65535); g.setAttribute('color', new T.BufferAttribute(c16, 3, true));
-      if (this.plant) { const g8 = new Uint8Array(nv); for (let i = 0; i < nv; i++) g8[i] = Math.round(clamp(this.g[i]) * 255); g.setAttribute('glow', new T.BufferAttribute(g8, 1, true)); g.setAttribute('aOrg', new T.BufferAttribute(new Float32Array(this.o), 4)); }
+      if (this.plant) { const g8 = new Uint8Array(nv); for (let i = 0; i < nv; i++) g8[i] = Math.round(clamp(this.g[i]) * 255); g.setAttribute('glow', new T.BufferAttribute(g8, 1, true)); { const o = this.o, h = new T.Float16BufferAttribute(nv, 4); for (let i = 0, q = 0; i < nv; i++, q += 4) h.setXYZW(i, o[q], o[q + 1], o[q + 2], o[q + 3]); g.setAttribute('aOrg', h); } }
       g.setIndex(new T.BufferAttribute(nv > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1)); g.computeBoundingSphere(); g.boundingSphere.radius += .6; g.userData.noWeld = 1;
       if (typeof ADMIT !== 'undefined') ADMIT.ok.add(g); if (typeof WELD !== 'undefined') WELD.done.add(g);
       const m = new T.Mesh(g, mat); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.dress = 1; m.userData.noCut = 1; return m;
