@@ -1,1 +1,1 @@
-tap(0); run(.3); tap(0); const o = []; for (let i = 0; i < 6; i++) { run(.25); o.push(Pos().map(v => +v.toFixed(2)).join(',') + (hero.grounded ? ' g' : ' air')); } document.getElementById('title').style.display = 'none'; await shot('joshpos'); return o;
+tap(0); run(.3); tap(0); const o = []; for (let i = 0; i < 6; i++) { run(.25); o.push(Pos().map(v => +v.toFixed(2)).join(',') + (hero.grounded ? ' g' : ' air')); } document.getElementById('title').style.display = 'none'; await shot('savepos'); return o;

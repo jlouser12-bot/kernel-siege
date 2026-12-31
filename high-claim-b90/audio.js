@@ -1,17 +1,17 @@
-// audio.js: sound start-up, volume, wind and the music. Owned by the sound thread. Loads after ui.js (and qol.js), before main.js.
-// It edits no other file. It takes over three things that live in game.js, all without touching it:
-//   1. the sound context `actx` is made here, early, and everything any file sends to `actx.destination` passes through one volume and a soft limiter;
-//   2. the old wind inside sfx() is switched off (ambient = true) and replaced by the wind below, and by machines he hears when he is near them;
-//   3. the old 7 second chord loop is taken off the tick list and replaced by the music below.
-// Save: only S.settings.vol and S.settings.musicVol (0 to 10) are added; S.settings.sound and S.settings.music keep their old meaning.
+ 
+ 
+ 
+ 
+ 
+ 
 const Sound = (() => {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
-  const VOL0 = 7, MUS0 = 6, curve = (v, d) => v <= 0 ? 0 : Math.pow(v / d, 1.7); // the default step is exactly the old loudness
+  const VOL0 = 7, MUS0 = 6, curve = (v, d) => v <= 0 ? 0 : Math.pow(v / d, 1.7);  
 
-  /* ---------- the skies ---------- */
-  // ch: chords, low to high, as note numbers (60 is middle C); the lowest note is also played an octave down as the bass.
-  // mel: the notes the lead may play. lead: bell, pluck, glass or flute. bar: seconds per chord. dens: lead notes per chord, on average.
+   
+   
+   
   const SKIES = [
     { name: 'home isles', pad: 'sine', lead: 'pluck', bar: 13, dens: 1.5, ch: [[50, 57, 64, 66], [43, 55, 62, 66, 71], [47, 57, 62, 66], [45, 57, 61, 64]], mel: [69, 71, 74, 76, 78, 81, 83] },
     { name: 'canyon reefs', pad: 'triangle', lead: 'pluck', bar: 12, dens: 1.7, ch: [[43, 55, 62, 67, 71], [41, 53, 60, 65, 69], [48, 55, 64, 67], [50, 57, 65, 69]], mel: [67, 69, 71, 74, 76, 79, 81] },
@@ -22,9 +22,9 @@ const Sound = (() => {
     { name: 'ember sky', pad: 'triangle', lead: 'bell', bar: 15, dens: 1.2, ch: [[42, 54, 57, 61, 68], [38, 50, 57, 61, 66], [40, 52, 56, 59, 64], [37, 49, 56, 59, 64]], mel: [61, 64, 66, 68, 69, 73, 76] },
     { name: 'quiet sky', pad: 'sine', lead: 'glass', bar: 20, dens: .6, ch: [[36, 48, 55, 62, 67], [41, 53, 60, 67], [33, 45, 52, 64], [43, 55, 62, 69]], mel: [72, 74, 79, 84, 86] },
   ];
-  // The top sky once the engine is wound: the same place, warmer, with the home isles' chords coming back into it.
+   
   const WOUND = { name: 'quiet sky, wound', pad: 'sine', lead: 'glass', bar: 17, dens: 1.1, ch: [[38, 50, 57, 64, 66], [43, 55, 62, 66, 71], [47, 54, 62, 66, 69], [45, 52, 57, 61, 64]], mel: [69, 74, 76, 78, 81, 83, 86] };
-  // The ending: written out note by note, once in the game. Each line is one chord: [seconds, chord, tune as [second, note, seconds held]].
+   
   const ENDING = [
     [9, [36, 48, 55, 62], [[3, 79, 5]]],
     [9, [41, 53, 60, 64], [[1, 76, 3], [4, 79, 4]]],
@@ -42,7 +42,7 @@ const Sound = (() => {
   ];
   const PREFIX = [['reef', 1], ['belt', 2], ['crest', 3], ['frost', 4], ['ruin', 5], ['ember', 6], ['quiet', 7], ['far', 7]];
   let sky = 0;
-  // Which sky he stands in, by the nearest island's name (heights alone would be wrong: some roads dip far below their sky). Only while on the ground.
+   
   function findSky() {
     if (typeof ISLES === 'undefined' || typeof hero === 'undefined' || !hero.grounded) return sky;
     let best = null, bd = 1e9; const p = hero.pos;
@@ -52,17 +52,17 @@ const Sound = (() => {
   }
   const nightAmt = () => { const c = (typeof S !== 'undefined' && S) ? S.clock : .3; return c > .8 && c < .97 ? Math.min(1, (c - .8) / .04, (.97 - c) / .03) : 0; };
 
-  /* ---------- one chord's worth of music, written onto any context (the live one or an offline one for tests) ---------- */
-  // Returns nothing; every node it makes stops by itself.
+   
+   
   function writeBar(ac, out, t, sk, step, night, lastNote) {
     const ch = sk.ch[step % sk.ch.length], L = sk.bar, tail = 5;
     const padV = .034 * (night ? .85 : 1);
     const voice = (m, v, type, det) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = mtof(m); o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + L * .42); g.gain.setValueAtTime(v, t + L * .8); g.gain.linearRampToValueAtTime(0, t + L + tail); o.connect(g); g.connect(out.pad); o.start(t); o.stop(t + L + tail + .1); };
-    voice(ch[0] - (ch[0] > 44 ? 12 : 0), padV * 1.5, 'sine', 0); // bass
+    voice(ch[0] - (ch[0] > 44 ? 12 : 0), padV * 1.5, 'sine', 0);  
     for (let i = 1; i < ch.length; i++) { const v = padV * (sk.pad === 'triangle' ? .86 : 1) * (i === ch.length - 1 ? .7 : 1); voice(ch[i], v, sk.pad, -4); voice(ch[i], v, sk.pad, 5); }
-    // the lead: a few unhurried notes, small steps, never two close together
+     
     let n = Math.floor(sk.dens * (night ? .5 : 1) + Math.random()), at = rnd(1.5, 4), idx = lastNote;
-    if (step % 8 === 7) n = 0; // every eighth chord the lead rests
+    if (step % 8 === 7) n = 0;  
     while (n-- > 0 && at < L - 1) {
       idx = Math.max(0, Math.min(sk.mel.length - 1, idx + pick([-2, -1, -1, 1, 1, 2]))); const f = mtof(sk.mel[idx] - (night && sk.mel[idx] > 76 ? 12 : 0)), s = t + at, v = rnd(.035, .055);
       const part = (mult, vol, len, type = 'sine', att = .008) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f * mult; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + att); g.gain.exponentialRampToValueAtTime(.0001, s + len); o.connect(g); g.connect(out.lead); o.start(s); o.stop(s + len + .05); return o; };
@@ -74,7 +74,7 @@ const Sound = (() => {
     }
     return idx;
   }
-  // One chord of the ending. The first third is bare; from the fifth chord a soft second voice joins an octave under the tune.
+   
   function writeEnding(ac, out, t, i) {
     const [L, ch, tune] = ENDING[i], n = ENDING.length, full = i < 4 ? .75 : i > n - 2 ? .8 : 1;
     const v = (m, lv, s, len, type, att, rel, to, det = 0) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = mtof(m); o.detune.value = det; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(lv, s + att); g.gain.setValueAtTime(lv, Math.max(s + att, s + len - rel)); g.gain.linearRampToValueAtTime(0, s + len); o.connect(g); g.connect(to); o.start(s); o.stop(s + len + .05); };
@@ -84,7 +84,7 @@ const Sound = (() => {
       ring(1, .05, 3 + len * .4); ring(2.003, .01, 2); if (i > 3) v(m - 12, .02, s, len + .5, 'triangle', .3, .6, out.lead); }
     return L;
   }
-  // The music's own little mixer: soft top cut, a quiet echo for space. Returns the two inputs.
+   
   function musicChain(ac, dest) {
     const pad = ac.createGain(), lead = ac.createGain(), tone = ac.createBiquadFilter(), d = ac.createDelay(1), fb = ac.createGain(), df = ac.createBiquadFilter(), wet = ac.createGain();
     tone.type = 'lowpass'; tone.frequency.value = 1500; tone.Q.value = .3; pad.connect(tone); tone.connect(dest);
@@ -92,9 +92,9 @@ const Sound = (() => {
     return { pad, lead, tone };
   }
 
-  /* ---------- the live side ---------- */
+   
   let ctx = null, limiter, sfxBus, musBus, chain, started = false, nextBar = 0, step = 0, lastNote = 3, restUntil = 0, wind = null, slow = 0, wasGlide = false, endStep = -1, ends = -1;
-  let hidden = false; // the game is in the background: silent, so the wind does not go on behind another app
+  let hidden = false;  
   const st = () => (typeof S !== 'undefined' && S) ? S.settings : null;
   const vol = () => { const s = st(); return hidden || !s || s.sound === false ? 0 : s.vol === undefined ? VOL0 : s.vol; };
   const musVol = () => { const s = st(); return !s || s.music === false ? 0 : s.musicVol === undefined ? MUS0 : s.musicVol; };
@@ -105,32 +105,32 @@ const Sound = (() => {
   function make() {
     try {
       ctx = new AC({ latencyHint: 'interactive' });
-      const real = ctx.destination; limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -9; limiter.knee.value = 9; limiter.ratio.value = 8; limiter.attack.value = .004; limiter.release.value = .2; const trim = ctx.createGain(); trim.gain.value = .85; limiter.connect(trim); trim.connect(real); /* the limiter adds a little gain of its own; this keeps hard hits off the ceiling */
+      const real = ctx.destination; limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -9; limiter.knee.value = 9; limiter.ratio.value = 8; limiter.attack.value = .004; limiter.release.value = .2; const trim = ctx.createGain(); trim.gain.value = .85; limiter.connect(trim); trim.connect(real);  
       sfxBus = ctx.createGain(); sfxBus.connect(limiter); musBus = ctx.createGain(); musBus.gain.value = 0; musBus.connect(limiter);
-      Object.defineProperty(ctx, 'destination', { value: sfxBus, configurable: true }); // every other file's sound now passes the volume and the limiter
+      Object.defineProperty(ctx, 'destination', { value: sfxBus, configurable: true });  
       chain = musicChain(ctx, musBus);
-      actx = ctx; ambient = true; // game.js: use this context, and do not start the old wind
+      actx = ctx; ambient = true;  
       ctx.addEventListener('statechange', () => { if (ctx.state === 'running' && !started) begin(); });
       if (ctx.state === 'running') begin();
     } catch (e) { ctx = null; console.error('audio', e); }
   }
-  // The browser only lets sound start from a real press (pointer, touch or key; a controller button does not count). Try on every kind of press.
+   
   const wake = () => { if (ctx && ctx.state !== 'running' && vol() > 0) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => { }); } catch { } } };
   for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'keydown', 'keyup']) addEventListener(ev, wake, { capture: true, passive: true });
   addEventListener('visibilitychange', () => { hidden = !!document.hidden; applyVolume(true); if (!hidden) wake(); }); addEventListener('focus', wake); addEventListener('pageshow', wake);
 
-  /* ---------- machines: each is a slice of the one wind noise (and sometimes a low note), shaped and beating at its own pace, heard only near it ---------- */
-  // kind: [filter, pitch of the noise, sharpness, loudness, beats a second, depth of the beat 0 to 1, low note or 0, its loudness]
+   
+   
   const VOICES = {
-    drill: ['lowpass', 260, .7, .17, 1.273, .75, 47, .02],   // turning and thumping; 1.273 is the pace of its shaft
-    belt: ['bandpass', 1500, 1.1, .7, 4.5, .6, 0, 0],       // slats ticking over rollers
-    barge: ['lowpass', 420, .8, .22, .64, .9, 0, 0],        // slow wingbeats
-    water: ['bandpass', 1250, .5, .5, .23, .2, 0, 0],       // the home stream
-    engine: ['lowpass', 200, .7, .16, .5, .5, 55, .035],     // something large, turning
+    drill: ['lowpass', 260, .7, .17, 1.273, .75, 47, .02],    
+    belt: ['bandpass', 1500, 1.1, .7, 4.5, .6, 0, 0],        
+    barge: ['lowpass', 420, .8, .22, .64, .9, 0, 0],         
+    water: ['bandpass', 1250, .5, .5, .23, .2, 0, 0],        
+    engine: ['lowpass', 200, .7, .16, .5, .5, 55, .035],      
     furnace: ['lowpass', 300, .7, .13, .7, .3, 58, .022],
   };
   const machines = []; let furnaceAt = null;
-  // where() gives { x, y, z } or null, on() says whether it is running. Any file may add one: Sound.machine('belt', where, on, 12).
+   
   function machine(kind, where, on, range = 14, level = 1) { const m = { kind, where, on, range, level, now: 0 }; if (!VOICES[kind]) return null; machines.push(m); if (wind) build(m); return m; }
   function build(m) {
     const [type, f, q, lv, rate, depth, low, lowLv] = VOICES[m.kind], fl = ctx.createBiquadFilter(), n = ctx.createGain(), beat = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); m.g = ctx.createGain(); m.g.gain.value = 0; m.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
@@ -139,7 +139,7 @@ const Sound = (() => {
     beat.connect(m.g); if (m.pan) { m.g.connect(m.pan); m.pan.connect(sfxBus); } else m.g.connect(sfxBus);
   }
   const near = (p, range) => { const d = Math.hypot(hero.pos.x - p.x, hero.pos.z - p.z, (hero.pos.y - (p.y || 0)) * 1.3); return d < range ? Math.pow(1 - d / range, 1.6) : 0; };
-  // left or right of where he looks; never fully to one side
+   
   const side = p => { if (typeof camera === 'undefined' || !camera.matrixWorld) return 0; const e = camera.matrixWorld.elements, dx = p.x - hero.pos.x, dz = p.z - hero.pos.z, d = Math.hypot(dx, dz); return d < 1.5 ? 0 : Math.max(-.6, Math.min(.6, (dx * e[0] + dz * e[2]) / d * .6 * Math.min(1, d / 5))); };
   function machineLevels(now) {
     for (const m of machines) { if (!m.g) continue; let v = 0, p = null; try { p = m.on() ? m.where() : null; if (p) v = near(p, m.range) * m.level * (state.play ? 1 : .5); } catch (e) { v = 0; }
@@ -149,9 +149,9 @@ const Sound = (() => {
   machine('furnace', () => (furnaceAt = furnaceAt || stations.find(s => s.id === 'smelter')), () => typeof stations !== 'undefined' && ST.smelter !== 0 && S.smelt && S.smelt.length > 0, 16);
   machine('water', () => ({ x: POND.x - 4.5, z: POND.z, y: POND.y }), () => typeof POND !== 'undefined', 15, .55);
   machine('barge', () => skiff.grp.position, () => typeof skiff !== 'undefined' && ST.skiff && S.barge && (S.barge.mode === 'out' || S.barge.mode === 'back') && !(S.barge.hold > 0), 26);
-  // the nearest running belt speaks for all of them
+   
   machine('belt', () => { let best = null, bd = 1e9; for (const k in yard.built) { const b = yard.built[k]; if (!(b.run > .3)) continue; const c = b.sndMid || (b.sndMid = b.curve.getPointAt(.5)), d = Math.hypot(c.x - hero.pos.x, c.z - hero.pos.z); if (d < bd) { bd = d; best = c; } } return best; }, () => typeof yard !== 'undefined' && yard.built, 11, .5);
-  // the great engine in the top sky: it only ticks at first, and unevenly; with each part he fits it turns more smoothly
+   
   machine('engine', () => ({ x: quiet1.x, z: quiet1.z - 1.5, y: quiet1.y + 3 }), () => typeof quiet1 !== 'undefined' && ST.anchor >= 2, 34);
   let tickAt = 0, tock = 0;
   function engineTicks(now) {
@@ -161,7 +161,7 @@ const Sound = (() => {
 
   function begin() {
     started = true; const t = ctx.currentTime;
-    // wind: one stretch of soft noise, looped with its ends blended, heard twice: a low body and a thin rush that follows his speed through the air
+     
     const sr = ctx.sampleRate, n = Math.floor(sr * 5), b = ctx.createBuffer(1, n, sr), a = b.getChannelData(0), X = 6000; let last = 0;
     for (let i = 0; i < n; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; a[i] = last * 6; }
     for (let i = 0; i < X; i++) { const k = i / X; a[i] = a[i] * k + a[n - X + i] * (1 - k); }
@@ -173,27 +173,27 @@ const Sound = (() => {
     applyVolume(true); nextBar = t + 1.5;
   }
 
-  /* ---------- the small sounds (replaces sfx() from game.js; same call, same names, plus 'deny' and 'build' which used to be silent) ---------- */
+   
   let noiseBuf = null; const lastAt = {};
-  // Measured (tests/mix.js): the music sits near -20 LUFS, and these used to be 11 to 32 below it, so a television would have swallowed them. The last three were too loud.
+   
   const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85 };
-  const ringing = []; // the long sounds still in the air, so a skipped moment can let them go
-  const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick']); // OWN: these place the pitch themselves
+  const ringing = [];  
+  const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick']);  
   function play(kind, pitch = 1, v = 1) {
     if (v <= .01 || !ctx || vol() <= 0) return; if (ctx.state !== 'running') { wake(); return; } if (!started) begin();
-    const t = ctx.currentTime; if (kind === 'wake') return; const key = kind + Math.round(pitch * 20); // chords (the same sound at several pitches at once) are allowed, the very same sound twice in one instant is not
+    const t = ctx.currentTime; if (kind === 'wake') return; const key = kind + Math.round(pitch * 20);  
     if (t - (lastAt[key] ?? -9) < (GAP[kind] || .045)) return; lastAt[key] = t; const P = OWN.has(kind) ? 1 : pitch;
     const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1); out.connect(sfxBus); if (kind === 'roadend' || kind === 'still') { ringing.length = 0; ringing.push(out); } const j = rnd(.96, 1.04);
-    // tone(start pitch, seconds, shape, loudness, delay, slide to, attack)
+     
     const tone = (f, d, type = 'sine', lv = .1, at = 0, slide = 1, att = .004) => { const o = ctx.createOscillator(), g = ctx.createGain(); f *= P; o.type = type; o.frequency.setValueAtTime(f, t + at); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(lv, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .03); };
-    // noise(seconds, loudness, filter kind, pitch, delay, slide to): a slice of the one shared noise buffer, so nothing is allocated per sound
+     
     const noise = (d, lv, type, f, at = 0, slide = 1, q = .8) => { const sr = ctx.sampleRate; if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, sr * 2, sr); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
       const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); f *= P; n.buffer = noiseBuf; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t + at); if (slide !== 1) fl.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(lv, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t + at, Math.random() * 1.5, d + .05); };
     switch (kind) {
       case 'step': noise(.06, .2, 'bandpass', rnd(230, 380), 0, .7, 1.1); break;
-      case 'dig': noise(.05, .3, 'bandpass', rnd(620, 820), 0, .6, .8); noise(.2, .42, 'lowpass', rnd(300, 380), .02, .45); tone(96, .13, 'triangle', .13, .01, .6); for (let i = 0; i < 3; i++) noise(.045, .07, 'bandpass', rnd(900, 1900), .1 + i * rnd(.04, .08), .8, 1.6); break; // blade into earth: the bite, the weight, crumbs falling back
-      case 'slump': noise(.7, .22, 'lowpass', 420, 0, .5); for (let i = 0; i < 7; i++) noise(.05, .06, 'bandpass', rnd(600, 1600), .06 + i * rnd(.05, .09), .7, 1.5); break; // a bank of earth sliding in
-      case 'hit': { // pick on rock: the chip, the ring of the steel, the weight behind it. Better picks ring a little lower and fuller; crystal (pitch 1.8) sings.
+      case 'dig': noise(.05, .3, 'bandpass', rnd(620, 820), 0, .6, .8); noise(.2, .42, 'lowpass', rnd(300, 380), .02, .45); tone(96, .13, 'triangle', .13, .01, .6); for (let i = 0; i < 3; i++) noise(.045, .07, 'bandpass', rnd(900, 1900), .1 + i * rnd(.04, .08), .8, 1.6); break;  
+      case 'slump': noise(.7, .22, 'lowpass', 420, 0, .5); for (let i = 0; i < 7; i++) noise(.05, .06, 'bandpass', rnd(600, 1600), .06 + i * rnd(.05, .09), .7, 1.5); break;  
+      case 'hit': {  
         const tier = Math.min(1, (typeof ST !== 'undefined' && ST.pickPower ? Math.log2(Math.max(1, ST.pickPower)) : 0) / 6), glass = pitch > 1.4, r = (glass ? 2500 : (1750 - tier * 420) * Math.sqrt(pitch)) * j;
         noise(.045, .42, 'highpass', glass ? 3200 : 1900); noise(.11, .3, 'bandpass', 700 * j, 0, .5);
         tone(r, glass ? .5 : .13 + tier * .08, 'sine', glass ? .07 : .06); tone(r * 1.52, glass ? .32 : .07, 'sine', .03); if (glass) tone(r * 2.24, .2, 'sine', .018);
@@ -201,8 +201,8 @@ const Sound = (() => {
       case 'break': noise(.4, .5, 'lowpass', 1800, 0, .18); noise(.08, .3, 'highpass', 2200); tone(105, .26, 'triangle', .17, 0, .5); for (let i = 0; i < 3; i++) noise(.05, .13, 'bandpass', rnd(500, 1300), rnd(.1, .38), .7, 2); break;
       case 'clink': tone(2150 * j * pitch, .1, 'sine', .04); tone(3260 * j * pitch, .06, 'sine', .022); break;
       case 'blast': noise(.55, .7, 'lowpass', 900, 0, .12); tone(88, .45, 'triangle', .22, 0, .4); tone(640, .12, 'sine', .05, 0, .3); break;
-      case 'pick': if (pitch < .9) { noise(.13, .12, 'bandpass', 500 * pitch * 2, 0, 1.9, .7); tone(300 * pitch, .1, 'sine', .05, 0, 1.5); } // used for jumps and hops: a soft push of air
-        else { tone(540 * j * pitch, .09, 'sine', .09, 0, 1.6); tone(1080 * j * pitch, .05, 'sine', .025, .03); noise(.03, .07, 'bandpass', 900); } break; // a piece into the pack
+      case 'pick': if (pitch < .9) { noise(.13, .12, 'bandpass', 500 * pitch * 2, 0, 1.9, .7); tone(300 * pitch, .1, 'sine', .05, 0, 1.5); }  
+        else { tone(540 * j * pitch, .09, 'sine', .09, 0, 1.6); tone(1080 * j * pitch, .05, 'sine', .025, .03); noise(.03, .07, 'bandpass', 900); } break;  
       case 'drop': tone(190 * pitch, .11, 'triangle', .13, 0, .6); noise(.09, .24, 'lowpass', 520 * pitch, 0, .5); break;
       case 'coin': tone(1250, .1, 'sine', .07); tone(1660, .22, 'sine', .07, .07); tone(3320, .1, 'sine', .015, .07); break;
       case 'ding': tone(880 * pitch, .55, 'sine', .08); tone(1763 * pitch, .3, 'sine', .022); tone(440 * pitch, .3, 'sine', .03); break;
@@ -211,70 +211,70 @@ const Sound = (() => {
       case 'fanfare': [523.3, 659.3, 784, 1046.5].forEach((f, i) => { tone(f, .5 + i * .12, 'triangle', .075, i * .11); tone(f * 2, .3, 'sine', .018, i * .11); }); tone(261.6, 1.1, 'sine', .05, .33, 1, .05); break;
       case 'deny': tone(233, .1, 'sine', .07, 0, .94, .008); tone(196, .16, 'sine', .07, .1, .92, .008); break;
       case 'build': noise(.07, .3, 'lowpass', 700, 0, .5); tone(150, .1, 'triangle', .14, 0, .6); tone(660, .16, 'sine', .055, .07); tone(990, .32, 'sine', .055, .16); break;
-      case 'bar': noise(.5, .1, 'bandpass', 2600, 0, .35, .6); noise(.3, .12, 'lowpass', 420, .05, .6); tone(784, .7, 'sine', .07, .34); tone(1571, .35, 'sine', .018, .34); tone(392, .4, 'sine', .03, .34); break; // metal running into the mould, then the bar rings
-      case 'tick': noise(.03, .12, 'bandpass', 1500 * pitch, 0, 1, 3); tone(330 * pitch, .16, 'triangle', .06, 0, .9); tone(98 * pitch, .3, 'sine', .09, .01, .8); break; // the great engine
-      case 'stage': { const n = [0, 4, 7, 9, 12]; noise(.12, .3, 'lowpass', 600, 0, .5); tone(131, .3, 'triangle', .15, 0, .6); [0, 1, 2].forEach(i => tone(392 * Math.pow(2, n[i] / 12), .9, 'sine', .06, .12 + i * .12)); break; } // a part of a big home project goes in; pitch it up a little per stage
-      case 'project': noise(.2, .35, 'lowpass', 500, 0, .5); tone(98, .7, 'triangle', .17, 0, .6); [392, 493.9, 587.3, 784, 987.8].forEach((f, i) => { tone(f, 1.4 + i * .2, 'triangle', .055, .15 + i * .14); tone(f * 2, .8, 'sine', .014, .15 + i * .14); }); tone(196, 2.6, 'sine', .06, .7, 1, .3); break; // the whole project stands
-      case 'roadend': { const c = SKIES[findSky()].ch[0], up = [c[1], c[2], c[3], c[2] + 12, c[3] + 12].map(mtof); // the end of a long road: a deep bell in the key of that sky, then its own chord opening slowly upward
+      case 'bar': noise(.5, .1, 'bandpass', 2600, 0, .35, .6); noise(.3, .12, 'lowpass', 420, .05, .6); tone(784, .7, 'sine', .07, .34); tone(1571, .35, 'sine', .018, .34); tone(392, .4, 'sine', .03, .34); break;  
+      case 'tick': noise(.03, .12, 'bandpass', 1500 * pitch, 0, 1, 3); tone(330 * pitch, .16, 'triangle', .06, 0, .9); tone(98 * pitch, .3, 'sine', .09, .01, .8); break;  
+      case 'stage': { const n = [0, 4, 7, 9, 12]; noise(.12, .3, 'lowpass', 600, 0, .5); tone(131, .3, 'triangle', .15, 0, .6); [0, 1, 2].forEach(i => tone(392 * Math.pow(2, n[i] / 12), .9, 'sine', .06, .12 + i * .12)); break; }  
+      case 'project': noise(.2, .35, 'lowpass', 500, 0, .5); tone(98, .7, 'triangle', .17, 0, .6); [392, 493.9, 587.3, 784, 987.8].forEach((f, i) => { tone(f, 1.4 + i * .2, 'triangle', .055, .15 + i * .14); tone(f * 2, .8, 'sine', .014, .15 + i * .14); }); tone(196, 2.6, 'sine', .06, .7, 1, .3); break;  
+      case 'roadend': { const c = SKIES[findSky()].ch[0], up = [c[1], c[2], c[3], c[2] + 12, c[3] + 12].map(mtof);  
         tone(mtof(c[1] - 12), 4.5, 'sine', .15, 0, 1, .02); tone(mtof(c[1]) * 2.4, 1.6, 'sine', .02, 0); noise(.5, .16, 'lowpass', 240, 0, .5);
         up.forEach((f, i) => { tone(f, 3.4 - i * .2, 'triangle', .05, .5 + i * .42, 1, .05); tone(f * 2.003, 1.8, 'sine', .014, .5 + i * .42); }); break; }
-      case 'still': { const c = SKIES[findSky()].ch[0]; tone(mtof(c[1]), 5, 'sine', .07, 0, 1, .8); [c[2], c[3], c[2] + 12].map(mtof).forEach((f, i) => { tone(f, 4 - i * .3, 'triangle', .045, .4 + i * .7, 1, .12); tone(f * 2.003, 2, 'sine', .01, .4 + i * .7); }); break; } // a quiet moment
-      case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break; // wings snapping open
+      case 'still': { const c = SKIES[findSky()].ch[0]; tone(mtof(c[1]), 5, 'sine', .07, 0, 1, .8); [c[2], c[3], c[2] + 12].map(mtof).forEach((f, i) => { tone(f, 4 - i * .3, 'triangle', .045, .4 + i * .7, 1, .12); tone(f * 2.003, 2, 'sine', .01, .4 + i * .7); }); break; }  
+      case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break;  
     }
   }
 
-  // Every long road's end sets one of these in the save, in the same breath as it asks for the fanfare. Counting them tells a road's end from an ordinary "made" fanfare.
+   
   const ROADS = ['bell', 'cap', 'anvil', 'loom', 'boil', 'jaw', 'waterstair', 'sleeper', 'orrery', 'plumb', 'railway', 'glassworks', 'slag', 'farLight'];
   const roadEnds = () => { let n = 0; if (typeof S !== 'undefined' && S && S.stats) for (const k of ROADS) if (S.stats[k]) n++; return n; };
-  // Lets the music fall silent for a moment and come back by itself. What is already sounding fades with it.
+   
   function hush(secs) { if (!ctx || !started || endStep >= 0) return; const now = ctx.currentTime; for (const g of [chain.pad.gain, chain.lead.gain]) { g.cancelScheduledValues(now); g.setTargetAtTime(0, now, .5); g.setTargetAtTime(1, now + secs, .4); } restUntil = now + secs; nextBar = now + secs; }
-  // The ending may be asked for by its panel, by its moment, or by both; it begins once.
+   
   let finaleAt = -999;
   function finale() { const now = ctx.currentTime; if (endStep >= 0 || now - finaleAt < 150) return; finaleAt = now; if (musVol() > 0) { hush(4.5); restUntil = 0; nextBar = now + 4.5; endStep = 0; } play('roadend', 1, 1); }
-  // The quiet moments at the road ends (ruins.js). The road's own bell is usually still ringing when one starts, so nothing is laid over it; if it is not, a soft chord plays. When the moment ends, or he skips it, what still rings fades and the music comes back.
+   
   addEventListener('hc-moment', e => { try {
     if (!ctx || ctx.state !== 'running' || !started || vol() <= 0) return; const { id, phase } = e.detail || {};
     if (phase === 'start') { e.preventDefault(); if (id === 'summit') return finale(); hush(12); if (ctx.currentTime - (lastAt.roadend20 ?? -99) > 3) play('still'); }
     else if (phase === 'end' && id !== 'summit') { for (const g of ringing) g.gain.setTargetAtTime(0, ctx.currentTime, .7); hush(2.5); }
   } catch (err) { } });
-  // What a fanfare means where it is asked for: the end of the story, the end of a road, or simply something made.
+   
   function big(pitch, v) {
     if (state.panel === 'summit') return finale();
     const n = roadEnds(); if (ends >= 0 && n > ends) { ends = n; hush(9); return play('roadend', 1, 1); } ends = n; play('fanfare', pitch, v);
   }
 
-  // Runs every frame but does almost nothing: a few number compares, real work about eight times a second and once per chord.
+   
   function frame(tm, dt) {
     if (!ctx) return; if (ctx.state !== 'running') { slow += dt; if (slow > 1.5) { slow = 0; wake(); } return; } if (!started) begin();
     const now = ctx.currentTime;
     if (typeof hero !== 'undefined') { const gl = hero.glide > .5; if (gl && !wasGlide && state.play) play('wings'); wasGlide = gl; }
     if (now >= nextBar - 1 && musVol() > 0 && vol() > 0) {
-      if (nextBar < now + .2) nextBar = now + .3; // after a pause or a hidden tab: start cleanly, never a pile of late notes
+      if (nextBar < now + .2) nextBar = now + .3;  
       if (now < restUntil) nextBar = restUntil; else {
         if (endStep >= 0) { nextBar += writeEnding(ctx, chain, nextBar, endStep++); chain.tone.frequency.setTargetAtTime(1900, now, 2); if (endStep >= ENDING.length) { endStep = -1; step = 0; restUntil = nextBar + 20; } return; }
         const at = findSky(), sk = at === 7 && S.seen && S.seen.summit ? WOUND : SKIES[at], night = nightAmt() > .5;
         chain.tone.frequency.setTargetAtTime(night ? 850 : 1500, now, 4);
         lastNote = writeBar(ctx, chain, nextBar, sk, step++, night, lastNote); nextBar += sk.bar;
-        if (step % 16 === 0) { restUntil = nextBar + rnd(18, 30); } // after sixteen chords, half a minute of just the wind
+        if (step % 16 === 0) { restUntil = nextBar + rnd(18, 30); }  
       }
     }
     slow += dt; if (slow < .125) return; slow = 0;
     if (typeof hero !== 'undefined' && wind) {
-      const air = hero.grounded ? 0 : Math.min(1, Math.max(0, (hero.vel.length() - 5) / 22)), high = Math.min(1, Math.max(0, hero.pos.y / 300)), menu = state.play ? 1 : .5, still = 1 - .4 * nightAmt(); // nights are quieter
+      const air = hero.grounded ? 0 : Math.min(1, Math.max(0, (hero.vel.length() - 5) / 22)), high = Math.min(1, Math.max(0, hero.pos.y / 300)), menu = state.play ? 1 : .5, still = 1 - .4 * nightAmt();  
       wind.g.gain.setTargetAtTime((.055 + high * .03 + air * .05) * menu * still, now, .6); wind.lo.frequency.setTargetAtTime(480 + high * 260 + air * 500, now, .5);
       wind.hg.gain.setTargetAtTime(air * air * .2, now, .25); wind.hi.frequency.setTargetAtTime(700 + air * 1300, now, .3);
     }
     if (wind && typeof hero !== 'undefined' && typeof S !== 'undefined' && S) { machineLevels(now); engineTicks(now); ends = roadEnds(); }
   }
 
-  /* ---------- wiring into the game ---------- */
+   
   make();
-  if (ctx && typeof sfx === 'function') { const old = sfx; sfx = (kind, pitch, v) => { try { if (typeof S === 'undefined' || !S || S.settings.sound === false) return; if (kind === 'fanfare' && (pitch === undefined || pitch === 1) && ctx.state === 'running' && started) return big(pitch, v); if (kind === 'ding' && pitch === 1 && v <= .4) kind = 'bar'; /* only a finished bar asks for this */ play(kind, pitch, v); } catch (e) { } }; sfx.old = old; }
+  if (ctx && typeof sfx === 'function') { const old = sfx; sfx = (kind, pitch, v) => { try { if (typeof S === 'undefined' || !S || S.settings.sound === false) return; if (kind === 'fanfare' && (pitch === undefined || pitch === 1) && ctx.state === 'running' && started) return big(pitch, v); if (kind === 'ding' && pitch === 1 && v <= .4) kind = 'bar';   play(kind, pitch, v); } catch (e) { } }; sfx.old = old; }
   if (ctx && typeof tick !== 'undefined') {
-    const old = tick.findIndex(f => String(f).includes('next = now + 7')); if (old >= 0) tick.splice(old, 1); // the old chord loop in game.js
+    const old = tick.findIndex(f => String(f).includes('next = now + 7')); if (old >= 0) tick.splice(old, 1);  
     tick.push(frame);
   }
-  // Pause menu: Sound and Music become volume rows. Left and right change the level, A switches it off and back on.
+   
   if (typeof UI !== 'undefined' && UI.build) {
     const build0 = UI.build;
     UI.build = function () {

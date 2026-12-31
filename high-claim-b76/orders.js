@@ -1,28 +1,28 @@
-/* ---------- order board: buyers from far off post what they want, and pay well for it ----------
-   Own file, loaded after thumper.js. The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   his standing ask: keep adding new things to acquire and look forward to. Steer: mining, hauling, base, discovery.
-   What it is: a notice board in the yard with three slates. Each slate is an order: so many of one or two things he has
-   handled before (ore, bars, crystals), for a price well above what the merchant pays. Stand at a slate: the prompt
-   says what it wants and what he has. X hands it over out of the stockpile and pack.
-   Every filled order earns a stamp; every fourth stamp a parcel arrives with a few pieces of the finest raw ore he has
-   ever carried. A slate is wiped and rewritten a few minutes after it is filled, or when nobody has filled it for a
-   long while. So there is always a small thing to aim the next trip at.
-   No movement. No new button. No menu: the three slates are three X prompts.
-   Each slate shows a piece of the thing it wants pinned to it (shape, not colour) and a brass tick when he has enough.
-   Light on the picture: one board and at most six small shared-geometry pieces. */
+ 
+
+
+
+
+
+
+
+
+
+
+
 const ORDERS = {
   upgrades: [
     { id: 'w_orders1', track: 'workshop', name: 'Order board', desc: 'A notice board for the yard. Buyers from the far skies chalk up what they need, three orders at a time, and pay well over the merchant\'s price. Every fourth order filled, one of them sends a parcel.', mats: { iron: 6, copper: 8, stone: 20 }, fx: { orders: 1 } },
     { id: 'w_orders2', track: 'workshop', name: 'Standing accounts', desc: 'The buyers know your mark. Orders pay a quarter more, slates are rewritten sooner, and parcels are fuller.', mats: { steel: 8, stormsilver: 4, gear: 2 }, needs: 'w_orders1', fx: { orders: 2 } },
   ], after: 'w_works',
-  pay: [0, 1.3, 1.6],         // times the plain price of the goods, by tier
-  fresh: [0, 300, 180],      // seconds of play before a filled slate is rewritten
-  stale: 1500,               // seconds of play before an unfilled order is wiped and rewritten
-  every: 4,                  // stamps per parcel
-  parcel: [[0, 0], [3, 4], [5, 7]], // pieces in a parcel, by tier
-  value: [30, 220],          // plain value of an order: from this at the start to this at the top pick
+  pay: [0, 1.3, 1.6],          
+  fresh: [0, 300, 180],       
+  stale: 1500,                
+  every: 4,                   
+  parcel: [[0, 0], [3, 4], [5, 7]],  
+  value: [30, 220],           
   skip: ['bellquartz', 'glowsilk', 'lodestone'],
-  yard: [],                  // preferred home island spots for the board (local to the home island); otherwise the nearest clear ground to the cabin
+  yard: [],                   
   buyers: ['the reef pilots', 'a storm belt rigger', 'the bell tuners', 'a frost crown smith', 'the lamp keepers', 'an old-house clockmaker', 'a barge captain', 'the ember founders'],
 };
 { for (const u of ORDERS.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === (u.needs || ORDERS.after)); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); } }
@@ -33,11 +33,11 @@ const orders = (() => {
   const ok = it => ITEMS[it] && ITEMS[it].price > 0 && !ORDERS.skip.includes(it);
   const rnd = (a, b) => a + Math.random() * (b - a);
 
-  /* ----- writing an order ----- */
+   
   function write(i) { const s = store(), known = Object.keys(s.known).filter(ok); if (!known.length) return null;
     const top = Math.max(...known.map(k => ITEMS[k].price)), prog = clamp((ST.pickTier || 0) / 10), target = lerp(ORDERS.value[0], ORDERS.value[1], prog) * rnd(.7, 1.3);
     const others = s.slate.filter((o, j) => o && j !== i).flatMap(o => o.want.map(w => w[0])); let pool = known.filter(k => !others.includes(k) && k !== 'stone'); if (!pool.length) pool = known;
-    // lean toward the dearer things he knows, but anything can come up
+     
     const pickOne = ex => { const P = pool.filter(k => k !== ex); if (!P.length) return null; let best = P[Math.random() * P.length | 0]; for (let n = 0; n < 2; n++) { const c = P[Math.random() * P.length | 0]; if (ITEMS[c].price > ITEMS[best].price && Math.random() < .6) best = c; } return best; };
     const a = pickOne(), two = Math.random() < .45 && pool.length > 1, b = two ? pickOne(a) : null, want = [];
     const qty = (it, share) => clamp(Math.round(target * share / ITEMS[it].price), 1, it.endsWith('_ore') || ITEMS[it].natural ? 30 : 16);
@@ -55,7 +55,7 @@ const orders = (() => {
     else toast(`Paid ${pay} coins by ${o.who}. ${ORDERS.every - s.stamps} more order${ORDERS.every - s.stamps > 1 ? 's' : ''} until a parcel.`, 4500);
     Save.dirty = true; Save.tick && Save.tick(true); }
 
-  /* ----- the board ----- */
+   
   const wood = C('#6d4440'), dark = C('#3d3346'), slate = C('#2f3340'), brass = C('#d9a441'), cream = C('#f6ecd8'), roof = C('#2f8f8a');
   const boardGeo = (() => { const P = [paint(move(CYL(.09, .11, 2.6, 6), -1.75, 1.3, 0), wood), paint(move(CYL(.09, .11, 2.6, 6), 1.75, 1.3, 0), wood), paint(move(new T.BoxGeometry(3.7, 1.5, .1), 0, 1.55, 0), wood), paint(move(new T.BoxGeometry(4.2, .1, .7), 0, 2.62, .12, .22), roof), paint(move(new T.BoxGeometry(4.2, .1, .5), 0, 2.6, -.2, -.3), roof)];
     for (const x of [-1.15, 0, 1.15]) { P.push(paint(move(new T.BoxGeometry(.95, 1.15, .06), x, 1.55, .07), slate)); for (let l = 0; l < 3; l++) P.push(paint(move(new T.BoxGeometry(.6 - l * .12, .035, .02), x - .05, 1.3 - l * .13, .105), cream, .1)); } return merge(P); })();

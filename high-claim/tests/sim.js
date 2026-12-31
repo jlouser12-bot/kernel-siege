@@ -34,4 +34,4 @@ function run(startUp){
  }
  return {log,total:Math.round(t/60),wait:Math.round((log.wait||0)/60)};
 }
-for(const [name,s] of [['fresh',{}],['josh',{f_spring:1,p_pack1:1,t_pick1:1,w_smelter:1}]]){const r=run(s);console.log(name,'total min',r.total,'waiting on regrow',r.wait,'upgrades',r.log.length);console.log(r.log.map(l=>l.join('/')).join('  '));}
+for(const [name,s] of [['fresh',{}],['mid',{f_spring:1,p_pack1:1,t_pick1:1,w_smelter:1}]]){const r=run(s);console.log(name,'total min',r.total,'waiting on regrow',r.wait,'upgrades',r.log.length);console.log(r.log.map(l=>l.join('/')).join('  '));}

@@ -1,20 +1,20 @@
 'use strict';
-// ruins.js: LAYER SIX, the sunken ruins, as four long roads (east water, north clockwork, south the Sleeper, down the Plumb line).
-// This file holds everything the four road files share: the 32 new islands, their plants, the data (items, rocks, recipes,
-// upgrades), moving decks he can stand on, rest rings, the hub posts and the builders' gate rule.
-// Load order: after roads.js (and frost.js), before previews.js. Then ruins-east.js, ruins-north.js, ruins-south.js, ruins-down.js.
-// Save: S.ruin = { e: {}, n: {}, s: {}, d: {} }. Never rename a key, an island id or an upgrade id.
+ 
+ 
+ 
+ 
+ 
 const L6 = (() => {
-  const open = () => typeof ST !== 'undefined' && !!ST.cable9;      // he has arrived on the ruins by the Ruin line
+  const open = () => typeof ST !== 'undefined' && !!ST.cable9;       
   const bucket = k => { const r = (S.ruin ||= {}); return (r[k] ||= {}); };
   const at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
-  const grp = new T.Group(); scene.add(grp); let tgt = grp; const groups = [grp], into = g => { tgt = g || grp; if (g && !groups.includes(g)) groups.push(g); };   // a later layer builds into its own group with the same helpers
-  const live = { e: false, n: false, s: false, d: false };          // each road file sets its flag when it loads
+  const grp = new T.Group(); scene.add(grp); let tgt = grp; const groups = [grp], into = g => { tgt = g || grp; if (g && !groups.includes(g)) groups.push(g); };    
+  const live = { e: false, n: false, s: false, d: false };           
 
-  /* ---------- islands ---------- */
+   
   const COL = { e: C('#a9c9a6'), n: C('#cdb679'), s: C('#b3ada0'), d: C('#8d93a3') };
   const TABLE = [
-    // id, road, x, y, z, R, hill
+     
     ['ruin11', 'e', -26, 221, -4, 8.5, .12], ['ruin12', 'e', 8, 217, 14, 7.5, .1], ['ruin13', 'e', 42, 213, 2, 8, .12], ['ruin14', 'e', 78, 209, 22, 9.5, .08],
     ['ruin15', 'e', 112, 205, 6, 7, .1], ['ruin16', 'e', 146, 202, 26, 7.5, .08], ['ruin17', 'e', 200, 198, 14, 13, .1], ['ruin18', 'e', 124, 203, 44, 5, .15],
     ['ruin21', 'n', -6, 227, -100, 7.5, .1], ['ruin22', 'n', 32, 225, -146, 8, .08], ['ruin23', 'n', 62, 226, -170, 6.5, .08], ['ruin24', 'n', 58, 224, -222, 8, .08],
@@ -29,78 +29,78 @@ const L6 = (() => {
     const isl = makeIsland({ x, y, z, R, depth: R * 1.9, detail: Math.round(5 + R * .62), seed: 300 + i, hill, warm: road === 'e' ? .25 : 0, cold: road === 'e' ? .5 : .72, coldCol: COL[road] });
     isl.y0 = y; isl.group.traverse(q => { if (q.isMesh) q.castShadow = false; }); isles[id] = isl; roadOf[id] = road; mine.push(isl); ISLES[id] = isl;
   });
-  // plants: a little grass and a few flowers per island, from their own random stream so nothing else in the world shifts
+   
   const patches = [];
   { const Rr = rng(606), lean = matchMedia('(pointer:coarse)').matches && !/xbox/i.test(navigator.userAgent), grass = [], fl = [], marks = [farPatches.length, hiPatches.ruin.length, frostPatches.length, crestPatches.length];
     for (const isl of mine) { const n = Math.round(isl.R * isl.R * (lean ? 4 : 7)); for (let i = 0; i < n; i++) { const a = Rr() * 6.28, d = Math.sqrt(Rr()) * isl.R * .95, x = Math.cos(a) * d, z = Math.sin(a) * d, h = isl.local(x, z); if (h < -100 || isl.slope(x, z) > .9) continue; const clump = noise(x * .35, 6, z * .35) * .5 + .5; if (Rr() > .3 + clump * .6) continue; const c = isl.ground(x, z, h, new T.Color()); c.multiplyScalar(.95 + Rr() * .3); grass.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: (.6 + Rr() * .45 + clump * .35) * .62, ry: Rr() * 6.28, c }); if (Rr() < .02) fl.push({ x: isl.x + x, y: isl.y + h, z: isl.z + z, s: .8 + Rr() * .6, ry: Rr() * 6.28, c: C(['#ffe3a0', '#ffffff', '#c9b0ff'][Rr() * 3 | 0]) }); } }
     scatter(tuftGeo, MAT.grass, grass, { cast: false, far: 48, thin: 24 }); scatter(flowerGeo, MAT.plant, fl, { cast: false, far: 80, thin: 38 });
-    // take our patches out of the shared sky lists (they sort by height, and the Plumb line hangs through three of them)
+     
     const mineSet = new Set(farPatches.splice(marks[0]).map(p => (patches.push(p), p.m)));
     for (const [arr, m0] of [[hiPatches.ruin, marks[1]], [frostPatches, marks[2]], [crestPatches, marks[3]]]) arr.splice(m0).forEach(p => { if (!mineSet.has(p.m)) patches.push({ m: p.m, c: p.m.boundingSphere.center.clone(), d: 105 }); }); }
 
-  /* ---------- decks: flat round platforms that can move, and carry him when they do ---------- */
+   
   const decks = [], g0 = groundAt;
-  const spans = [];   // straight walkable strips (aqueduct troughs, chains): { ax, ay, az, bx, by, bz, w, on }
+  const spans = [];    
   groundAt = function (x, z, feet) { let b = g0(x, z, feet); for (const d of decks) { if (!d.on) continue; const dx = x - d.x, dz = z - d.z; if (dx * dx + dz * dz < d.r * d.r && d.y <= feet && d.y > b) b = d.y; }
     for (const s of spans) { if (!s.on) continue; const ux = s.bx - s.ax, uz = s.bz - s.az, L2 = ux * ux + uz * uz, t = ((x - s.ax) * ux + (z - s.az) * uz) / L2; if (t < 0 || t > 1) continue; const ox = x - s.ax - ux * t, oz = z - s.az - uz * t; if (ox * ox + oz * oz > s.w * s.w) continue; const y = s.ay + (s.by - s.ay) * t; if (y <= feet && y > b) b = y; } return b; };
   function span(o) { const s = { on: true, w: .8, ...o }; spans.push(s); return s; }
-  // a new material: its record, and the shape of a loose piece (the shape is what tells it apart, in the hand and in menus)
+   
   function item(id, def, geo) { ITEMS[id] = def; const c = C(def.color); chunkGeo[id] = paint(geo, (v, col) => col.copy(c).multiplyScalar(.75 + .5 * clamp(v.y * 3 + .5)), def.glow ? .8 : 0); }
-  // put new upgrades into the catalog straight after an existing one, so each ladder keeps its order
+   
   function upgrades(after, list) { const i = UPGRADES.findIndex(u => u.id === after); UPGRADES.splice(i < 0 ? UPGRADES.length : i + 1, 0, ...list); }
   function deck(o) { const d = { x: 0, y: 0, z: 0, r: 1.5, on: true, px: 0, py: 0, pz: 0, spin: 0, ...o }; d.px = d.x; d.py = d.y; d.pz = d.z; decks.push(d); return d; }
   const onDeck = d => d.on && hero.grounded && Math.hypot(hero.pos.x - d.px, hero.pos.z - d.pz) < d.r && Math.abs(hero.pos.y - d.py) < .5;
-  // call once a frame after the road has moved its decks: whoever stands on a deck goes with it
+   
   function carry() { if (typeof hero === 'undefined' || !state.play) { for (const d of decks) { d.px = d.x; d.py = d.y; d.pz = d.z; d.spin = 0; } return; }
     for (const d of decks) { if (onDeck(d)) { const p = hero.pos; let rx = p.x - d.px, rz = p.z - d.pz; if (d.spin) { const c = Math.cos(d.spin), s = Math.sin(d.spin), nx = rx * c + rz * s, nz = -rx * s + rz * c; rx = nx; rz = nz; hero.yaw += d.spin; } p.x = d.x + rx; p.z = d.z + rz; p.y = d.y; if (hero.vel.y < 0) hero.vel.y = 0; L6.riding = d; }
       d.px = d.x; d.py = d.y; d.pz = d.z; d.spin = 0; } }
 
-  /* ---------- small shared builders ---------- */
+   
   const stone = C('#b9ad92'), stoneD = C('#7d745f'), brass = C('#e0b04e'), dark = C('#2a2c3a'), pale = C('#f3ecd6'), wood = C('#8d583f');
   const stoneFn = (y0, h) => (v, c) => c.copy(stoneD).lerp(stone, clamp((v.y - y0) / h)).multiplyScalar(.93 + .12 * (noise(v.x * 1.3, v.y * 1.3, v.z * 1.3) * .5 + .5));
-  // a builders' column: drum, shaft with flutes cut as rings, capital. Broken ones are short and leaning.
+   
   function column(P, x, y, z, h = 4, r = .42, lean = 0, cap = true) { const f = stoneFn(y, h); P.push(paint(move(CYL(r * 1.35, r * 1.5, .3, 10), x, y + .1, z), f), paint(move(CYL(r * .88, r, h, 10), x, y + .25 + h / 2, z, lean, 0, lean * .6), f)); for (let i = 1; i < h / 1.1; i++) P.push(paint(move(TOR(r * .97, .035, 5, 14), x, y + .25 + i * 1.1, z, 1.5708), stoneD)); if (cap) P.push(paint(move(new T.BoxGeometry(r * 2.7, .28, r * 2.7), x, y + .4 + h, z), f)); colliders.push({ x, z, r: r * 1.25, y0: y - 1, y1: y + h + .5 }); }
-  // rest ring: eight pale stones and a brass stud. Standing in one makes it the place a fall returns him to.
+   
   const rings = [];
   function ring(P, isl, lx, lz) { const [x, y, z] = at(isl, lx, lz); for (let i = 0; i < 8; i++) { const a = i * .785; P.push(paint(move(rough(ICO(.26, 1), .2, 2, 900 + i), x + Math.cos(a) * 1.3, y + .1, z + Math.sin(a) * 1.3, 0, a, 0, 1, .7, 1), pale)); } P.push(paint(move(CYL(.12, .12, .05, 8), x, y + .03, z), brass)); rings.push({ x, y, z, told: -99 }); }
-  // a wheel he turns: a spoked brass wheel on a stone stand. Returns the mesh so the road can spin it.
+   
   function wheel(x, y, z, ry = 0, R = .8) { const g = [paint(TOR(R, .07, 6, 20), brass)]; for (let i = 0; i < 6; i++) g.push(paint(move(CYL(.035, .035, R * 2, 5), 0, 0, 0, 0, 0, i * .5236), brass)); for (let i = 0; i < 6; i++) g.push(paint(move(ICO(.09, 1), Math.cos(i * 1.047) * R, Math.sin(i * 1.047) * R, .1), pale)); const m = new T.Mesh(merge(g), MAT.prop); m.position.set(x, y + 1.25, z); m.rotation.y = ry; m.castShadow = true; tgt.add(m); return m; }
   function wheelStand(P, x, y, z) { P.push(paint(move(new T.BoxGeometry(.5, 1.3, .5), x, y + .6, z), stoneFn(y, 1.3)), paint(move(new T.BoxGeometry(.8, .16, .8), x, y + .05, z), stoneD)); colliders.push({ x, z, r: .45, y0: y - 1, y1: y + 1.4 }); }
-  // a carved post with marks that fill in as shapes (a disc sits in each hollow when that stop is done)
+   
   function post(P, x, y, z, n, done, glyphGeo) { P.push(paint(move(CYL(.2, .3, 3.3, 6), x, y + 1.6, z), wood), paint(move(glyphGeo, x, y + 3.5, z), brass)); const marks = []; for (let i = 0; i < n; i++) { P.push(paint(move(TOR(.1, .025, 5, 10), x, y + .7 + i * .32, z + .27), dark)); const m = new T.Mesh(paint(ICO(.085, 1), pale, .6), MAT.prop); m.position.set(x, y + .7 + i * .32, z + .27); tgt.add(m); marks.push(m); } tick.push(() => { if (!S) return; const k = done(); for (let i = 0; i < n; i++) marks[i].visible = i < k; }); colliders.push({ x, z, r: .35, y0: y - 1, y1: y + 3.4 }); }
-  // road props are merged per island, not per road, so what is far away or behind him is not drawn
+   
   const mesh = (P, cast = true) => { const bins = new Map(), bb = new T.Box3(), c = V3(); let lost = 0; for (const g of P) { bb.setFromBufferAttribute(g.attributes.position); bb.getCenter(c); if (bb.min.y < -1000) { lost++; continue; } let best = null, bd = 1e9; for (const i of mine) { const d = Math.hypot(c.x - i.x, c.z - i.z) + Math.abs(c.y - i.y) * .5; if (d < bd) { bd = d; best = i; } } (bins.get(best) || bins.set(best, []).get(best)).push(g); } let last = null; for (const l of bins.values()) { const m = new T.Mesh(merge(l), MAT.prop); m.castShadow = cast; m.receiveShadow = true; tgt.add(m); last = m; } if (lost) console.log('L6 props off the ground, left out:', lost); return last; };
-  // far things go on a layer the camera does not draw; each road keeps its own say over .visible
+   
   const culls = []; let cullT = 0, cullN = -1;
   const setLayer = (o, far) => { const l = far ? 1 : 0; if (o._l6 === l) return; o._l6 = l; o.traverse(q => q.layers.set(l)); };
   function cullScan() { culls.length = 0; for (const i of mine) culls.push({ o: i.group, c: V3(i.x, i.y, i.z), d: 300 + i.R }); for (const ch of groups.flatMap(g => g.children)) { if (ch.isMesh && !ch.isInstancedMesh && ch.position.lengthSq() === 0) { ch.geometry.computeBoundingSphere(); const b = ch.geometry.boundingSphere; if (b.radius < 60) culls.push({ o: ch, c: b.center.clone(), d: 180 + b.radius }); } else if (ch.position.lengthSq() > 1) culls.push({ o: ch, c: ch.position, d: 180 }); } for (const n of nodes) if (roadOf[n.isle]) culls.push({ o: n.mesh, c: n.mesh.position, d: 140 }); cullN = groups.reduce((n, g) => n + g.children.length, 0); }
-  // shock ring borrowed from the chime road when it is there
+   
   const shock = (x, y, z, k = 1) => { if (typeof road !== 'undefined' && road.shock) road.shock(x, y, z, k); };
 
-  /* ---------- rocks of our own (same shape of record as game.js buildNodes) ---------- */
+   
   function node(type, isle, lx, lz, size, geo) { const isl = ISLES[isle], d = NODE_TYPES[type], h = isl.local(lx, lz); if (h < -100) { console.log('L6 node off the ground', type, isle, lx, lz); return null; }
     const wx = isl.x + lx, wz = isl.z + lz, wy = isl.y + h, m = new T.Mesh(geo, d.crystal ? MAT.crystal : MAT.prop); m.castShadow = m.receiveShadow = true; m.position.set(wx, wy - .12, wz); m.rotation.y = hash3(nodes.length, 3, 9) * 6.28; scene.add(m);
     const r = d.crystal ? .55 * size : .95 * size, col = { x: wx, z: wz, r, y0: wy - 1, y1: wy + 1.4 * size }; colliders.push(col);
     const n = { id: `${type}@${isle}:${lx},${lz}`, isl, lx, lz, type, d, isle, x: wx, y: wy, z: wz, size: d.crystal ? size * .62 : size, r, mesh: m, col, hp: d.hp, alive: true, given: 0, shake: 0, grow: 1 }; nodes.push(n); return n; }
-  // ordinary rocks on the new islands reuse the shapes game.js already made
+   
   const plain = (type, isle, lx, lz, size = 1) => node(type, isle, lx, lz, size, nodeGeo[type][nodes.length % nodeGeo[type].length]);
 
-  /* ---------- a cable home, same record as the ones in game.js ---------- */
+   
   function cable(stat, isA, ax, az, isB, bx, bz, name) { const q = (isl, lx, lz) => { for (let i = 0; i < 12 && !(isl.local(lx * 1.12, lz * 1.12) > -100); i++) { lx *= .92; lz *= .92; } const v = V3(isl.x + lx, 0, isl.z + lz); v.y = isl.y + isl.local(lx, lz) + 3.2; return v; }, a = q(isA, ax, az), b = q(isB, bx, bz), c = { group: new T.Group(), A: a, B: b, stat }; c.sag = Math.min(5, a.distanceTo(b) * .06); cables.push(c); const Z = [];
     for (const p of [a, b]) Z.push(paint(move(CYL(.1, .15, 3.4, 6), p.x, p.y - 1.6, p.z), C('#6d4440')), paint(move(new T.BoxGeometry(.9, .12, .12), p.x, p.y, p.z, 0, Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2), C('#6d4440')), paint(move(ICO(.14, 1), p.x, p.y + .2, p.z), C('#ffc45e'), 1.4));
     const pts = []; for (let i = 0; i <= 24; i++) pts.push(zipPoint(i / 24, V3(), c)); Z.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, .035, 5), C('#e0b483'))); const zm = new T.Mesh(merge(Z), MAT.prop); zm.castShadow = true; zm.frustumCulled = false; c.group.add(zm); c.group.visible = false; scene.add(c.group);
     for (const [p, dir] of [[a, 1], [b, -1]]) stations.push({ id: 'zip' + dir, name, x: p.x, z: p.z, y: p.y - 3.2, r: 2.2, hidden: () => !ST[stat], prompt: () => 'Ride the ' + name.toLowerCase(), use: () => { state.zip = { t: dir > 0 ? 0 : 1, dir, c }; hero.grounded = false; sfx('zip'); } }); return c; }
 
-  /* ---------- names said once on first landing, rest rings, opening and closing the sky ---------- */
+   
   const NAMES = {}; let now = 0, wasOpen = null;
-  tick.push((t, dt) => { const on = open(); if (on !== wasOpen) { wasOpen = on; grp.visible = on; } for (const i of mine) { const io = i.gate ? i.gate() : on; if (io !== i._on) { i._on = io; i.group.visible = io; i.group.position.y = io ? i.y0 : i.y0 - 20000; } }   // closed islands are not there to land on
+  tick.push((t, dt) => { const on = open(); if (on !== wasOpen) { wasOpen = on; grp.visible = on; } for (const i of mine) { const io = i.gate ? i.gate() : on; if (io !== i._on) { i._on = io; i.group.visible = io; i.group.position.y = io ? i.y0 : i.y0 - 20000; } }    
     for (const p of patches) p.m.visible = on && p.c.distanceTo(camera.position) < p.d;
     if (on && (cullT -= dt) <= 0) { cullT = .3; if (cullN !== groups.reduce((n, g) => n + g.children.length, 0)) cullScan(); for (const q of culls) setLayer(q.o, q.c.distanceTo(camera.position) > q.d || camera.position.y < q.c.y - 125); }
     L6.riding = null; carry(); if (!S || !state.play) return; now += dt; if (!on || !hero.grounded) return; const p = hero.pos;
     for (const k in NAMES) { const isl = ISLES[k]; if (!S.seen[k] && Math.hypot(p.x - isl.x, p.z - isl.z) < isl.R && Math.abs(p.y - isl.y) < 14) { S.seen[k] = 1; Save.dirty = true; toast(NAMES[k], 6500); } }
     for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall anywhere near here, you wake in this ring instead of at home.', 4500); } } } });
 
-  // keep every rock that carries its own `open` rule in step with that rule, however the save got into its state
+   
   { let acc = 0, list = null; tick.push((t, dt) => { if (!S || (acc += dt) < .5) return; acc = 0; if (!list || list.n !== nodes.length) { list = nodes.filter(n => n.d && n.d.open); list.n = nodes.length; } for (const n of list) if (n.alive && !!n.d.open(n) !== n.mesh.visible) setNodeAlive(n, n.alive); }); }
   return { groups, into, COL, open, bucket, at, grp, live, isles, roadOf, mine, patches, decks, deck, onDeck, carry, spans, span, item, upgrades, column, ring, rings, wheel, wheelStand, post, mesh, shock, node, plain, cable, NAMES, stoneFn, COLS: { stone, stoneD, brass, dark, pale, wood }, riding: null, get now() { return now; } };
 })();

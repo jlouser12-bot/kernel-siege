@@ -1,6 +1,6 @@
-// Layer showpieces: one reward at the end of every sky, and the moment he earns it.
-// Load after feats.js (anywhere before main.js is fine). Everything here hangs off one lazy save key, S.rw.
-// Other files join in with rewards.def(id, {...}), rewards.place(id, x, y, z, yaw) and rewards.when(id, fn).
+ 
+ 
+ 
 const rewards = (() => {
   const TAU = Math.PI * 2, ease3 = k => 1 - Math.pow(1 - clamp(k), 3), back = k => { k = clamp(k); const s = 1.9; return 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2); };
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -21,7 +21,7 @@ const rewards = (() => {
   const layer = id => LAYERS.find(l => l.id === id);
   const isDone = L => { try { return R.conds[L.id] ? !!R.conds[L.id]() : !!L.done(); } catch (e) { return false; } };
 
-  /* ---------- sound: small chimes made on the fly, through the game's own audio ---------- */
+   
   const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5];
   function note(f, at = 0, len = .6, vol = .1, type = 'sine', slide = 1) {
     try { if (!S || !S.settings.sound || typeof actx === 'undefined' || !actx || actx.state !== 'running') return;
@@ -31,14 +31,14 @@ const rewards = (() => {
   }
   const bell = (f, at = 0, vol = .09, len = 1.4) => { note(f, at, len, vol, 'sine'); note(f * 2.01, at, len * .55, vol * .35, 'sine'); note(f * 3.02, at, len * .3, vol * .16, 'triangle'); };
 
-  /* ---------- shared looks ---------- */
+   
   const BRASS = ['#8a5524', '#d99a3e', '#ffd98a'], brass = (y0, y1) => (v, c) => { const k = clamp((v.y - y0) / (y1 - y0)); return c.set(BRASS[0]).lerp(C(BRASS[1]), smooth(0, .55, k)).lerp(C(BRASS[2]), smooth(.5, 1, k)); };
-  let M2 = null; const mat2 = () => M2 || (M2 = flat({ rim: .45, glowAttr: 1, day: 1.2, nightGlow: 2.2 }, { side: T.DoubleSide })); /* two-sided brass for the open petals */
-  let MB = null; const matMote = () => MB || (MB = new T.MeshBasicMaterial({ color: new T.Color(.9, .78, .36), fog: false })); /* kept under .9 a channel so the bloom pass leaves it alone */
+  let M2 = null; const mat2 = () => M2 || (M2 = flat({ rim: .45, glowAttr: 1, day: 1.2, nightGlow: 2.2 }, { side: T.DoubleSide }));  
+  let MB = null; const matMote = () => MB || (MB = new T.MeshBasicMaterial({ color: new T.Color(.9, .78, .36), fog: false }));  
   const DIA = () => new T.OctahedronGeometry(1, 0);
-  // a four-pointed sparkle: reads as a glint from any side, in a couple of dozen triangles
+   
   const sparkGeo = () => merge([[1, .22, .22], [.22, 1, .22], [.22, .22, 1]].map(([x, y, z]) => move(new T.OctahedronGeometry(1, 0), 0, 0, 0, 0, 0, 0, x, y, z)));
-  // the mark of each sky: a shape, never a colour
+   
   function sigilGeo(kind) {
     const P = [], b = brass(-.2, .2), bar = (w, h, x, y, rz = 0, d = .035) => P.push(paint(move(new T.BoxGeometry(w, h, d), x, y, 0, 0, 0, rz), b));
     P.push(paint(move(TOR(.2, .022, 6, 28), 0, 0, 0), b));
@@ -53,14 +53,14 @@ const rewards = (() => {
     return merge(P);
   }
 
-  /* ---------- the casket ---------- */
+   
   const G = {};
   function casketGeo() {
     if (G.base) return G;
     const stone = grad('#6f6480', '#b3a6b8', 0, .3), P = [paint(move(CYL(1.1, 1.02, .6, 12), 0, -.3, 0), C('#6f6480')), paint(move(CYL(.98, 1.1, .2, 12), 0, .1, 0), stone), paint(move(CYL(.72, .8, .14, 12), 0, .26, 0), stone), paint(move(TOR(.86, .035, 6, 30), 0, .215, 0, Math.PI / 2), C('#d99a3e')), paint(move(TOR(.5, .05, 6, 24), 0, .34, 0, Math.PI / 2), C('#b9772e'))];
     for (let i = 0; i < 12; i++) P.push(paint(move(new T.SphereGeometry(.045, 6, 5), Math.sin(i * TAU / 12) * .86, .235, Math.cos(i * TAU / 12) * .86), C('#ffd98a'), i % 3 ? 0 : .5));
     G.base = merge(P);
-    // one petal: a gore of an egg, hinged at its foot. Six close into a bud with thin gaps that let the heart show through.
+     
     const r = .5, th0 = .1, th1 = 2.2, g = new T.SphereGeometry(r, 5, 12, -TAU / 12 * .9, TAU / 6 * .9, th0, th1 - th0).toNonIndexed(), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * 1.32);
     const foot = V3(0, Math.cos(th1) * r * 1.32, Math.sin(th1) * r); G.foot = foot.clone(); G.petalH = (Math.cos(th0) - Math.cos(th1)) * r * 1.32;
@@ -92,7 +92,7 @@ const rewards = (() => {
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _s = V3(), _p = V3();
   function poseCasket(o, dt) {
     const g = casketGeo(); o.t += dt; const t = o.t, k = o.open, sp = o.spent, foot = g.foot, baseY = .36;
-    for (let i = 0; i < 6; i++) { // petals open one after another, each with a little overshoot, then lie flat as the casket is spent
+    for (let i = 0; i < 6; i++) {  
       const ki = back(seg(k, i * .09, i * .09 + .5)), a = i * TAU / 6, breathe = (1 - k) * (Math.sin(t * 1.3 + i * 1.7) * .012 + .012), tilt = lerp(breathe, 1.25, ki) + sp * .42;
       _e.set(tilt, a, 0, 'YXZ'); _q.setFromEuler(_e); _p.set(Math.sin(a) * foot.z, baseY + lerp(0, -.02, sp), Math.cos(a) * foot.z); _s.setScalar(1 - sp * .12); _m.compose(_p, _q, _s); o.petals.setMatrixAt(i, _m);
     }
@@ -100,7 +100,7 @@ const rewards = (() => {
     const rise = o.lift; o.heart.position.set(0, baseY + .5 + rise * 1.25 + Math.sin(t * 1.6) * .03 * (1 - sp), 0); o.heart.rotation.y = t * (.5 + rise * 3.5); o.heart.scale.setScalar((1 + Math.sin(t * 2.6) * .05) * (1 - sp)); o.heart.visible = sp < .98;
     o.sig.position.set(0, baseY + lerp(1.42 + Math.sin(t * 1.1) * .04, 2.35, ease3(rise)), 0); o.sig.rotation.y = t * .7 + rise * 6; const ss = lerp(1, 1.5, rise) * (1 - sp * .999); o.sig.scale.setScalar(ss);
     if (sp > 0) { o.sig.position.set(0, lerp(o.sig.position.y, .345, ease3(sp)), 0); o.sig.rotation.set(-Math.PI / 2 * ease3(sp), 0, 0); o.sig.scale.setScalar(lerp(ss, 1.7, ease3(sp))); }
-    // a slow spiral of small diamonds climbs out of it: a marker that reads from across the island without any glare
+     
     if (o.rattle > 0) { o.rattle = Math.max(0, o.rattle - .03); o.group.rotation.z = Math.sin(t * 45) * .05 * o.rattle; o.group.rotation.x = Math.cos(t * 39) * .04 * o.rattle; }
     const n = o.motes.count, vis = (1 - sp) * (o.far ? 0 : 1) * (o.locked ? .55 : 1);
     for (let i = 0; i < n; i++) { const u = (i / n + t * .045) % 1, h = .5 + u * (5.5 + k * 2), ang = u * TAU * 2.2 + i, rr = (.75 - u * .35) * (1 + k * 1.2), s = .045 * Math.sin(u * Math.PI) * vis * (1 + k);
@@ -109,25 +109,25 @@ const rewards = (() => {
   }
   function dropCasket(o) { o.live = false; scene.remove(o.group); const i = stations.indexOf(o.station); if (i >= 0) stations.splice(i, 1); const j = colliders.indexOf(o.col); if (j >= 0) colliders.splice(j, 1); o.sig.geometry.dispose(); o.petals.dispose(); o.motes.dispose(); delete R.caskets[o.L.id]; }
 
-  /* ---------- where a casket stands ---------- */
+   
   const flatAt = (x, z, y) => { const h = groundAt(x, z, y + 3); if (h < -1e3 || Math.abs(h - y) > 1.6) return null; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(groundAt(x + u, z + v, h + 2) - h) > .6) return null; return h; };
-  /* trunks have small colliders but wide crowns: keep yard pieces and the camera out from under them */
+   
   const treeFree = (x, z, pad = 3) => { if (typeof lists === 'undefined') return true; for (const k of ['t0', 't1', 't2', 'pine']) for (const q of lists[k] || []) if (Math.abs(q.x - x) < 8 && Math.hypot(q.x - x, q.z - z) < pad * (q.s || 1)) return false; return true; };
   const clearAt = (x, z, pad = 1.15) => !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + pad) && !stations.some(s => Math.hypot(s.x - x, s.z - z) < 2.3) && !nodes.some(n => Math.hypot(n.x - x, n.z - z) < 2.4);
   function spotNear(c, r0 = 2.8, r1 = 7) { for (let r = r0; r <= r1; r += .7) for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + r, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, h = flatAt(x, z, c.y ?? groundAt(c.x, c.z, 999)); if (h !== null && clearAt(x, z, 1.6) && treeFree(x, z, 2.6)) return { x, y: h, z }; } for (let r = r0; r <= r1; r += .7) for (let i = 0; i < 14; i++) { const a = i * TAU / 14 + r, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, h = flatAt(x, z, c.y ?? groundAt(c.x, c.z, 999)); if (h !== null && clearAt(x, z)) return { x, y: h, z }; } return null; }
-  const YARD = [[1.6, 5.2], [8.6, 4.6], [7.2, 8.8], [1.2, 13.6], [7.6, 12.4], [-.8, 7], [8.4, 14], [12, 7], [5, 23]]; // either side of the path south of the workshop
+  const YARD = [[1.6, 5.2], [8.6, 4.6], [7.2, 8.8], [1.2, 13.6], [7.6, 12.4], [-.8, 7], [8.4, 14], [12, 7], [5, 23]];  
   function homeSpot(used) { for (const [lx, lz] of YARD) { const x = main.x + lx, z = main.z + lz; if (used.some(u => Math.hypot(u.x - x, u.z - z) < 3.4)) continue; const h = flatAt(x, z, groundAt(x, z, 999)); if (h !== null && clearAt(x, z, 1.1) && treeFree(x, z, 2.4)) return { x, y: h, z }; } return spotNear({ x: main.x + 5, z: main.z + 9, y: groundAt(main.x + 5, main.z + 9, 999) }, 2, 12); }
 
-  // Which caskets should be standing right now. A layer finished before this build first saw it waits in the home yard;
-  // one finished from now on waits at the end of its own sky.
+   
+   
   function sync(first) {
     if (!S) return; const w = rw(), used = Object.values(R.caskets);
     for (const L of LAYERS) {
       const def = R.defs[L.id], have = R.caskets[L.id];
       const done = isDone(L);
-      if (def && !w.got[L.id] && !done) { // not earned yet: it already stands at the end of the sky he is working on, sealed, so he sees it long before it opens
+      if (def && !w.got[L.id] && !done) {  
         const prev = LAYERS[L.n - 2], cur = !prev || isDone(prev);
-        if (!have && cur && hero.grounded && !R.sites[L.id]) { /* a sky with its own placed site (the frost crown's cradle) foreshadows itself */ let p = null, yaw = 0; { const c = L.near && L.near(); if (c && !(c.hidden && c.hidden())) p = spotNear(c, 5.2, 10); } if (p && Math.hypot(p.x - hero.pos.x, p.z - hero.pos.z) > 3) { const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); o.locked = true; used.push(o); } }
+        if (!have && cur && hero.grounded && !R.sites[L.id]) {   let p = null, yaw = 0; { const c = L.near && L.near(); if (c && !(c.hidden && c.hidden())) p = spotNear(c, 5.2, 10); } if (p && Math.hypot(p.x - hero.pos.x, p.z - hero.pos.z) > 3) { const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); o.locked = true; used.push(o); } }
         else if (have && !have.locked && !(R.cine && R.cine.o === have)) dropCasket(have);
         continue; }
       if (!def || w.got[L.id]) { if (have && !(R.cine && R.cine.o === have)) dropCasket(have); continue; }
@@ -136,13 +136,13 @@ const rewards = (() => {
       if (w.home[L.id] === undefined) { w.home[L.id] = first ? 1 : 0; Save.dirty = true; if (!first) setTimeout(() => toast(`${L.sky} are done, and something has woken ${R.sites[L.id] && R.sites[L.id].where || 'where the next line begins'}. Go and see.`, 9000), 2600); }
       let p = null, yaw = 0;
       if (w.home[L.id]) p = homeSpot(used); else if (R.sites[L.id]) { p = R.sites[L.id]; yaw = p.yaw || 0; } else { const c = L.near && L.near(); p = c && spotNear(c, 5.2, 10); }
-      if (!p) continue; // no ground for it yet (the island may not be open): try again on the next pass
+      if (!p) continue;  
       const o = R.caskets[L.id] = mkCasket(L, p.x, p.y, p.z, yaw); used.push(o);
     }
     if (first) { const n = Object.values(R.caskets).filter(o => rw().home[o.L.id]).length; if (n && !w.told) R.tell = n; }
   }
 
-  /* ---------- the moment ---------- */
+   
   let card = null;
   function mkCard() {
     if (card) return card; const css = document.createElement('style');
@@ -168,7 +168,7 @@ const rewards = (() => {
     const c = R.cine; if (!c || !c.carded || c.out) return; c.out = .001; card && card.classList.remove('on'); state.panel = null; UI.bump(); sfx('ui'); if (c.after) { const f = c.after; setTimeout(f, 900); }
     state.camYaw = Math.atan2(camera.position.x - look.x, camera.position.z - look.z); state.camPitch = clamp(Math.asin(clamp((camera.position.y - look.y - 1.55) / Math.max(1, camera.position.distanceTo(look)), -1, 1)), -.2, .9);
   }
-  // confetti of small brass diamonds for the opening: one instanced mesh, made for the moment and thrown away after
+   
   function mkBurst(o) { const n = 46, m = new T.InstancedMesh(casketGeo().mote, matMote(), n); m.frustumCulled = false; m.position.set(o.x, o.y, o.z); scene.add(m); const P = []; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, sp = 1.2 + Math.random() * 2.6; P.push({ vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, vy: 4.5 + Math.random() * 4, s: .03 + Math.random() * .045, r: Math.random() * 9 }); } return { m, P, t: 0 }; }
   function stepBurst(b, dt) { b.t += dt; const t = b.t; b.P.forEach((p, i) => { const y = Math.max(.05, 1.3 + p.vy * t - 4.2 * t * t), fl = y <= .06 ? clamp(1 - (t - 2.4) * .6) : 1; _p.set(p.vx * t * (1 - Math.exp(-t * 3)) / Math.max(t * .6, .25) * .5, y, p.vz * t * (1 - Math.exp(-t * 3)) / Math.max(t * .6, .25) * .5); _e.set(t * 5 + p.r, t * 3 + p.r * 2, p.r); _q.setFromEuler(_e); const s = p.s * fl * clamp(t * 6); _s.set(s, s * 1.6, s); _m.compose(_p, _q, _s); b.m.setMatrixAt(i, _m); }); b.m.instanceMatrix.needsUpdate = true; return t < 4.2; }
 
@@ -177,13 +177,13 @@ const rewards = (() => {
     const c = R.cine; if (!c) return; const o = c.o; c.t += dt; const t = c.t;
     if (c.out) { c.out += dt; c.k = clamp(1 - c.out / 1.1); o.spent = clamp(o.spent + dt * .9); if (c.emblem) { c.emblem.scale.multiplyScalar(Math.exp(-dt * 6)); } if (c.out > 1.6) { if (c.emblem) { scene.remove(c.emblem); c.emblem.traverse(q => { if (q.geometry && q.userData.own) q.geometry.dispose(); }); } if (c.burstFx) { scene.remove(c.burstFx.m); c.burstFx.m.dispose(); } if (c.burst2) { scene.remove(c.burst2.m); c.burst2.m.dispose(); } spend(o); R.cine = null; } return; }
     c.k = clamp(c.k + dt / 1.1);
-    // he steps to his mark and turns to face it
+     
     const hk = 1 - Math.exp(-5 * dt); hero.pos.x = lerp(hero.pos.x, c.hx, hk); hero.pos.z = lerp(hero.pos.z, c.hz, hk); const gy = groundAt(hero.pos.x, hero.pos.z, hero.pos.y + 1.5); if (gy > -1e3) hero.pos.y = gy; hero.vel.set(0, 0, 0); hero.grounded = true;
     { let d = Math.atan2(o.x - hero.pos.x, o.z - hero.pos.z) - hero.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.yaw += d * hk; }
     o.open = clamp((t - T_OPEN) / 1.6); { const a = seg(t, .25, T_OPEN) * (1 - seg(t, T_OPEN, T_OPEN + .25)), j = a * a; o.group.rotation.z = Math.sin(t * 43) * .035 * j; o.group.rotation.x = Math.cos(t * 37) * .03 * j; const sw = 1 + j * .06 + Math.sin(seg(t, T_OPEN, T_OPEN + .5) * Math.PI) * .09; o.group.scale.set(sw, 2 - sw, sw); const rn = Math.floor(seg(t, .3, T_OPEN) * 7); c.rat = c.rat || 0; while (c.rat < rn) { note(520 + c.rat * 70, 0, .05, .018 + c.rat * .003, 'square', .3); c.rat++; } } o.lift = ease3(seg(t, T_RISE - .5, T_RISE + 1.3));
     const nn = Math.floor(seg(t, T_OPEN, T_OPEN + 1.45) * 6); while (c.notes < nn) { bell(SCALE[[0, 2, 4, 5, 7, 9][c.notes] + (o.L.n % 3)], 0, .08, 1.5); c.notes++; }
     if (t > T_RISE && !c.emblem) { c.emblem = c.def.emblem ? c.def.emblem() : new T.Mesh(sigilGeo(o.L.sig), MAT.prop); c.emblem.traverse(q => { q.userData.keep = true; }); scene.add(c.emblem); bell(SCALE[9], 0, .07, 2); bell(SCALE[12], .12, .05, 2); }
-    if (c.emblem) { // out of the heart, up, a turn in the air, then across to him
+    if (c.emblem) {  
       const up = ease3(seg(t, T_RISE, T_RISE + 1.1)), go = smooth(0, 1, seg(t, T_GIVE - .9, T_GIVE)), ax = o.x, ay = o.y + .9 + up * 1.35 + Math.sin(t * 2.2) * .05, az = o.z, hx = hero.pos.x, hy = hero.pos.y + 1.55, hz = hero.pos.z;
       c.emblem.position.set(lerp(ax, hx, go), lerp(ay, hy, go) + Math.sin(go * Math.PI) * .7, lerp(az, hz, go)); c.emblem.rotation.y = t * 2.2 + up * 5; c.emblem.scale.setScalar(back(seg(t, T_RISE, T_RISE + .7)) * (c.def.emblemScale || 1) * 1.3 * (1 - smooth(.75, 1, go) * .999)); c.emblem.visible = go < .999;
     }
@@ -193,10 +193,10 @@ const rewards = (() => {
     if (t > T_GIVE && !c.given) { c.given = true; rw().got[o.L.id] = Math.round(S.playtime); try { if (c.def.before) c.def.before(c); c.def.grant(c); if (R.extra[o.L.id]) R.extra[o.L.id](c); } catch (e) { console.error('reward grant', e); } computeStats(); Save.tick(true); [0, 4, 7, 12].forEach((s, i) => bell(SCALE[0] * Math.pow(2, s / 12) * 2, i * .09, .07, 1.8)); hero.squashV = 3.2; c.burst2 = mkBurst({ x: hero.pos.x, y: hero.pos.y, z: hero.pos.z }); }
     if (t > T_CARD && !c.carded) { c.carded = true; showCard(o.L, c.def); }
   }
-  function spend(o) { // what is left afterwards: the open brass flower lies flat on its stone with the sky's mark set in the middle
+  function spend(o) {  
     o.live = false; const i = stations.indexOf(o.station); if (i >= 0) stations.splice(i, 1); o.spent = 1; poseCasket(o, 0); scene.remove(o.group); o.petals.dispose(); o.motes.dispose(); o.sig.geometry.dispose(); const j = colliders.indexOf(o.col); if (j >= 0) colliders.splice(j, 1); delete R.caskets[o.L.id];
   }
-  // the camera for the moment: a slow quarter orbit that starts from wherever he was looking, so there is never a cut
+   
   const cP = V3(), cA = V3();
   function cineCamera() {
     const c = R.cine; if (!c) return; const o = c.o, k = smooth(0, 1, c.k), t = c.t, mx = lerp(o.x, hero.pos.x, .42), mz = lerp(o.z, hero.pos.z, .42);
@@ -205,7 +205,7 @@ const rewards = (() => {
     cA.set(mx, o.y + 1.15 + o.lift * .55 * (1 - smooth(0, 1, seg(t, T_GIVE - .6, T_GIVE + .4))) + .1, mz);
     camera.position.lerp(cP, k); _p.copy(aim).lerp(cA, k); camera.lookAt(_p);
   }
-  // his part: hands come up as the thing rises, both arms thrown high when it is his
+   
   function cinePose() {
     const c = R.cine; if (!c || c.out > .5) return; const t = c.t, reach = smooth(0, 1, seg(t, T_RISE, T_RISE + .8)) * (1 - smooth(0, 1, seg(t, T_GIVE - .3, T_GIVE))), up = smooth(0, 1, seg(t, T_GIVE - .15, T_GIVE + .35)) * (1 - smooth(0, 1, seg(t, T_GIVE + 1.6, T_GIVE + 2.6))) * (c.out ? 0 : 1), w = Math.max(reach, up);
     if (w < .01) return; const bob = Math.sin(t * 9) * .06 * up;
@@ -213,7 +213,7 @@ const rewards = (() => {
     hero.head.rotation.x = lerp(hero.head.rotation.x, -.32 * reach - .2 * up, w); if (hero.pickLevels) for (const m of hero.pickLevels) if (m.visible && up + reach > .3) m.visible = false;
   }
 
-  /* ---------- wiring into the game ---------- */
+   
   let hooked = false;
   function hook() {
     if (hooked) return; hooked = true; mkCard();
@@ -223,7 +223,7 @@ const rewards = (() => {
     const uc = UI.close.bind(UI); UI.close = function () { if (state.panel === 'reward') return finish(); return uc(); };
     const ub = UI.build.bind(UI); UI.build = function () { const m = R.mods.find(q => q.panel && q.panel.k === state.panel); return m ? m.panel.build(this) : ub(); };
   }
-  { const sg = startGame; startGame = function (s) { sg(s); R.ready = false; }; } /* a different save (the account copy arriving) starts everything here afresh */
+  { const sg = startGame; startGame = function (s) { sg(s); R.ready = false; }; }  
   { const cs = computeStats; computeStats = function () { cs(); if (S) for (const m of R.mods) if (m.stats && got(m.id)) m.stats(); }; }
   function load() { for (const o of Object.values(R.caskets)) dropCasket(o); R.cine = null; if (state.panel === 'reward') state.panel = null; for (const m of R.mods) if (m.load) m.load(got(m.id)); computeStats(); sync(true); R.ready = true; }
   let poll = 0;
@@ -247,9 +247,9 @@ const rewards = (() => {
   return R;
 })();
 
-/* ================= Layer 1, the home isles: Maren's firefly jar =================
-   A brass cage of sky-motes at his hip. From dusk to dawn they come out, light a wide circle round him and
-   settle on the ore rocks close by, so rock is easy to find in the dark. The lantern gadget is no longer needed. */
+ 
+
+
 rewards.mod((() => {
   const N = 28, TAU = Math.PI * 2, M = { id: 'l1', name: "Maren's firefly jar", line: 'They wake at dusk, light your way, and settle on any ore close by.', emblemScale: 1.5 };
   let jar = null, motes = null, P = [], out = 0, show = 0, marks = [], scan = 0, lit = 0; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _s = V3(), _t = V3(), cen = V3();
@@ -274,14 +274,14 @@ rewards.mod((() => {
     const night = U.uNight.value, want = (night > .3 || show > 0) && state.play ? 1 : 0; if (want && !lit && out < .02) [0, 3, 7, 10].forEach((q, i) => rewards.bell(660 * Math.pow(2, q / 12), i * .14, .035, 1.6)); lit = want; out = clamp(out + (want ? dt * .6 : -dt * .45)); motes.visible = out > .004; jar.rotation.z = Math.sin(t * 2.1) * .06 * (hero.w || 0);
     if (!motes.visible) return;
     const p = hero.pos; cen.lerp(_t.set(p.x, p.y, p.z), 1 - Math.exp(-3.5 * dt)); if (cen.distanceTo(p) > 30) { cen.copy(p); for (const q of P) q.p.copy(p); }
-    if ((scan -= dt) < 0) { // a few of them leave the swarm for each rock nearby, three to a rock
+    if ((scan -= dt) < 0) {  
       scan = 1.2; marks = []; if (hero.grounded && !R_busy()) for (const n of nodes) { if (!n.alive || !n.mesh.visible || n.d.dig) continue; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < 17 && Math.abs(n.y - p.y) < 6) marks.push([d, n]); }
       marks.sort((a, b) => a[0] - b[0]); marks.length = Math.min(marks.length, 5); P.forEach((q, i) => { const mk = marks[Math.floor(i / 3)]; q.node = i < marks.length * 3 && mk ? mk[1] : null; });
     }
     const fast = Math.hypot(hero.vel.x, hero.vel.z) > 9 || !hero.grounded;
     P.forEach((q, i) => {
       q.a += q.w * dt * (q.node ? 2.2 : 1); let tx, ty, tz;
-      if (out < .999 && !want) { hero.hips.getWorldPosition(_t); tx = _t.x; ty = _t.y; tz = _t.z; } // home to the jar at dawn
+      if (out < .999 && !want) { hero.hips.getWorldPosition(_t); tx = _t.x; ty = _t.y; tz = _t.z; }  
       else if (q.node && !fast) { const n = q.node, rr = .55 * n.size + .25; tx = n.x + Math.sin(q.a) * rr; tz = n.z + Math.cos(q.a) * rr; ty = n.y + n.size * 1.25 + .25 + Math.sin(t * 2 + q.ph) * .12; }
       else { const rr = q.r * (fast ? .55 : 1); tx = cen.x + Math.sin(q.a) * rr; tz = cen.z + Math.cos(q.a) * rr; ty = cen.y + q.h + Math.sin(t * 1.3 + q.ph) * .35; const g = groundAt(tx, tz, ty + 2); if (g > -1e3 && ty < g + .35) ty = g + .35; }
       const k = 1 - Math.exp(-q.k * (want ? 1 : 2.2) * dt); q.p.x += (tx - q.p.x) * k; q.p.y += (ty - q.p.y) * k; q.p.z += (tz - q.p.z) * k;
@@ -294,14 +294,14 @@ rewards.mod((() => {
   return M;
 })());
 
-/* ================= Layer 2, the canyon reefs: the sun clock =================
-   Brass rings round a skyglass globe, set up in the yard at home. It always shows the hour, on itself and on a small
-   dial in the corner of the screen. Turn it and the whole sky turns with it, to morning or to nightfall; then it
-   needs eight minutes to wind itself again. */
+ 
+
+
+
 rewards.mod((() => {
   const TAU = Math.PI * 2, REST = 480, MORNING = .075, NIGHT = .845, M = { id: 'l2', name: 'The sun clock', line: 'It stands in your yard at home. Turn it, and the sky turns with it.', emblemScale: 1.25 };
   let g = null, rings = [], col = null, station = null, turn = null, dial = null, dialT = 0, tickN = 0, spin = 0;
-  // where the brass sun sits on its ring for a given time of day: up at noon, under the globe at midnight
+   
   const KEYS = [[0, 0], [.39, .25], [.8, .5], [.9, .75], [1, 1]];
   const sunTurn = c => { for (let i = 0; i < KEYS.length - 1; i++) if (c <= KEYS[i + 1][0]) return lerp(KEYS[i][1], KEYS[i + 1][1], (c - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0])); return 1; };
   const b = () => rewards.brass(-.7, .7);
@@ -327,11 +327,11 @@ rewards.mod((() => {
   function build() {
     if (g) return; const [lx, lz] = spot(), x = main.x + lx, z = main.z + lz, y = groundAt(x, z, 99), stone = grad('#6f6480', '#b9adbd', 0, .8), P = [];
     P.push(paint(move(CYL(.74, .7, .6, 8), 0, -.3, 0), C('#6f6480')), paint(move(CYL(.62, .72, .16, 8), 0, .08, 0), stone), paint(move(CYL(.4, .5, .5, 8), 0, .41, 0), stone), paint(move(CYL(.52, .44, .12, 8), 0, .7, 0), stone), paint(move(TOR(.47, .03, 6, 24), 0, .64, 0, Math.PI / 2), C('#d99a3e')), paint(move(TOR(.56, .025, 6, 24), 0, .17, 0, Math.PI / 2), C('#b9772e')));
-    // the four hours on the four faces of the plinth, each its own shape: rising half sun, full sun, setting half sun, crescent
+     
     const face = (i, geos) => geos.forEach(q => P.push(move(q, 0, 0, 0, 0, i * TAU / 4, 0))), disc = (r, y, cut) => paint(move(CYL(r, r, .03, 14, 1, false, cut ? -Math.PI / 2 : 0, cut ? Math.PI : TAU), 0, y, .47, Math.PI / 2, 0, cut === 2 ? Math.PI : 0), C('#ffcf6a'), .35);
     face(0, [disc(.1, .38, 1), paint(move(new T.BoxGeometry(.28, .02, .03), 0, .37, .47), C('#d99a3e'))]); face(1, [disc(.1, .4, 0), ...[0, 1, 2, 3, 4, 5].map(i => paint(move(new T.BoxGeometry(.02, .06, .03), Math.sin(i * TAU / 6) * .15, .4 + Math.cos(i * TAU / 6) * .15, .47, 0, 0, -i * TAU / 6), C('#ffcf6a'), .35))]);
     face(2, [disc(.1, .42, 2), paint(move(new T.BoxGeometry(.28, .02, .03), 0, .43, .47), C('#d99a3e'))]); face(3, [paint(move(TOR(.085, .03, 6, 14, Math.PI * 1.15), 0, .4, .47, 0, 0, Math.PI * .42), C('#d6e8ff'), .4)]);
-    // a brass fork that carries the rings
+     
     for (const s of [-1, 1]) P.push(paint(move(CYL(.03, .04, .85, 6), s * .68, 1.18, 0, 0, 0, s * .1), rewards.brass(.7, 1.7)), paint(move(ICO(.06, 1), s * .72, 1.62, 0), C('#ffe2a0'), .2)); P.push(paint(move(TOR(.66, .035, 6, 20, Math.PI), 0, .86, 0, 0, 0, Math.PI), rewards.brass(.1, .9)));
     g = new T.Group(); g.position.set(x, y, z); g.rotation.y = .5; const base = new T.Mesh(merge(P), MAT.prop); base.castShadow = base.receiveShadow = true; g.add(base);
     const p = parts(.62), mk = (geos, mat = MAT.prop) => { const m = new T.Mesh(merge(geos), mat); m.castShadow = true; m.position.y = 1.62; m.userData.keep = true; g.add(m); return m; };
@@ -356,7 +356,7 @@ rewards.mod((() => {
   M.tick = (t, dt) => {
     if (!g) build(); const near = Math.hypot(g.position.x - hero.pos.x, g.position.z - hero.pos.z) < 120 && Math.abs(g.position.y - hero.pos.y) < 60; g.visible = near;
     let fast = 0;
-    if (turn) { // the sky runs forward to the hour he chose: a slow start, a rush, a slow finish
+    if (turn) {  
       turn.t += dt; const k = clamp(turn.t / 5.2), e = k * k * (3 - 2 * k); S.clock = (turn.from + turn.span * e) % 1; fast = Math.sin(k * Math.PI);
       const n = Math.floor(e * turn.span * 48); if (n !== tickN) { tickN = n; rewards.note(1500 + (n % 4) * 180, 0, .05, .035 + fast * .03, 'square'); }
       if (k >= 1) { const say = turn.say; turn = null; rewards.bell(rewards.SCALE[5], 0, .08, 2.2); rewards.bell(rewards.SCALE[7], .14, .07, 2.2); rewards.bell(rewards.SCALE[10], .28, .06, 2.4); toast(say, 5000); UI.bump(); }
@@ -369,11 +369,11 @@ rewards.mod((() => {
 })());
 
 
-/* ================= Layer 3, the storm belt: the stormglass =================
-   A brass hoop at his other hip with a small storm cloud caught in it and three raindrops hanging under it.
-   When he breaks a rock the cloud slips out, finds the place where that rock will grow back, and rains on it:
-   the rock is back in about ten seconds instead of twenty minutes. Each rain costs a drop; a drop returns
-   about every three minutes, and a sun shower fills all three. */
+ 
+
+
+
+
 rewards.mod((() => {
   const TAU = Math.PI * 2, MAX = 3, REFILL = 170, RAIN = 9, FLY = 1.3, N = 30, M = { id: 'l3', name: 'The stormglass', line: 'A small cloud lives in it. Break a rock, and watch what the rain does.', emblemScale: 1.5 };
   let glass = null, drops = [], pet = null, cloud = null, rain = null, sprout = null, bow = null, bowT = 9, job = null, next = null, seen = null, scan = 0, was = 0; const _m = new T.Matrix4(), _q = new T.Quaternion(), _s = V3(), _p = V3(), from = V3(), _w = V3();
@@ -401,14 +401,14 @@ rewards.mod((() => {
     drops.forEach((d, i) => { const on = i < w.n ? 1 : 0; d.userData.k = clamp((d.userData.k ?? on) + (on ? dt * 2.5 : -dt * 4)); d.visible = d.userData.k > .02; d.scale.setScalar(rewards.back(d.userData.k)); d.rotation.z = Math.sin(t * 2.3 + i * 2) * .18 * (.3 + (hero.w || 0)); });
     if (bowT < 5) { bowT += dt; const bk = rewards.back(clamp(bowT / .7)) * (1 - smooth(0, 1, clamp((bowT - 3.6) / 1.4))); bow.visible = bk > .01; bow.scale.setScalar(Math.max(.001, bk) * 1.5); } else if (bow) bow.visible = false;
     pet.visible = !job; pet.position.y = Math.sin(t * 1.7) * .02; pet.rotation.y = t * .5; glass.rotation.z = Math.sin(t * 2.1 + 1) * .06 * (hero.w || 0);
-    if ((scan -= dt) < 0) { // which rocks broke since the last look
+    if ((scan -= dt) < 0) {  
       scan = .25; const now = new Set(); let fresh = null; for (const n of nodes) if (!n.alive) { now.add(n.id); if (seen && !seen.has(n.id) && !n.d.dig && S.nodes[n.id] - S.playtime > 40 && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) < 24) fresh = n; } seen = now;
       if (fresh && w.n <= 0 && !job && S.playtime - (M.dryAt || -999) > 240) { M.dryAt = S.playtime; const left = Math.max(1, Math.ceil((REFILL - (S.playtime - w.at)) / 60)); toast(`The stormglass is dry. Its next drop gathers in about ${left} min.`, 4500); rewards.note(330, 0, .25, .03, 'sine', .6); rewards.note(262, .16, .35, .03, 'sine', .8); }
       if (fresh) next = fresh; if (next && !job && w.n <= 0) next = null; if (next && !job && w.n > 0) { const n = next; next = null; if (!n.alive && S.nodes[n.id] !== undefined) start(n); }
     }
     if (!job) { if (cloud.visible) { cloud.visible = rain.visible = sprout.visible = false; } return; }
     const n = job.n; job.t += dt; const jt = job.t, tx = n.x, ty = n.y + 1.75 + n.size * .9, tz = n.z;
-    if (!job.done && (n.alive || S.nodes[n.id] === undefined)) { job.done = true; job.t = Math.max(jt, FLY + RAIN); sprout.visible = false; } /* it came back some other way */
+    if (!job.done && (n.alive || S.nodes[n.id] === undefined)) { job.done = true; job.t = Math.max(jt, FLY + RAIN); sprout.visible = false; }  
     if (jt < FLY) { const k = rewards.ease3(jt / FLY); cloud.position.set(lerp(from.x, tx, k), lerp(from.y, ty, k) + Math.sin(k * Math.PI) * 1.6, lerp(from.z, tz, k)); cloud.scale.setScalar(lerp(.12, 1, k)); rain.visible = false; }
     else if (jt < FLY + RAIN) {
       const r = (jt - FLY) / RAIN, heavy = smooth(0, 1, seg3(r, 0, .12)) * (1 - smooth(0, 1, seg3(r, .9, 1)));
@@ -425,10 +425,10 @@ rewards.mod((() => {
   return M;
 })());
 
-/* ================= Layer 4, the crystal heights: Starfall =================
-   Once a night a star falls out of the sky and lands near wherever he is standing. He sees it come down, walks over
-   and cracks it open: star iron, a few pieces of the best rock he can mine, and some coin. A spiral of small
-   lights stands over it so it can be found from across an island. It waits for him, through reloads too. */
+ 
+
+
+
 rewards.mod((() => {
   const TAU = Math.PI * 2, GAP = 540, FALL = 3.4, N = 22, M = { id: 'l4', name: 'Starfall', line: 'From tonight, one star falls for you every night. Watch where it lands.', emblemScale: 1.3 };
   let star = null, motes = null, st = null, station = null, col = null, wait = 6; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _s = V3(), _p = V3();
@@ -480,31 +480,31 @@ rewards.mod((() => {
 })());
 
 
-/* ================= Layer 5, the frost crown: the fire wings =================
-   Built by the feats, looks and frost threads; this file only gives them the same opening as every other sky.
-   feats.js registers the def itself (rewards.def('l5', ...)); this one stands in until it has. The frost thread
-   says where the casket stands (rewards.place) and when the sky counts as done (rewards.when). */
+ 
+
+
+
 if (!rewards.defs.l5) rewards.def('l5', { name: 'Fire wings', line: 'You will have to find out in the air what they do.', grant: () => { if (typeof feats !== 'undefined' && feats.earnWings) feats.earnWings('ember'); } });
 rewards.extra.l5 = () => { if (typeof frostRoad !== 'undefined' && frostRoad.grantEmber) frostRoad.grantEmber(); if ('ignite' in hero || hero.setPlume) { hero.ignite = 0; let k = 0; const f = (t, dt) => { k = Math.min(1, k + dt / 3.2); hero.ignite = k * k * (3 - 2 * k); if (k >= 1) { const i = tick.indexOf(f); if (i >= 0) tick.splice(i, 1); } }; tick.push(f); } };
-rewards.defs.l5.emblem = rewards.defs.l5.emblem || (() => { /* the real wings, folded, as the looks thread built them; the small brass pair below only if that is missing */ try { const fw = typeof hero.foldedWings === 'function' && hero.foldedWings('fire'); if (fw && fw.isObject3D) { const gr = new T.Group(); fw.position.set(0, -.55, 0); gr.add(fw); return gr; } } catch (e) {} const P = [], TAU = Math.PI * 2; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const g = new T.ConeGeometry(.045, .34 - i * .035, 4); g.translate(0, .17, 0); P.push(paint(move(g, s * .05, -.06 + i * .01, 0, 0, 0, -s * (.5 + i * .32), 1, 1, .4), (v, c) => c.set('#ff5a1f').lerp(C('#ffe08a'), clamp(1 - v.length() * 2.4)), .5)); } const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; });
+rewards.defs.l5.emblem = rewards.defs.l5.emblem || (() => {   try { const fw = typeof hero.foldedWings === 'function' && hero.foldedWings('fire'); if (fw && fw.isObject3D) { const gr = new T.Group(); fw.position.set(0, -.55, 0); gr.add(fw); return gr; } } catch (e) {} const P = [], TAU = Math.PI * 2; for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const g = new T.ConeGeometry(.045, .34 - i * .035, 4); g.translate(0, .17, 0); P.push(paint(move(g, s * .05, -.06 + i * .01, 0, 0, 0, -s * (.5 + i * .32), 1, 1, .4), (v, c) => c.set('#ff5a1f').lerp(C('#ffe08a'), clamp(1 - v.length() * 2.4)), .5)); } const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; });
 
-/* ================= Layer 6, the sunken ruins: the builders' regalia =================
-   Built by the griffin thread (griffin.regalia in griffin.js). This joins it to the casket: the regalia rises out of
-   it like every other reward, and once the card is closed the griffin shows it off. */
+ 
+
+
 { let done = false; tick.push(() => { if (done || typeof griffin === 'undefined' || !griffin.regalia) return; done = true; const G = griffin.regalia;
   let show = null;
   rewards.def('l6', { name: G.name, line: G.line, has: () => G.has(), emblemScale: 1.3,
     emblem: () => { const P = [paint(move(CYL(.2, .2, .03, 20), 0, 0, 0, Math.PI / 2), rewards.brass(-.2, .2)), paint(move(ICO(.07, 1), 0, 0, .03), C('#ffcf6a'), .5)]; for (let i = 0; i < 12; i++) P.push(paint(move(new T.ConeGeometry(.035, i % 2 ? .1 : .16, 4), Math.sin(i * Math.PI / 6) * .26, Math.cos(i * Math.PI / 6) * .26, 0, 0, 0, -i * Math.PI / 6), C('#ffb52e'), .4)); const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; },
-    grant: c => { G.grant(); c.after = () => { pend = 14; try { griffin.roam = null; griffin.workT = 0; griffin.idle = 0; } catch (e) {} /* it stops wandering and comes to heel, as the whistle makes it */ } } });
+    grant: c => { G.grant(); c.after = () => { pend = 14; try { griffin.roam = null; griffin.workT = 0; griffin.idle = 0; } catch (e) {}   } } });
   let pend = 0; const gr = () => griffin.rig && griffin.rig.root, gd = () => { const r = gr(); return r && r.visible ? Math.hypot(r.position.x - hero.pos.x, r.position.z - hero.pos.z) : 1e9; };
-  tick.push((t, dt) => { if (pend > 0 && show === null) { pend -= dt; const d = gd(); if (!state.panel && d > .8 && (d < 5.5 || pend < 8 && d < 16)) { pend = 0; show = 0; } else if (pend > 8) { try { griffin.roam = null; griffin.workT = 0; } catch (e) {} } } /* wait for it to land beside him */
-    if (show !== null && gr()) { const r = gr(), base = Math.atan2(hero.pos.x - r.position.x, hero.pos.z - r.position.z), wa = base + 1.35, wb = base - 1.35, da = Math.abs(Math.atan2(Math.sin(wa - state.camYaw), Math.cos(wa - state.camYaw))), db = Math.abs(Math.atan2(Math.sin(wb - state.camYaw), Math.cos(wb - state.camYaw))), want = da < db ? wa : wb; /* side on, whichever side is nearer: both of them in the picture */ state.dist += (4.6 - state.dist) * (1 - Math.exp(-3 * dt)); let dy = want - state.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const k = 1 - Math.exp(-3 * dt); state.camYaw += dy * k; state.camPitch += (.16 - state.camPitch) * k; let hy = Math.atan2(r.position.x - hero.pos.x, r.position.z - hero.pos.z) - hero.yaw; hy = Math.atan2(Math.sin(hy), Math.cos(hy)); if (hero.grounded && Math.hypot(hero.vel.x, hero.vel.z) < .5) hero.yaw += hy * k; }
+  tick.push((t, dt) => { if (pend > 0 && show === null) { pend -= dt; const d = gd(); if (!state.panel && d > .8 && (d < 5.5 || pend < 8 && d < 16)) { pend = 0; show = 0; } else if (pend > 8) { try { griffin.roam = null; griffin.workT = 0; } catch (e) {} } }  
+    if (show !== null && gr()) { const r = gr(), base = Math.atan2(hero.pos.x - r.position.x, hero.pos.z - r.position.z), wa = base + 1.35, wb = base - 1.35, da = Math.abs(Math.atan2(Math.sin(wa - state.camYaw), Math.cos(wa - state.camYaw))), db = Math.abs(Math.atan2(Math.sin(wb - state.camYaw), Math.cos(wb - state.camYaw))), want = da < db ? wa : wb;   state.dist += (4.6 - state.dist) * (1 - Math.exp(-3 * dt)); let dy = want - state.camYaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const k = 1 - Math.exp(-3 * dt); state.camYaw += dy * k; state.camPitch += (.16 - state.camPitch) * k; let hy = Math.atan2(r.position.x - hero.pos.x, r.position.z - hero.pos.z) - hero.yaw; hy = Math.atan2(Math.sin(hy), Math.cos(hy)); if (hero.grounded && Math.hypot(hero.vel.x, hero.vel.z) < .5) hero.yaw += hy * k; }
     if (show === null) return; show += dt / (G.showTime || 4.5); try { G.show(show >= 1 ? null : show); } catch (e) { show = 1; } if (show >= 1) show = null; }); }); }
 
-/* ================= Layer 7, the ember drift: the sky table =================
-   A brass tree in the yard at home with all eight skies turning on it as small islands, each marked with its own
-   shape. An ember burns over every sky where the rock has grown back, taller the more of it is ready, and the table
-   reads out the count and the wait for each sky. No more flying somewhere to find the rock still gone. */
+ 
+
+
+
 rewards.mod((() => {
   const TAU = Math.PI * 2, M = { id: 'l7', name: 'The sky table', line: 'It stands in your yard. An ember burns over every sky where the rock has grown back.', emblemScale: 1.2 };
   const SK = [['The home isles', ['main', 'east', 'spire'], '#58b86a'], ['The canyon reefs', ['reef'], '#d98a4a'], ['The storm belt', ['belt', 'wreck'], '#6b7fb5'], ['The crystal heights', ['crest'], '#b79cf0'], ['The frost crown', ['frost'], '#dcebfa'], ['The sunken ruins', ['ruin'], '#c9b98a'], ['The ember drift', ['ember'], '#b5482e'], ['The quiet sky', ['quiet'], '#e8e4d8']];
@@ -557,16 +557,16 @@ rewards.mod((() => {
   return M;
 })());
 
-/* ================= Layer 8, the quiet sky: the aurora =================
-   For finishing the last sky: aurora wings (the feats thread's ribbon pull goes with them) and an aurora of his own.
-   From then on three slow curtains of light hang in the night sky over wherever he is. Soft and high: no glare. */
+ 
+
+
 rewards.mod((() => {
   const N = 3, SEG = 36, M = { id: 'l8', name: 'The aurora', line: 'It follows you from now on. Look up tonight, then open your wings.', emblemScale: 1.3 };
   let R3 = [], amt = 0;
   M.emblem = () => { const P = []; for (let i = 0; i < 7; i++) P.push(paint(move(new T.BoxGeometry(.05, .3 + Math.sin(i * 1.3) * .08, .012), (i - 3) * .065, Math.sin(i * .9) * .04, Math.cos(i * 1.1) * .05), (v, c) => c.set('#4aa6d9').lerp(C('#7fe6c8'), clamp(v.y * 3 + .5)).lerp(C('#6a3fb5'), clamp(v.y * 3 - .2)), .55)); const m = new T.Mesh(merge(P), MAT.prop); m.userData.own = 1; return m; };
   function build() {
     if (R3.length) return;
-    // three rows of points per curtain: nothing at the foot, brightest just above it, fading out to nothing at the top, so no edge is hard
+     
     for (let r = 0; r < N; r++) { const geo = new T.BufferGeometry(), pos = new Float32Array((SEG + 1) * 9), col = new Float32Array((SEG + 1) * 9), idx = [];
       for (let i = 0; i <= SEG; i++) { const e = Math.sin(i / SEG * Math.PI), lo = [.14, .62, .5], hi = [.34, .18, .56], fl = .7 + .3 * Math.sin(i * 1.7 + r); for (let q = 0; q < 3; q++) { col[i * 9 + q] = 0; col[i * 9 + 3 + q] = lo[q] * e * fl; col[i * 9 + 6 + q] = hi[q] * e * .05; } if (i < SEG) { const a = i * 3, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); } }
       geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(idx);

@@ -1,10 +1,10 @@
-// The forever save. One save, versioned, kept in this browser and (when the page is opened through
-// Claude and you are signed in) in the cloud under your account, so it follows you between devices.
-//
-// Rules that keep old saves working as the game grows:
-//  - never rename or reuse an item, upgrade or node id
-//  - new fields get a default in newSave() and are filled in on load
-//  - anything that needs converting gets a step in MIGRATIONS, and SAVE_VERSION goes up by one
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 const SAVE_VERSION = 1;
 const SAVE_KEY = 'highclaim.save', BACKUP_KEY = 'highclaim.backup';
 
@@ -18,20 +18,20 @@ function newSave() {
   };
 }
 const MIGRATIONS = {
-  // 1: s => { ...change s from version 1 to 2...; },
+   
 };
 function upgradeSave(raw) {
   if (!raw || typeof raw !== 'object' || !raw.v) return null;
-  if (raw.v > SAVE_VERSION) { raw.tooNew = true; return raw; } // made by a newer build: keep it untouched
+  if (raw.v > SAVE_VERSION) { raw.tooNew = true; return raw; }  
   while (raw.v < SAVE_VERSION) { MIGRATIONS[raw.v]?.(raw); raw.v++; }
-  const d = newSave(); // fill in anything added since this save was made, without dropping what it has
+  const d = newSave();  
   for (const k in d) {
     if (raw[k] === undefined) raw[k] = d[k];
     else if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) && raw[k] && typeof raw[k] === 'object') for (const j in d[k]) if (raw[k][j] === undefined) raw[k][j] = d[k][j];
   }
   return raw;
 }
-// which of two saves has gone further
+ 
 const progressOf = s => !s ? -1 : s.playtime + Object.keys(s.up || {}).length * 600 + (s.stats?.earned || 0);
 
 const Save = {
@@ -54,7 +54,7 @@ const Save = {
       const id = await user.id(); if (!id) { this.cloudState = 'off'; return; }
       this.cloud = { main: db.doc('data/users/' + id + '/main'), backup: db.doc('data/users/' + id + '/backup') };
       const snap = await this.cloud.main.get();
-      if (snap.metadata?.fromCache && !snap.exists) { this.cloudState = 'on'; return; } // not a real answer: never treat as empty
+      if (snap.metadata?.fromCache && !snap.exists) { this.cloudState = 'on'; return; }  
       const remote = snap.exists ? upgradeSave(JSON.parse(JSON.stringify(snap.data().save || null))) : null;
       this.cloudState = 'on';
       if (remote && !remote.tooNew && remote.id !== undefined) {
@@ -77,7 +77,7 @@ const Save = {
     } catch (e) { console.warn('cloud save failed', e); this.cloudFail = Date.now(); }
     this.writing = false;
   },
-  // called every frame; cheap unless something changed
+   
   tick(important) {
     if (!this.data) return;
     if (important) this.dirty = true;

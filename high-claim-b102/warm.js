@@ -1,14 +1,14 @@
-/* warm.js: every shader the game can need is made on the title screen, a few per frame, instead of in the middle of play.
-   Most things in the world exist from load but are hidden or far away, and the graphics chip only builds the shader for a
-   thing the first time it is really drawn: at the first glide, the first dive, the first look at a far sky. Here each kind
-   of thing is drawn once as a speck with no size (a three-corner shape whose corners sit on one point, far below the world),
-   through the game's own frame, so the very same shaders are built, for the picture and for the shadow pass.
-   Switches for testing: window.NO_WARM = 1 turns it off, window.WARM_N = specks per frame (default 3). */
+ 
+
+
+
+
+
 const Warm = (() => {
   const off = () => !!window.NO_WARM, PER = () => window.WARM_N || 3, done = new Set(), live = [], todo = [];
   let played = false, burst = 0, rf = -1, shadowed = false, scanAt = 0, first = true, made = 0, startN = -1, frames = 0, finishedAt = 0;
   const A = ['normal', 'color', 'uv', 'uv1', 'tangent'];
-  /* what decides which shader a thing gets: its material, what kind of thing it is, and what its shape carries */
+   
   function sig(o, m) { const g = o.geometry, ga = g.attributes, mo = g.morphAttributes || {}; let s = m.uuid + '|' + o.type + (o.isInstancedMesh ? 'I' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isSkinnedMesh ? 'S' : '') + (o.castShadow ? 'k' : '') + (o.receiveShadow ? 'r' : '') + (o.customDepthMaterial ? 'd' + o.customDepthMaterial.uuid : '') + '|';
     for (const n of A) if (ga[n]) s += n + ga[n].itemSize; for (const n in mo) s += n + mo[n].length; return s; }
   function speckGeo(g) { const q = new T.BufferGeometry(), z = n => new T.BufferAttribute(new Float32Array(3 * n), n);
@@ -24,28 +24,28 @@ const Warm = (() => {
     s.frustumCulled = false; s.userData.keep = 1; s.userData.warm = 1; s.renderOrder = o.renderOrder; s.layers.mask = 1; s.position.set(0, -9000, 0); s.matrixAutoUpdate = false; s.updateMatrix(); return s; }
   function scan() { scene.traverse(o => { if (o.userData.warm || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of ms) { if (!m || !m.isMaterial) continue; if (o.castShadow && !o.customDepthMaterial && m.visible !== false) { const sk = kind(o) + '/' + (m.shadowSide != null ? 's' + m.shadowSide : m.side); if (!shDone.has(sk)) { shDone.add(sk); shTodo.push([o, m, kind(o)]); } if (!shSample[kind(o)]) shSample[kind(o)] = [o, m]; } let k; try { k = sig(o, m); } catch (e) { continue; } if (done.has(k)) continue; done.add(k); todo.push([o, m]); } }); }
-  /* The shadow pass is a special case. three.js draws all ordinary shadows with one shared material and only looks for the right
-     shader when the KIND of thing changes (plain, many-copies, shape-blending, boned), taking the side (front, back, both) of
-     whatever is drawn at that moment. So each kind-and-side pair that exists in the world is drawn once straight after a speck
-     of another kind, which makes three.js build exactly that pair. */
+   
+
+
+
   const shDone = new Set(), shTodo = [], shSample = {};
   const kind = o => (o.isInstancedMesh ? 'I' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : o.isSkinnedMesh ? 'S' : 'P') + (o.geometry.morphAttributes && o.geometry.morphAttributes.position ? 'M' + o.geometry.morphAttributes.position.length : '') + (o.isPoints ? 'pt' : o.isLine ? 'ln' : '');
   function shadowPair() { const [o, m, k] = shTodo.shift(); let other = null; for (const q in shSample) if (q !== k && (!other || q === 'P')) other = q; if (!other) return; const a = speck(...shSample[other]), b = speck(o, m); a.castShadow = b.castShadow = true; scene.add(a); scene.add(b); live.push(a, b); }
   function clear() { for (const s of live) { scene.remove(s); s.geometry.dispose(); if (s.isSkinnedMesh) s.skeleton = null; } live.length = 0; }
   function step() {
-    if (off() || typeof renderer === 'undefined' || typeof scene === 'undefined') return; if (live.length && renderer.info.render.frame === rf) { if (shadowed) renderer.shadowMap.needsUpdate = true; return; } /* the specks have not been drawn yet (a menu is open, or the game is paused): they wait */ clear();
+    if (off() || typeof renderer === 'undefined' || typeof scene === 'undefined') return; if (live.length && renderer.info.render.frame === rf) { if (shadowed) renderer.shadowMap.needsUpdate = true; return; }   clear();
     try { if (renderer.getContext().isContextLost()) return; } catch (e) { return; }
     const now = performance.now(), busy = !first && (typeof state !== 'undefined' && state.panel); frames++;
-    /* a few pieces (hoops, gems, yard life) only build themselves on the first moment of play: for the two seconds after the title screen they are looked for often and warmed at the title's pace, while the screen is still fading in */
+     
     if (typeof state !== 'undefined' && state.play && !played) { played = true; burst = now + 2000; scanAt = 0; }
     if (startN < 0) startN = renderer.info.programs.length;
     if (!todo.length && shTodo.length && !busy) { try { shadowPair(); } catch (e) { console.warn('warm shadow skipped', e.message); } if (live.length) { rf = renderer.info.render.frame; shadowed = true; renderer.shadowMap.needsUpdate = true; return; } }
     if (!todo.length) { if (first && scanAt) { first = false; finishedAt = frames; made = renderer.info.programs.length - startN; } if (busy || now - scanAt < (first ? 0 : now < burst ? 250 : 3000)) return; scanAt = now; scan(); if (!todo.length) return; }
-    if (busy) return; /* things made later (something he has just built) wait until no menu is open, and come one per frame */
+    if (busy) return;  
     for (let n = first || now < burst ? PER() : 1; n > 0 && todo.length; n--) { const [o, m] = todo.shift(); try { const s = speck(o, m); scene.add(s); live.push(s); } catch (e) { console.warn('warm skipped', o.type, e.message); } }
-    rf = renderer.info.render.frame; shadowed = live.some(s => s.castShadow); if (shadowed) renderer.shadowMap.needsUpdate = true; /* the shadow pass is normally redrawn every other frame; it must run on the frame the specks are in */
+    rf = renderer.info.render.frame; shadowed = live.some(s => s.castShadow); if (shadowed) renderer.shadowMap.needsUpdate = true;  
   }
-  /* after the picture has been lost and brought back, or the picture level has changed, the shaders are gone or different: make them again */
+   
   function again() { done.clear(); todo.length = 0; shDone.clear(); shTodo.length = 0; first = true; scanAt = 0; startN = -1; }
   if (typeof tick !== 'undefined') tick.push(step);
   if (typeof canvas !== 'undefined') canvas.addEventListener('webglcontextrestored', again);

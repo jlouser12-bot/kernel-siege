@@ -1,13 +1,13 @@
-/* ---------- gkit: the small shared effects kit of the gadget files (cloud line, rock garden, order board, trinkets) ----------
-   Own file, loaded before those four. It adds three draw calls in all, however many gadgets use it:
-     gkit.puff(x, y, z, size, life, vx, vy, vz)        a solid little cloud lump that swells and shrinks away
-     gkit.spark(x, y, z, colour, size, life, vx, vy, vz, fall)   a solid chip that tumbles and shrinks (fall = gravity)
-     gkit.ribbon(N, colour, opacity)                   a strip of N points that always faces the camera (lines, chalk, streamers)
-     gkit.late(fn)                                     fn(t, dt) runs after the hero has been animated, just before the picture
-                                                      is drawn: the one place an arm pose or a held thing can be set without
-                                                      wrapping hero.animate (the griffin's wrap must stay outermost)
-     gkit.arms(k, rx, rlow, lx, llow, lean, rz, lz)    blend his arms and back toward a pose by k (call it from a late fn)
-   Solid shapes only: no flash, no glare, no haze, nothing that shakes the camera. */
+ 
+
+
+
+
+
+
+
+
+
 const gkit = (() => {
   const dummy = new T.Object3D(), q = V3();
   function pool(N, geo, mat, spin) {
@@ -24,7 +24,7 @@ const gkit = (() => {
   const sparks = pool(72, new T.OctahedronGeometry(.5, 0), new T.MeshLambertMaterial({ color: '#ffffff' }), true);
   const puff = (x, y, z, s = 1, life = 1, vx = 0, vy = 0, vz = 0) => puffs.add(x, y, z, s, life, vx, vy, vz);
   const spark = (x, y, z, c, s = .1, life = .7, vx = 0, vy = 0, vz = 0, fall = 6) => sparks.add(x, y, z, s, life, vx, vy, vz, fall, c);
-  // a ring of chips thrown outward and up: the kit's little "well done"
+   
   const burst = (x, y, z, c, n = 10, speed = 2.2, s = .09, up = 2.4) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * .4, v = speed * (.7 + Math.random() * .6); spark(x, y, z, c, s * (.7 + Math.random() * .6), .6 + Math.random() * .4, Math.sin(a) * v, up * (.6 + Math.random() * .8), Math.cos(a) * v); } };
 
   function ribbon(N, color, opacity = 1) {
@@ -40,7 +40,7 @@ const gkit = (() => {
   const late = fn => lates.push(fn);
   function arms(k, rx, rlow, lx, llow, lean = 0, rz = -.12, lz = .12) { if (k <= 0 || !hero.aR) return; const R = hero.aR, L = hero.aL;
     R.rotation.x = lerp(R.rotation.x, rx, k); R.rotation.z = lerp(R.rotation.z, rz, k); R.low.rotation.x = lerp(R.low.rotation.x, rlow, k); L.rotation.x = lerp(L.rotation.x, lx, k); L.rotation.z = lerp(L.rotation.z, lz, k); L.low.rotation.x = lerp(L.low.rotation.x, llow, k); if (hero.torso) hero.torso.rotation.x += lean * k; posed = true; }
-  // where his right glove is in the world (valid inside a late fn, after arms())
+   
   const hand = (out, left) => { const a = left ? hero.aL : hero.aR; hero.root.updateMatrixWorld(true); return out.set(0, -.25, 0).applyMatrix4(a.low.matrixWorld); };
   return { puff, spark, burst, ribbon, late, arms, hand };
 })();

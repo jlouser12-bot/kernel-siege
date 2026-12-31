@@ -1,20 +1,20 @@
-// Each sky has its own light (switch HELD.moods). The day cycle in core.js LOOKS stays as it is; from the storm belt up, a mood
-// for the sky he is in is laid over it, blended by where he stands or glides. Home and the reefs are untouched (nothing below 58 m).
-// No meshes, no draw calls, no passes, no texture lookups: only the shared colours, three small numbers in two shaders, and the sun's height.
-// A NEW SKY needs one entry: MOODS.add('name', { keys: /^prefix/, y: [low, high], day: {...}, dusk: {...}, night: {...} }).
+ 
+ 
+ 
+ 
 (() => {
   const on = !!(window.HELD && HELD.moods); window.MOODS = { on, list: [], add() {}, weights: () => ({}) }; if (!on) return;
   const KEYS = ['sun', 'amb', 'ground', 'top', 'mid', 'hor', 'glow', 'cloudLit', 'cloudDark'], UN = { sun: 'uSunCol', amb: 'uAmb', top: 'uTop', mid: 'uMid', hor: 'uHor', glow: 'uGlow', cloudLit: 'uCloudLit', cloudDark: 'uCloudDark' };
-  const TIMES = ['dusk', 'night', 'dawn', 'day']; /* the order of LOOKS: Sunset, Night, Dawn, Midday */
-  /* Colours are what that sky's look becomes at that time of day (same units as LOOKS). Anything left out stays as the day cycle has it.
-     exp multiplies the exposure, el adds degrees to the sun's height, crisp (0..1) takes that share of the distance fade away,
-     stars and river multiply the night stars and the band of stars, band is the colour of a soft arc of sky light at night.
-     Each sky differs in WHERE it is bright and dark, not only in hue: turn the pictures grey and they still read apart.
-       storm belt: dark sky, dark sea, one bright line between them, flat soft light on the ground
-       crystal heights: dark sky over a brilliant white sea, hard clear sun
-       frost crown: dark sky, deep blue sea, low sun and long shadows over bright ice
-       the sixth sky: a clear sea-green sky, mid bright, over a cream sea, warm slanting light and longer shadows
-       the seventh sky: dark above and below with a burning horizon, low red-gold sun */
+  const TIMES = ['dusk', 'night', 'dawn', 'day'];  
+   
+
+
+
+
+
+
+
+
   const TABLE = {
     storm: { keys: /^belt/, y: [84, 102], crisp: .2,
       day: { top: [.035, .10, .26], mid: [.16, .27, .42], hor: [.72, .82, .88], cloudLit: [.95, .96, 1.0], cloudDark: [.10, .14, .26], amb: [.52, .64, .86], sun: [2.8, 2.6, 2.3], ground: [.30, .32, .34] },
@@ -37,11 +37,11 @@
       dusk: { top: [.03, .03, .14], mid: [.36, .10, .20], hor: [1.25, .36, .10], cloudLit: [1.5, .50, .20], cloudDark: [.16, .05, .10], amb: [.40, .30, .52], sun: [4.2, 1.7, .6] },
       night: { top: [.004, .006, .026], mid: [.03, .02, .06], hor: [.16, .06, .05], cloudLit: [.26, .14, .14], cloudDark: [.06, .018, .02], stars: 1.3 } },
   };
-  if (window.MOODS_TEST) Object.assign(TABLE, window.MOODS_TEST); /* tests may swap a mood in */
-  const LOW = 58, LOW1 = 82, HIGH = 284, HIGH1 = 302; /* below the first: exactly today's light. Above the second: the last sky keeps its own look */
-  const SIG = 32, PRIOR = .04; /* how far an island's sky reaches round it (m), and how much plain height counts when no island is near */
+  if (window.MOODS_TEST) Object.assign(TABLE, window.MOODS_TEST);  
+  const LOW = 58, LOW1 = 82, HIGH = 284, HIGH1 = 302;  
+  const SIG = 32, PRIOR = .04;  
 
-  /* every mood becomes, for each of the four times of day, a multiplier per colour, so moods add up and blend in straight lines */
+   
   const list = MOODS.list, one = [1, 1, 1]; let isles = null, nIsles = -1;
   function add(name, m) {
     const mult = [], sc = [];
@@ -53,7 +53,7 @@
   }
   MOODS.add = add; for (const n in TABLE) add(n, TABLE[n]);
 
-  /* which sky is he in: the islands near him say so (each belongs to a sky by its name), and far from any island his height does */
+   
   function gather() { isles = []; nIsles = 0; for (const k in ISLES) { nIsles++; const I = ISLES[k]; if (!I || I.x === undefined) continue; let mi = list.findIndex(e => e.keys && e.keys.test(k)); isles.push({ x: I.x, y: I.y, z: I.z, R: I.R || 8, m: mi }); } }
   const W = [];
   function weigh(p) {
@@ -66,11 +66,11 @@
   }
   MOODS.weights = () => Object.fromEntries(list.map(e => [e.name, +e.w.toFixed(4)]));
 
-  /* three numbers the shaders did not have: how crisp the distance is, how bright the stars, and the night band */
+   
   U.uCrisp = { value: 0 }; U.uStarK = { value: V3(1, 1, 0) }; U.uBand = { value: V3() };
   T.ShaderChunk.fog_pars_fragment = T.ShaderChunk.fog_pars_fragment.replace('uniform float fogDensity;', 'uniform float fogDensity, uCrisp;');
   { const a = 'float haze = (1. - exp(-pow(fd * .0026, 1.35))) * smoothstep(18., 70., fd);', src = T.ShaderChunk.fog_fragment; if (src.includes(a)) T.ShaderChunk.fog_fragment = src.replace(a, a.replace(';', ' * (1. - uCrisp);')); else console.warn('moods: fog line not found'); }
-  if (window.seaMesh && seaMesh.material) { const M = seaMesh.material, a = 'float haze = 1. - exp(-pow(dist * .0019, 1.5));'; /* the cloud sea keeps its shape further out in a crisp sky */
+  if (window.seaMesh && seaMesh.material) { const M = seaMesh.material, a = 'float haze = 1. - exp(-pow(dist * .0019, 1.5));';  
     if (M.fragmentShader.includes(a)) { M.fragmentShader = M.fragmentShader.replace(a, 'float haze = (1. - exp(-pow(dist * .0019, 1.5))) * (1. - uCrisp * .55);').replace('uniform vec3 uCloudLit, uCloudDark;', 'uniform vec3 uCloudLit, uCloudDark; uniform float uCrisp;'); M.uniforms.uCrisp = U.uCrisp; M.needsUpdate = true; } else console.warn('moods: sea line not found'); }
   if (typeof sky !== 'undefined' && sky.material) { const M = sky.material; let f = M.fragmentShader; const a = 'c += star * st * vec3(1.5, 1.7, 2.2)', b = 'fb(d.xz * 5. + d.y * 3.) * vec3(.05, .07, .14); }';
     if (f.includes(a) && f.includes(b)) { f = f.replace(a, 'c += star * st * uStarK.x * vec3(1.5, 1.7, 2.2)').replace(b, b.replace('vec3(.05, .07, .14); }', `vec3(.05, .07, .14) * uStarK.y;
@@ -79,7 +79,7 @@
           c += uBand * (exp(-ba * ba * 90.) + .45 * exp(-(ba - .1) * (ba - .1) * 30.) * step(0., ba)) * fold * smoothstep(.45, -.45, d.z); } }`)).replace('uniform sampler2D uCir;', 'uniform sampler2D uCir; uniform vec3 uStarK, uBand;');
       M.fragmentShader = f; M.uniforms.uStarK = U.uStarK; M.uniforms.uBand = U.uBand; M.needsUpdate = true; } else console.warn('moods: sky lines not found'); }
 
-  /* laid over the day cycle each frame, straight after it: main.js runs applyLook() and then the tick list, and this is on that list */
+   
   const va = [0, 0, 0], tmp = V3();
   const none = () => { for (const e of list) e.w = 0; U.uCrisp.value = 0; U.uStarK.value.set(1, 1, 0); U.uBand.value.set(0, 0, 0); };
   function over() {

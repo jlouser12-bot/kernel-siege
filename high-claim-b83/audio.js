@@ -1,17 +1,17 @@
-// audio.js: sound start-up, volume, wind and the music. Owned by the sound thread. Loads after ui.js (and qol.js), before main.js.
-// It edits no other file. It takes over three things that live in game.js, all without touching it:
-//   1. the sound context `actx` is made here, early, and everything any file sends to `actx.destination` passes through one volume and a soft limiter;
-//   2. the old wind inside sfx() is switched off (ambient = true) and replaced by the wind below;
-//   3. the old 7 second chord loop is taken off the tick list and replaced by the music below.
-// Save: only S.settings.vol and S.settings.musicVol (0 to 10) are added; S.settings.sound and S.settings.music keep their old meaning.
+ 
+ 
+ 
+ 
+ 
+ 
 const Sound = (() => {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
-  const VOL0 = 7, MUS0 = 6, curve = (v, d) => v <= 0 ? 0 : Math.pow(v / d, 1.7); // the default step is exactly the old loudness
+  const VOL0 = 7, MUS0 = 6, curve = (v, d) => v <= 0 ? 0 : Math.pow(v / d, 1.7);  
 
-  /* ---------- the skies ---------- */
-  // ch: chords, low to high, as note numbers (60 is middle C); the lowest note is also played an octave down as the bass.
-  // mel: the notes the lead may play. lead: bell, pluck, glass or flute. bar: seconds per chord. dens: lead notes per chord, on average.
+   
+   
+   
   const SKIES = [
     { name: 'home isles', pad: 'sine', lead: 'pluck', bar: 13, dens: 1.5, ch: [[50, 57, 64, 66], [43, 55, 62, 66, 71], [47, 57, 62, 66], [45, 57, 61, 64]], mel: [69, 71, 74, 76, 78, 81, 83] },
     { name: 'canyon reefs', pad: 'triangle', lead: 'pluck', bar: 12, dens: 1.7, ch: [[43, 55, 62, 67, 71], [41, 53, 60, 65, 69], [48, 55, 64, 67], [50, 57, 65, 69]], mel: [67, 69, 71, 74, 76, 79, 81] },
@@ -24,7 +24,7 @@ const Sound = (() => {
   ];
   const PREFIX = [['reef', 1], ['belt', 2], ['crest', 3], ['frost', 4], ['ruin', 5], ['ember', 6], ['quiet', 7], ['far', 7]];
   let sky = 0;
-  // Which sky he stands in, by the nearest island's name (heights alone would be wrong: some roads dip far below their sky). Only while on the ground.
+   
   function findSky() {
     if (typeof ISLES === 'undefined' || typeof hero === 'undefined' || !hero.grounded) return sky;
     let best = null, bd = 1e9; const p = hero.pos;
@@ -34,17 +34,17 @@ const Sound = (() => {
   }
   const nightAmt = () => { const c = (typeof S !== 'undefined' && S) ? S.clock : .3; return c > .8 && c < .97 ? Math.min(1, (c - .8) / .04, (.97 - c) / .03) : 0; };
 
-  /* ---------- one chord's worth of music, written onto any context (the live one or an offline one for tests) ---------- */
-  // Returns nothing; every node it makes stops by itself.
+   
+   
   function writeBar(ac, out, t, sk, step, night, lastNote) {
     const ch = sk.ch[step % sk.ch.length], L = sk.bar, tail = 5;
     const padV = .034 * (night ? .85 : 1);
     const voice = (m, v, type, det) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = mtof(m); o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + L * .42); g.gain.setValueAtTime(v, t + L * .8); g.gain.linearRampToValueAtTime(0, t + L + tail); o.connect(g); g.connect(out.pad); o.start(t); o.stop(t + L + tail + .1); };
-    voice(ch[0] - (ch[0] > 44 ? 12 : 0), padV * 1.5, 'sine', 0); // bass
+    voice(ch[0] - (ch[0] > 44 ? 12 : 0), padV * 1.5, 'sine', 0);  
     for (let i = 1; i < ch.length; i++) { const v = padV * (sk.pad === 'triangle' ? .86 : 1) * (i === ch.length - 1 ? .7 : 1); voice(ch[i], v, sk.pad, -4); voice(ch[i], v, sk.pad, 5); }
-    // the lead: a few unhurried notes, small steps, never two close together
+     
     let n = Math.floor(sk.dens * (night ? .5 : 1) + Math.random()), at = rnd(1.5, 4), idx = lastNote;
-    if (step % 8 === 7) n = 0; // every eighth chord the lead rests
+    if (step % 8 === 7) n = 0;  
     while (n-- > 0 && at < L - 1) {
       idx = Math.max(0, Math.min(sk.mel.length - 1, idx + pick([-2, -1, -1, 1, 1, 2]))); const f = mtof(sk.mel[idx] - (night && sk.mel[idx] > 76 ? 12 : 0)), s = t + at, v = rnd(.035, .055);
       const part = (mult, vol, len, type = 'sine', att = .008) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f * mult; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + att); g.gain.exponentialRampToValueAtTime(.0001, s + len); o.connect(g); g.connect(out.lead); o.start(s); o.stop(s + len + .05); return o; };
@@ -56,7 +56,7 @@ const Sound = (() => {
     }
     return idx;
   }
-  // The music's own little mixer: soft top cut, a quiet echo for space. Returns the two inputs.
+   
   function musicChain(ac, dest) {
     const pad = ac.createGain(), lead = ac.createGain(), tone = ac.createBiquadFilter(), d = ac.createDelay(1), fb = ac.createGain(), df = ac.createBiquadFilter(), wet = ac.createGain();
     tone.type = 'lowpass'; tone.frequency.value = 1500; tone.Q.value = .3; pad.connect(tone); tone.connect(dest);
@@ -64,7 +64,7 @@ const Sound = (() => {
     return { pad, lead, tone };
   }
 
-  /* ---------- the live side ---------- */
+   
   let ctx = null, limiter, sfxBus, musBus, chain, started = false, nextBar = 0, step = 0, lastNote = 3, restUntil = 0, wind = null, hum = null, slow = 0, wasGlide = false;
   const st = () => (typeof S !== 'undefined' && S) ? S.settings : null;
   const vol = () => { const s = st(); return !s || s.sound === false ? 0 : s.vol === undefined ? VOL0 : s.vol; };
@@ -78,21 +78,21 @@ const Sound = (() => {
       ctx = new AC({ latencyHint: 'interactive' });
       const real = ctx.destination; limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -9; limiter.knee.value = 9; limiter.ratio.value = 8; limiter.attack.value = .004; limiter.release.value = .2; limiter.connect(real);
       sfxBus = ctx.createGain(); sfxBus.connect(limiter); musBus = ctx.createGain(); musBus.gain.value = 0; musBus.connect(limiter);
-      Object.defineProperty(ctx, 'destination', { value: sfxBus, configurable: true }); // every other file's sound now passes the volume and the limiter
+      Object.defineProperty(ctx, 'destination', { value: sfxBus, configurable: true });  
       chain = musicChain(ctx, musBus);
-      actx = ctx; ambient = true; // game.js: use this context, and do not start the old wind
+      actx = ctx; ambient = true;  
       ctx.addEventListener('statechange', () => { if (ctx.state === 'running' && !started) begin(); });
       if (ctx.state === 'running') begin();
     } catch (e) { ctx = null; console.error('audio', e); }
   }
-  // The browser only lets sound start from a real press (pointer, touch or key; a controller button does not count). Try on every kind of press.
+   
   const wake = () => { if (ctx && ctx.state !== 'running' && vol() > 0) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => { }); } catch { } } };
   for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'keydown', 'keyup']) addEventListener(ev, wake, { capture: true, passive: true });
   addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); addEventListener('focus', wake); addEventListener('pageshow', wake);
 
   function begin() {
     started = true; const t = ctx.currentTime;
-    // wind: one stretch of soft noise, looped with its ends blended, heard twice: a low body and a thin rush that follows his speed through the air
+     
     const sr = ctx.sampleRate, n = Math.floor(sr * 5), b = ctx.createBuffer(1, n, sr), a = b.getChannelData(0), X = 6000; let last = 0;
     for (let i = 0; i < n; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; a[i] = last * 6; }
     for (let i = 0; i < X; i++) { const k = i / X; a[i] = a[i] * k + a[n - X + i] * (1 - k); }
@@ -101,27 +101,27 @@ const Sound = (() => {
     hi.type = 'bandpass'; hi.frequency.value = 900; hi.Q.value = .6; hg.gain.value = 0; lfo.frequency.value = .09; lg.gain.value = .05;
     lfo.connect(lg); lg.connect(g.gain); src.connect(lo); lo.connect(g); g.connect(sfxBus); src.connect(hi); hi.connect(hg); hg.connect(sfxBus); src.start(); lfo.start();
     wind = { lo, g, hi, hg };
-    // furnace: a low murmur near the smelter while it is melting
+     
     const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), hf = ctx.createBiquadFilter(), hgn = ctx.createGain(), wob = ctx.createOscillator(), wg = ctx.createGain();
     o1.type = 'triangle'; o1.frequency.value = 58; o2.type = 'triangle'; o2.frequency.value = 87.4; hf.type = 'lowpass'; hf.frequency.value = 240; hgn.gain.value = 0; wob.frequency.value = .7; wg.gain.value = 1.2; wob.connect(wg); wg.connect(o1.frequency);
     o1.connect(hf); o2.connect(hf); hf.connect(hgn); hgn.connect(sfxBus); o1.start(); o2.start(); wob.start(); hum = { g: hgn, at: null };
     applyVolume(true); nextBar = t + 1.5;
   }
 
-  /* ---------- the small sounds (replaces sfx() from game.js; same call, same names, plus 'deny' and 'build' which used to be silent) ---------- */
+   
   let noiseBuf = null; const lastAt = {};
   function play(kind, pitch = 1, v = 1) {
     if (v <= .01 || !ctx || vol() <= 0) return; if (ctx.state !== 'running') { wake(); return; } if (!started) begin();
-    const t = ctx.currentTime; if (kind === 'wake') return; if (t - (lastAt[kind] || -1) < .045) return; lastAt[kind] = t; // never the same sound twice in one instant
+    const t = ctx.currentTime; if (kind === 'wake') return; if (t - (lastAt[kind] || -1) < .045) return; lastAt[kind] = t;  
     const out = ctx.createGain(); out.gain.value = v; out.connect(sfxBus); const j = rnd(.96, 1.04);
-    // tone(start pitch, seconds, shape, loudness, delay, slide to, attack)
+     
     const tone = (f, d, type = 'sine', lv = .1, at = 0, slide = 1, att = .004) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(lv, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .03); };
-    // noise(seconds, loudness, filter kind, pitch, delay, slide to): a slice of the one shared noise buffer, so nothing is allocated per sound
+     
     const noise = (d, lv, type, f, at = 0, slide = 1, q = .8) => { const sr = ctx.sampleRate; if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, sr * 2, sr); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
       const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t + at); if (slide !== 1) fl.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(lv, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t + at, Math.random() * 1.5, d + .05); };
     switch (kind) {
       case 'step': noise(.06, .2, 'bandpass', rnd(230, 380), 0, .7, 1.1); break;
-      case 'hit': { // pick on rock: the chip, the ring of the steel, the weight behind it. Better picks ring a little lower and fuller; crystal (pitch 1.8) sings.
+      case 'hit': {  
         const tier = Math.min(1, (typeof ST !== 'undefined' && ST.pickPower ? Math.log2(Math.max(1, ST.pickPower)) : 0) / 6), glass = pitch > 1.4, r = (glass ? 2500 : 1750 - tier * 420) * j;
         noise(.045, .42, 'highpass', glass ? 3200 : 1900); noise(.11, .3, 'bandpass', 700 * j, 0, .5);
         tone(r, glass ? .5 : .13 + tier * .08, 'sine', glass ? .07 : .06); tone(r * 1.52, glass ? .32 : .07, 'sine', .03); if (glass) tone(r * 2.24, .2, 'sine', .018);
@@ -129,8 +129,8 @@ const Sound = (() => {
       case 'break': noise(.4, .5, 'lowpass', 1800, 0, .18); noise(.08, .3, 'highpass', 2200); tone(105, .26, 'triangle', .17, 0, .5); for (let i = 0; i < 3; i++) noise(.05, .13, 'bandpass', rnd(500, 1300), rnd(.1, .38), .7, 2); break;
       case 'clink': tone(2150 * j * pitch, .1, 'sine', .04); tone(3260 * j * pitch, .06, 'sine', .022); break;
       case 'blast': noise(.55, .7, 'lowpass', 900, 0, .12); tone(88, .45, 'triangle', .22, 0, .4); tone(640, .12, 'sine', .05, 0, .3); break;
-      case 'pick': if (pitch < .9) { noise(.13, .12, 'bandpass', 500 * pitch * 2, 0, 1.9, .7); tone(300 * pitch, .1, 'sine', .05, 0, 1.5); } // used for jumps and hops: a soft push of air
-        else { tone(540 * j * pitch, .09, 'sine', .09, 0, 1.6); tone(1080 * j * pitch, .05, 'sine', .025, .03); noise(.03, .07, 'bandpass', 900); } break; // a piece into the pack
+      case 'pick': if (pitch < .9) { noise(.13, .12, 'bandpass', 500 * pitch * 2, 0, 1.9, .7); tone(300 * pitch, .1, 'sine', .05, 0, 1.5); }  
+        else { tone(540 * j * pitch, .09, 'sine', .09, 0, 1.6); tone(1080 * j * pitch, .05, 'sine', .025, .03); noise(.03, .07, 'bandpass', 900); } break;  
       case 'drop': tone(190 * pitch, .11, 'triangle', .13, 0, .6); noise(.09, .24, 'lowpass', 520 * pitch, 0, .5); break;
       case 'coin': tone(1250, .1, 'sine', .07); tone(1660, .22, 'sine', .07, .07); tone(3320, .1, 'sine', .015, .07); break;
       case 'ding': tone(880 * pitch, .55, 'sine', .08); tone(1763 * pitch, .3, 'sine', .022); tone(440 * pitch, .3, 'sine', .03); break;
@@ -139,22 +139,22 @@ const Sound = (() => {
       case 'fanfare': [523.3, 659.3, 784, 1046.5].forEach((f, i) => { tone(f, .5 + i * .12, 'triangle', .075, i * .11); tone(f * 2, .3, 'sine', .018, i * .11); }); tone(261.6, 1.1, 'sine', .05, .33, 1, .05); break;
       case 'deny': tone(233, .1, 'sine', .07, 0, .94, .008); tone(196, .16, 'sine', .07, .1, .92, .008); break;
       case 'build': noise(.07, .3, 'lowpass', 700, 0, .5); tone(150, .1, 'triangle', .14, 0, .6); tone(660, .16, 'sine', .055, .07); tone(990, .32, 'sine', .055, .16); break;
-      case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break; // wings snapping open
+      case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break;  
     }
   }
 
-  // Runs every frame but does almost nothing: a few number compares, real work about eight times a second and once per chord.
+   
   function frame(tm, dt) {
     if (!ctx) return; if (ctx.state !== 'running') { slow += dt; if (slow > 1.5) { slow = 0; wake(); } return; } if (!started) begin();
     const now = ctx.currentTime;
     if (typeof hero !== 'undefined') { const gl = hero.glide > .5; if (gl && !wasGlide && state.play) play('wings'); wasGlide = gl; }
     if (now >= nextBar - 1 && musVol() > 0 && vol() > 0) {
-      if (nextBar < now + .2) nextBar = now + .3; // after a pause or a hidden tab: start cleanly, never a pile of late notes
+      if (nextBar < now + .2) nextBar = now + .3;  
       if (now < restUntil) nextBar = restUntil; else {
         const sk = SKIES[findSky()], night = nightAmt() > .5;
         chain.tone.frequency.setTargetAtTime(night ? 850 : 1500, now, 4);
         lastNote = writeBar(ctx, chain, nextBar, sk, step++, night, lastNote); nextBar += sk.bar;
-        if (step % 16 === 0) { restUntil = nextBar + rnd(18, 30); } // after sixteen chords, half a minute of just the wind
+        if (step % 16 === 0) { restUntil = nextBar + rnd(18, 30); }  
       }
     }
     slow += dt; if (slow < .125) return; slow = 0;
@@ -170,14 +170,14 @@ const Sound = (() => {
     }
   }
 
-  /* ---------- wiring into the game ---------- */
+   
   make();
   if (ctx && typeof sfx === 'function') { const old = sfx; sfx = (kind, pitch, v) => { try { if (typeof S === 'undefined' || !S || S.settings.sound === false) return; play(kind, pitch, v); } catch (e) { } }; sfx.old = old; }
   if (ctx && typeof tick !== 'undefined') {
-    const old = tick.findIndex(f => String(f).includes('next = now + 7')); if (old >= 0) tick.splice(old, 1); // the old chord loop in game.js
+    const old = tick.findIndex(f => String(f).includes('next = now + 7')); if (old >= 0) tick.splice(old, 1);  
     tick.push(frame);
   }
-  // Pause menu: Sound and Music become volume rows. Left and right change the level, A switches it off and back on.
+   
   if (typeof UI !== 'undefined' && UI.build) {
     const build0 = UI.build;
     UI.build = function () {
