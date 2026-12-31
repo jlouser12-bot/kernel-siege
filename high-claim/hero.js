@@ -445,8 +445,8 @@ else (() => {
     const crA = clamp(crP * 1.1 + hero.mine * .2, 0, .8), crB = Math.asin(Math.min(.98, 1.35 * Math.sin(crA))), drop = .27 * (1 - Math.cos(crA)) + .2 * (1 - Math.cos(crB));
     const W = hero.w, run = hero.run, A = hero.air, G = hero.glide, Mn = hero.mine;
     // stride matched to ground speed so the feet do not slide
-    const stride = lerp(2.5, 4.3, run);
-    if (g && sp > .25) hero.phase += dt * Math.max(sp, 2.2) / stride * Math.PI * 2;
+    const stride = hero.strideF ? hero.strideF(sp) : lerp(2.5, 4.3, run); /* onfoot.js */
+    if (g && sp > .25) hero.phase += dt * Math.max(sp, hero.strideF ? 0 : 2.2) / stride * Math.PI * 2;
     else if (g) { const rest = Math.round(hero.phase / Math.PI) * Math.PI; hero.phase = ease(hero.phase, rest, 9, dt); }
     else hero.phase += dt * 2.2;
     const p = hero.phase, S = Math.sin(p), Q = Math.cos(p), idle = Math.sin(t * 2.1), amp = W * lerp(.62, 1.02, run);
@@ -532,6 +532,6 @@ else (() => {
         if (w.z === undefined || dt > .1) { w.z = zF; w.tz = tF; w.vz = w.vt = 0; } w.vz += ((zF - w.z) * 55 - w.vz * 7.5) * dt; w.z += w.vz * dt; w.vt += ((tF - w.tz) * 38 - w.vt * 5) * dt; w.tz += w.vt * dt;
         w.root.rotation.set(lerp(FO.rx + A * .12 - W * run * .1, lerp(-pitch * .92 - .2 - land * .45 - pull * .25 - vnt * .12, -1.46, D), e) + Math.sin(ph * .7) * .02 * e, lerp(FO.ry, 0, e) + turn * .08 * e, w.z + FZ * e * (1 - D));
         w.inner.rotation.set(-.04 * sp * e, lerp(FO.ai + rest * 2, lerp(-.06 - hov * .12 + fast * .16, .62, D), e) + w.tz * .25, w.tz * .35); w.outer.rotation.set(-.07 * sp * e + w.tz * .2, lerp(FO.ao, lerp(-.04 + fast * .3 - hov * .06, .8, D), eo) + w.tz * .3, w.tz + FT * e * (1 - D)); } }
-    hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); if (BK && hero.bankRoll) b.quaternion.premultiply(bkQ.setFromAxisAngle(bkAx, hero.bankRoll)); /* the bank rolls him about his line of flight, not about his tilted spine, so from behind the whole tilt shows */ hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
+    hero.light.intensity = U.uNight.value * 9 * (hero.lantern || 1) * (1 - .65 * Math.max(hero.dive, hero.pulling || 0)); hero.light.distance = 9 * Math.sqrt(hero.lantern || 1); if (BK && hero.bankRoll) b.quaternion.premultiply(bkQ.setFromAxisAngle(bkAx, hero.bankRoll)); /* the bank rolls him about his line of flight, not about his tilted spine, so from behind the whole tilt shows */ hero.root.position.copy(hero.pos); hero.root.rotation.y = hero.yaw; if (hero.foot) hero.foot(t, dt); /* onfoot.js (HELD.onfoot): on foot and at rest */ hero.root.updateMatrixWorld(true); hero.scarf(t, dt);
   };
 })();

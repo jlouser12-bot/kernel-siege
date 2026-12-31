@@ -25,7 +25,7 @@ const LOOKS = [
 ];
 const U = { // uniforms shared by every material
   uTime: { value: 0 }, uSun: { value: V3(0, 1, 0) }, uSunCol: { value: V3() }, uTop: { value: V3() }, uMid: { value: V3() }, uHor: { value: V3() }, uGlow: { value: V3() },
-  uCloudLit: { value: V3() }, uCloudDark: { value: V3() }, uNight: { value: 0 }, uHero: { value: V3() }, uPal: { value: V3(0, -999, 0) }, uAmb: { value: V3() },
+  uCloudLit: { value: V3() }, uCloudDark: { value: V3() }, uNight: { value: 0 }, uHero: { value: V3() }, uPal: { value: V3(0, -999, 0) }, ...(window.HELD && HELD.bigblow ? { uBlow: { value: new T.Vector4(0, -999, 0, 0) }, uBlowK: { value: 0 } } : {}), uAmb: { value: V3() },
 };
 const SKY = /* glsl */`
 uniform vec3 uSun, uSunCol, uTop, uMid, uHor, uGlow; uniform float uNight, uTime;
@@ -63,6 +63,7 @@ T.ShaderChunk.fog_fragment = `{ float fd = length(vFogRel);
 				shadow = ( texture( shadowMap, vec3( shadowCoord.xy + vec2( -so.x, -so.y * .35 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( so.x * .35, -so.y ), shadowCoord.z ) )
 					+ texture( shadowMap, vec3( shadowCoord.xy + vec2( so.x, so.y * .35 ), shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -so.x * .35, so.y ), shadowCoord.z ) ) ) * 0.25;`); else console.warn('shadow chunk not found'); }
 
+const BLOW = !!(window.HELD && HELD.bigblow); // the thunder charge bows the grass outwards (bigblow.js)
 const SWAY = /* glsl */`
 #ifdef USE_INSTANCING
   vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.);
@@ -81,14 +82,15 @@ const SWAY = /* glsl */`
   vec2 away2 = wo.xz - uPal.xz; float hd2 = length(away2); // the griffin parts the grass too, so a small animal is not lost in it
   float push2 = smoothstep(1.0, .15, hd2) * smoothstep(1.8, .3, abs(wo.y - uPal.y)) * uPush;
   wp.xz += away2 / max(hd2, .05) * push2 * bk * .8; wp.y -= push2 * bk * .55;
-  vec4 mvPosition = viewMatrix * wp;
+${BLOW ? `if (uBlowK > 0.) { vec2 aw3 = wo.xz - uBlow.xz; float hd3 = length(aw3), p3 = smoothstep(uBlow.w + .35, uBlow.w - .15, hd3) * smoothstep(uBlow.w - 3.4, uBlow.w - .4, hd3) * smoothstep(3., 1., abs(wo.y - uBlow.y)) * uBlowK * uPush; wp.xz += aw3 / max(hd3, .05) * p3 * bk * .8; wp.y -= p3 * bk * .42; }
+` : ''}  vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;`;
 // opts: sway, bendH, push, leaf (light glowing through), glow (night emissive multiplier), rim
 function patch(m, o = {}) {
   const key = JSON.stringify(o);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { uSway: { value: o.sway || 0 }, uBendH: { value: o.bendH || 1 }, uPush: { value: o.push || 0 } });
-    if (o.sway) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uSway,uBendH,uPush; uniform vec3 uHero, uPal;').replace('#include <project_vertex>', SWAY);
+    if (o.sway) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uSway,uBendH,uPush; uniform vec3 uHero, uPal;' + (BLOW ? ' uniform vec4 uBlow; uniform float uBlowK;' : '')).replace('#include <project_vertex>', SWAY);
     if (m.isMeshDepthMaterial) return;
     if (o.glowAttr) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
