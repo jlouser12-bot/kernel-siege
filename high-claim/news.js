@@ -17,6 +17,7 @@
  
 const News = (() => {
   const NEWS = [
+    [132, 'New plants up high, a new cloud sea below you, and your cabin door opens', 9],
     [131, 'Low ledges no longer stop you, and ore left on the ground stays there after a reload', 5],
     [130, 'Small steps no longer stop you, and leaving a line never sends you back along it', 5],
     [129, 'The title page reads well over snow, and big stones open up when they stand in your view', 5],
