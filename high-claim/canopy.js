@@ -6,17 +6,18 @@
    How it works
    - The three round trees keep their very shapes, places, sizes and colliders. Each comes in these versions made once at load:
      `rich` (leaves, branches, bark; worn within 23 m), `mid` (the old look, minus the triangles buried inside other puffs, so it
-     is a quarter lighter than before) and `lite` (from 36 m). The old far copy stays for islands on the horizon. A small tick picks the
+     is a quarter lighter than before) and `lite` (from 36 m, and all the way out: the old far copy was a different tree). A small tick picks the
      version per batch of trees. The fir has a needled near version and its old shape.
    - The big islands round home carry a whole wood in one batch, so standing there costs about 80,000 triangles more than before
      (a view of about 260,000, a third of the yard). Lifting only the near trees out of the batch was tried: it cost more, not less.
-   - Nothing pops: every leaf is drawn shrunk to its root at 22 m and grows out as he comes nearer (in the vertex shader).
+   - Nothing pops: leaves and small limbs are drawn shrunk to their root at 22 m and open one by one as he comes nearer (vertex shader).
+     Further out the puffs carry painted leaf clumps and a nibbled edge (fragment shader), fading by 120 m, so far crowns are leafy as well.
    - One material as before (MAT.leaf), so no extra draws and no extra shader program: this one replaces the old one.
      attribute `glow` = how much light comes through here (0 = wood; 2 is added on leaves, which are drawn from both sides); attribute `leafOff` = from a leaf's root to this corner.
      Shapes without them (other files' plants) read 0 and look exactly as they did.
    With HELD.canopy 0 or missing CANOPY is null and nothing here runs. No save data, no ids, no colliders, no text. */
 const CANOPY = !(window.HELD && HELD.canopy) ? null : (() => {
-  const TAU = Math.PI * 2, NEAR = 23, LITE = 36, PLAIN = 60, SPRIGS = 320, SPEC = [[1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']], [4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']], [7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487']]];
+  const TAU = Math.PI * 2, NEAR = 23, LITE = 36, SPRIGS = 320, SPEC = [[1, 3.6, 6, ['#8e2f57', '#e8636b', '#ffb27a']], [4, 4.6, 7, ['#7d2a5a', '#df5472', '#ff9d85']], [7, 2.7, 5, ['#a0482f', '#f0914a', '#ffd487']]];
 
   /* ---------- the material ---------- */
   function leafMat() {
@@ -28,15 +29,17 @@ const CANOPY = !(window.HELD && HELD.canopy) ? null : (() => {
         #ifdef USE_INSTANCING
           lo = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz; lw = (modelMatrix * instanceMatrix * vec4(position - leafOff, 1.)).xyz;
         #endif
-          float lk = smoothstep(22.5, 12., distance(lo, cameraPosition)) * smoothstep(1.2, 3.8, distance(lw, cameraPosition)) /* leaves right before the lens shrink away, so they never hang in his view */, ll = dot(leafOff, leafOff);
+          float ls = 22.6 - 7. * (.5 + .5 * sin(dot(position - leafOff, vec3(13., 17., 11.)))), lk = smoothstep(ls, ls - 4.5, distance(lo, cameraPosition)) /* each leaf has its own moment to open, so a crown fills in leaf by leaf */ * smoothstep(1.2, 3.8, distance(lw, cameraPosition)) /* leaves right before the lens shrink away, so they never hang in his view */, ll = dot(leafOff, leafOff);
           transformed += leafOff * (lk - 1.);
-          if (ll > 0.) transformed.y += sin(uTime * 2.3 + dot(position, vec3(2.1, 3.3, 2.7)) + lo.x) * sqrt(ll) * .13 * lk; }`);
+          if (vLeaf > .5) transformed.y += sin(uTime * 2.3 + dot(position, vec3(2.1, 3.3, 2.7)) + lo.x) * sqrt(ll) * .13 * lk; }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vThin, vLeaf;')
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (!gl_FrontFacing && vLeaf < .5) discard;') /* only leaves have two sides: with the camera inside a crown he looks out through it, as before */
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;') /* a leaf is lit the same from both sides, like the puff it grows on */
         .replace('#include <color_fragment>', `#include <color_fragment>
-        if (vThin > 0.) { vec3 bq = cameraPosition + vFogRel; float bl = sin(bq.x * 5.6 + sin(bq.y * 4.7) * 1.3) * sin(bq.y * 6.8 + sin(bq.z * 5.3) * 1.3) * sin(bq.z * 6.1 + sin(bq.x * 4.3) * 1.3); /* the puffs under the leaves are leaves too: soft-edged clumps, light and dark */
-          diffuseColor.rgb *= 1. + (smoothstep(-.12, .2, bl) - .55) * .26 * smoothstep(26., 12., length(vFogRel)); }`)
+        if (vThin > 0. && vLeaf < .5) { vec3 bq = cameraPosition + vFogRel; float bd = length(vFogRel), bl = sin(bq.x * 5.6 + sin(bq.y * 4.7) * 1.3) * sin(bq.y * 6.8 + sin(bq.z * 5.3) * 1.3) * sin(bq.z * 6.1 + sin(bq.x * 4.3) * 1.3); /* the puffs under the leaves are leaves too: soft-edged clumps, light and dark */
+          diffuseColor.rgb *= 1. + (smoothstep(-.12, .2, bl) - .55) * (.22 * smoothstep(120., 60., bd) + .06 * smoothstep(40., 14., bd));
+          vec3 eq = bq * 1.9; float el = sin(eq.x * 5.6 + sin(eq.y * 4.7) * 1.3) * sin(eq.y * 6.8 + sin(eq.z * 5.3) * 1.3) + .6 * bl, ev = abs(dot(normalize(vNormal), normalize(vViewPosition))); /* the edge of a puff is nibbled into leaves, so from far off a crown is a crown and not a balloon */
+          if (ev < (.08 + .22 * el) * smoothstep(120., 70., bd)) discard; }`)
         .replace('#include <opaque_fragment>', `if (vThin > 0.) { vec3 lq = cameraPosition + vFogRel; float lt = uTime * .22; /* daylight through the leaves: a steady warm glow and soft round spots that drift as the crown moves */
           vec2 lp = lq.xz * 2.1 + vec2(sin(lq.z * 1.3 + lt), cos(lq.x * 1.1 - lt * .8)) * .9 + lq.y * .7;
           float sp = smoothstep(.45, .95, sin(lp.x) * sin(lp.y) * .5 + .5);
@@ -75,8 +78,9 @@ const CANOPY = !(window.HELD && HELD.canopy) ? null : (() => {
     const wood = C('#7b4f4c'), woodD = C('#4d3140'), bcol = (v, c) => c.copy(woodD).lerp(wood, smooth(h * .55, h, v.y) * .5 + .5 * (noise(v.x * 4, v.y * 4, v.z * 4) * .5 + .5));
     const lim = rich ? puffs.slice(1, 1 + n1) : puffs.slice(1, 4);
     lim.forEach((q, k) => { const y0 = h * (.56 + (k * .618 % 1) * .3), A = V3(bx(y0), y0, bz(y0)), B = V3(cx + q[0] * .86, cy + q[1] - q[3] * (rich ? .3 : .25), cz + q[2] * .86), M = V3(lerp(A.x, B.x, .62), lerp(A.y, B.y, .38), lerp(A.z, B.z, .62));
-      parts.push(tube([A, M, B], rich ? .13 : .1, .045, rich ? 4 : lite ? 1 : 2, rich ? 6 : lite ? 3 : 4, bcol));
-      if (rich) for (const sd of [-1, 1]) { const u = .5, P0 = V3().copy(A).multiplyScalar((1 - u) * (1 - u)).addScaledVector(M, 2 * u * (1 - u)).addScaledVector(B, u * u), an = Math.atan2(q[2], q[0]) + sd * (.55 + q2() * .3), L = .75 + q2() * .4, E = V3(P0.x + Math.cos(an) * L, cy + q[1] - q[3] * .22, P0.z + Math.sin(an) * L); parts.push(tube([P0, V3(lerp(P0.x, E.x, .6), lerp(P0.y, E.y, .3), lerp(P0.z, E.z, .6)), E], .055, .022, 2, 4, bcol)); } });
+      const grow = (g, o) => { const p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = p.getX(i) - o.x; a[i * 3 + 1] = p.getY(i) - o.y; a[i * 3 + 2] = p.getZ(i) - o.z; } g.setAttribute('leafOff', new T.BufferAttribute(a, 3)); return g; }; /* limbs only the near tree has grow out of the wood as he comes nearer */
+      parts.push((k > 2 ? g => grow(g, A) : g => g)(tube([A, M, B], rich ? .13 : .1, .045, rich ? 4 : lite ? 1 : 2, rich ? 6 : lite ? 3 : 4, bcol)));
+      if (rich) for (const sd of [-1, 1]) { const u = .5, P0 = V3().copy(A).multiplyScalar((1 - u) * (1 - u)).addScaledVector(M, 2 * u * (1 - u)).addScaledVector(B, u * u), an = Math.atan2(q[2], q[0]) + sd * (.55 + q2() * .3), L = .75 + q2() * .4, E = V3(P0.x + Math.cos(an) * L, cy + q[1] - q[3] * .22, P0.z + Math.sin(an) * L); parts.push(grow(tube([P0, V3(lerp(P0.x, E.x, .6), lerp(P0.y, E.y, .3), lerp(P0.z, E.z, .6)), E], .055, .022, 2, 4, bcol), P0)); } });
 
     const pos = [], nor = [], col = [], glo = [], off = [], tot = [];
     const inside = (x, y, z, k) => { for (let m = 0; m < puffs.length; m++) if (m !== k) { const o = puffs[m], dy = y - cy - o[1]; if (dy > -.2 * o[3] && Math.hypot(x - cx - o[0], dy / .8, z - cz - o[2]) < o[3] * .84) return true; } return false; };
@@ -127,8 +131,8 @@ const CANOPY = !(window.HELD && HELD.canopy) ? null : (() => {
 
   let lite = [], mid = [], rich = [], farG = [];
   /* called by world.js in place of the three treeGeo() lines */
-  const trees = () => { lite = SPEC.map(s => tree(s, 0)); mid = SPEC.map(s => tree(s, 1)); rich = SPEC.map(s => tree(s, 2)); return mid; };
-  const far = f => { farG = f.slice(); mid.forEach((g, i) => { g.userData.far = f[i]; rich[i].userData.far = lite[i].userData.far = f[i]; }); tick.push(step); };
+  const trees = () => { lite = SPEC.map(s => tree(s, 0)); mid = SPEC.map(s => tree(s, 1)); rich = SPEC.map(s => tree(s, 2)); return mid.slice(); }; /* a copy: the fir joins our own list later, and other files count on three round trees */
+  const far = f => { farG = f.slice(); /* the old far copy was another tree altogether, so whole crowns changed shape at once: the lite one is worn all the way out instead */ mid.forEach((g, i) => { g.userData.far = rich[i].userData.far = lite[i].userData.far = lite[i]; }); tick.push(step); };
 
   /* ---------- which version each batch wears ---------- */
   const list = []; let n = 0, first = true; const c = V3();
@@ -137,7 +141,7 @@ const CANOPY = !(window.HELD && HELD.canopy) ? null : (() => {
     /* the near shapes are handed to the graphics chip on the title screen: one speck of each, for a second */
     const den = [...new Set(rich.concat(mid, lite))].map(g => { const m = new T.InstancedMesh(g, MAT.leaf, 1); m.setMatrixAt(0, new T.Matrix4().makeScale(0, 0, 0)); m.setColorAt(0, new T.Color()); m.frustumCulled = false; m.receiveShadow = true; m.userData.keep = 1; m.userData.warm = 1; scene.add(m); return m; }); CANOPY && (CANOPY.den = den); }
   const step = () => { if (first) { first = false; gather(); } if (CANOPY.den && n === 90) { for (const m of CANOPY.den) { scene.remove(m); m.dispose(); } CANOPY.den = null; } if (n++ % 6) return;
-    for (const q of list) { const o = q.o; if (o.userData.nearGeo) continue; const bs = o.boundingSphere, e = c.copy(bs.center).applyMatrix4(o.matrixWorld).distanceTo(camera.position) - bs.radius, g = o.geometry, L = [rich[q.i], mid[q.i], lite[q.i], farG[q.i]], now = L.indexOf(g), ends = q.plain ? [NEAR, NEAR, PLAIN] : [NEAR, LITE, 1e9]; let k = 0; while (k < 3 && e > ends[k] * (now <= k ? 1.06 : 1)) k++; const want = L[k]; if (want !== g) o.geometry = want;
+    for (const q of list) { const o = q.o; if (o.userData.nearGeo) continue; const bs = o.boundingSphere, e = c.copy(bs.center).applyMatrix4(o.matrixWorld).distanceTo(camera.position) - bs.radius, g = o.geometry, L = [rich[q.i], mid[q.i], lite[q.i]], now = L.indexOf(g), ends = q.plain ? [NEAR, NEAR] : [NEAR, LITE]; let k = 0; while (k < 2 && e > ends[k] * (now <= k ? 1.06 : 1)) k++; const want = L[k]; if (want !== g) o.geometry = want;
       if (typeof SHJ !== 'undefined') { const r = SHJ.rec.get(o); if (r) r.strikes = 0; } } /* a tree changing its version is no reason for post.js to stop joining its shadow */ };
   return { trees, far, leafMat, get mid() { return mid; }, get rich() { return rich; }, get lite() { return lite; }, list, den: null };
 })();

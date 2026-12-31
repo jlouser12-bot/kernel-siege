@@ -128,10 +128,15 @@ const Sound = (() => {
     water: ['bandpass', 1250, .5, .5, .23, .2, 0, 0],       // the home stream
     engine: ['lowpass', 200, .7, .16, .5, .5, 55, .035],     // something large, turning
     furnace: ['lowpass', 300, .7, .13, .7, .3, 58, .022],
+    ship: ['lowpass', 210, .8, .2, 3.1, .55, 73, .014],      // HELD.heard from here down: the merchant ship's two propellers
+    melt: ['bandpass', 620, .9, .34, 7.3, .45, 0, 0],        // metal running into the mould
+    haul: ['bandpass', 430, 2.6, .5, 2.4, .8, 82, .02],      // a loaded rope going over a wheel
+    line: ['bandpass', 760, 3, .5, 11, .22, 110, .02],       // the wheel singing on the cable he rides
+    skim: ['bandpass', 1050, .45, .3, .8, .3, 0, 0],         // cloud running past under him
   };
   const machines = []; let furnaceAt = null;
   // where() gives { x, y, z } or null, on() says whether it is running. Any file may add one: Sound.machine('belt', where, on, 12).
-  function machine(kind, where, on, range = 14, level = 1) { const m = { kind, where, on, range, level, now: 0 }; if (!VOICES[kind]) return null; machines.push(m); if (wind) build(m); return m; }
+  function machine(kind, where, on, range = 14, level = 1, quick = .35) { const m = { kind, where, on, range, level, quick, now: 0 }; if (!VOICES[kind]) return null; machines.push(m); if (wind) build(m); return m; }
   function build(m) {
     const [type, f, q, lv, rate, depth, low, lowLv] = VOICES[m.kind], fl = ctx.createBiquadFilter(), n = ctx.createGain(), beat = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); m.g = ctx.createGain(); m.g.gain.value = 0; m.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     fl.type = type; fl.frequency.value = f; fl.Q.value = q; n.gain.value = lv; beat.gain.value = 1 - depth / 2; l.frequency.value = rate; lg.gain.value = depth / 2; l.connect(lg); lg.connect(beat.gain); l.start();
@@ -142,8 +147,8 @@ const Sound = (() => {
   // left or right of where he looks; never fully to one side
   const side = p => { if (typeof camera === 'undefined' || !camera.matrixWorld) return 0; const e = camera.matrixWorld.elements, dx = p.x - hero.pos.x, dz = p.z - hero.pos.z, d = Math.hypot(dx, dz); return d < 1.5 ? 0 : Math.max(-.6, Math.min(.6, (dx * e[0] + dz * e[2]) / d * .6 * Math.min(1, d / 5))); };
   function machineLevels(now) {
-    for (const m of machines) { if (!m.g) continue; let v = 0, p = null; try { p = m.on() ? m.where() : null; if (p) v = near(p, m.range) * m.level * (state.play ? 1 : .5); } catch (e) { v = 0; }
-      if (v === 0 && m.now === 0) continue; m.g.gain.setTargetAtTime(v, now, .35); m.now = v; if (p && m.pan) m.pan.pan.setTargetAtTime(side(p), now, .2); }
+    for (const m of machines) { if (!m.g) continue; let v = 0, p = null; try { const on = m.on(); p = on ? m.where() : null; if (p) v = near(p, m.range) * m.level * (typeof on === 'number' ? on : 1) * (state.play ? 1 : .5); } /* on() may answer with a number: how strongly */ catch (e) { v = 0; }
+      if (v === 0 && m.now === 0) continue; m.g.gain.setTargetAtTime(v, now, m.quick); m.now = v; if (p && m.pan) m.pan.pan.setTargetAtTime(side(p), now, .2); }
   }
   machine('drill', () => ({ x: main.x - 9, z: main.z - 12, y: main.y + 1 }), () => typeof main !== 'undefined' && ST.drill && S.drill && drillHeld() < DRILL.cap, 15);
   machine('furnace', () => (furnaceAt = furnaceAt || stations.find(s => s.id === 'smelter')), () => typeof stations !== 'undefined' && ST.smelter !== 0 && S.smelt && S.smelt.length > 0, 16);
@@ -176,7 +181,8 @@ const Sound = (() => {
   /* ---------- the small sounds (replaces sfx() from game.js; same call, same names, plus 'deny' and 'build' which used to be silent) ---------- */
   let noiseBuf = null; const lastAt = {};
   // Measured (tests/mix.js): the music sits near -20 LUFS, and these used to be 11 to 32 below it, so a television would have swallowed them. The last three were too loud.
-  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7, v_small: 1.12, v_tool: .97, v_wings: .86, v_machine: 1.35, v_kit: 1.42, v_skye: 1.65, v_find: 1.08, v_step: 1.08, v_great: .9, m_move: 2.2, m_pick: 1.1, m_no: 1.4 };
+  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7, v_small: 1.12, v_tool: .97, v_wings: .86, v_machine: 1.35, v_kit: 1.42, v_skye: 1.65, v_find: 1.08, v_step: 1.08, v_great: .9, m_move: 2.2, m_pick: 1.1, m_no: 1.4,
+    n_snow: .42, n_board: .7, n_stone: .95, n_flump: .6, n_winch: 2.6, n_net: .9, n_creak: 2, n_tip: 2.6, n_quench: .22, n_straw: .9, n_breath: .6, n_knock: 1, n_split: .5, n_cloud: .6, n_lamp: 1.1, n_door: 1 };
   const ringing = []; // the long sounds still in the air, so a skipped moment can let them go
   const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4, sightold: 20, sightbirds: 5, sightlights: 20 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick', 'v_skye']); if (window.HELD && window.HELD.voices) GAP.m_no = .2; // OWN: these place the pitch themselves
   /* ---------- VOICES (HELD.voices): big things do not sound like small things. One 'fanfare' was asked for in 94 places; here it is sorted into
@@ -187,11 +193,20 @@ const Sound = (() => {
   const RANK = { v_small: 1, v_tool: 2, v_wings: 2, v_machine: 2, v_kit: 2, v_skye: 2, v_find: 2, v_step: 2, stage: 2, v_great: 3, project: 3, roadend: 4 }; // the greater one wins
   const LASTS = { v_small: .55, v_tool: 1.3, v_wings: 1.5, v_machine: 1.4, v_kit: .7, v_skye: 1.45, v_find: 1, v_step: 1.5, stage: 1, v_great: 1.7, project: 2.2, roadend: 3.5 }; // how long each keeps the floor; its last ring may go on under the next
   let floor = null; // the one that is sounding: { rank, until, out }
+  /* ---------- HEARD (HELD.heard): tonight's new things have their own small voices, each where it happens. This half is the placing and the limit;
+     the voices are the n_ cases in play(), and heardTick() further down listens to the other files, so they need no lines of their own. ---------- */
+  const NEW = !!(window.HELD && window.HELD.heard) && VOX, ON = []; let place = 0; // ON: when each sound now in the air ends
+  const LEN = { step: .08, ui: .06, tick: .3, pick: .1, clink: .12, hit: .2, drop: .13, coin: .3, break: .4, blast: .55, zip: .9, n_snow: .15, n_board: .1, n_stone: .07, n_winch: .05, n_breath: 3, n_door: 1.2, n_quench: .75, n_cloud: .8 };
+  // Never more than eight small sounds at once. Only the new ones ever wait; whatever the game already said is still said.
+  function busy(kind) { const t = ctx.currentTime; for (let i = ON.length - 1; i >= 0; i--) if (ON[i] <= t) ON.splice(i, 1); if (ON.length >= 8 && kind[1] === '_' && kind[0] === 'n') return true; ON.push(t + (LEN[kind] || .5)); return false; }
+  // Sound.at(kind, { x, y, z }, pitch, loudness, range): fades with distance, a little to the side it is on. Any file may call it.
+  function at(kind, p, pitch = 1, v = 1, range = 18) { if (!p || !ctx || typeof hero === 'undefined') return; const k = near(p, range) * v * (state.panel ? .5 : 1); if (k < .03) return; place = side(p); try { play(kind, pitch, k); } finally { place = 0; } }
   function play(kind, pitch = 1, v = 1) {
     if (v <= .01 || !ctx || vol() <= 0) return; if (ctx.state !== 'running') { wake(); return; } if (!started) begin();
+    if (NEW && busy(kind)) return;
     const t = ctx.currentTime; if (kind === 'wake') return; const rank = VOX ? RANK[kind] | 0 : 0; if (rank && floor && t < floor.until && rank < floor.rank) return; const key = kind + Math.round(pitch * 20); // chords (the same sound at several pitches at once) are allowed, the very same sound twice in one instant is not
     if (t - (lastAt[key] ?? -9) < (GAP[kind] || .045)) return; lastAt[key] = t; const P = OWN.has(kind) ? 1 : pitch;
-    const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1); out.connect(sfxBus); if (rank) { if (floor && t < floor.end) floor.out.gain.setTargetAtTime(0, t, .05); floor = { rank, kind, out, until: t + LASTS[kind], end: t + 6 }; } if (kind === 'roadend' || kind === 'still') { ringing.length = 0; ringing.push(out); } const j = rnd(.96, 1.04);
+    const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1); if (place && ctx.createStereoPanner) { const s = ctx.createStereoPanner(); s.pan.value = place; out.connect(s); s.connect(sfxBus); } else out.connect(sfxBus); if (rank) { if (floor && t < floor.end) floor.out.gain.setTargetAtTime(0, t, .05); floor = { rank, kind, out, until: t + LASTS[kind], end: t + 6 }; } if (kind === 'roadend' || kind === 'still') { ringing.length = 0; ringing.push(out); } const j = rnd(.96, 1.04);
     // tone(start pitch, seconds, shape, loudness, delay, slide to, attack)
     const tone = (f, d, type = 'sine', lv = .1, at = 0, slide = 1, att = .004) => { const o = ctx.createOscillator(), g = ctx.createGain(); f *= P; o.type = type; o.frequency.setValueAtTime(f, t + at); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(lv, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .03); };
     // noise(seconds, loudness, filter kind, pitch, delay, slide to): a slice of the one shared noise buffer, so nothing is allocated per sound
@@ -247,6 +262,23 @@ const Sound = (() => {
       case 'm_pick': noise(.03, .2, 'lowpass', 620, 0, .6); tone(392, .075, 'triangle', .05, 0, .82, .003); tone(196, .09, 'sine', .07, 0, .85, .003); break; // a warm knock
       case 'm_no': { const [f] = K(); tone(f(-5), .2, 'sine', .085, 0, 1, .014); tone(f(7), .12, 'sine', .012, 0, 1, .014); break; } // one soft low note
       case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break; // wings snapping open
+      // HELD.heard: the new things of this night. Short, low and dry, so that none of them sits where the music's tune is; the pitch asked for bends them all.
+      case 'n_snow': noise(.075, .55, 'bandpass', rnd(900, 1150), 0, .6, .9); noise(.09, .5, 'bandpass', rnd(1500, 1900), .045, .55, 1.3); noise(.1, .5, 'lowpass', 260, .01, .6); break; // a boot pressing snow together: two grains and a soft weight
+      case 'n_board': noise(.03, .5, 'bandpass', rnd(480, 600), 0, .7, 1.6); tone(rnd(128, 150), .1, 'triangle', .17, 0, .72); tone(rnd(300, 340), .045, 'sine', .05, 0, .8); break; // a plank with air under it
+      case 'n_stone': noise(.028, .6, 'bandpass', rnd(1150, 1500), 0, .75, 1.3); noise(.06, .5, 'lowpass', 330, 0, .6); break; // a heel on stone
+      case 'n_flump': noise(.3, .85, 'lowpass', 420, 0, .4); breath(.02, .42, .22, 700, 1300); break; // landing in snow
+      case 'n_winch': noise(.018, .3, 'bandpass', 1500, 0, .8, 3); tone(410 * j, .035, 'triangle', .05, 0, .8, .002); break; // one tooth of a ratchet
+      case 'n_net': breath(0, .5, .16, 380, 900); for (let i = 0; i < 4; i++) noise(.04, .2, 'bandpass', rnd(500, 800), .1 + i * .085, .7, 3); break; // ropes drawn together
+      case 'n_creak': { let at = 0; for (let i = 0; i < 6; i++) { const f = (170 + i * 11) * j; tone(f, .05, 'triangle', .055, at, 1.07, .008); noise(.035, .13, 'bandpass', f * 3.1, at, 1.1, 5); at += .05 + .02 * Math.sin(i * 1.3) + rnd(0, .012); } break; } // a rope or a beam taking weight: small slips, not a howl
+      case 'n_tip': tone(520 * j, .16, 'sine', .028, 0, 1.16, .03); tone(781 * j, .13, 'sine', .012, .03, 1.16, .03); noise(.05, .2, 'bandpass', 620, .16, .7, 2); break; // the crane arm on its pin
+      case 'n_quench': noise(.75, .3, 'highpass', 2600, 0, .8, .5); noise(.4, .3, 'bandpass', 900, .02, .5); break; // hot metal meets damp sand
+      case 'n_straw': for (let i = 0; i < 5; i++) noise(.05, .22, 'bandpass', rnd(1700, 2900), i * rnd(.045, .075), .7, 1.2); breath(0, .3, .1, 900, 1700); break;
+      case 'n_breath': breath(0, 1.25, .15, 260, 420); breath(1.55, 1.5, .11, 330, 230); break; // in, and out: he is asleep
+      case 'n_knock': noise(.05, .4, 'lowpass', 600, 0, .5); tone(112, .15, 'triangle', .19, 0, .7); tone(231, .06, 'sine', .05, 0, .8); break; // weight set down on wood
+      case 'n_split': noise(.02, .5, 'highpass', 2800); noise(.03, .3, 'bandpass', 2100, .055, .8, 2); for (let i = 0; i < 5; i++) tone((1320 + i * 330) * rnd(.95, 1.05), .16 + i * .03, 'sine', .026 - i * .003, .03 + i * .042, 1, .003); break; // a crystal letting go: the crack, then the small pieces
+      case 'n_cloud': breath(0, .8, .3, 420, 760); noise(.4, .12, 'lowpass', 380, .1, .6); break; // into a cloud, or out of it
+      case 'n_lamp': noise(.02, .2, 'bandpass', 2400, 0, .8, 2); breath(.03, .26, .1, 500, 900); tone(587, .7, 'sine', .035, .07, 1, .05); tone(880, .45, 'sine', .01, .09, 1, .05); break; // a wick catching
+      case 'n_door': { let at = 0; for (let i = 0; i < 9; i++) { const f = (98 + i * 5) * j; tone(f, .075, 'triangle', .07, at, 1.05, .01); noise(.05, .12, 'bandpass', f * 4, at, 1, 5); at += .07 + rnd(0, .02); } tone(74, .32, 'triangle', .2, at + .12, .75, .006); noise(.12, .4, 'lowpass', 420, at + .12, .5); break; } // heavy leaves on old hinges, and the stop
     }
   }
 
@@ -301,6 +333,47 @@ const Sound = (() => {
     if (best.kind === 'v_great') hush(3); const grown = best.kind === 'v_skye' && S.griffin && S.griffin.stage > 2; play(best.kind, grown ? .8 : 1, Math.min(1, best.v));
   }
   const log = [];
+
+  /* ---------- HEARD, the listening half: looks at the other files eight times a second and speaks when something in them has moved ---------- */
+  const V_ = (x, y, z) => ({ x, y, z }), seen_ = { pour: 9, hook: 0, stage: 0, tied: 0, bm: '', ph: '', rt: 0, breath: 0, cloud: null, act: '', creak: 0, vy: 0, g: true };
+  if (NEW) {
+    machine('ship', () => { const e = airship.matrixWorld.elements; return V_(e[12], e[13], e[14]); } /* where it was drawn: world.js puts it on its circle first and merchant.js moves it after */, () => typeof airship !== 'undefined', 38, 1);
+    let mouth = null; machine('melt', () => mouth, () => { const P = typeof pour !== 'undefined' && pour && pour.P; if (!P || P.t < .95 || P.t > 2.2) return false; const e = pour.root.matrixWorld.elements; mouth = V_(e[12], e[13] + 1, e[14]); return true; }, 16, 1.1, .09);
+    machine('haul', () => { const p = frostRoad.hoistUp.G.position; return V_(p.x, p.y, p.z); }, () => { const h = typeof frostRoad !== 'undefined' && frostRoad.hoistUp, a = h && h.act; return !!a && (a.k === 'run' && a.t > 1 || a.k === 'line' && a.t > .7 && a.t < 7 || a.k === 'd' && a.t < 3 || a.k === 'b' && a.t < 3.7); }, 34, .7, .2);
+    machine('line', () => hero.pos, () => !!state.zip, 9, 1, .12);
+    machine('skim', () => hero.pos, () => { const c = typeof cloudskim !== 'undefined' && cloudskim; return c && c.low > .05 ? c.low * Math.min(1, hero.vel.length() / 20) : false; }, 9, 1, .15);
+  }
+  // What he is walking on: snow, planks, dressed stone or (null) the plain ground the old step was made for.
+  const STONY = /^(frost|ruin|ember|quiet)/;
+  function under() {
+    let best = null, bh = -1e9; const p = hero.pos; for (const i of islands) { if (Math.abs(p.x - i.x) > i.R * 1.3 || Math.abs(p.z - i.z) > i.R * 1.3) continue; const h = i.at(p.x, p.z); if (h > bh && h < p.y + .5) { bh = h; best = i; } }
+    if (best && best !== under.isle) { under.isle = best; under.key = ''; for (const k in ISLES) if (ISLES[k] === best) { under.key = k; break; } } // looked up once for each island he steps on to
+    if (!best || p.y - bh > .14) return STONY.test(under.key || '') ? 'n_stone' : 'n_board'; return /^frost/.test(under.key) ? 'n_snow' : null;
+  }
+  // The old calls that now mean something of their own. True: it has been said.
+  function better(kind, pitch, v) {
+    if (kind === 'step' && pitch === undefined && v === undefined && hero.grounded) { const u = under(); if (!u) return false; play(u, rnd(.93, 1.07), rnd(.8, 1)); return true; }
+    if (kind === 'wings' && pitch === .7) { play('n_cloud', 1, Math.min(1, v * 2.6)); return true; } // cloudlets.js: he flies into one
+    if (kind === 'clink' && v === .9 && pitch > .5) play('n_split', Math.max(.8, Math.min(1.4, pitch)), .8); // minefeel.js: a singing rock has come apart; its two notes follow as before
+    return false;
+  }
+  function heardTick(now) {
+    const s = seen_, p = hero.pos; if (!state.play) { s.g = true; s.vy = 0; return; }
+    // landing in snow
+    if (hero.grounded && !s.g && s.vy < -5 && under() === 'n_snow') play('n_flump', 1, Math.min(1, -s.vy / 16)); s.g = hero.grounded; s.vy = hero.grounded ? 0 : hero.vel.y;
+    // the smelter's crane: the arm swings, the metal runs (above), the bar is quenched
+    if (typeof pour !== 'undefined' && pour) { const t = pour.P ? pour.P.t : 9, e = pour.root.matrixWorld.elements, w = V_(e[12], e[13] + 1, e[14]); if (t < 1 && s.pour >= 1) at('n_tip', w, 1, .9, 15); if (t >= 2.2 && t < 3 && s.pour < 2.2) at('n_quench', w, 1, .8, 15); if (t >= 2.7 && t < 9 && s.pour < 2.7) at('n_tip', w, .84, .7, 15); s.pour = t; }
+    // the merchant ship: teeth of the winch while the hook runs, the net closing, the ropes taking the load
+    const M = window.Merchant, leg = M && M.leg; if (leg && M.hook && M.hook.on) { const L = M.hook.L, d = M.deck; if (Math.abs(L - s.hook) > .22) { at('n_winch', V_(d.x, d.y + 2, d.z), L > s.hook ? 1 : .8, .9, 34); s.hook = L; } if (leg.stage !== s.stage) { if (leg.stage === 2) at('n_net', d, 1, 1, 30); if (leg.stage === 3) at('n_creak', V_(d.x, d.y + 2, d.z), .8, 1, 30); s.stage = leg.stage; } } else s.stage = 0;
+    // the barge: ropes made fast over the load, and the hull settling beside him
+    if (typeof cargo !== 'undefined' && cargo && typeof skiff !== 'undefined' && S.barge) { const q = skiff.grp.position, y = cargo.tied > .5 ? 1 : 0, m = S.barge.mode; if (y && !s.tied) at('n_creak', q, 1.15, .8, 18); s.tied = y; if (m !== s.bm) { if (s.bm && (m === 'wait' || m === 'home')) at('n_knock', q, .8, .9, 20); s.bm = m; } }
+    // Skye's own place: his weight on the beam, the straw as he turns round in it, and his breath when he sleeps
+    if (typeof roost !== 'undefined' && roost && roost.up) { const r = roost.r, a = roost.at, on = r.on ? r.ph : ''; if (on !== s.ph) { if (on === 'land') at('n_knock', a, 1.1, .9, 20); if (on === 'lie' && s.ph === 'turn') at('n_straw', a, .8, 1, 14); s.ph = on; s.rt = now; } if (on === 'turn' && now - s.rt > .7) { s.rt = now; at('n_straw', a, rnd(.9, 1.1), .7, 14); } if (on === 'lie' && r.asleep && now - s.breath > 4.4) { s.breath = now; at('n_breath', a, 1, .8, 8); } }
+    // out of a small cloud again
+    const c = window.cloudlets && window.cloudlets.inside; if (!c && s.cloud && hero.glide > .5) play('n_cloud', 1.25, .28); s.cloud = c || null;
+    // the hoist on the crown: timber and rope while it works
+    const h = typeof frostRoad !== 'undefined' && frostRoad.hoistUp, ac = h && h.act; if (ac) { if (now > s.creak) { s.creak = now + rnd(1.1, 1.9); at('n_creak', h.G.position, rnd(.7, .9), .8, 34); } }
+  }
   // Menus: a tick for moving, a knock for choosing, one low note for "not yet". Which it is follows from the press and what came of it.
   let press = null, spoke = false, told = false;
   function menuVoices() {
@@ -340,12 +413,12 @@ const Sound = (() => {
       wind.g.gain.setTargetAtTime((.055 + high * .03 + air * .05) * menu * still, now, .6); wind.lo.frequency.setTargetAtTime(480 + high * 260 + air * 500, now, .5);
       wind.hg.gain.setTargetAtTime(air * air * .2, now, .25); wind.hi.frequency.setTargetAtTime(700 + air * 1300, now, .3);
     }
-    if (wind && typeof hero !== 'undefined' && typeof S !== 'undefined' && S) { machineLevels(now); engineTicks(now); ends = roadEnds(); if (VOX && !asks) remember(); }
+    if (wind && typeof hero !== 'undefined' && typeof S !== 'undefined' && S) { machineLevels(now); engineTicks(now); if (NEW) heardTick(now); ends = roadEnds(); if (VOX && !asks) remember(); }
   }
 
   /* ---------- wiring into the game ---------- */
   make();
-  if (ctx && typeof sfx === 'function') { const old = sfx; sfx = (kind, pitch, v) => { try { if (typeof S === 'undefined' || !S || S.settings.sound === false) return; if (VOX && ctx.state === 'running' && started && voiced(kind, pitch, v)) return; if (kind === 'fanfare' && (pitch === undefined || pitch === 1) && ctx.state === 'running' && started) return big(pitch, v); if (kind === 'ding' && pitch === 1 && v <= .4) kind = 'bar'; /* only a finished bar asks for this */ play(kind, pitch, v); } catch (e) { } }; sfx.old = old; }
+  if (ctx && typeof sfx === 'function') { const old = sfx; sfx = (kind, pitch, v) => { try { if (typeof S === 'undefined' || !S || S.settings.sound === false) return; if (NEW && ctx.state === 'running' && started && better(kind, pitch, v)) return; if (VOX && ctx.state === 'running' && started && voiced(kind, pitch, v)) return; if (kind === 'fanfare' && (pitch === undefined || pitch === 1) && ctx.state === 'running' && started) return big(pitch, v); if (kind === 'ding' && pitch === 1 && v <= .4) kind = 'bar'; /* only a finished bar asks for this */ play(kind, pitch, v); } catch (e) { } }; sfx.old = old; }
   if (ctx && typeof tick !== 'undefined') {
     const old = tick.findIndex(f => String(f).includes('next = now + 7')); if (old >= 0) tick.splice(old, 1); // the old chord loop in game.js
     tick.push(frame);
@@ -373,5 +446,5 @@ const Sound = (() => {
       return p;
     };
   }
-  return { heard: lastAt, sortOut, log, get floor() { return floor; }, KEYS, RANK, windNow: () => wind ? wind.hg.gain.value : 0, SKIES, ENDING, ROADS, machine, machines, writeEnding, hush, get ending() { return endStep; }, play, findSky, writeBar, musicChain, applyVolume, get ctx() { return ctx; }, get sky() { return sky; }, get started() { return started; }, state: () => ({ ctx: ctx && ctx.state, started, sky, step, nextBar, vol: vol(), musVol: musVol() }) };
+  return { at, under, on: ON, NEW, heard: lastAt, sortOut, log, get floor() { return floor; }, KEYS, RANK, windNow: () => wind ? wind.hg.gain.value : 0, SKIES, ENDING, ROADS, machine, machines, writeEnding, hush, get ending() { return endStep; }, play, findSky, writeBar, musicChain, applyVolume, get ctx() { return ctx; }, get sky() { return sky; }, get started() { return started; }, state: () => ({ ctx: ctx && ctx.state, started, sky, step, nextBar, vol: vol(), musVol: musVol() }) };
 })();
