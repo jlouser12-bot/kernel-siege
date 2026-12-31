@@ -1,0 +1,18 @@
+ 
+
+
+
+const OverBank = (() => {
+  if (!(window.HELD && HELD.overbank)) return null;
+  const o = { on: 1, up: 0, v: 0, to: 0, n: 0, hold: 0 }, CH = .8, ROOM = .5, STEEP = 1.7, F = [.12, .2, .3, .42, .55, .7, .85, 1];
+  const active = () => o.on && state.play && !state.panel && !state.ride && !state.zip && !state.skiff && !state.launch && !state.falling && (state.blend === undefined || state.blend >= 1) && (hero.glide || 0) < .2 && !(hero.dive > .1) && !(typeof LineRide !== 'undefined' && LineRide && LineRide.on);
+   
+  function need(c) { const cy = look.y + CH, dx = c.x - look.x, dz = c.z - look.z, h = Math.hypot(dx, dz), dy = c.y - cy; if (h < 1) return 0; let up = 0;
+    for (const f of F) { const x = look.x + dx * f, z = look.z + dz * f, ly = cy + dy * f; let g = groundAt(x, z, Math.max(ly, look.y) + 2.6); if (g > ly) { const l = groundAt(x, z, ly); if (l > look.y - 6) g = l; }   const q = (g + ROOM - cy) / f - dy; if (q > up) up = q; }
+    return clamp(up, 0, Math.max(0, h * STEEP - dy)); }
+  const mc = moveCamera; moveCamera = function (dt, t) { mc(dt, t); if (!active() || camPit() < -.12) { o.up = o.v = o.to = 0; return; }
+    try { const c = camera.position; if ((o.n = (o.n + 1) % 2) === 0 || dt > .05) { const q = need(c); if (q >= o.to - .05) { o.to = q; o.hold = 1.2; } else if ((o.hold -= dt * 2) <= 0) o.to = q; }  
+      const k = o.to > o.up ? 5 : 2.2, a = (o.to - o.up) * k * k - 2 * k * o.v; o.v = clamp(o.v + clamp(a, -30, 30) * Math.min(dt, .05), -2, 5); o.up = Math.max(0, o.up + o.v * Math.min(dt, .05)); if (!o.to && o.up < .004) { o.up = o.v = 0; return; }
+      c.y += o.up; const s = Math.min(1, o.up / .8); aim.y = lerp(aim.y, look.y + 1.35, s); camera.lookAt(aim); } catch (e) { o.on = 0; console.error('overbank', e); } };
+  o.need = need; return o;
+})();

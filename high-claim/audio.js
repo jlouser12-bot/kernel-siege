@@ -397,7 +397,7 @@ const Sound = (() => {
   }
 
    
-  function frame(tm, dt) { if (ctx && started && wanted() !== setTo) applyVolume(true);  
+  let askAt = 0; function frame(tm, dt) { hidden = !!document.hidden;   if (started && ctx.state !== 'running' && tm > askAt) { askAt = tm + 2; wake(); } if (ctx && started && wanted() !== setTo) applyVolume(true);  
     if (!ctx) return; if (ctx.state !== 'running') { slow += dt; if (slow > 1.5) { slow = 0; wake(); } return; } if (!started) begin();
     const now = ctx.currentTime;
     if (typeof hero !== 'undefined') { const gl = hero.glide > .5; if (gl && !wasGlide && state.play) play('wings'); wasGlide = gl; }
@@ -413,12 +413,18 @@ const Sound = (() => {
     }
     slow += dt; if (slow < .125) return; slow = 0;
     if (typeof hero !== 'undefined' && wind) {
-      const air = hero.grounded ? 0 : Math.min(1, Math.max(0, (hero.vel.length() - 5) / 22)), high = Math.min(1, Math.max(0, hero.pos.y / 300)), menu = state.play ? 1 : .5, still = 1 - .4 * nightAmt();  
+      const pace = trueSpeed(now), air = pace < 0 ? (hero.grounded ? 0 : Math.min(1, Math.max(0, (hero.vel.length() - 5) / 22))) : Math.min(1, Math.max(0, (pace - 5) / 22)), fast = Math.min(1, Math.max(0, (pace - 27) / 16)), high = Math.min(1, Math.max(0, hero.pos.y / 300)), menu = state.play ? 1 : .5, still = 1 - .4 * nightAmt();  
       const sw = hero.airSwell || 0;   wind.g.gain.setTargetAtTime((.055 + high * .03 + air * .05 + sw * .045) * menu * still, now, .6); wind.lo.frequency.setTargetAtTime(480 + high * 260 + air * 500 + sw * 240, now, .5);
-      wind.hg.gain.setTargetAtTime(air * air * .2 + sw * .03, now, .25); wind.hi.frequency.setTargetAtTime(700 + air * 1300, now, .3);
+      wind.hg.gain.setTargetAtTime(air * air * .2 + fast * .05 + sw * .03, now, .25); wind.hi.frequency.setTargetAtTime(700 + air * 1300 + fast * 600, now, .3);
     }
     if (wind && typeof hero !== 'undefined' && typeof S !== 'undefined' && S) { machineLevels(now); engineTicks(now); if (NEW) heardTick(now); ends = roadEnds(); if (VOX && !asks) remember(); }
   }
+
+   
+
+  const wp = { x: 0, y: 0, z: 0, t: -1, v: 0 };
+  function trueSpeed(now) { if (!(window.HELD && HELD.windspeed)) return -1; const p = hero.pos, dt = now - wp.t, d = Math.hypot(p.x - wp.x, p.y - wp.y, p.z - wp.z), v = dt > .02 && dt < .6 ? d / dt : 0; wp.x = p.x; wp.y = p.y; wp.z = p.z; wp.t = now;
+    if (hero.grounded && !state.zip && !state.frostMove || state.falling || state.panel) return wp.v = 0; if (v > 90) return wp.v;   return wp.v += ((state.zip ? v * .85 : v) - wp.v) * .6; }
 
    
   make();

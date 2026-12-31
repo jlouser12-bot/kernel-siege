@@ -33,10 +33,10 @@ const firstHour = (() => {
         if (plot) { const u = homePlot.cur.u, c = (u.coin || 0) - S.coin; return 'The pegs and the first stones by your yard are for an observatory. ' + (!has(u.mats) ? 'Its pallets fill as you save.' : c > 0 ? `You have the metal, and are ${c.toLocaleString('en-US')} coin short.` : 'You have all that its first part takes.'); }
         if (!(upT - sawT < 45 && yard.atHome()) && !(nearestStation()?.id === 'bench' && upT > LATE)) return ''; const u = UPGRADES.find(x => x.id === 'g_scope1'); if (!u || !trackView('project').some(v => v.u === u && v.state === 'next') || !has(u.mats)) return '';
         const c = (u.coin || 0) - S.coin; if (c > 0 && spareCoin() < c) return ''; return 'New under Great works: an observatory, in three parts. ' + (c > 0 ? `You are ${c.toLocaleString('en-US')} coin short of the first, and the trade post buys spare bars.` : 'You have all that the first part takes.'); } },
-    { id: 'outpost', over: () => typeof outposts === 'undefined' || !outposts || S.stats.outposts > 0 || !!S.seen.outpost,
-      line: at => { const sky = Object.keys(SKY).find(k => at.startsWith(k)); if (!sky || !SKY[sky]() || !(fh().said.pot || STEPS[1].over())) return ''; const p = hero.pos; let n = null, d = 1e9; for (const q of nodes) { if (q.isle !== at || !q.alive || !outposts.ORES[q.type] || !outposts.ORES[q.type].ok() || !nodeOpen(q)) continue; const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < d) { d = e; n = q; } } if (!n) return '';
+    { id: 'outpost2', over: () => typeof outposts === 'undefined' || !outposts || S.stats.outposts > 0 || !!S.seen.outpost2,
+      line: at => { const sky = Object.keys(SKY).find(k => at.startsWith(k)); if (!sky || !SKY[sky]() || !(fh().said.pot || STEPS[1].over())) return ''; const p = hero.pos; let n = null, d = 1e9; for (const q of nodes) { if (q.isle !== at || !q.alive || !outposts.ORES[q.type] || !outposts.ORES[q.type].ok() || !nodeOpen(q) || have(q.d.item) > 150) continue; const e = Math.hypot(q.x - p.x, q.z - p.z); if (e < d) { d = e; n = q; } } if (!n) return '';
         const len = Math.hypot(p.x - main.x, p.y - main.y, p.z - main.z) * 1.2; if (!has(add(outposts.DRILL.cost, { iron: Math.ceil(len / 5), tin: Math.ceil(len / 20) }))) return '';  
-        return `A drill of your own could work the ${low(n.d.item)} on this island. Stand beside a rock of it and press ${pack()}.`; }, said: () => { S.seen.outpost = 1; } },
+        return `A drill of your own could work the ${low(n.d.item)} on this island. Stand beside a rock of it and press ${pack()}.`; }, said: () => { S.seen.outpost = S.seen.outpost2 = 1; } },
   ];
 
    

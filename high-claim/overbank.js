@@ -10,9 +10,9 @@ const OverBank = (() => {
   function need(c) { const cy = look.y + CH, dx = c.x - look.x, dz = c.z - look.z, h = Math.hypot(dx, dz), dy = c.y - cy; if (h < 1) return 0; let up = 0;
     for (const f of F) { const x = look.x + dx * f, z = look.z + dz * f, ly = cy + dy * f; let g = groundAt(x, z, Math.max(ly, look.y) + 2.6); if (g > ly) { const l = groundAt(x, z, ly); if (l > look.y - 6) g = l; }   const q = (g + ROOM - cy) / f - dy; if (q > up) up = q; }
     return clamp(up, 0, Math.max(0, h * STEEP - dy)); }
-  const mc = moveCamera; moveCamera = function (dt, t) { mc(dt, t); if (!active() || camPit() < -.12) { o.up = o.v = o.to = 0; return; }
-    try { const c = camera.position; if ((o.n = (o.n + 1) % 2) === 0 || dt > .05) { const q = need(c); if (q >= o.to - .05) { o.to = q; o.hold = 1.2; } else if ((o.hold -= dt * 2) <= 0) o.to = q; }  
-      const k = o.to > o.up ? 5 : 2.2, a = (o.to - o.up) * k * k - 2 * k * o.v; o.v = clamp(o.v + clamp(a, -30, 30) * Math.min(dt, .05), -2, 5); o.up = Math.max(0, o.up + o.v * Math.min(dt, .05)); if (!o.to && o.up < .004) { o.up = o.v = 0; return; }
+  const mc = moveCamera; moveCamera = function (dt, t) { mc(dt, t); const act = active() && camPit() >= -.12; if (!act && (o.up < .01 || !state.play || state.ride || state.zip || state.skiff || state.launch || state.falling || (state.blend !== undefined && state.blend < 1))) { o.up = o.v = o.to = 0; return; }  
+    try { const c = camera.position; if (!act) o.to = 0; else if ((o.n = (o.n + 1) % 2) === 0 || dt > .05) { const q = need(c); if (q >= o.to - .05) { o.to = q; o.hold = 1.2; } else if ((o.hold -= dt * 2) <= 0) o.to = q; }  
+      const air = !hero.grounded && hero.vel.y < -3, k = o.to > o.up ? air ? 10 : 5 : 2.2, a = (o.to - o.up) * k * k - 2 * k * o.v; o.v = clamp(o.v + clamp(a, -30, air ? 120 : 30) * Math.min(dt, .05), -2, air ? 16 : 5); o.up = Math.max(0, o.up + o.v * Math.min(dt, .05)); if (!o.to && o.up < .004) { o.up = o.v = 0; return; }
       c.y += o.up; const s = Math.min(1, o.up / .8); aim.y = lerp(aim.y, look.y + 1.35, s); camera.lookAt(aim); } catch (e) { o.on = 0; console.error('overbank', e); } };
   o.need = need; return o;
 })();

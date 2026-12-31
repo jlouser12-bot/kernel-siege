@@ -120,6 +120,8 @@ span.mi.empty { border-radius: 50%; border: 2px dashed #ffffff40; box-sizing: bo
 .play #goal { opacity: .9 } #goal .chip { font-size: 1em; padding: .05em .5em .05em .15em; margin: .15em .25em 0 0; border-width: 1px } #goal img.mi { width: 1.3em; height: 1.3em }
 #goal:empty { display: none }
 
+.play #goal:not(.one) { font-size: max(15px, 1em); max-width: 46vw; opacity: 1; background: #2a1f3dc8; border-radius: .6em; padding: .35em .75em }
+
 #panel.k-catalog { width: min(88vw, 60em); max-height: 90vh }
 .row.done { padding: .15em .9em; background: #ffffff08 } .k-catalog .row.done img.pv { width: 2.6em; height: 2.6em; margin: 0 } .row.done small { display: none } .row.done .r { font-size: .75em; opacity: .7 }
 .k-catalog .row img.pv { width: 5.2em; height: 5.2em }

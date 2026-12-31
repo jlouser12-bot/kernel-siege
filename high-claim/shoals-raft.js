@@ -9,6 +9,7 @@ if (window.SH) SH.raft = (() => {
   const done = () => !!Sv().done, mended = () => !!(S && S.shoal && S.shoal.a && S.shoal.a.raft);
   SH.live.a = true;
   const stops = [hub, I[1], I[2], I[3], I[4], I[5], I[6], I[7]];
+  const NL = !!(window.HELD && window.HELD.nolockfar);  
   const smooth01 = e => { e = clamp(e); return e * e * (3 - 2 * e); };
 
    
@@ -19,7 +20,7 @@ if (window.SH) SH.raft = (() => {
     P.push(paint(move(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([0, 2.75, -1.5, 0, 2.45, -1.5, -.9, 2.6, -1.62, 0, 2.45, -1.5, 0, 2.75, -1.5, -.9, 2.6, -1.62], 3)), 0, 0, 0), K.red));
     for (const [x, z] of [[1.3, -.9], [-1.4, -.5]]) P.push(paint(move(new T.BoxGeometry(.5, .4, .5), x, .4, z, 0, x, 0), SH.woodFn)); return merge(P); })();
   const raft = new T.Mesh(raftG, mat); raft.castShadow = true; raft.visible = false; SH.grp.add(raft); SH.follow(raft, raft.position, 260);
-  const deck = L6.deck({ x: 0, y: -99, z: 0, r: RR - .15, on: false }), vel = V3(), home = V3(), tmp = V3(); let yawR = 0, call = null, told = 0, now = 0;
+  const deck = L6.deck({ x: 0, y: -99, z: 0, r: RR - .15, on: false }), vel = V3(), home = V3(), tmp = V3(), round = V3(); let yawR = 0, call = null, told = 0, now = 0;
    
   const berth = (isl, tx, tz) => { const p = SH.rim(isl, tx, tz, .6), d = Math.hypot(tx - isl.x, tz - isl.z); p.x += (tx - isl.x) / d * (RR - .3); p.z += (tz - isl.z) / d * (RR - .3); return p; };
   home.copy(berth(hub, I[1].x, I[1].z));
@@ -49,10 +50,10 @@ if (window.SH) SH.raft = (() => {
   const place = (x, z) => { deck.x = x; deck.z = z; };
   let dip = 0, dipV = 0;
   tick.push((t, dt) => { if (!S || !SH.open()) { raft.visible = false; deck.on = false; mL.count = mR.count = mLamp.count = 0; return; } now += dt; const sv = Sv(), hp = hero.pos;
-    if (deck.y < -90) { place(sv.x === undefined ? home.x : sv.x, sv.z === undefined ? home.z : sv.z); }
+    if (deck.y < -90) { if (NL && sv.x !== undefined && !(Number.isFinite(sv.x) && Number.isFinite(sv.z) && SH.inZone(sv.x, sv.z))) { delete sv.x; delete sv.z; } place(sv.x === undefined ? home.x : sv.x, sv.z === undefined ? home.z : sv.z); }
     raft.visible = true; deck.on = mended(); const on = deck.on && L6.onDeck(deck);
     if (dt > 0 && state.play) {
-      if (call) { tmp.set(call.x - deck.x, 0, call.z - deck.z); const d = tmp.length(); if (d < .3 || on) { call = null; vel.set(0, 0, 0); } else { tmp.multiplyScalar(Math.min(9, d * 1.2 + .6) / d); vel.lerp(tmp, 1 - Math.exp(-3 * dt)); } }
+      if (call) { tmp.set(call.x - deck.x, 0, call.z - deck.z); const d = tmp.length(); if (d < .3 || on) { call = null; vel.set(0, 0, 0); } else { tmp.multiplyScalar(Math.min(9, d * 1.2 + .6) / d); vel.lerp(tmp, 1 - Math.exp(-3 * dt)); if (NL) {   call.t = (call.t || 0) + dt; if (!call.max) call.max = d / 9 * 2.5 + 15; if (call.t > call.max) call.free = true; if (!(d > call.best - .5)) { call.best = d; call.still = 0; } else if ((call.still += dt) > 1.2) call.go = true; const w = call.go && !call.free && shore(deck.x, deck.z, round); if (w && w.e < RR + 1.6 && tmp.x * round.x + tmp.z * round.z < .1) { if (call.isl !== w.isl) { call.isl = w.isl; call.sd = tmp.x * -round.z + tmp.z * round.x < 0 ? -1 : 1; } vel.set(-round.z * call.sd * 7, 0, round.x * call.sd * 7); } else if (call.go) { call.go = false; call.best = d; call.still = 0; } } } }
       else if (on) { const ox = hp.x - deck.x, oz = hp.z - deck.z, o = Math.hypot(ox, oz); if (o > .4) { const a = (o - .4) * 3.4; vel.x += ox / o * a * dt; vel.z += oz / o * a * dt; } vel.multiplyScalar(Math.exp(-(o > .4 ? .35 : 1.6) * dt)); const sp = vel.length(); if (sp > 6.5) vel.multiplyScalar(6.5 / sp);
         if (!sv.sailed && sp > 1) { sv.sailed = 1; Save.dirty = true; } }
       else vel.multiplyScalar(Math.exp(-1.2 * dt));
@@ -61,10 +62,10 @@ if (window.SH) SH.raft = (() => {
         const wx = deck.x - whirl.x, wz = deck.z - whirl.z, wd = Math.hypot(wx, wz); if (wd < whirl.r && wd > .5) { const k = (1 - wd / whirl.r) * 3.2; vel.x += (-wz / wd * 1.0 - wx / wd * .45) * k * dt; vel.z += (wx / wd * 1.0 - wz / wd * .45) * k * dt; } }
       let nx = deck.x + vel.x * dt, nz = deck.z + vel.z * dt;
        
-      const sh = shore(nx, nz, tmp); if (sh && sh.e < RR - .9) { const push = RR - .9 - sh.e;    
+      const free = !!(call && call.free), sh = free ? null : shore(nx, nz, tmp); if (sh && sh.e < RR - .9) { const push = RR - .9 - sh.e;    
         nx += tmp.x * push; nz += tmp.z * push; const vn = vel.x * tmp.x + vel.z * tmp.z; if (vn < 0) { vel.x -= tmp.x * vn; vel.z -= tmp.z * vn; } }
-      for (const L of legs) for (const s of L.stacks) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz); if (d < s.r + RR) { nx = s.x + dx / d * (s.r + RR); nz = s.z + dz / d * (s.r + RR); const vn = (vel.x * dx + vel.z * dz) / d; if (vn < 0) { vel.x -= dx / d * vn * 1.4; vel.z -= dz / d * vn * 1.4; sfx('drop', .6, .4); } } }
-      if (!SH.inZone(nx, nz)) { nx = deck.x; nz = deck.z; vel.set(0, 0, 0); }
+      if (!free) for (const L of legs) for (const s of L.stacks) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz); if (d < s.r + RR) { nx = s.x + dx / d * (s.r + RR); nz = s.z + dz / d * (s.r + RR); const vn = (vel.x * dx + vel.z * dz) / d; if (vn < 0) { vel.x -= dx / d * vn * 1.4; vel.z -= dz / d * vn * 1.4; sfx('drop', .6, .4); } } }
+      if (!free && !SH.inZone(nx, nz)) { nx = deck.x; nz = deck.z; vel.set(0, 0, 0); }
        
       if (on) for (const L of legs) { if (Math.abs(deck.x - L.mid.x) + Math.abs(deck.z - L.mid.z) > L.len) continue; L.gates.forEach((g, gi) => { const rx = nx - g.c.x, rz = nz - g.c.z, s = rx * g.dir.x + rz * g.dir.z, l = rx * g.n.x + rz * g.n.z, side = s > 0 ? 1 : -1; if (g.side && side !== g.side && Math.abs(l) < g.w && !lit(L.k, gi)) { sv['g' + L.k] = (sv['g' + L.k] | 0) | 1 << gi; Save.dirty = true; sfx('ding', .9 + gi * .12, .8);
             if (charted(L.k)) { Save.tick('big'); UI.bump(); sfx('fanfare', 1.1, .6); toast(L.k === 6 ? 'The last stretch is charted. Every lamp on the Reed channel is burning, all the way back to the hub.' : `That stretch is charted: all three pairs lit. ${6 - L.k} more to the end of the channel.`, 6500); } } g.side = Math.abs(l) < g.w + 3 ? side : 0; }); }
@@ -91,11 +92,11 @@ if (window.SH) SH.raft = (() => {
 
    
   { const [x, y, z] = SH.post(hub, 3.2, 7.2, 1.4);
-    stations.push({ id: 'shraft', name: 'A reed raft, half sunk', x, z, y, r: 2.4, hidden: () => !SH.open() || mended(), prompt: () => 'Look at the raft', use: () => { if (have('glowsilk') < 4 || have('bronze') < 4) { sfx('deny'); toast(`A round raft of bundled reed lies off the rim here, low in the cloud, its bindings rotted through and its lamp gone. 4 lengths of glowsilk would bind it and 4 bronze bars would make a lamp. You have ${have('glowsilk')} and ${have('bronze')}.`, 10000); return; } take('glowsilk', 4); take('bronze', 4); Sv().raft = 1; Save.tick('big'); UI.bump(); sfx('build'); toast('You bind the bundles tight and hang the lamp. The raft lifts in the cloud like something waking up. There are buoys out there, in pairs, leading away south-east. Step aboard.', 9000); } }); }
+    stations.push({ id: 'shraft', name: 'A reed raft, half sunk', x, z, y, r: 2.4, hidden: () => !SH.open() || mended(), prompt: () => 'Look at the raft', use: () => { if (have('glowsilk') < 4 || have('bronze') < 4) { if (farPour.go('raft', { glowsilk: 4, bronze: 4 })) return; sfx('deny'); toast(`A round raft of bundled reed lies off the rim here, low in the cloud, its bindings rotted through and its lamp gone. 4 lengths of glowsilk would bind it and 4 bronze bars would make a lamp. You have ${have('glowsilk')} and ${have('bronze')}.${farPour.say('raft', { glowsilk: 4, bronze: 4 })}`, 10000); return; } take('glowsilk', 4); take('bronze', 4); Sv().raft = 1; Save.tick('big'); UI.bump(); sfx('build'); toast('You bind the bundles tight and hang the lamp. The raft lifts in the cloud like something waking up. There are buoys out there, in pairs, leading away south-east. Step aboard.', 9000); } }); }
    
   stops.forEach((isl, k) => { const to = stops[k + 1] || stops[k - 1], b = berth(isl, to.x, to.z), back = SH.rim(isl, to.x, to.z, 2.4), lx = back.x - isl.x + (k ? 1.4 : -1.6), lz = back.z - isl.z + 1.2, [x, y, z] = SH.at(isl, lx, lz);
     isl.props.push(paint(move(CYL(.08, .1, 1.9, 6), x, y + .95, z), SH.woodFn), paint(move(new T.BoxGeometry(.6, .06, .06), x + .25, y + 1.85, z), SH.woodFn), paint(move(new T.CylinderGeometry(.08, .2, .28, 8, 1, true), x + .5, y + 1.6, z), K.brass)); colliders.push({ x, z, r: .25, y0: y - 1, y1: y + 1.9 });
-    stations.push({ id: 'shbell' + k, name: 'A raft bell', x, z, y, r: 1.8, hidden: () => !SH.open() || !mended() || Math.hypot(deck.x - b.x, deck.z - b.z) < 9 || !!call, prompt: () => 'Ring for the raft', use: () => { call = { x: b.x, z: b.z }; sfx('ding', .6, 1); toast('The bell carries a long way over cloud. The raft is coming.', 3500); } }); });
+    stations.push({ id: 'shbell' + k, name: 'A raft bell', x, z, y, r: 1.8, hidden: () => !SH.open() || !mended() || Math.hypot(deck.x - b.x, deck.z - b.z) < (NL ? 3.5 : 9) || (NL ? !!call && call.k === k : !!call), prompt: () => 'Ring for the raft', use: () => { call = { x: b.x, z: b.z, k }; sfx('ding', .6, 1); toast('The bell carries a long way over cloud. The raft is coming.', 3500); } }); });
 
    
   SH.board(I[2], -2.5, -3, .6, 'shab2', 'A painted board', 'Painted: a raft, and wavy lines pushing it sideways. Under it: "The cloud runs across the channel here. Lean into it before it has you. M."');
@@ -106,6 +107,11 @@ if (window.SH) SH.raft = (() => {
    
   { const [x, y, z] = SH.at(sideI, .3, -.5); sideI.props.push(paint(move(new T.BoxGeometry(.8, .5, .55), x, y + .3, z, 0, -.5, 0), SH.woodFn), paint(move(new T.BoxGeometry(.84, .1, .6), x, y + .58, z, 0, -.5, 0), K.woodD)); colliders.push({ x, z, r: .6, y0: y - 1, y1: y + .7 });
     stations.push({ id: 'shacache', name: 'A sea chest', x: x - 1.1, z: z + .4, y, r: 2, hidden: () => !SH.open(), prompt: () => Sv().cache ? 'Read the lid again' : 'Open the chest', use: () => { const sv = Sv(); if (!sv.cache) { sv.cache = 1; give(S.stock, 'glowsilk', 8); give(S.stock, 'cloudsteel', 4); S.coin += 800; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('8 lengths of glowsilk, 4 cloudsteel bars and 800 coin. Burnt into the lid: "Nobody comes out here by accident. Well steered. M."', 9000); } }); }
+
+  if (NL) {  
+    const isl = sideI, to = stops.reduce((a, b) => Math.hypot(b.x - isl.x, b.z - isl.z) < Math.hypot(a.x - isl.x, a.z - isl.z) ? b : a), b = berth(isl, to.x, to.z), back = SH.rim(isl, to.x, to.z, 2.2), [x, y, z] = SH.at(isl, back.x - isl.x, back.z - isl.z);
+    isl.props.push(paint(move(CYL(.08, .1, 1.9, 6), x, y + .95, z), SH.woodFn), paint(move(new T.BoxGeometry(.6, .06, .06), x + .25, y + 1.85, z), SH.woodFn), paint(move(new T.CylinderGeometry(.08, .2, .28, 8, 1, true), x + .5, y + 1.6, z), K.brass)); colliders.push({ x, z, r: .25, y0: y - 1, y1: y + 1.9 });
+    stations.push({ id: 'shbell8', name: 'A raft bell', x, z, y, r: 1.8, hidden: () => !SH.open() || !mended() || Math.hypot(deck.x - b.x, deck.z - b.z) < 3.5 || !!call && call.k === 8, prompt: () => 'Ring for the raft', use: () => { call = { x: b.x, z: b.z, k: 8 }; sfx('ding', .6, 1); toast('The bell carries a long way over cloud. The raft is coming.', 3500); } }); }
 
    
   L6.item('tidewood', { name: 'Tidewood', price: 1100, color: '#c9cdd2', natural: true }, merge([move(CYL(.09, .11, .44, 7), 0, 0, 0, 0, 0, 1.5708), move(CYL(.04, .05, .2, 5), .05, .12, 0, 0, 0, .5), move(TOR(.1, .02, 4, 8), -.1, 0, 0, 0, 1.5708, 0)]));
@@ -120,5 +126,5 @@ if (window.SH) SH.raft = (() => {
   L6.upgrades('n_cable7', [{ id: 'n_driftline', track: 'network', name: 'Driftyard line', desc: 'A cable from the second hub isle of the Shoals out to the Driftyard at the end of the Reed channel. The raft stays where you left it.', mats: { tidewood: 4, bronze: 10 }, needs: 'g_beacon2', fx: { driftLine: 1 } }]);
   BASE_STATS.driftLine = 0; L6.cable('driftLine', hub, -5, 6, I[7], -9, -4, 'Driftyard line');
   Object.assign(SH.NAMES, { shoala1: 'The Reed channel. Pairs of buoys lead on from here.', shoala7: 'The Driftyard, at the end of the Reed channel.' });
-  return { deck, vel, legs, whirl, charted, done, mended, home };
+  return { deck, vel, legs, whirl, charted, done, mended, home, get call() { return call; } };
 })();

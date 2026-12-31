@@ -87,7 +87,13 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   function restore() { lastCamp = null; kept = ''; const c = S.camp, p = c && c.p; if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isFinite)) return;
     if (c.s && !(window.SH && SH.open())) return; const g = groundAt(p[0], p[2], p[1] + 1.4); if (!(Math.abs(g - p[1]) < 1.6)) return;  
     lastCamp = V3(p[0], g, p[2]); if (c.r) lastCamp.ring = 1; if (c.s) lastCamp.sh = c.s; kept = keyOf(lastCamp); }
-  const start0 = startGame; startGame = function () { const r = start0.apply(this, arguments); restore(); air = 0; return r; };
+  const start0 = startGame; startGame = function (sv) { const was = sv && Array.isArray(sv.pos) ? sv.pos.slice() : null, r = start0.apply(this, arguments); restore(); air = 0; firm = null; if (was) footing(was); return r; };
+   
+  let firm = null, steady = 0; const solid = p => { const g = groundAt(p[0], p[2], p[1] + 1.4); return Math.abs(g - p[1]) < 1.6 ? V3(p[0], g, p[2]) : null; };
+  function footing(p) { if (!p.every(Number.isFinite) || Math.abs(hero.pos.y - p[1]) < 3 && h2(hero.pos, { x: p[0], z: p[2] }) < 3) return; const o = S.camp && S.camp.o; let q = Array.isArray(o) && o.length === 3 && o.every(Number.isFinite) && Math.abs(o[1] - p[1]) < 60 && Math.hypot(o[0] - p[0], o[2] - p[2]) < 260 ? solid(o) : null; if (q && inRock(q.x, q.y, q.z)) { const I = ISLES[isleAt(q)]; q = I && beside(q, I.x, I.z) || q; }
+    if (!q && lastCamp && Math.abs(lastCamp.y - p[1]) < 40 && h2(lastCamp, { x: p[0], z: p[2] }) < FAR) q = inland(lastCamp); if (!q) return; hero.pos.copy(q); safe.copy(q); look.copy(q); S.pos = [r2(q.x), r2(q.y), r2(q.z)]; }
+  const onMoving = () => typeof L6 !== 'undefined' && L6 && L6.decks.some(d => L6.onDeck(d));
+  function foot() { if (!hero.grounded || state.falling || riding()) { steady = 0; return; } if (!onMoving()) { if (++steady < 15 || steady % 5) return; const p = hero.pos; if (Math.abs(groundAt(p.x, p.z, p.y + .5) - p.y) > .3) return; if (!firm) firm = [0, 0, 0]; firm[0] = r2(p.x); firm[1] = r2(p.y); firm[2] = r2(p.z); if (S.camp && S.camp.o) delete S.camp.o; } else { steady = 0; if (firm && !(S.camp && S.camp.o)) { rec().o = firm.slice(); Save.dirty = true; } } }
 
    
   let air = 0, wings = false, was = false, rideT = -9, rideK = 0;
@@ -117,7 +123,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
       m.rotation.set(Math.sin(t * 1.35) * .05, ry, Math.sin(t * 1.05 + 1) * .045); m.position.y = H - .15 + Math.sin(t * 1.6) * .05; };
   })();
 
-  tick.push(t => { if (!S) return; flag(t); if (!state.play) return; watch(t); const k = keyOf(lastCamp); if (lastCamp && k !== kept) { const drift = lastCamp === last;   last = lastCamp; kept = k; const c = rec(); c.p = [r2(lastCamp.x), r2(lastCamp.y), r2(lastCamp.z)]; if (lastCamp.ring) c.r = 1; else delete c.r; if (lastCamp.sh) c.s = lastCamp.sh; else delete c.s; if (!drift) Save.dirty = true; } });
+  tick.push(t => { if (!S) return; flag(t); if (!state.play) return; watch(t); foot(); const k = keyOf(lastCamp); if (lastCamp && k !== kept) { const drift = lastCamp === last;   last = lastCamp; kept = k; const c = rec(); c.p = [r2(lastCamp.x), r2(lastCamp.y), r2(lastCamp.z)]; if (lastCamp.ring) c.r = 1; else delete c.r; if (lastCamp.sh) c.s = lastCamp.sh; else delete c.s; if (!drift) Save.dirty = true; } });
    
 
   const REST = 1.5; let stickT = 0, held = null, jumpT = 0;

@@ -15,15 +15,17 @@ const BESTX = window.BESTX = (() => {
    
   let goalAt = '', goalN = 0; const goal = () => { if (goalN-- <= 0) { goalN = 30; const e = document.getElementById('goal'), t = e && !e.hidden ? e.textContent : ''; goalAt = /at the workbench/i.test(t) ? 'bench' : /at the smelter/i.test(t) ? 'smelter' : /at the trade post/i.test(t) ? 'trade' : ''; } return goalAt; };
   X.pick = () => { const p = hero.pos, main = [], low = [], gy = hero.grounded ? p.y : groundAt(p.x, p.z, p.y + .5);   let close = false; goal();
-    for (const s of stations) { const d = Math.hypot(s.x - p.x, s.z - p.z), r = s.r + (s === cur ? .35 : 0); if (!(d < r + 1.3)) continue; if (Math.abs((s.y ?? gy) - p.y) >= 3 || (s.hidden && s.hidden())) continue;
+    for (const s of stations) { const dx = s.x - p.x, q = s.r + 1.7; if (dx > q || dx < -q) continue; const dz = s.z - p.z; if (dz > q || dz < -q) continue; const d = Math.hypot(dx, dz), r = s.r + (s === cur ? .35 : 0); if (!(d < r + 1.3)) continue; if (Math.abs((s.y ?? gy) - p.y) >= 3 || (s.hidden && s.hidden())) continue;
       if (d < r) (LOW[s.id] ? low : main).push({ s, v: d - LOOK * Math.max(face(s), near(d))   - (s === cur ? KEEP : 0) - (goalAt && s.id === goalAt ? .4 : 0) }); else if (!LOW[s.id] && face(s) > .6) close = true; }
     main.sort((a, b) => a.v - b.v); low.sort((a, b) => a.v - b.v); X.other = null; X.rock = false;
     let best = main[0] && main[0].s, cl = low.find(q => q.s.id === 'cloudline'), l = cl && !/^(Cast|The drift)/.test(cl.s.prompt()) ? cl : low.find(q => q !== cl && faced(q.s)) || cl || low.find(q => asks(q.s)); const reel = l && l === cl && !/^(Cast|The drift)/.test(cl.s.prompt()); l = l && l.s;
+     
+    if (l && l.id === 'gpet' && (best || !truly(l))) l = cl && !best ? cl.s : null;
     if (reel) best = l;  
     else if (best) { const second = main[1] && main[1].s; if (l && truly(l) && face(best) < face(l) - .15) { X.other = best; best = l; } else X.other = second || null;   }
     else if (l && (close ? truly(l) : true)) { best = l; X.rock = !!mining.target && !faced(l); const o = low.find(q => q.s !== l && asks(q.s)); X.other = o ? o.s : null; }
      
-    const now = state.t * 1000, at0 = best && Math.hypot(best.x - p.x, best.z - p.z) < .6; if (best !== cur) { if (cur && best && !at0 && now - curT < 300 && (main.some(q => q.s === cur) || low.some(q => q.s === cur))) { X.other = LOW[best.id] ? null : best; X.rock = false; best = cur; } else curT = now; }
+    const now = state.t * 1000, at0 = best && Math.hypot(best.x - p.x, best.z - p.z) < .6; if (best !== cur) { if (cur && best && !at0 && now - curT < 300 && !(cur.id === 'gpet' && (main.length || !truly(cur))) && (main.some(q => q.s === cur) || low.some(q => q.s === cur))) { X.other = LOW[best.id] ? null : best; X.rock = false; best = cur; } else curT = now; }
     return cur = best || null; };
    
   const dir = new T.Vector3(), low1 = t => t.charAt(0).toLowerCase() + t.slice(1), short = s => s.id === 'gpet' ? low1(s.prompt().split(' a piece')[0].split(' behind')[0]) : s.name.replace(/^(?:The|An?) /, a => a.toLowerCase());

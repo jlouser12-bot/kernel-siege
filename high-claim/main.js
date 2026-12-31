@@ -77,10 +77,10 @@ function readPad(dt) {
     const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dir = b[12] || ay < -.6 ? 'up' : b[13] || ay > .6 ? 'down' : b[14] || ax < -.6 ? 'left' : b[15] || ax > .6 ? 'right' : '';
     const i = { a: hit(0), b: hit(1) || hit(11) || (hit(3) && state.panel === 'pack'), x: hit(2), lb: hit(4), rb: hit(5) };
     if (dir !== navDir) { navDir = dir; navT = .38; if (dir) i[dir] = 1; } else if (dir && (navT -= dt) <= 0) { navT = .13; i[dir] = 1; }
-    if (Object.values(i).some(Boolean)) UI.input(i);
+    if (Object.values(i).some(Boolean)) { try { UI.input(i); } catch (e) { fault(e, 'menu'); if (i.b) { try { UI.close(); } catch (x) { } if (state.panel) { state.panel = null; $('panel').hidden = true; } } } }
     o.x = o.y = o.lx = o.ly = 0; o.jump = o.mine = false;
   } else {
-    if (hit(2)) useStation(); if (hit(5) && !state.ride) blast(); if (hit(15)) skiff.call(); if (hit(3)) UI.open('pack'); if (hit(11)) UI.open('pause'); if (hit(10)) runToggle = !runToggle;  
+    const act = f => { try { f(); } catch (e) { fault(e, 'button'); } }; if (hit(2)) act(useStation); if (hit(5) && !state.ride) act(blast); if (hit(15)) act(() => skiff.call()); if (hit(3)) act(() => UI.open('pack')); if (hit(11)) act(() => UI.open('pause')); if (hit(10)) runToggle = !runToggle;  
     if (hit(12)) state.dist = clamp(state.dist - 1.6, 3, 14); if (hit(13)) state.dist = clamp(state.dist + 1.6, 3, 14);
     if (hit(1) && nearestStation()?.id === 'bench') UI.open('catalog');
   }
@@ -204,18 +204,31 @@ const fps = { a: [], bad: 0, avg: 16.7, warm: 0, reset() { this.a.length = 0; th
   else if (this.good >= 30 && state.play && !state.panel && resScale >= 1 && level < AUTO_MAX && !(gfx.no || []).includes(level + 1)) { gfx.cap = level + 1; gfx.booting = true; saveGfx(); this.trial = level + 1; this.trialT = 0; this.warm = 0; toast('Trying a richer picture…', 3000); setLevel(level + 1, 1); } } };
 
 
+ 
+
+
+
+const BASE = typeof SafeStart !== 'undefined' ? SafeStart.base : {}, ran = { step: 0, cam: 0 }, strikes = new Map(); let faults = 0;
+BASE.step = step; BASE.cam = moveCamera; step = function () { ran.step = 1; return BASE.step.apply(this, arguments); }; moveCamera = function () { ran.cam = 1; return BASE.cam.apply(this, arguments); };
+function fault(e, what) { const w = (String(e && e.stack || '').match(/([\w-]+\.js)[^:\s]*:(\d+)/) || []).slice(1).join(':') || what, k = what + '|' + w, n = (strikes.get(k) || 0) + 1; strikes.set(k, n); if (n === 1 && faults++ < 12) { console.warn('fault', what, w, e); try { dispatchEvent(new ErrorEvent('error', { message: 'kept going: ' + (e && e.message || e), filename: w.split(':')[0], lineno: +(w.split(':')[1] || 0) })); } catch (x) { } } return n; }
+const tickOff = new Map();
+function tickFault(e, i) { const f = tick[i], n = (tickOff.get(f) || 0) + 1; tickOff.set(f, n); fault(e, 'tick'); if (n < 3) return; tick[i] = () => { }; note1('tick ' + ((String(e && e.stack || '').match(/([\w-]+\.js)[^:\s]*:(\d+)/) || []).slice(1).join(':') || i)); }
+function note1(w) { try { const c = RunLog.cur; c.off = c.off || []; if (c.off.length < 8) c.off.push(w); Save.dirty = true; } catch (x) { } }
+
 let last = 0, frames = 0;
 let menuF = 0;
-function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; advance(clamp(ms / 1000, .001, .05));   menuF = state.panel && state.panel !== 'still' && state.panel !== 'reward' && state.panel !== 'ending' ? menuF + 1 : 0; if (!menuF || (menuF > 8 && menuF % 4 === 0)) renderFrame(); fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
+function frame(now) { requestAnimationFrame(frame); if (state.freeze || state.gone) return; const ms = now - last; last = now; try { advance(clamp(ms / 1000, .001, .05)); } catch (e) { fault(e, 'advance'); }   menuF = state.panel && state.panel !== 'still' && state.panel !== 'reward' && state.panel !== 'ending' ? menuF + 1 : 0; if (!menuF || (menuF > 8 && menuF % 4 === 0)) try { renderFrame(); } catch (e) { if (fault(e, 'picture') && BASE.renderFrame && BASE.renderFrame !== renderFrame) try { BASE.renderFrame(); } catch (x) { } } fps.push(ms); if (++frames === 2) document.body.classList.add('ready'); }
+function stepSafe(dt, pad, mining) { ran.step = 0; try { step(dt, pad, mining); } catch (e) { fault(e, 'steps'); if (!ran.step) BASE.step(dt, pad, mining); } }
 function advance(dt) {
-  state.t += dt; const t = state.t, pad = readPad(dt); U.uTime.value = t; P.uFade.value = state.fade;
+  state.t += dt; const t = state.t; let pad = null; try { pad = readPad(dt); } catch (e) { fault(e, 'buttons'); } U.uTime.value = t; P.uFade.value = state.fade;
   const paused = state.panel === 'pause' || (state.panel === 'pack' && (!hero.grounded || !!state.frostMove || !!state.launch || !!state.rayRide || !!state.ride))   || ((state.panel === 'more' || state.panel === 'controls') && window.HELD && window.HELD.sofamenu) || state.panel === 'letter' || state.panel === 'cloud' || state.panel === 'whole' || state.panel === 'note' || state.panel === 'maren' || state.panel === 'summit';
   const wantMine = state.play && !state.panel && (pad?.mine || keys.has('KeyE') || touch.mine) && !(typeof flaps !== 'undefined' && flaps.hold());  
-  const mining = paused ? false : updateGame(dt, wantMine && !state.ride);
-  applyLook();
-  for (const f of tick) f(t, dt);
-  if (!paused) { let left = dt; if (dt > .025) { step(dt / 2, pad, mining); left = dt / 2; } step(left, pad, mining); }
-  hero.animate(t, dt); U.uHero.value.copy(hero.pos); moveCamera(dt, t); trails.step(); UI.hud(); if (!state.play && !settled && Save.cloudState !== 'connecting') settle(t);
+  let mining = false; const pt = S.playtime; try { mining = paused ? false : updateGame(dt, wantMine && !state.ride); } catch (e) { fault(e, 'work'); try { if (S.playtime === pt && BASE.updateGame) mining = BASE.updateGame(dt, wantMine && !state.ride); } catch (x) { } Save.tick(); }
+  try { applyLook(); } catch (e) { fault(e, 'look'); }
+  for (let i = 0; i < tick.length; i++) try { tick[i](t, dt); } catch (e) { tickFault(e, i); }
+  if (!paused) { let left = dt; if (dt > .025) { stepSafe(dt / 2, pad, mining); left = dt / 2; } stepSafe(left, pad, mining); }
+  try { hero.animate(t, dt); } catch (e) { fault(e, 'body'); try { BASE.animate && BASE.animate.call(hero, t, dt); } catch (x) { } } U.uHero.value.copy(hero.pos);
+  ran.cam = 0; try { moveCamera(dt, t); } catch (e) { fault(e, 'camera'); if (!ran.cam) BASE.cam(dt, t); } try { trails.step(); } catch (e) { fault(e, 'trails'); } try { UI.hud(); } catch (e) { fault(e, 'boxes'); try { BASE.hud && BASE.hud.call(UI); } catch (x) { } } if (!state.play && !settled && Save.cloudState !== 'connecting') settle(t);
   const c = state.play || (typeof TitleView !== 'undefined' && TitleView && TitleView.here()) ? hero.pos : V3(3, 0, -4), s = 68 / sc.mapSize.x * 4; sunLight.target.position.set(Math.round(lerp(2, c.x, .75) / s) * s, Math.round(c.y / s) * s * .5, Math.round(lerp(-4, c.z, .75) / s) * s); sunLight.position.copy(sunLight.target.position).addScaledVector(U.uSun.value, 120);
 }
 
