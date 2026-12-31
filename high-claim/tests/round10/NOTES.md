@@ -1,9 +1,9 @@
-# Round 10: picture drops (built on live build 106)
+# Round 10: picture drops (built on live build 107)
 
 **Nothing here is proven on the console.** Judge it by `save.trial2.b[<build>]` (secs, lost) and `save.runlog[].losses`.
 
 ## To release
-Either copy `files/` over an untouched build 106 (8 files, quickback.js is new), or, on a newer base, copy `crash.js` and `quickback.js` and run `python3 apply.py <game folder>/` (every replacement must match exactly once or it stops). Bump BUILD and the ?v= numbers. `quickback.js` loads just before `main.js`.
+Either copy `files/` over an untouched build 107 (8 files, quickback.js is new), or, on a newer base, copy `crash.js` and `quickback.js` and run `python3 apply.py <game folder>/` (every replacement must match exactly once or it stops). Bump BUILD and the ?v= numbers. `quickback.js` loads just before `main.js`.
 Switches in `window.HELD`: `quietui` and `quickback`, both 1. At 0 the old behaviour returns (gates run both ways). The recorder has no switch. No sound, balance or save change; the save gains `trial2` (under 1 KB) and longer loss notes.
 
 ## Ranked causes
