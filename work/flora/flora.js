@@ -79,12 +79,12 @@ const FLORA = !(window.HELD && HELD.flora) ? null : (() => {
     P.push(at(clump(far ? 1 : .82, .7, far ? 1 : 2, 12, (t, v, c) => c.copy(SNOWS).lerp(SNOW, smooth(.1, .5, t))), x, h + 1.32, z)); return merge(P);
   }
   // skirts of boughs on a straight stem: the meadow fir's build with its own numbers for each sky
-  function fir({ N = 13, tiers = 5, R0 = 1.42, dR = .25, H = 1.4, step = .78, droop = .3, sc = .16, m = 2, stemC = ['#3a2630', '#6a4850'], paintT, y0: Y = 1.05, tilt = 0, extra }) {
+  function fir({ N = 13, tiers = 5, R0 = 1.42, dR = .25, H = 1.4, step = .78, droop = .3, sc = .16, m = 2, stemC = ['#3a2630', '#6a4850'], paintT, y0: Y = 1.05, tilt = 0, extra, needles = 0 }) {
     const P = [paint(CYL(.09, .26, 1.6, 6).translate(0, .8, 0), grad(stemC[0], stemC[1], 0, 1.6))];
     for (let i = 0; i < tiers; i++) { const Rr = R0 - i * dR, h = H - i * .1, y0 = Y + i * step, g = CONE(Rr, h, N, m).translate(0, h / 2, 0), p = g.attributes.position;
       for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), rr = Math.hypot(x, z); if (rr < .01) continue; const a = Math.atan2(z, x), q = Math.cos(a * N / 2 + i * 1.3), e = rr / Rr, f = 1 + q * sc * e; p.setXYZ(k, x * f, y - (q * .5 + .5) * droop * e * e - .1 * e, z * f); }
       rough(g, .05, 1.6, i); P.push(at(paint(g, (v, c) => paintT(Math.hypot(v.x, v.z) / Rr, clamp((v.y + .4) / (h + .4)), v, c, i)), Math.sin(i * 2) * tilt, y0, Math.cos(i * 3) * tilt)); }
-    extra && extra(P); return merge(P);
+    extra && extra(P); return needles ? leafy(P, 1, tiers, needles, .38, .075) : merge(P);
   }
   const snowFir = () => fir({ tiers: 5, H: 1.32, R0: 1.5, droop: .5, sc: .2, m: 2, paintT: (rr, up, v, c, i) => c.copy(NEED).lerp(NEEDL, smooth(.75, 1.1, rr)).lerp(SNOWS, smooth(.98, .84, rr + noise(v.x * 3, i, v.z * 3) * .16)).lerp(SNOW, smooth(.9, .55, rr)) });
   // small plants
@@ -125,6 +125,19 @@ const FLORA = !(window.HELD && HELD.flora) ? null : (() => {
   }
 
   /* ---------- sky 4, the crystal heights: the same round trees gone over to hanging blossom, silver spruces ---------- */
+  /* Crowns that hold their own beside canopy.js's trees (night of Dec 31): the puffs carry its `glow`, so its material paints leaf clumps on them, nibbles their edge and lets light
+     through the underside; and small leaves (two triangles each) lie over them like shingles, open near him and folded into their root further off, as his other trees do. Same material, no extra draw. */
+  function leafy(P, from, n, count, len, wid, balls) {
+    const g = merge(P); if (typeof CANOPY === 'undefined' || !CANOPY || g.index) return g; const size = p => p.index ? p.index.count : p.attributes.position.count, A = g.attributes, N = A.normal.count, glow = A.glow ? A.glow.array : new Float32Array(N), tris = []; let o = 0, area = 0;
+    const X = A.position.array, Y = A.normal.array, K = A.color.array, a = V3(), b = V3(), m = V3(), d = V3(), w = V3(), f = V3(), q2 = rng(77 + N);
+    P.forEach((p, i) => { const e = o + size(p); if (i >= from && i < from + n) for (let j = o; j < e; j += 3) { for (let k = j; k < j + 3; k++) glow[k] = .02 + .6 * smooth(.25, -.55, Y[k * 3 + 1]); a.set(X[j * 3 + 3] - X[j * 3], X[j * 3 + 4] - X[j * 3 + 1], X[j * 3 + 5] - X[j * 3 + 2]); b.set(X[j * 3 + 6] - X[j * 3], X[j * 3 + 7] - X[j * 3 + 1], X[j * 3 + 8] - X[j * 3 + 2]); area += a.cross(b).length(); tris.push([j, area]); } o = e; });
+    const pos = [], nor = [], col = [], glo = [], off = [], kept = [], gap = Math.sqrt(area / 2 / Math.max(1, count)) * .72;
+    for (let t = 0; count && t < count * 9 && kept.length < count; t++) { const at_ = q2() * area; let lo = 0, hi = tris.length - 1; while (lo < hi) { const c = (lo + hi) >> 1; if (tris[c][1] < at_) lo = c + 1; else hi = c; } const j = tris[lo][0] * 3; let u = q2(), v = q2(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const mix = (B, i) => B[j + i] * (1 - u - v) + B[j + 3 + i] * u + B[j + 6 + i] * v, x = mix(X, 0), y = mix(X, 1), z = mix(X, 2);
+      if (balls && balls.filter(q => Math.hypot(x - q[0], (y - q[1]) / q[4], z - q[2]) < q[3] * .84).length) continue; if (kept.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2 < gap * gap)) continue; kept.push([x, y, z]);
+      m.set(mix(Y, 0), mix(Y, 1), mix(Y, 2)).normalize(); const under = smooth(.05, -.5, m.y), r = Math.hypot(x, z) || 1; d.set(x / r * (.45 + under), -1 + under * .8, z / r * (.45 + under)); if (m.y > .75) d.set(q2() - .5, -.3, q2() - .5); d.addScaledVector(m, -d.dot(m)).normalize(); w.crossVectors(m, d).normalize();
+      const an = (q2() - .5) * 1.3, L = len * (.75 + q2() * .5), B = wid * (.8 + q2() * .4), ca = Math.cos(an), sa = Math.sin(an), tone = .95 + q2() * .2; f.copy(d).multiplyScalar(ca).addScaledVector(w, sa).addScaledVector(m, .34 + q2() * .25 + under * .3).normalize(); b.crossVectors(f, m).normalize();
+      const V = [[0, 0, .86], [.45, 1, 1], [1, 0, 1.14], [.45, -1, 1.02]]; for (const i of [0, 1, 2, 0, 2, 3]) { const [s_, e_, k_] = V[i], ox = f.x * L * s_ + b.x * B * e_, oy = f.y * L * s_ + b.y * B * e_, oz = f.z * L * s_ + b.z * B * e_; pos.push(x + ox, y + oy, z + oz); off.push(ox, oy, oz); nor.push(m.x, m.y + .1, m.z); for (let c = 0; c < 3; c++) col.push(Math.min(1, mix(K, c) * tone * k_)); glo.push(2.05 + under * .5); } }
+    const all = (v, l, s_) => { const r = new Float32Array(N * s_ + l.length); if (v) r.set(v); r.set(l, N * s_); return new T.BufferAttribute(r, s_); }, G = new T.BufferGeometry(); G.setAttribute('position', all(X, pos, 3)); G.setAttribute('normal', all(Y, nor, 3)); G.setAttribute('color', all(K, col, 3)); G.setAttribute('glow', all(glow, glo, 1)); G.setAttribute('leafOff', all(null, off, 3)); return G; }
   function blossom(k, cols, far) {
     const [seed, h] = STEM[k], s = stem(k, (v, c, h) => c.set('#4b3a55').lerp(C('#a893b4'), smooth(0, h * .8, v.y))), r = s.r, P = [s.geo], m = mixer(...cols), n1 = far ? 3 : 5, Wd = 1.5 + k % 2 * .25, det = far ? 1 : 2, a0 = r() * TAU, cy = h + .55, paintP = (t, v, c) => m(t * .9 + noise(v.x * 2 + seed, v.y * 2, v.z * 2) * .12, c), C0 = [];
     C0.push([0, .45, 0, 1.35]); for (let i = 0; i < n1; i++) { const a = a0 + i / n1 * TAU, d = Wd * (.62 + r() * .14); C0.push([Math.cos(a) * d, (r() - .5) * .4, Math.sin(a) * d, .92 + r() * .25]); } if (!far) C0.push([.15, 1.25, -.1, .8]);
@@ -132,7 +145,7 @@ const FLORA = !(window.HELD && HELD.flora) ? null : (() => {
     // hanging racemes: tapering strings of blossom, pale at the top and deep at the tip
     const n = far ? 6 : [10, 14, 7][k]; for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * .35, d = Wd * (.62 + (i % 3) * .2), L = .8 + r() * .9, g = new T.CylinderGeometry(1, 1, 1, far ? 3 : 5, far ? 1 : 7, true), p = g.attributes.position, N = far ? 1 : 7; for (let j = 0; j < p.count; j++) { const u = .5 - p.getY(j), q = Math.round(u * N), w = far ? lerp(.26, .02, u) : u > .99 ? .008 : (.2 * Math.pow(1 - u, .75) + .03) * (q % 2 ? 1.18 : .74), tw = q * .63, X = p.getX(j), Z = p.getZ(j); p.setXYZ(j, (X * Math.cos(tw) - Z * Math.sin(tw)) * w + .1 * u * u * Math.cos(a), -u * L, (X * Math.sin(tw) + Z * Math.cos(tw)) * w + .1 * u * u * Math.sin(a)); }
       P.push(at(paint(g, (v, c) => { const u = clamp(-v.y / L), q = Math.round(u * N); return m(.95 - .8 * Math.pow(u, .7) - (q % 2 ? 0 : .16), c); }), s.top.x + Math.cos(a) * d, cy - .1 + (i % 3) * -.06, s.top.z + Math.sin(a) * d)); }
-    return merge(P);
+    return leafy(P, 1, C0.length, far ? 0 : 300, .46, .17, C0.map(q => [s.top.x + q[0], cy + q[1], s.top.z + q[2], q[3], .72]));
   }
   function glassbell() { // sky 4 instead of the lantern pod: a slim arched stem with one closed bell, warm inside
     const P = [limb([V3(0, 0, 0), V3(.02, .75, 0), V3(.16, 1.28, 0), V3(.46, 1.42, 0), V3(.66, 1.2, 0)], .04, .016, 9, 5, (v, c) => c.set('#4a5f94').lerp(C('#c5b8ea'), clamp(v.y / 1.3)))], g = new T.CylinderGeometry(.04, .2, .42, 10, 5, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = .5 - p.getY(i) / .42, a = Math.atan2(p.getZ(i), p.getX(i)), w = (.05 + .15 * Math.sin(Math.min(1, t * 1.25) * Math.PI * .62) + (t > .9 ? .035 : 0)) / (Math.hypot(p.getX(i), p.getZ(i)) || 1); p.setXYZ(i, p.getX(i) * w, p.getY(i) + (t > .9 ? .05 * Math.cos(a * 5) : 0), p.getZ(i) * w); }
@@ -140,7 +153,7 @@ const FLORA = !(window.HELD && HELD.flora) ? null : (() => {
   function glasscaps() { // sky 4 instead of the mushrooms: tall thin stems under pointed, ribbed glass hoods
     const P = []; [[0, 0, 1, .06], [.3, .14, .72, -.1], [-.24, .26, .56, .12], [.05, -.3, .44, 0]].forEach(([x, z, s, l], j) => { const h = .85 * s; P.push(at(paint(new T.CylinderGeometry(.03 * s + .008, .06 * s + .012, h, 5, 1, true).translate(0, h / 2, 0), grad('#b9aede', '#f3eaff', 0, h)), x, 0, z, l, 0, l)); const g = new T.ConeGeometry(.26 * s + .03, .46 * s, 12, 3, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / (.46 * s), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .22 * Math.sin((y + .5) * Math.PI) + (y < -.4 ? .08 * Math.cos(a * 6) : 0); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
       P.push(at(paint(g, (v, c) => c.set('#5a6fc4').lerp(C('#d9ccff'), clamp(v.y / (.46 * s) + .45)), v => .12 + .4 * clamp(.4 - v.y / (.46 * s))), x + l * h * -.6, h + .1 * s, z + l * h * .9, l, 0, l)); }); return merge(P); }
-  const silverSpruce = () => fir({ N: 11, tiers: 5, R0: 1.12, dR: .19, H: 1.55, step: .8, droop: .12, sc: .26, paintT: (rr, up, v, c, i) => c.set('#2b3f63').lerp(C('#6d8fb8'), smooth(.15, .8, rr * .55 + up * .6)).lerp(C('#e8e4ff'), smooth(.72, 1.1, rr) * .8) });
+  const silverSpruce = () => fir({ N: 11, needles: 300, tiers: 5, R0: 1.12, dR: .19, H: 1.55, step: .8, droop: .12, sc: .26, paintT: (rr, up, v, c, i) => c.set('#2b3f63').lerp(C('#6d8fb8'), smooth(.15, .8, rr * .55 + up * .6)).lerp(C('#e8e4ff'), smooth(.72, 1.1, rr) * .8) });
 
   /* ---------- sky 6, the ruins ---------- */
   const barkPine = (v, c, h) => c.set('#5a4034').lerp(C('#b98a66'), smooth(0, h * .8, v.y)).multiplyScalar(.9 + .16 * noise(v.x * 7, v.y * 2.4, v.z * 7));

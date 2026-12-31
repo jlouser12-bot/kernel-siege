@@ -62,3 +62,6 @@ p-f5 is a sampling artefact: only frames with a shadow pass were caught in one r
 md5
 c4fd1b131b8ac0b8e1d897a008a49c19  flora.js
 29da656f5a536ed124238c789ab6b861  world-and-dress.patch
+
+## 04:58 ET Dec 31 (row 226): leaves on the sky 4 trees. md5 0586e1e984cb62a23459bdb35ba2181b
+Tonight's canopy.js gave his other trees leafy edges, and beside them the sky 4 trees of this file looked like smooth balloons. Their crowns and spruces now carry the same leaf marks and up to 300 small leaves each, in the same material. Copy flora.js over the one in the build; nothing else changes, and with flora: 0 nothing changes at all. The version before is flora-before-leaves.js.
