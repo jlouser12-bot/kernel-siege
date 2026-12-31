@@ -1,8 +1,8 @@
-/* ---------- roadsign: the four ways out of the ruins told apart by shape (HELD.roadsign), sky 6, SECRET ----------
-   The four road posts were plain dark poles with a finger-sized brass sign, edge on from where he lands. Now each carries a painted board over
-   head height that faces the middle of the island: a stair with falling water, a cog and its planet, a kneeling giant, a weight on a chain.
-   Told by shape, light paint on dark wood. No new mesh, material or shader: the pieces go into the mesh the road file already makes.
-   Load before ruins.js, whose post() asks ROADSIGN(x, y, z) in the order east, north, south, down; later posts get null and stay as they are. */
+ 
+
+
+
+
 (() => {
   if (!(window.HELD && HELD.roadsign)) return; const TAU = Math.PI * 2; let n = 0;
   const L = (x0, y0, x1, y1, w = .09) => [0, x0, y0, x1, y1, w], F = (...p) => [2, ...p], ring = (x, y, r, w, k = 12) => Array.from({ length: k }, (_, i) => { const a = i / k * TAU, b = (i + 1) / k * TAU; return L(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(b) * r, y + Math.sin(b) * r, w); });

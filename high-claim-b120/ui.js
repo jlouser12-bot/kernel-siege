@@ -1,11 +1,11 @@
-// Everything drawn on top of the 3D view: the HUD, prompts, the menus, the title and the letter.
-// Menus work with a controller (stick or D-pad, A, X, B, LB/RB), the keyboard and touch.
+ 
+ 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let toastTimer;
 function toast(text, ms = 2400) { const e = $('toast'); e.textContent = text; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), ms); }
-// one material in a recipe: its picture, its name in its own colour, how many are needed and how many you have, with a tick once you have enough
-/* a material's name in its own colour, lightened until it can be read on the menu, the chosen row too (dark ores used to vanish there) */
+ 
+ 
 const INK = {}, inkOf = k => INK[k] ||= (() => { const c = [1, 3, 5].map(i => parseInt(ITEMS[k].color.slice(i, i + 2), 16) / 255), lum = q => q.map(v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); let q = c; for (let m = 0; lum(q) < .56 && m < 1; m += .04) q = c.map(v => v + (1 - v) * m); return '#' + q.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); })();
 const coinChip = n => S.coin >= n ? `<span class="ok">${n} coin ✓</span>` : `<span class="no">${Math.floor(S.coin)} of ${n} coin</span>`;
 const matChip = (k, n) => { const it = ITEMS[k], h = have(k), ok = h >= n; return `<span class="chip ${ok ? 'ok' : 'no'}"><img class="mi" data-pv="item:${k}" alt=""><b style="color:${inkOf(k)}">${n} ${esc(it.name.toLowerCase())}</b> <i>${ok ? '✓' : `${h} of ${n}`}</i></span>`; };
@@ -16,9 +16,9 @@ const costLine = u => {
 };
 const key = (pad, kb) => `<b class="key">${state.pad ? pad : kb}</b>`;
 
-/* QUIET BOXES (HELD.quietui). The page's boxes used to be thrown away and built again whenever any number in them changed: about once a second
-   on foot and five times a second with the smelter open, each time with every little picture in them new to the browser, which then painted and
-   sent all of it to the graphics chip again. morph() makes the box say the same thing while touching only what is different. */
+ 
+
+
 const QUIET = !!(window.HELD && window.HELD.quietui);
 const morph = (() => {
   const tpl = document.createElement('template'), same = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && (a.nodeName !== 'IMG' || (a.dataset.pv === b.dataset.pv && a.dataset.lock === b.dataset.lock));
@@ -31,7 +31,7 @@ const morph = (() => {
     while (x) { const n = x.nextSibling; x.remove(); x = n; } };
   return (el, html) => { if (!QUIET) { el.innerHTML = html; return; } tpl.innerHTML = html; sync(el, tpl.content); tpl.innerHTML = ''; };
 })();
-/* give the little pictures their image, but never the same one twice: setting it again makes the browser load it again */
+ 
 const setPic = (im, s) => { if (!s) im.remove(); else if (!QUIET || im.pvs !== s) { im.src = s; im.pvs = s; } };
 
 const UI = {
@@ -174,7 +174,7 @@ const UI = {
     const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows${p.cols ? ' grid' : ''}"${p.cols ? ` style="grid-template-columns:repeat(${p.cols},1fr)"` : ''}>${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}${r.done ? ' done' : ''}">${r.img ? `<img class="pv${r.sil ? ' sil' : ''}" data-pv="${r.img}"${r.lock ? ' data-lock="1"' : ''} alt="">` : ''}<div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
     const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { if (jumped && QUIET) el.textContent = ''; morph(el, html); this.last = html; el.querySelectorAll('img.pv, img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv, !!im.dataset.lock))); el.querySelector('.sel')?.scrollIntoView({ block: jumped ? 'center' : 'nearest' }); }
   },
-  // one menu input per press: {up, down, left, right, a, x, b, lb, rb}
+   
   input(i) {
     if (!state.panel) return; const r = this.rows[this.sel], n = this.rows.length;
     const c = this.cols || 1;
@@ -196,14 +196,14 @@ const UI = {
     $('coin').textContent = S.coin; const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');
     const put = (id, html) => { const e = $(id); if (QUIET && e.quiet === html) return; e.quiet = html; morph(e, html); e.querySelectorAll('img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv))); };
     put('pack', `<div class="hh">Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b></div>` + (pc ? `<div class="hg">${ord(S.pack)}</div>` : ''));
-    const base = ord(S.stock); $('base').hidden = !hub || !base; if (!(QUIET && UI.calmBase)) put('base', `<div class="hh">At base</div><div class="hg">${base}</div>`); /* the calm box in qol.js fills it instead */
+    const base = ord(S.stock); $('base').hidden = !hub || !base; if (!(QUIET && UI.calmBase)) put('base', `<div class="hh">At base</div><div class="hg">${base}</div>`);  
     if (!QUIET || this.promptWas !== prompt) { this.promptWas = prompt; if (prompt || !window.calmnotes) $('prompt').innerHTML = prompt; else calmnotes.fade($('prompt')); } $('prompt').classList.toggle('on', !!prompt);
-    { const gt = ''; /* Josh, build 65: the to-do never shows during play; it is at the top of the pause menu */ if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
+    { const gt = '';   if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
     put('goal', goal ? `Suggested: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : '');
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },
 };
-// touch and mouse on the menus
+ 
 $('panel').addEventListener('pointerdown', e => {
   e.stopPropagation(); const t = e.target.closest('[data-tab]'), r = e.target.closest('[data-row]');
   if (t) { UI.tab = +t.dataset.tab; UI.sel = 0; UI.jump = true; UI.render(); } else if (r) { const i = +r.dataset.row; if (UI.sel === i) UI.input({ a: 1 }); else { UI.sel = i; UI.render(); } }

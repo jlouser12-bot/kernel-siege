@@ -1,6 +1,6 @@
 /* ---------- wind streams: a road of rising air from home to a beacon he has planted ----------
    Own file, loaded after thumper.js. The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh, 2026-12-29: getting home is easy (glide), getting out is hard; he wants something "halfway to the Griffin".
+   he, 2026-12-29: getting home is easy (glide), getting out is hard; he wants something "halfway to the Griffin".
    He turned the kite tow down ("I don't want it to be more convenient than having my own griffin to ride") and chose this:
    "make it so that the wind streams are not more convenient than the flying of the griffin. So maybe they take a bit of a
    longer route than a direct one, and they're not faster than the griffin."
@@ -18,7 +18,7 @@ const STREAM = {
     { id: 'n_stream1', track: 'network', name: 'Wind beacon', desc: 'A wind vane for the yard and one beacon to raise wherever you have got to (pack menu). A stream of rising air runs from the vane to the beacon by a long, winding way. Raise it somewhere else and the stream moves there. Jump into the updraft at the vane, open your wings and fly along it: the air holds you up as long as you stay inside. It is no faster than your own wings, and it only leads where you have already stood.', mats: { stormsilver: 6, skyglass: 6, gear: 2 }, fx: { stream: 1 } },
     { id: 'n_stream2', track: 'network', name: 'Steady stream', desc: 'A wider stream, and a soft cross-breeze at its edges that eases you back toward the middle. It is easier to stay in, not faster.', mats: { cloudsteel: 5, prism: 2, stormsilver: 4 }, needs: 'n_stream1', fx: { stream: 2 } },
   ], after: 'n_drum2',
-  beacons: [0, 1, 1],     // how many he can have standing, by tier (Josh, 18:10 ET: "reduce the amount of these wind things I can have to only one")
+  beacons: [0, 1, 1],     // how many he can have standing, by tier (he, 18:10 ET: "reduce the amount of these wind things I can have to only one")
   ease: [0, 0, 1.6],      // tier 2: metres a second the air nudges him back toward the middle once he is past .55 of the radius
   radius: [0, 7, 9],      // how far from the middle of the stream the air still holds him, by tier (metres)
   cap: 12,                // his speed over the ground inside a stream never passes this (griffin cruise is 16 to 19 m/s)
@@ -102,7 +102,7 @@ const streams = (() => {
   /* ----- beacon models ----- */
   const pool = []; const model = i => { while (pool.length <= i) { const g = new T.Group(), m = new T.Mesh(beaconGeo, MAT.prop), s = new T.Mesh(sockS, MAT.prop); m.castShadow = true; s.position.y = 3.2; g.add(m, s); g.sock = s; g.col = { x: 0, z: 0, r: .25, y0: 0, y1: 0 }; colliders.push(g.col); scene.add(g); pool.push(g); } return pool[i]; };
 
-  /* ----- the air you can see: long soft wisps that drift along the stream (Josh, 18:10 ET: "I don't like the squiggles that are moving. Make it look better.")
+  /* ----- the air you can see: long soft wisps that drift along the stream (he, 18:10 ET: "I don't like the squiggles that are moving. Make it look better.")
      Each wisp is one flat strip turned to face the camera: a rounded head, a long tail that thins and fades to nothing, soft at both edges.
      The head leads, so the shape alone says which way the air runs. Few of them, slow, no spin. One instanced mesh, one draw call. ----- */
   const PER = 20, FAR = 7, MAXS = 1, WLEN = 15, ribGeo = (() => { const SEG = 14, g = new T.PlaneGeometry(1, WLEN, 2, SEG), p = g.attributes.position, col = new Float32Array(p.count * 4);

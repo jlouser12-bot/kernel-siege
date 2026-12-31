@@ -1,6 +1,6 @@
-/* ---------- stepshown: the step his goal line names is always in the workbench list (HELD.stepshown) ----------
-   A page shows three open choices and hides the rest. On his save of 2026-12-31 the Starmetal pick and the Ruin line were among
-   the hidden ones, while the goal line said to make them. Display only: prices, needs and order are untouched. After qol.js. */
+ 
+
+
 (() => {
   if (!(window.HELD && HELD.stepshown)) return; let busy = false; const view0 = trackView;
   trackView = function (id) { const out = view0.apply(this, arguments); if (busy || id === 'project' || !S) return out; busy = true;

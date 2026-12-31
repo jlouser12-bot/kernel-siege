@@ -1,8 +1,8 @@
-/* gainread.js: WHAT HE JUST GOT, READ FROM THE COUCH (switch HELD.gainread). Load after calmleft.js, before main.js.
-   1. Under the pack count: "+6 glacier ice". The same kind adds up in its one line; three lines at most; a line leaves 2.6 s after the last piece. Coin the same, right beside the coin count.
-      It stands where the pack's contents used to flash up, so there is less on screen than before, not more. At a machine, and with a full pack once the lines have gone, the whole contents show as always.
-   2. Every word outside the menus is 18 px or more on his 1280 by 672 page (it was 11 to 16).
-   Nothing in the save, no 3D drawing, no picture that the pack line did not ask for already. With the switch at 0 or missing it does nothing. */
+ 
+
+
+
+
 if (window.HELD && window.HELD.gainread) (() => {
   const pack = document.getElementById('pack'), coin = document.getElementById('coinBox'); if (!pack || !coin) return;
   const STAY = 2.6, MAX = 3, COIN = 20, big = em => `font-size: max(18px, ${em}em)`;
@@ -18,7 +18,7 @@ if (window.HELD && window.HELD.gainread) (() => {
   #hud > #ballo { max-width: 19em; line-height: 1.3 }
   #pack.gr-hide .hg { display: none !important }`; document.head.appendChild(css);
   const box = document.createElement('div'); box.id = 'gains'; pack.after(box); const plus = document.createElement('span'); plus.id = 'gainCoin'; coin.appendChild(plus);
-  let was = null, save = null, coinWas = 0, coinN = 0, coinT = 0, t = 0, wait = 0, hid = false; const L = []; /* { id, n, until, el, num } in the order they came */
+  let was = null, save = null, coinWas = 0, coinN = 0, coinT = 0, t = 0, wait = 0, hid = false; const L = [];  
   const words = id => { const s = ITEMS[id] ? ITEMS[id].name : id; return s.charAt(0).toLowerCase() + s.slice(1); };
   const drop = o => { o.el.remove(); L.splice(L.indexOf(o), 1); };
   function gain(id, n) {
@@ -28,10 +28,10 @@ if (window.HELD && window.HELD.gainread) (() => {
   const calm = () => window.calmleft && window.calmleft.info ? window.calmleft.info() : null;
   tick.push((_, dt) => {
     if (!S || !state.play) return; t += dt; if ((wait -= dt) > 0) return; wait = .1;
-    if (save !== S || state.panel || !was) { save = S; was = { ...S.pack }; coinWas = S.coin; if (!state.panel) return; } /* what he moves about in a menu he can see there */
+    if (save !== S || state.panel || !was) { save = S; was = { ...S.pack }; coinWas = S.coin; if (!state.panel) return; }  
     else {
       let sum = 0; const up = []; for (const id of new Set([...Object.keys(S.pack), ...Object.keys(was)])) { const d = (S.pack[id] || 0) - (was[id] || 0); sum += d; if (d > 0) up.push([id, d]); } was = { ...S.pack };
-      if (sum > 0) for (const [id, d] of up) gain(id, d); /* ore the pack furnace turned into bars is not something he picked up */
+      if (sum > 0) for (const [id, d] of up) gain(id, d);  
       const c = S.coin - coinWas; coinWas = S.coin; if (c > 0) { coinN += c; coinT = t + STAY; }
     }
     for (const o of [...L]) if (t > o.until + .4) drop(o); else if (t > o.until && !o.going) { o.going = 1; o.el.classList.add('go'); }

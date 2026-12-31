@@ -1,11 +1,11 @@
-/* ---------- home project 2: the wind organ ----------
-   Own file (home projects 2 thread), loaded after projects.js. On/off line: window.HELD.organ. With 0 or missing nothing here runs.
-   A stone dais on the south rim of the home island with a wind chest, bellows worked by a wind wheel, two wings of pipes and a great horn,
-   paid for in three parts. What nothing else in the game does: he PLAYS it. Five levers, five notes, songs that make things happen.
-   KEEP SECRET FROM THE PLAYER what the songs do (see projects/organ/HOOKS.md).
-   No ore, no lift to a higher sky, no travel anywhere but home and back to where he stood.
-   Draws at home: dais, pipe rails, moving parts (every moving piece is one mesh with a matrix per part), and a hoist until the horn is up.
-   Notes are shapes on screen and on the levers, never colours. */
+ 
+
+
+
+
+
+
+
 const ORGAN = {
   upgrades: [
     { id: 'g_organ1', track: 'project', name: 'Wind organ: the wind chest', desc: 'A stone dais on the south rim, where the wind comes in off the cloud sea, and on it a carved chest, a pair of felt bellows and a wind wheel to work them. The first of three parts. It breathes. It has nothing to sing with yet.', coin: 16000, mats: { iron: 240, bronze: 70 }, fx: { organ: 1 } },
@@ -13,24 +13,24 @@ const ORGAN = {
     { id: 'g_organ3', track: 'project', name: 'Wind organ: the great horn', desc: 'A horn as tall as the cabin, set between the wings and opened like a flower. It has one note, lower than any pipe, and that note carries a very long way over the clouds.', coin: 40000, mats: { stormsilver: 90, pearl: 36, bellquartz: 16, heart: 20 }, needs: 'g_organ2', fx: { organ: 3 } },
   ],
   before: 'g_city', after: 'g_scope3',
-  spots: [[-9, 22, .45], [-10, 22, .3], [-8, 22, .6]], // home island local x, z, and how far it turns away from the yard to square up with the rim
-  sea: -47,                // roughly where the cloud sea lies
-  whaleWait: 75,           // seconds it waits at the rim
-  bloomMax: 3,             // rounds of flowers that stay
+  spots: [[-9, 22, .45], [-10, 22, .3], [-8, 22, .6]],  
+  sea: -47,                 
+  whaleWait: 75,            
+  bloomMax: 3,              
 };
 const ORGAN_ON = !!(window.HELD && window.HELD.organ);
 if (ORGAN_ON) { let at = UPGRADES.findIndex(x => x.id === ORGAN.before); if (at < 0) at = UPGRADES.length; if (UPGRADES.some(x => x.id === ORGAN.after)) ORGAN.upgrades[0].needs = ORGAN.after;
   for (const u of ORGAN.upgrades) if (!UPGRADES.some(x => x.id === u.id)) UPGRADES.splice(at++, 0, u); if (typeof BASE_STATS !== 'undefined' && BASE_STATS.organ === undefined) BASE_STATS.organ = 0; }
 
-/* ---------- what the long call calls ----------
-   The whale that has always circled under home. One mesh, one draw, made the first time it is called and hidden again when it goes.
-   It comes up through the cloud sea, lies along the rim beside the organ, takes him for one turn out over the clouds and brings him back to the same rim. */
+ 
+
+
 function makeWhale({ at, L, stage, tone, setT, eOut, loft, strip, withPart, ORGAN }) {
   const TAU = Math.PI * 2, pip = r => new T.IcosahedronGeometry(r, 0), LEN = 30, K = [[0, .25, .2, -.75], [.02, 1.35, .85, -.68], [.07, 2.55, 1.75, -.5], [.15, 3.5, 2.75, -.25], [.25, 4.15, 3.45, -.06], [.36, 4.4, 3.75, 0], [.48, 4.05, 3.5, .05], [.6, 3.1, 2.75, .16], [.72, 2.05, 1.95, .34], [.84, 1.1, 1.3, .55], [.94, .55, .8, .7], [1, .25, .4, .75]];
   const R = t => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], p = K[Math.max(0, i - 1)], q = K[Math.min(K.length - 1, i + 2)], h = b[0] - a[0], u = (t - a[0]) / h, g = n => { const m0 = (b[n] - p[n]) / (b[0] - p[0] || 1) * h, m1 = (q[n] - a[n]) / (q[0] - a[0] || 1) * h, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * a[n] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * b[n] + (u3 - u2) * m1; }; return { a: Math.max(.05, g(1)), b: Math.max(.05, g(2)), y: g(3), z: (.45 - t) * LEN }; };
   const fat = (a, t) => { const s = Math.sin(a), c = Math.cos(a), top = s > 0 ? smooth(.12, .3, t) * (1 - smooth(.55, .75, t)) : 0; return (1 - .035 * top * Math.pow(s, 6)) * (1 + .05 * Math.pow(Math.abs(s * c) * 2, 2)) * (s < -.2 && t < .5 ? 1 + .012 * Math.cos(a * 24) * smooth(-.2, -.45, s) * (1 - smooth(.36, .5, t)) : 1); };
   const surf = (t, a, off = 0) => { const r = R(t), k = fat(a, t); return V3(Math.cos(a) * (r.a * k + off), r.y + Math.sin(a) * (r.b * k + off), r.z); };
-  const SAD = .4, sadY = surf(SAD, Math.PI / 2).y, sadZ = R(SAD).z; // the saddle
+  const SAD = .4, sadY = surf(SAD, Math.PI / 2).y, sadZ = R(SAD).z;  
   const col = { top: C('#55649c'), mid: C('#8d86c0'), bel: C('#ffd9c0'), spot: C('#8ff6ff'), red: C('#b8453f'), cream: C('#f4e9d4'), brass: C('#d9a441'), wood: C('#8d583f'), woodL: C('#b27a52'), moss: C('#4f9a58'), mossL: C('#9fd47a') };
   const uW = { uFold: { value: 0 }, uTurn: { value: 0 }, uSwim: { value: 1 }, uPh: { value: 0 } };
   let m = null, mat = null;
@@ -38,16 +38,16 @@ function makeWhale({ at, L, stage, tone, setT, eOut, loft, strip, withPart, ORGA
     P.push(paint(loft(rings, M, { flip: true, cap0: true, cap1: true }), (v, c) => { const t = .45 - v.z / LEN, r = R(clamp(t)), h = (v.y - r.y) / r.b, ang = Math.atan2((v.y - r.y) / r.b, v.x / r.a), n = noise(v.x * .5, v.y * .5, v.z * .35); c.copy(col.bel).lerp(col.mid, smooth(-.62, -.18, h + n * .12)).lerp(col.top, smooth(-.12, .5, h + n * .22)); if (h < -.3 && t < .5) c.multiplyScalar(1 - .13 * (.5 - .5 * Math.cos(ang * 24)) * (1 - smooth(.36, .5, t))); if (h > .1) c.multiplyScalar(.93 + .14 * n); return c; }));
     for (const s of [-1, 1]) { const pts = []; for (let i = 0; i <= 12; i++) { const t = .012 + i / 12 * .17, a = -.5 + .1 * Math.sin(i / 12 * 3) * (i < 7 ? 1 : 1) - .13 * Math.sin(i / 12 * 3.1) + (i > 7 ? (i - 7) * .055 : 0); pts.push(surf(t, s > 0 ? a : Math.PI - a, -.01)); } P.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 26, .06, 6), C('#2d3566')));
       const e = surf(.178, s > 0 ? -.06 : Math.PI + .06, -.1); P.push(paint(move(new T.SphereGeometry(.4, 16, 12), e.x, e.y, e.z), C('#ffe9a8'), 1.1), paint(move(new T.SphereGeometry(.27, 14, 10), e.x + s * .2, e.y + .02, e.z + .06), C('#2a2140')), paint(move(pip(.07, 1), e.x + s * .42, e.y + .13, e.z + .12), C('#ffffff'), 1.5)); const lid = new T.SphereGeometry(.47, 16, 8, 0, TAU, 0, 1.15); P.push(paint(move(lid, e.x - s * .02, e.y + .02, e.z, -.3, 0, s * .05), col.top), paint(move(new T.TorusGeometry(.43, .06, 8, 20), e.x + s * .04, e.y - .02, e.z, 0, Math.PI / 2), col.mid));
-      { /* the long arm: broad at the shoulder, swept back, with a scalloped front edge */ const rr = []; for (let i = 0; i <= 16; i++) { const k = i / 16, ch = (1.25 - .75 * k) * Math.sqrt(1 - Math.pow(k, 6) * .985) * (1 + .035 * Math.sin(k * 26)); rr.push({ p: V3(s * (3.3 + k * 8.4), -1.35 - k * k * 1.1, 5.2 - k * k * 4.6), u: V3(0, 0, 1), v: V3(0, 1, 0), a: ch, b: .3 * (1 - k * .72) }); } const g = loft(rr, 14, { flip: s > 0, cap1: true }); P.push(withPart(paint(g, (v, c) => { const k = clamp((Math.abs(v.x) - 3.3) / 8.4); return c.copy(col.top).lerp(col.mid, k * .8 + .1).lerp(col.bel, smooth(.02, -.18, v.y + 1.35 + k * k * 1.1) * .8); }), s)); }
-      { /* flukes */ const rr = []; for (let i = 0; i <= 14; i++) { const k = i / 14; rr.push({ p: V3(s * (k * 6.1), .75 - k * k * .25, -15.3 - Math.pow(k, 1.6) * 2.7), u: V3(0, 0, 1), v: V3(0, 1, 0), a: (1.5 - .35 * k) * Math.sqrt(1 - Math.pow(k, 3.2) * .985) + .02, b: .34 * (1 - k * .8) }); } P.push(paint(loft(rr, 14, { flip: s > 0, cap1: true }), (v, c) => c.copy(col.top).lerp(col.mid, clamp(Math.abs(v.x) / 6)))); }
-      /* lights along the flank: two running lines and a scatter, like a chart of stars */
+      {   const rr = []; for (let i = 0; i <= 16; i++) { const k = i / 16, ch = (1.25 - .75 * k) * Math.sqrt(1 - Math.pow(k, 6) * .985) * (1 + .035 * Math.sin(k * 26)); rr.push({ p: V3(s * (3.3 + k * 8.4), -1.35 - k * k * 1.1, 5.2 - k * k * 4.6), u: V3(0, 0, 1), v: V3(0, 1, 0), a: ch, b: .3 * (1 - k * .72) }); } const g = loft(rr, 14, { flip: s > 0, cap1: true }); P.push(withPart(paint(g, (v, c) => { const k = clamp((Math.abs(v.x) - 3.3) / 8.4); return c.copy(col.top).lerp(col.mid, k * .8 + .1).lerp(col.bel, smooth(.02, -.18, v.y + 1.35 + k * k * 1.1) * .8); }), s)); }
+      {   const rr = []; for (let i = 0; i <= 14; i++) { const k = i / 14; rr.push({ p: V3(s * (k * 6.1), .75 - k * k * .25, -15.3 - Math.pow(k, 1.6) * 2.7), u: V3(0, 0, 1), v: V3(0, 1, 0), a: (1.5 - .35 * k) * Math.sqrt(1 - Math.pow(k, 3.2) * .985) + .02, b: .34 * (1 - k * .8) }); } P.push(paint(loft(rr, 14, { flip: s > 0, cap1: true }), (v, c) => c.copy(col.top).lerp(col.mid, clamp(Math.abs(v.x) / 6)))); }
+       
       for (let i = 0; i < 24; i++) { const line = i % 3, t = .2 + (i / 24) * .62, a = [.18, .62, -.16][line] + Math.sin(i * 1.7) * .13, p = surf(t, s > 0 ? a : Math.PI - a, -.03), r = [.2, .13, .1][line] * (1 - t * .35); P.push(paint(move(pip(r, 0), p.x, p.y, p.z, 0, 0, 0, 1, 1, 1.5), col.spot, 1.25)); } }
     { const rr = []; for (let i = 0; i <= 8; i++) { const k = i / 8, p = surf(.64, Math.PI / 2, -.15); rr.push({ p: V3(0, p.y + k * 1.0, p.z - k * k * .9), u: V3(0, 0, 1), v: V3(1, 0, 0), a: 1.0 * (1 - k * .82), b: .24 * (1 - k * .7) }); } P.push(paint(loft(rr, 12, { cap1: true }), (v, c) => c.copy(col.top).lerp(col.mid, .25))); }
-    /* a garden has settled on its back: moss in cushions, a few bell flowers, three little stones */
+     
     for (let i = 0; i < 26; i++) { const back = i < 17, t = back ? .47 + (i / 17) * .12 : .245 + ((i - 17) / 9) * .055, a = Math.PI / 2 + Math.sin(i * 2.7) * (back ? .55 : .5), p = surf(t, a, -.12), r = .42 + .3 * Math.abs(Math.sin(i * 5.1)); P.push(paint(move(new T.SphereGeometry(r, 9, 4, 0, TAU, 0, 1.75), p.x, p.y, p.z, 0, i, 0, 1.3, .36, 1.3), (v, c) => c.set('#3f7d52').lerp(col.mossL, smooth(p.y - .1, p.y + r * .38, v.y) * .9 + noise(v.x * 4, v.y * 4, v.z * 4) * .2))); }
     for (let i = 0; i < 9; i++) { const t = i < 6 ? .485 + i * .017 : .255 + (i - 6) * .016, a = Math.PI / 2 + Math.sin(i * 3.9) * .42, p = surf(t, a), h = .5 + .25 * Math.sin(i * 2.1), lx = Math.sin(i * 4) * .2; P.push(paint(move(new T.CylinderGeometry(.02, .03, h, 6, 1, true), p.x, p.y + h / 2, p.z), C('#3f8a55')), paint(move(new T.SphereGeometry(.13, 7, 4, 0, TAU, 0, 1.9), p.x + lx * .2, p.y + h, p.z), C('#c9a4f2'), .5), paint(move(pip(.05, 0), p.x + lx * .2, p.y + h - .06, p.z), C('#ffe39a'), 1)); }
     for (const [t, a, r] of [[.6, 1.75, .3], [.57, 1.2, .22], [.3, 2.0, .24]]) { const p = surf(t, a); P.push(paint(move(rough(new T.IcosahedronGeometry(r, 1), .04, 3, 5), p.x, p.y, p.z), grad('#7d7283', '#c9bdbd', p.y - r, p.y + r))); }
-    /* the blanket, woven in bands, with a fringe; the little deck and the brass rail he holds */
+     
     { const pos = [], ix = [], U = 22, W = 16, t0 = SAD - .075, t1 = SAD + .062; for (let i = 0; i <= W; i++) for (let j = 0; j <= U; j++) { const p = surf(lerp(t0, t1, i / W), .5 + (Math.PI - 1.0) * j / U, .07); pos.push(p.x, p.y, p.z); } for (let i = 0; i < W; i++) for (let j = 0; j < U; j++) { const a = i * (U + 1) + j, b = a + 1, c = a + U + 1; ix.push(a, c, b, b, c, c + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); P.push(paint(g, (v, c) => { const k = (v.z - R(t1).z) / (R(t0).z - R(t1).z), e = Math.min(k, 1 - k), d = Math.abs(((Math.abs(v.x) * 1.1 + k * 4) % 1) - .5); return c.copy(e < .1 ? col.brass : e < .2 ? col.cream : d < .2 ? col.cream : col.red); }));
       for (const s of [-1, 1]) for (let i = 0; i <= 8; i++) { const p = surf(lerp(t0, t1, i / 8), s > 0 ? .5 : Math.PI - .5, .08); P.push(paint(move(new T.CylinderGeometry(.02, .035, .3, 6, 1, true), p.x + s * .03, p.y - .17, p.z), col.cream), paint(move(pip(.045, 0), p.x + s * .03, p.y - .02, p.z), col.brass)); } }
     P.push(paint(move(new T.CylinderGeometry(1.25, 1.32, .14, 30), 0, sadY + .12, sadZ), (v, c) => c.copy(Math.floor(v.x * 3.4 + 40) % 2 ? col.wood : col.woodL)), paint(move(new T.TorusGeometry(1.27, .05, 8, 34), 0, sadY + .18, sadZ, Math.PI / 2), col.brass));
@@ -58,12 +58,12 @@ function makeWhale({ at, L, stage, tone, setT, eOut, loft, strip, withPart, ORGA
   function make() { if (m) return; skin();
     m = new T.Mesh(geo(), mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.visible = false; scene.add(m); }
 
-  /* ---------- roads through the air: keys with a time each, smooth through every one ---------- */
+   
   function road(keys) { const n = keys.length, d = (i, k) => { if (i === 0 || i === n - 1) return 0; const a = keys[i - 1], b = keys[i], c = keys[i + 1], h0 = b[0] - a[0], h1 = c[0] - b[0], s0 = (b[k] - a[k]) / h0, s1 = (c[k] - b[k]) / h1; return (s0 * h1 + s1 * h0) / (h0 + h1); }; const D = keys.map((_, i) => [0, d(i, 1), d(i, 2), d(i, 3)]); if (keys.loose) for (const [i, k] of keys.loose) D[i] = [0, ...k];
     const at = (t, out) => { let i = 0; while (i < n - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], h = b[0] - a[0], u = clamp((t - a[0]) / h), u2 = u * u, u3 = u2 * u, g = k => (2 * u3 - 3 * u2 + 1) * a[k] + (u3 - 2 * u2 + u) * h * D[i][k] + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * h * D[i + 1][k]; return out.set(g(1), g(2), g(3)); }; return { at, end: keys[n - 1][0] }; }
   const dock = { p: V3(), yaw: 0, land: V3(), ok: false }, O = V3(), H = V3();
-  function findDock() { if (dock.ok) return; O.set(-at.s, 0, -at.c); H.set(at.c, 0, -at.s); if (H.x < 0) H.negate(); /* it lies with its head to the east */ const probe = s => { let e = 0; for (let o = 0; o < 26; o += .25) if (main.at(at.x + O.x * o + H.x * s, at.z + O.z * o + H.z * s) > -100) e = o; return e; };
-    let s = 9.2, bs = -9, lo = 0; for (let q = 8; q <= 15.5; q += .5) { const l = probe(q) - 1.9; if (l < -.9) continue; const x = at.x + O.x * l + H.x * q, z = at.z + O.z * l + H.z * q; let d = 5; for (const c of colliders) if (!(c.y0 > 9)) d = Math.min(d, Math.hypot(c.x - x, c.z - z) - c.r); if (main.at(x, z) < -3) d -= 2; if (d - (q - 8) * .12 > bs) { bs = d - (q - 8) * .12; s = q; lo = l; } } /* the clearest bit of rim beside the organ */
+  function findDock() { if (dock.ok) return; O.set(-at.s, 0, -at.c); H.set(at.c, 0, -at.s); if (H.x < 0) H.negate();   const probe = s => { let e = 0; for (let o = 0; o < 26; o += .25) if (main.at(at.x + O.x * o + H.x * s, at.z + O.z * o + H.z * s) > -100) e = o; return e; };
+    let s = 9.2, bs = -9, lo = 0; for (let q = 8; q <= 15.5; q += .5) { const l = probe(q) - 1.9; if (l < -.9) continue; const x = at.x + O.x * l + H.x * q, z = at.z + O.z * l + H.z * q; let d = 5; for (const c of colliders) if (!(c.y0 > 9)) d = Math.min(d, Math.hypot(c.x - x, c.z - z) - c.r); if (main.at(x, z) < -3) d -= 2; if (d - (q - 8) * .12 > bs) { bs = d - (q - 8) * .12; s = q; lo = l; } }  
     let e = 0; for (let q = s - 5; q <= s + 6; q += 1) e = Math.max(e, probe(q) - Math.abs(q - s) * .12); const far = Math.max(e, probe(-2) - 1, 0); dock.land.set(at.x + O.x * lo + H.x * s, 0, at.z + O.z * lo + H.z * s); dock.land.y = main.at(dock.land.x, dock.land.z); dock.yaw = Math.atan2(H.x, H.z);
     dock.p.set(at.x + O.x * (far + 6.2) + H.x * (s - sadZ), dock.land.y + 1.7 - sadY - .2, at.z + O.z * (far + 6.2) + H.z * (s - sadZ)); dock.ok = true; }
   const P3 = (t, o, s, y) => [t, dock.p.x + O.x * o + H.x * s, y, dock.p.z + O.z * o + H.z * s];
@@ -72,7 +72,7 @@ function makeWhale({ at, L, stage, tone, setT, eOut, loft, strip, withPart, ORGA
       ride: road([P3(0, 0, 0, y), P3(5, .8, 8, y + .4), P3(11, 3, 28, y + 1.5), P3(17, 12, 48, y - 1), P3(23, 30, 64, -14), P3(29, 55, 66, -31), P3(35, 76, 48, -41), P3(43, 86, 10, -43), P3(51, 84, -12, -43), P3(54.5, 74, -22, -30), P3(57.6, 60, -25, -13), P3(60, 48, -26, -8), P3(62.6, 35, -28, -17), P3(66, 23, -31, -41), P3(71, 11, -34, -40), P3(77, 3.4, -28, -31), P3(82.5, 1.6, -18, -19), P3(89, .4, -6.5, y - 4.5), P3(95, 0, 0, y)]),
       out: road([P3(0, 0, 0, y), P3(4, 1, 7, y - .5), P3(9, 9, 28, -11), P3(14, 26, 48, -32), P3(19, 50, 62, -66)]) }; };
 
-  /* ---------- how it moves ---------- */
+   
   let st = '', T0 = 0, yaw = 0, pitch = 0, roll = 0, turn = 0, hopT = -1, dir = 1, wait = 0, bg = null, prevJump = true, spd = 0, lastY = 0; const hopA = V3(), p = V3(), q = V3(), ride = { p: V3(), yaw: 0, old: false, f: 0 }, seat = V3();
   const saddle = () => { m.updateMatrixWorld(true); return seat.set(0, sadY + .2, sadZ).applyMatrix4(m.matrixWorld); };
   const hideOld = v => { if (!bg) scene.traverse(o => { if (o.isMesh && o.material && o.material.customProgramCacheKey && o.material !== mat && o.material.customProgramCacheKey() === 'whale') bg = o; }); if (bg) bg.visible = !v; };
@@ -80,7 +80,7 @@ function makeWhale({ at, L, stage, tone, setT, eOut, loft, strip, withPart, ORGA
   const spout = () => { const w = q.set(0, surf(.2, Math.PI / 2).y, R(.2).z).applyMatrix4(m.matrixWorld); for (let i = 0; i < 9; i++) setT(i * .07, () => gkit.puff(w.x, w.y + .4, w.z, .7 + i * .06, 1.7, (Math.random() - .5) * 1.4, 5.5, (Math.random() - .5) * 1.4)); tone(.5, 1); };
   function call() { findDock(); mk(); make(); if (st) return; st = 'far'; T0 = 0; setT(2.2, () => tone(.7)); }
   function go(s) { st = s; T0 = 0; }
-  function fly(r, dt, t) { r.at(T0, m.position); r.at(Math.min(r.end, T0 + .12), p); r.at(Math.max(0, T0 - .12), q); p.sub(q); const l = Math.hypot(p.x, p.z), v = p.length() / .24; if (v > .25) { const y1 = Math.atan2(p.x, p.z); let d = Math.atan2(Math.sin(y1 - yaw), Math.cos(y1 - yaw)); const w = clamp(v * .7), dd = d * (1 - Math.exp(-dt * 5 * w)); yaw += dd; if (state.rayRide === ride) state.camYaw += dd; /* the view turns with it */ let w2 = -Math.atan2(p.y, l + .001) * smooth(.3, 3, v); if (state.rayRide === ride) w2 = clamp(w2 * .7, -.6, .24); /* with him aboard it keeps its back nearly level going down */ pitch += (w2 - pitch) * Math.min(1, dt * 3.4); const k = clamp(dd / Math.max(dt, .001) / Math.max(v, 2.5), -.03, .03); turn += (k - turn) * Math.min(1, dt * 1.6); } else { pitch *= Math.exp(-dt * 2); turn *= Math.exp(-dt * 1.5); } spd += (v - spd) * Math.min(1, dt * 3); roll += (clamp(-turn * 11, -.3, .3) - roll) * Math.min(1, dt * 1.5); }
+  function fly(r, dt, t) { r.at(T0, m.position); r.at(Math.min(r.end, T0 + .12), p); r.at(Math.max(0, T0 - .12), q); p.sub(q); const l = Math.hypot(p.x, p.z), v = p.length() / .24; if (v > .25) { const y1 = Math.atan2(p.x, p.z); let d = Math.atan2(Math.sin(y1 - yaw), Math.cos(y1 - yaw)); const w = clamp(v * .7), dd = d * (1 - Math.exp(-dt * 5 * w)); yaw += dd; if (state.rayRide === ride) state.camYaw += dd;   let w2 = -Math.atan2(p.y, l + .001) * smooth(.3, 3, v); if (state.rayRide === ride) w2 = clamp(w2 * .7, -.6, .24);   pitch += (w2 - pitch) * Math.min(1, dt * 3.4); const k = clamp(dd / Math.max(dt, .001) / Math.max(v, 2.5), -.03, .03); turn += (k - turn) * Math.min(1, dt * 1.6); } else { pitch *= Math.exp(-dt * 2); turn *= Math.exp(-dt * 1.5); } spd += (v - spd) * Math.min(1, dt * 3); roll += (clamp(-turn * 11, -.3, .3) - roll) * Math.min(1, dt * 1.5); }
   function sit(t) { m.position.y += Math.sin(t * .8) * .16; m.rotation.set(pitch + Math.sin(t * .7 + 1) * .012, yaw, roll + Math.sin(t * .55) * .014, 'YXZ'); }
   let camE = 0;
   const letGo = () => { state.rayRide = null; const a = roads.ride; a.at(Math.min(a.end, T0 + .1), p); a.at(Math.max(0, T0 - .1), q); p.sub(q).multiplyScalar(5); hero.vel.set(p.x * .7, 8.6, p.z * .7); hero.pos.y += .3; hero.grounded = false; coyote = 0; jumpBuf = 0; jumpHeld = true; airJumps = Math.min(ST.airJumps, 1); hero.squashV = 3.4; if (ST.glide) hero.wantGlide = true; sfx('pick', .6); };
@@ -97,7 +97,7 @@ function makeWhale({ at, L, stage, tone, setT, eOut, loft, strip, withPart, ORGA
     if (state.rayRide === ride && hopT < 0) hero.pos.copy(seat); }
   function hop(d) { dir = d; hopT = 0; hopA.copy(hero.pos); state.rayRide = ride; ride.p.copy(hero.pos); ride.yaw = hero.yaw; hero.vel.set(0, 0, 0); hero.glide = 0; hero.wantGlide = false; hero.squashV = 4; sfx('pick', .5); }
   gkit.late(() => { if (state.rayRide === ride && hopT < 0) { gkit.arms(1, -1.15, -.3, -1.15, -.3, .05); } });
-  let brK = 0; const bp = V3(), bl = V3(); /* while he still has his hands on the levers the view goes out over the rim to see what answered */
+  let brK = 0; const bp = V3(), bl = V3();  
   function breach(dt, on) { const hud = document.getElementById('organhud'); if (hud) hud.style.opacity = 1 - smooth(0, .4, brK); const want = on && (st === 'far' && T0 > 2.2 || st === 'in' && T0 < 7.6); brK = clamp(brK + (want ? dt : -dt) / 1.5); if (st === 'in' && T0 > 8.6 && on) return true; if (brK <= 0) return false; const e = smooth(0, 1, brK); bp.set(dock.p.x - O.x * 3 + H.x * 6, dock.p.y + 11, dock.p.z - O.z * 3 + H.z * 6); if (st === 'far') roads.in.at(3.6, bl); else bl.copy(m.position); bl.y = Math.max(bl.y, -34); if (!bk || e < .02) { bq.copy(bl); bk = 1; } bq.lerp(bl, 1 - Math.exp(-dt * 3)); const f = V3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(60).add(camera.position); camera.position.lerp(bp, e); f.lerp(bq, e); camera.lookAt(f); camera.updateMatrixWorld(true); return false; } let bk = 0; const bq = V3();
   let camK = 0; const cp = V3(), cq = V3(); function cam(dt) { camK = clamp(camK + (state.rayRide === ride && st === 'ride' ? dt : -dt) / 2.4); if (camK > 0) { const e = smooth(0, 1, camK); cp.set(0, 0, 1).applyQuaternion(camera.quaternion); camera.position.addScaledVector(cp, 7.5 * e); camera.position.y += 1.9 * e; camera.updateMatrixWorld(true); } }
   const station = list => { findDock(); list.push({ id: 'organwhale', name: 'The rim', x: dock.land.x, z: dock.land.z, y: dock.land.y, r: 2.6, hidden: () => st !== 'dock' || hopT >= 0 || !!state.rayRide || !!state.ride, prompt: () => 'Climb on', use: () => { if (st === 'dock' && hopT < 0) hop(1); } }); };
@@ -107,61 +107,61 @@ const windorgan = !ORGAN_ON ? null : (() => {
   const TAU = Math.PI * 2, stage = () => (typeof ST !== 'undefined' && ST.organ) || 0, D = d => d * Math.PI / 180;
   const store = () => S.organ || (S.organ = { shown: 0, bloom: 0, heard: {} });
   const col = { stoneA: '#7d7283', stoneB: '#d3c8c6', dark: C('#3a2f42'), wood: C('#8d583f'), woodL: C('#b27a52'), woodD: C('#5f3a3c'), brass: C('#d9a441'), brassD: C('#a26f2b'), tinA: '#8f9bb0', tinB: '#eef2f6', cream: C('#f4e9d4'), felt: C('#7c3f55'), feltD: C('#4e2a3e'), copper: C('#b9683f'), lamp: C('#ffcf7a') };
-  /* light shapes: a box with cut corners (44 faces, shaded round), rods without ends, small balls, thin rings */
+   
   function box(w, h, d, r = .05) { if (Math.min(w, h, d) < .065 || Math.max(w, h, d) < .3) return new T.BoxGeometry(w, h, d); r = Math.min(r, w / 2.2, h / 2.2, d / 2.2); const H = [w / 2, h / 2, d / 2], P = [], pt = (s, k) => [0, 1, 2].map(i => s[i] * (i === k ? H[i] : H[i] - r)), face = q => { const [a, b, c] = q, n = V3(...b).sub(V3(...a)).cross(V3(...c).sub(V3(...a))), m = V3(); q.forEach(v => m.add(V3(...v))); if (n.dot(m) < 0) q.reverse(); for (let i = 1; i < q.length - 1; i++) P.push(...q[0], ...q[i], ...q[i + 1]); };
     for (let k = 0; k < 3; k++) { const a = (k + 1) % 3, c = (k + 2) % 3, S = (x, y, z) => { const s = [0, 0, 0]; s[k] = x; s[a] = y; s[c] = z; return s; }; for (const s of [-1, 1]) face([S(s, -1, -1), S(s, 1, -1), S(s, 1, 1), S(s, -1, 1)].map(v => pt(v, k))); for (const s of [-1, 1]) for (const q of [-1, 1]) face([pt(S(-1, s, q), a), pt(S(1, s, q), a), pt(S(1, s, q), c), pt(S(-1, s, q), c)]); }
     for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) face([0, 1, 2].map(k => pt([x, y, z], k))); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); return g; }
   const rod = (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, Math.min(8, Math.max(6, n)), 1, true), ball = r => new T.SphereGeometry(r, r > .09 ? 9 : 6, r > .09 ? 6 : 4), tor = (r, t, a, n, arc) => new T.TorusGeometry(r, t, 5, r > .5 ? 28 : 14, arc);
 
-  /* ---------- small modelling kit: a skin stretched over rings ---------- */
-  // rings: [{ p, u, v, a, b, f }]  centre, two axes across, half sizes along them, f(angle) optional radius factor
+   
+   
   function loft(rings, m, { flip = false, cap0 = false, cap1 = false } = {}) {
     const pos = [], ix = [], n = rings.length; for (const r of rings) for (let j = 0; j < m; j++) { const a = j / m * TAU, k = r.f ? r.f(a) : 1, ca = Math.cos(a) * r.a * k, sa = Math.sin(a) * r.b * k; pos.push(r.p.x + r.u.x * ca + r.v.x * sa, r.p.y + r.u.y * ca + r.v.y * sa, r.p.z + r.u.z * ca + r.v.z * sa); }
     const tri = (a, b, c) => flip ? ix.push(a, c, b) : ix.push(a, b, c);
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; tri(a, b, a + m); tri(b, b + m, a + m); }
     const cap = (i, s) => { const c = pos.length / 3, r = rings[i]; pos.push(r.p.x, r.p.y, r.p.z); for (let j = 0; j < m; j++) s ? tri(c, i * m + j, i * m + (j + 1) % m) : tri(c, i * m + (j + 1) % m, i * m + j); }; if (cap0) cap(0, 0); if (cap1) cap(n - 1, 1);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); return g; }
-  // rings along a curve that lies in the y z plane (or nearly): u stays sideways
+   
   function along(curve, n, rad, f) { const R = []; for (let i = 0; i <= n; i++) { const t = 1 - Math.pow(1 - i / n, 1.5), p = curve.getPoint(t), d = curve.getTangent(t), u = V3(1, 0, 0), v = V3().crossVectors(d, u).normalize(); u.crossVectors(v, d).normalize(); const r = rad(t); R.push({ p, u, v, a: r, b: r, f: f && (a => f(a, t)) }); } return R; }
   const strip = g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'glow'].includes(k)) g.deleteAttribute(k); return g; };
   const withPart = (g, i) => { g = strip(g); const n = g.attributes.position.count; g.setAttribute('part', new T.BufferAttribute(typeof i === 'function' ? (() => { const a = new Float32Array(n), v = V3(); for (let k = 0; k < n; k++) a[k] = i(v.fromBufferAttribute(g.attributes.position, k)); return a; })() : new Float32Array(n).fill(i), 1)); return g; };
 
-  /* ---------- the dais: flagstones, steps, chest, desk ---------- */
-  const AR = 3.5, AZ = 1.9, RX = 5.7, RZ = 3.35, CZ = .15; // arc the pipes stand on, and the oval of the floor
+   
+  const AR = 3.5, AZ = 1.9, RX = 5.7, RZ = 3.35, CZ = .15;  
   const arc = (deg, r = AR) => [Math.sin(D(deg)) * r, AZ - Math.cos(D(deg)) * r];
   function sector(r0, r1, deg, h, bev = .05) { const N = 20, S = [[r0 + bev, 0], [r1 - bev, 0], [r1, bev], [r1, h - bev], [r1 - bev, h], [r0 + bev, h], [r0, h - bev], [r0, bev]], pos = [], ix = []; for (let i = 0; i <= N; i++) { const a = D(-deg + 2 * deg * i / N); for (const [r, y] of S) pos.push(Math.sin(a) * r, y, AZ - Math.cos(a) * r); } for (let i = 0; i < N; i++) for (let j = 0; j < 8; j++) { const a = i * 8 + j, b = i * 8 + (j + 1) % 8; ix.push(a, b, a + 8, b, b + 8, a + 8); } for (let j = 1; j < 7; j++) { ix.push(0, j + 1, j); const e = N * 8; ix.push(e, e + j, e + j + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); return g; }
   const slab = (h, n, bv) => new T.LatheGeometry([[.975, -h], [1, -h + .02], [1, -bv], [1 - bv * .28, -bv * .3], [.985 - bv * .3, 0], [.6, .0005]].map(v => new T.Vector2(...v)), n);
-  const STEPS = [[2.5, 1.0, 3.2], [2.95, 1.05, 3.62], [3.4, 1.1, 4.05], [3.85, 1.15, 4.5]], RISE = .36; // half width, half depth, centre z
-  const sym = { // the five notes, as flat carved shapes: down, left, round, right, up
+  const STEPS = [[2.5, 1.0, 3.2], [2.95, 1.05, 3.62], [3.4, 1.1, 4.05], [3.85, 1.15, 4.5]], RISE = .36;  
+  const sym = {  
     tri: a => move(new T.CylinderGeometry(.105, .105, .03, 3), 0, 0, 0, Math.PI / 2, 0, 0).rotateZ(a), dot: () => move(new T.CylinderGeometry(.085, .085, .03, 18), 0, 0, 0, Math.PI / 2) };
   const symGeo = i => i === 2 ? sym.dot() : sym.tri([0, -Math.PI / 2, 0, Math.PI / 2, Math.PI][i]);
   function daisGeo() {
     const P = [], r = rng(41), tone = Array.from({ length: 400 }, () => .86 + r() * .2);
-    const stoneTone = (rows, w, a, b, y0, y1, o = 0) => { const A = C(a), B = C(b); return (v, c, i) => c.copy(A).lerp(B, clamp((v.y - y0) / (y1 - y0))).multiplyScalar(.93 + .13 * (tone[(i / 6 / rows / w | 0) + o + 200] - .86) / .2 ); }; /* the rims are laid blocks too, each a little lighter or darker than the next */
+    const stoneTone = (rows, w, a, b, y0, y1, o = 0) => { const A = C(a), B = C(b); return (v, c, i) => c.copy(A).lerp(B, clamp((v.y - y0) / (y1 - y0))).multiplyScalar(.93 + .13 * (tone[(i / 6 / rows / w | 0) + o + 200] - .86) / .2 ); };  
     P.push(paint(move(rough(new T.CylinderGeometry(.98, .7, 3.6, 28, 3, true), .05, 1.6, 9), 0, -2.05, CZ, 0, 0, 0, RX, 1, RZ), grad('#5b5164', '#a0949c', -3.4, -.3)));
     P.push(paint(move(slab(.32, 42, .07), 0, -.006, CZ, 0, 0, 0, RX, 1, RZ), stoneTone(5, 3, '#9d9199', '#ddd3ce', -.3, -.04)));
-    { const rg = new T.RingGeometry(.16, .985, 36, 4).toNonIndexed(); /* flagstones: every pair of faces is one stone with its own tone, staggered ring by ring */
+    { const rg = new T.RingGeometry(.16, .985, 36, 4).toNonIndexed();  
       P.push(paint(move(rg, 0, .0, CZ, -Math.PI / 2, 0, 0, RX, RZ, 1), (v, c, i) => { const q = i / 6 | 0, ring = q / 36 | 0, seg = q % 36, w = ring < 1 ? 6 : ring < 3 ? 3 : 2, id = ((seg + (ring % 2 ? 1 : 0)) / w | 0) % (36 / w) + ring * 40; return c.set('#c7bbb9').multiplyScalar(tone[id]); })); }
     P.push(paint(move(new T.RingGeometry(.92, .97, 30, 1), 0, .012, 1.35, -Math.PI / 2), col.brassD), paint(move(new T.CircleGeometry(.2, 20), 0, .001, CZ, -Math.PI / 2, 0, 0, RX, RZ, 1), C('#c4b8b6')));
     STEPS.forEach(([a, b, z], k) => { const y = -RISE * (k + 1); P.push(paint(move(slab(.5, 24, .07), 0, y, z, 0, 0, 0, a, 1, b), stoneTone(5, 2, '#8f848f', '#d8cdc9', y - .4, y, k * 31 + 7)), paint(move(new T.CircleGeometry(.62, 20), 0, y - .001, z, -Math.PI / 2, 0, 0, a, b, 1), C('#cbbfbd'))); });
-    /* the wind chest: plinth, body, cornice, panels between pilasters with round heads */
+     
     P.push(paint(sector(2.84, 4.16, 69, .2), col.woodD), paint(move(sector(2.96, 4.04, 67.5, 1.2), 0, .16, 0), (v, c) => c.copy(col.wood).lerp(col.woodL, clamp(v.y / 1.5) * .7 + noise(v.x * 3, v.y * 9, v.z * 3) * .16)), paint(move(sector(2.8, 4.2, 69.5, .17), 0, 1.32, 0), col.woodL), paint(move(sector(2.9, 4.1, 69, .06, .02), 0, 1.48, 0), col.brassD));
     for (let k = -6; k <= 6; k++) { const a = k * 10.6, [x, z] = arc(a, 2.95), ry = -D(a); P.push(paint(move(box(.13, 1.14, .1, .03), x, .75, z, 0, ry), col.woodL), paint(move(ball(.045), ...(([X, Z]) => [X, 1.2, Z])(arc(a, 2.885))), col.brass, .1)); }
     for (let k = -6; k < 6; k++) { const a = k * 10.6 + 5.3, [x, z] = arc(a, 2.96), ry = -D(a); if (Math.abs(a) < 15) continue; P.push(paint(move(box(.34, .62, .05, .02), x, .62, z, 0, ry), col.woodD), paint(move(new T.CylinderGeometry(.17, .17, .05, 10), x, .93, z, Math.PI / 2, 0, -ry), col.woodD));
       const [x2, z2] = arc(a, 2.925); P.push(paint(move(new T.CylinderGeometry(.105, .105, .03, 6), x2, .66, z2, Math.PI / 2, 0, -ry), col.brass, .08)); }
-    /* a brass collar where each pipe will stand, so the bare chest shows what is missing */
+     
     for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const [x, z] = arc(s * (15 + k * 8)); P.push(paint(move(new T.CylinderGeometry(PR(k) * .78, PR(k) * .95, .12, 14, 1, true), x, 1.58, z), col.brassD), paint(move(new T.CircleGeometry(PR(k) * .74, 12), x, 1.635, z, -Math.PI / 2), col.dark)); }
     P.push(paint(move(new T.CylinderGeometry(.4, .5, .22, 20), 0, 1.6, -1.6), col.brassD), paint(move(new T.CylinderGeometry(.3, .3, .23, 18), 0, 1.605, -1.6), col.dark));
-    /* the desk */
+     
     P.push(paint(move(box(2.05, .78, .62, .07), 0, .39, -.12), (v, c) => c.copy(col.wood).lerp(col.woodL, clamp(v.y) * .6 + noise(v.x * 2, v.y * 11, 3) * .16)), paint(move(box(2.2, .1, .76, .04), 0, .82, -.1), col.woodL), paint(move(box(2.12, .1, .7, .03), 0, .06, -.12), col.woodD),
       paint(move(box(1.96, .62, .09, .04), 0, 1.17, -.36, -.12), col.woodD), paint(move(box(2.08, .08, .16, .03), 0, 1.5, -.4), col.woodL));
     for (let i = 0; i < 5; i++) P.push(paint(move(symGeo(i), (i - 2) * .36, 1.06, -.285, -.12), col.cream, .35));
     for (const x of [-.62, 0, .62]) P.push(paint(move(box(.38, .4, .03, .02), x, .42, .19), col.woodD), paint(move(ball(.03), x, .42, .215), col.brass, .1));
-    /* the music stand, with three folded leaves on it */
+     
     P.push(paint(move(box(.86, .5, .035, .015), 0, 1.76, -.42, -.28), col.brassD), paint(move(box(.9, .05, .1, .02), 0, 1.53, -.33), col.brass, .06)); for (const [x, rz] of [[-.25, .03], [.02, -.02], [.27, .04]]) { P.push(paint(move(new T.BoxGeometry(.23, .36, .012), x, 1.76, -.392, -.28, 0, rz), col.cream)); for (let q = 0; q < 4; q++) P.push(paint(move(new T.BoxGeometry(.16, .012, .008), x, 1.86 - q * .065, -.412 + q * .019, -.28, 0, rz), col.woodD)); }
-    /* two lamps by the steps */
+     
     for (const s of [-1, 1]) { const x = s * 3.25, z = 2.62; P.push(paint(move(rod(.055, .085, 1.7, 8), x, .85, z), col.woodD), paint(move(new T.CylinderGeometry(.17, .2, .12, 12), x, .06, z), C('#9a8f98')), paint(move(box(.07, .07, .5, .02), x, 1.72, z + .12), col.woodD), paint(move(rod(.012, .012, .12, 5), x, 1.64, z + .32), col.brassD), paint(move(new T.CylinderGeometry(.085, .11, .22, 8), x, 1.45, z + .32), col.lamp, 1.1), paint(move(new T.ConeGeometry(.15, .13, 8), x, 1.62, z + .32), col.brassD), paint(move(new T.CylinderGeometry(.12, .1, .04, 8), x, 1.32, z + .32), col.brassD)); }
-    /* mast of the wind wheel and its foot, the bellows' bed boards, and a leather air trunk from each bellows into the chest */
+     
     P.push(paint(move(rod(.09, .15, 4.5, 10), 4.72, 2.25, -.35), (v, c) => c.copy(col.woodD).lerp(col.wood, clamp(v.y / 4))), paint(move(new T.CylinderGeometry(.24, .3, .24, 12), 4.72, .12, -.35), C('#9a8f98')), ...[-1, 1].map(s => paint(move(rod(.045, .045, 1.5, 6), 4.72 + s * .34, .72, -.35, 0, 0, s * .45), col.woodD)), paint(move(box(.3, .3, .7, .06), 4.72, 4.45, -.2), col.woodL), paint(move(new T.ConeGeometry(.24, .34, 10), 4.72, 4.76, -.35), col.copper));
     for (const s of [-1, 1]) { P.push(paint(move(box(1.3, .16, 1.7, .05), s * BX, .1, BZ), col.woodD)); for (const [u, w] of [[-.52, -.7], [.52, -.7], [-.52, .7], [.52, .7]]) P.push(paint(move(rod(.035, .035, 1.5, 6), s * BX + u, .8, BZ + w), col.woodD), paint(move(ball(.06), s * BX + u, 1.58, BZ + w), col.brass, .08)); P.push(paint(move(box(1.2, .06, .08, .02), s * BX, 1.5, BZ - .7), col.woodD), paint(move(box(1.2, .06, .08, .02), s * BX, 1.5, BZ + .7), col.woodD));
       const c = new T.CatmullRomCurve3([V3(s * (BX - .3), .22, BZ - .8), V3(s * (BX - .45), .3, BZ - 1.15), V3(s * 3.28, .5, -.1)]); P.push(paint(loft(along3(c, 10, t => .17), 9), (v, cc) => cc.copy(col.feltD).lerp(col.felt, .5))); }
@@ -169,30 +169,30 @@ const windorgan = !ORGAN_ON ? null : (() => {
   const BX = 4.22, BZ = 1.45, PR = k => .15 + .013 * k, PH = k => 2.35 + 4.7 * Math.pow(k / 6, 1.25);
   function along3(curve, n, rad) { const fr = curve.computeFrenetFrames(n), R = []; for (let i = 0; i <= n; i++) { const r = rad(i / n); R.push({ p: curve.getPoint(i / n), u: fr.normals[i], v: fr.binormals[i], a: r, b: r }); } return R; }
 
-  /* ---------- behind the tin pipes: a second rank in wood, and the carved rail that ties each wing together ---------- */
+   
   function railGeo() { const P = []; for (const s of [-1, 1]) {
       for (let k = 0; k < 6; k++) { const [x, z] = arc(s * (19 + k * 8), 3.92), h = PH(k + .5) * .8, ry = -D(s * (19 + k * 8)); P.push(paint(move(box(.27, h, .27, .03), x, 1.5 + h / 2, z, 0, ry), (v, c) => c.copy(col.woodD).lerp(col.woodL, clamp((v.y - 1.4) / h) * .75 + noise(v.x * 5, v.y * 2.4, v.z * 5) * .12)), paint(move(box(.31, .08, .31, .02), x, 1.5 + h, z, 0, ry), col.brassD), paint(move(box(.31, .06, .31, .02), x, 1.5 + h * .55, z, 0, ry), col.woodD)); }
       for (const [f, r] of [[.42, .055], [.76, .045]]) { const pts = []; for (let k = -.5; k <= 6.51; k += .5) { const [x, z] = arc(s * (15 + k * 8), 3.24 - (k > 6 ? 0 : 0)); pts.push(V3(x, 1.62 + PH(Math.max(k, 0)) * f, z)); } const c = new T.CatmullRomCurve3(pts); P.push(paint(new T.TubeGeometry(c, 18, r, 6), col.woodL)); for (const e of [pts[0], pts[pts.length - 1]]) P.push(paint(move(ball(r * 1.9), e.x, e.y, e.z), col.brass, .1)); }
-      /* a scroll finial on the outer end of each wing */
+       
       { const [x, z] = arc(s * 69, 3.45), pts = []; for (let i = 0; i <= 26; i++) { const t = i / 26, a = t * 7.6, rr = .5 * (1 - t * .78); pts.push(V3(x + s * (.05 + rr * Math.sin(a) * .9), 1.5 + PH(6) * .74 + .5 - rr * Math.cos(a), z)); } P.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 22, .06, 5), col.woodL), paint(move(rod(.07, .09, PH(6) * .74, 8), x + s * .05, 1.5 + PH(6) * .37, z), col.wood)); } }
     return merge(P.map(strip)); }
 
-  /* ---------- the hoist that stands over the work until the horn is up ---------- */
+   
   function hoistGeo() { const P = [], top = V3(0, 6.2, -2.2); for (const [x, z] of [[-1.5, -2.7], [1.5, -2.7], [0, -.95]]) { const b = V3(x, z > -1 ? 1.45 : .0, z), d = top.clone().sub(b), g = rod(.07, .1, d.length() + .5, 8); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize())); P.push(paint(move(g, (b.x + top.x) / 2, (b.y + top.y) / 2, (b.z + top.z) / 2), (v, c) => c.copy(col.woodD).lerp(col.wood, clamp(v.y / 6)))); }
     P.push(paint(move(tor(.17, .06, 8, 18), 0, 6.15, -2.15, Math.PI / 2), col.cream), paint(move(rod(.13, .13, .1, 12), 0, 5.75, -2.1, 0, 0, Math.PI / 2), col.brassD), paint(move(rod(.02, .02, 2.6, 5), .1, 4.4, -2.1), col.cream), paint(move(tor(.12, .03, 6, 14, 4.4), .1, 3.0, -2.1), col.brassD));
     P.push(paint(move(rod(.03, .03, 1.7, 6), -.75, 2.3, -2.5, 0, 0, Math.PI / 2), col.wood)); return merge(P.map(strip)); }
 
-  /* ---------- everything that moves, in one mesh: a matrix per part ---------- */
+   
   const NP = 7, PIPE = 0, LID = 14, LEV = 28, WHEEL = 33, ROD = 34, BEL = 35, HORN = 37, NPART = 38;
   const mats = Array.from({ length: NPART }, () => new T.Matrix4()), uPart = { value: mats };
   const dyn = (m, key) => { const o0 = m.onBeforeCompile; m.onBeforeCompile = s => { if (o0) o0(s); s.uniforms.uPart = uPart; s.vertexShader = `attribute float part; uniform mat4 uPart[${NPART}];\n` + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(mat3(uPart[int(part + .5)]) * objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (uPart[int(part + .5)] * vec4(transformed, 1.)).xyz;'); }; m.customProgramCacheKey = () => key; return m; };
   const pipeAt = i => { const s = i % 2 ? 1 : -1, k = i >> 1; return { s, k, a: s * (15 + k * 8), h: PH(k), r: PR(k) }; };
   function pipeGeo(i) { const { h, r, k } = pipeAt(i), tin = grad(col.tinA, col.tinB, 0, h), P = [], m = 1.02 + k * .05;
     P.push(paint(move(new T.CylinderGeometry(r, r * .42, m - .14, 14, 1, true), 0, (m - .14) / 2, 0), tin), paint(move(new T.CylinderGeometry(r, r, h - m, 14, 1, true), 0, m + (h - m) / 2, 0), tin), paint(move(new T.CylinderGeometry(r * .96, r * .96, .16, 14, 1, true), 0, m - .07, 0), tin));
-    P.push(paint(move(box(r * 1.25, .17, r * .8, .02), 0, m - .05, r * .66), col.dark), paint(move(box(r * 1.45, .035, .07, .012), 0, m + .055, r * .98), col.cream), paint(move(box(r * 1.45, .035, .1, .012), 0, m - .15, r * 1.0), col.cream)); // the mouth, with its lips and ears
+    P.push(paint(move(box(r * 1.25, .17, r * .8, .02), 0, m - .05, r * .66), col.dark), paint(move(box(r * 1.45, .035, .07, .012), 0, m + .055, r * .98), col.cream), paint(move(box(r * 1.45, .035, .1, .012), 0, m - .15, r * 1.0), col.cream));  
     P.push(paint(move(new T.CylinderGeometry(r * 1.1, r * 1.1, .08, 14, 1, true), 0, h - .05, 0), col.brass, .05), paint(move(new T.CylinderGeometry(r * 1.07, r * 1.07, .045, 14, 1, true), 0, h * .62, 0), col.brassD), paint(move(new T.CircleGeometry(r * 1.09, 14), 0, h - .03, 0, -Math.PI / 2), col.dark));
     return P.map(g => withPart(g, PIPE + i)); }
-  function lidGeo(i) { const { r } = pipeAt(i); return [paint(move(new T.CylinderGeometry(r * .5, r * 1.14, .1, 14), 0, .045, r), col.copper), paint(move(new T.IcosahedronGeometry(.05, 0), 0, .12, r), col.brass, .12), paint(move(box(.09, .05, .1, .015), 0, .02, -.03), col.brassD)].map(g => withPart(g, LID + i)); } // hinge at the origin
+  function lidGeo(i) { const { r } = pipeAt(i); return [paint(move(new T.CylinderGeometry(r * .5, r * 1.14, .1, 14), 0, .045, r), col.copper), paint(move(new T.IcosahedronGeometry(.05, 0), 0, .12, r), col.brass, .12), paint(move(box(.09, .05, .1, .015), 0, .02, -.03), col.brassD)].map(g => withPart(g, LID + i)); }  
   function levGeo(i) { return [paint(move(rod(.033, .04, .66, 10), 0, 0, .3, Math.PI / 2), col.woodL), paint(move(ball(.062), 0, 0, .64), col.cream), paint(move(rod(.045, .045, .05, 10), 0, 0, .18, Math.PI / 2), col.brass)].map(g => withPart(g, LEV + i)); }
   function wheelGeo() { const P = [paint(move(rod(.13, .16, .3, 12), 0, 0, 0, Math.PI / 2), col.brassD), paint(move(ball(.12), 0, 0, .2), col.brass, .1), paint(move(tor(.62, .025, 8, 32), 0, 0, .02), col.woodD)];
     for (let b = 0; b < 6; b++) { const q = b * TAU / 6, B = [paint(move(rod(.026, .036, 1.55, 6), 0, .78, 0), col.wood)]; { const sh = new T.Shape(); sh.moveTo(.03, .42); sh.quadraticCurveTo(.36, .5, .5, .78); sh.quadraticCurveTo(.6, 1.2, .36, 1.5); sh.lineTo(.03, 1.5); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: .02, bevelEnabled: false, curveSegments: 7 }), p = g.attributes.position; for (let n = 0; n < p.count; n++) p.setZ(n, p.getZ(n) - p.getX(n) * .42 - .12 * Math.sin(p.getX(n) * 5)); g.computeVertexNormals(); B.push(paint(g, (v, c) => c.copy(b % 2 ? col.cream : col.felt).multiplyScalar(.9 + .1 * Math.sin(v.y * 12)))); } P.push(...B.map(g => move(g, 0, 0, 0, 0, 0, -q))); } return P.map(g => withPart(g, WHEEL)); }
@@ -200,7 +200,7 @@ const windorgan = !ORGAN_ON ? null : (() => {
     const g = loft(R, 16); const P = [paint(g, (v, c) => { const z = Math.abs(((v.y * F + .001) % 1) * 2 - 1); return c.copy(col.feltD).lerp(col.felt, z); }), paint(move(box(1.18, .1, 1.58, .04), 0, 1.03, 0), col.woodL), paint(move(box(.16, .06, 1.2, .02), 0, 1.1, 0), col.brassD), ...[-.5, .5].flatMap(x => [-.66, .66].map(z => paint(move(ball(.04), x, 1.09, z), col.brass, .1)))]; return P.map(q => withPart(q, BEL + i)); }
   const rodGeo = () => [paint(move(rod(.03, .03, 3.05, 8), 0, 1.5, 0), col.brassD), paint(move(tor(.09, .03, 8, 16), 0, 0, 0, 0, Math.PI / 2), col.brass), paint(move(tor(.09, .03, 8, 16), 0, 3.05, 0), col.brass)].map(g => withPart(g, ROD));
   function hornGeo() { const c = new T.CatmullRomCurve3([V3(0, 0, 0), V3(0, 1.1, -.32), V3(0, 2.7, -.62), V3(0, 4.25, -.45), V3(0, 5.25, .45), V3(0, 5.75, 1.6), V3(0, 6.2, 2.5)]), rad = t => .23 + .2 * t + 1.62 * Math.pow(t, 6.5), lobe = (a, t) => 1 + .085 * smooth(.8, 1, t) * Math.cos(a * 8), N = 15, M = 32, out = along(c, N, rad, lobe);
-    /* the lip rolls back a little, and the inside is its own skin so it is never see-through */
+     
     const lip = out[N], dir = c.getTangent(1); out.push({ ...lip, p: lip.p.clone().addScaledVector(dir, -.05), a: lip.a * 1.05, b: lip.b * 1.05 }); const inn = along(c, N, t => rad(t) - .035, lobe).slice(5); inn[inn.length - 1] = { ...lip, p: lip.p.clone().addScaledVector(dir, .012), a: lip.a * 1.0, b: lip.b * 1.0 };
     const rib = v => .5 + .5 * Math.cos(Math.atan2(v.x, v.y - 6.2) * 8), P = [paint(loft(out, M, { flip: false }), (v, k) => k.copy(col.copper).lerp(col.brass, smooth(1, 5.4, v.y)).lerp(C('#f3d9a6'), smooth(1.4, 2.5, v.z) * (.25 + .5 * rib(v)))), paint(loft(inn, M, { flip: true }), (v, k) => k.set('#4a1f33').lerp(C('#c4563f'), smooth(.3, 1.5, v.z)).lerp(C('#ffe0a6'), smooth(1.5, 2.5, v.z) * (.45 + .55 * rib(v))))];
     for (const t of [.02, .2, .42, .62, .76]) { const p = c.getPoint(t), d = c.getTangent(t), g = new T.TorusGeometry(rad(t) + .015, .045, 5, 14); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V3(0, 0, 1), d)); P.push(paint(move(g, p.x, p.y, p.z), t === .42 ? col.brass : col.brassD, .04)); }
@@ -208,26 +208,26 @@ const windorgan = !ORGAN_ON ? null : (() => {
     return P.map(g => withPart(g, HORN)); }
   function movGeo() { const P = []; for (let i = 0; i < 14; i++) P.push(...pipeGeo(i), ...lidGeo(i)); for (let i = 0; i < 5; i++) P.push(...levGeo(i)); P.push(...wheelGeo(), ...rodGeo(), ...bellowsGeo(0), ...bellowsGeo(1), ...hornGeo()); return T.mergeGeometries(P); }
 
-  /* ---------- where it stands ---------- */
+   
   const at = { x: 0, y: 0, z: 0, yaw: 0, s: 0, c: 1, ok: false }, L = (x, z) => [at.x + at.c * x + at.s * z, at.z - at.s * x + at.c * z], toL = (x, z) => { const dx = x - at.x, dz = z - at.z; return [dx * at.c - dz * at.s, dx * at.s + dz * at.c]; };
   const inOval = (lx, lz, m = 1) => Math.hypot(lx / (RX * m), (lz - CZ) / (RZ * m)) < 1;
   let G = null, mDais, mRail, mHoist, mMov, dock = null, cols = [], colOn = false;
   function place() { const w = S.organ && S.organ.at, cand = w ? [w, ...ORGAN.spots] : ORGAN.spots; let best = null, bs = 1e9;
     cand.forEach(([lx, lz, d], n) => { const x = main.x + lx, z = main.z + lz, A = Math.atan2(5 - lx, 3 - lz) + d, s = Math.sin(A), c = Math.cos(A); let hi = -1e9, lo = 1e9, bad = 0; for (let u = -5; u <= 5; u += 1.25) for (let v = -2.8; v <= 3.2; v += 1) { if (Math.hypot(u / RX, (v - CZ) / RZ) > .96) continue; const h = main.at(x + c * u + s * v, z - s * u + c * v); if (h < -100) { bad += .4; continue; } hi = Math.max(hi, h); lo = Math.min(lo, h); }
       const sc = bad + (hi - lo) * .3 + n * .8; if (sc < bs) { bs = sc; best = { x, z, y: hi + .16, yaw: A, s, c }; } }); Object.assign(at, best, { ok: true }); }
-  const lift = [0, 0]; // dais arrival offset
-  walks.push({ at(x, z) { if (!at.ok || stage() < 1) return -1e4; const [a, b] = toL(x, z); if (inOval(a, b)) return at.y; if (b > 0) for (const s of STEPS) if (Math.hypot(a / s[0], (b - s[2]) / s[1]) < 1) return at.y - 1.6 * clamp((b - CZ - RZ * Math.sqrt(Math.max(0, 1 - a * a / RX / RX))) / 2.2); return -1e4; /* the feet follow a smooth slope over the steps, so walking up never catches */ } });
+  const lift = [0, 0];  
+  walks.push({ at(x, z) { if (!at.ok || stage() < 1) return -1e4; const [a, b] = toL(x, z); if (inOval(a, b)) return at.y; if (b > 0) for (const s of STEPS) if (Math.hypot(a / s[0], (b - s[2]) / s[1]) < 1) return at.y - 1.6 * clamp((b - CZ - RZ * Math.sqrt(Math.max(0, 1 - a * a / RX / RX))) / 2.2); return -1e4;   } });
   function solid(v) { if (v === colOn) return; colOn = v; if (!cols.length) { const add = (x, z, r, h) => { const [X, Z] = L(x, z); cols.push({ x: X, z: Z, r, y0: at.y - 1, y1: at.y + h }); }; for (let a = -66; a <= 66; a += 12) { const [x, z] = arc(a); add(x, z, .62, 4.5); } for (const x of [-.7, 0, .7]) add(x, -.1, .5, 1.6); for (const s of [-1, 1]) { add(s * BX, BZ - .35, .72, 2); add(s * BX, BZ + .4, .72, 2); add(s * 3.25, 2.62, .14, 1.8); } add(4.72, -.35, .25, 5); }
     if (v) colliders.push(...cols); else for (const c of cols) { const i = colliders.indexOf(c); if (i >= 0) colliders.splice(i, 1); } }
   function clearGrass() { const m4 = new T.Matrix4(), p = V3(), zero = new T.Matrix4().makeScale(0, 0, 0); scene.traverse(o => { if (!o.isInstancedMesh || (o.material !== MAT.grass && o.material !== MAT.plant)) return; const bs = o.boundingSphere; if (bs && Math.hypot(bs.center.x - at.x, bs.center.z - at.z) > bs.radius + 8) return; let n = 0; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); p.setFromMatrixPosition(m4); const [a, b] = toL(p.x, p.z); if (inOval(a, b, 1.03) || (Math.hypot(a / 3.95, (b - 4.5) / 1.25) < 1)) { o.setMatrixAt(i, zero); n++; } } if (n) o.instanceMatrix.needsUpdate = true; }); }
-  /* two trees stood right in front of the steps: they are dug up whole and planted again on the west side, so the way from the yard is open */
+   
   const REPLANT = [[-7, 13, -16.5, 12.5], [-11, 16, -17, 18]];
   function replant() { const m = new T.Matrix4(), p = V3(); for (const [x0, z0, x1, z1] of REPLANT) { const X0 = main.x + x0, Z0 = main.z + z0, X1 = main.x + x1, Z1 = main.z + z1; if (!inOval(...toL(X0, Z0), 2.9)) continue; const dy = main.at(X1, Z1) - main.at(X0, Z0); let done = 0; scene.traverse(o => { if (done || !o.isInstancedMesh || o.material !== MAT.leaf) return; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); p.setFromMatrixPosition(m); if (Math.hypot(p.x - X0, p.z - Z0) > .3 || Math.abs(p.y - main.at(X0, Z0)) > 4) continue; m.setPosition(X1, p.y + dy, Z1); o.setMatrixAt(i, m); o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); done = 1; return; } }); if (done) for (const c of colliders) if (Math.hypot(c.x - X0, c.z - Z0) < .3) { c.x = X1; c.z = Z1; } } }
   const movMat = dyn(flat({ rim: .4, glowAttr: 1, day: 1.4, nightGlow: 2.4 }), 'organ'), movShade = dyn(new T.MeshDepthMaterial(), 'organD');
   function build() { if (G) return; G = new T.Group(); G.position.set(at.x, at.y, at.z); G.rotation.y = at.yaw; const mk = (geo, mat) => { const m = new T.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; G.add(m); return m; };
     mDais = mk(daisGeo(), MAT.prop); mRail = mk(railGeo(), MAT.prop); mHoist = mk(hoistGeo(), MAT.prop); mMov = mk(movGeo(), movMat); mMov.customDepthMaterial = movShade; mMov.geometry.boundingSphere = new T.Sphere(V3(0, 4.5, 0), 9); scene.add(G); clearGrass(); replant(); }
 
-  /* ---------- sound: made here, through the game's own volume ---------- */
+   
   const live = () => S && S.settings.sound && typeof actx !== 'undefined' && actx && actx.state === 'running';
   function tone(f0, f1, d, wait = 0, v = .1, type = 'sine', att = .05) { if (!live()) return; try { const t = actx.currentTime + wait, o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + att); g.gain.setValueAtTime(v, t + Math.max(att, d * .55)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .05); } catch (e) { } }
   const FREQ = [293.66, 369.99, 440, 493.88, 587.33];
@@ -235,15 +235,15 @@ const windorgan = !ORGAN_ON ? null : (() => {
   const hornTone = (len = 3.4, v = 1) => { tone(73.4, 73.4, len, 0, .16 * v, 'triangle', .35); tone(146.8, 146.8, len * .96, 0, .09 * v, 'sine', .4); tone(220, 220, len * .9, 0, .035 * v, 'sine', .5); tone(36.7, 36.7, len, 0, .1 * v, 'sine', .3); };
   const whaleTone = (v = 1, k = 0) => { const s = [[130, 196, 1.7, 0], [196, 104, 2.3, 1.5], [104, 156, 1.2, 3.7]], q = k ? 1.19 : 1; for (const [a, b, d, w] of s) { tone(a * q, b * q, d, w, .09 * v, 'sine', .3); tone(a * q * 2.01, b * q * 2.01, d, w, .025 * v, 'sine', .35); tone(a * q * .5, b * q * .5, d, w, .06 * v, 'triangle', .3); } };
 
-  /* ---------- parts in motion ---------- */
-  const eOut = k => { k = clamp(k); const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }; // comes to rest with a little overshoot
+   
+  const eOut = k => { k = clamp(k); const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };  
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = V3(), s4 = V3(), pw = V3();
   const press = new Float32Array(5), open = new Float32Array(14), openV = new Float32Array(14), hit = new Float32Array(14), pk = new Float32Array(14); let hornK = 0, hornHit = 0, wheelA = 0, breath = 0, gust = .4, shown = 0, arr = 1, arrStage = 0, arrT = 0;
-  const NOTEP = [[12, 13, 10], [11, 9, 8], [7, 6, 5], [4, 3, 2], [1, 0, 3]]; // which pipes answer each note, longest for the lowest
+  const NOTEP = [[12, 13, 10], [11, 9, 8], [7, 6, 5], [4, 3, 2], [1, 0, 3]];  
   const setM = (i, x, y, z, rx, ry, rz, sx = 1, sy = sx, sz = sx) => mats[i].compose(v4.set(x, y, z), q4.setFromEuler(e4.set(rx, ry, rz, 'YXZ')), s4.set(sx, sy, sz));
   const world = (x, y, z) => pw.set(x, y, z).applyMatrix4(G.matrixWorld);
   function sound(i, strong = 1) { press[i] = 1; for (const p of NOTEP[i]) { hit[p] = 1; openV[p] += 9 * strong; const { a, h } = pipeAt(p), [x, z] = arc(a), w = world(x, 1.6 + h, z); gkit.puff(w.x, w.y + .25, w.z, .55, 1.3, (Math.random() - .5) * .5, 2.1, (Math.random() - .5) * .5); } }
-  function arrival(dt) { // each new part is put together in front of him the first time he looks at the work with the menu shut
+  function arrival(dt) {  
     const s = stage(), st = store(); if (shown === 0 && arrStage === 0) { shown = Math.min(st.shown || 0, s); } if (arrStage) { arrT += dt; const T1 = arrStage === 2 ? 4.4 : 2.8; if (arrStage === 2) for (let i = 0; i < 14; i++) { const t0 = .15 + i * .24; if (arrT >= t0 && arrT - dt < t0) { pipeTone([0, 1, 2, 3, 4][i % 5], i < 5 ? 0 : i < 10 ? 1 : 0, 0, .5, .5); const [x, z] = arc(pipeAt(13 - i).a), w = world(x, 1.7, z); gkit.puff(w.x, w.y, w.z, .7, 1, 0, .6, 0); } } if (arrStage === 3 && arrT >= 1.5 && arrT - dt < 1.5) { hornTone(3); hornHit = 1; } if (arrT >= T1) { shown = arrStage; st.shown = shown; Save.dirty = true; arrStage = 0; } return; }
     if (s > shown && !state.panel && hero.pos.distanceTo(G.position) < 60) { arrStage = shown + 1; arrT = 0; if (arrStage === 1) { sfx('build'); tone(60, 48, 1.6, 0, .12, 'triangle', .1); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, w = world(Math.sin(a) * RX, -.6, Math.cos(a) * RZ); gkit.puff(w.x, w.y, w.z, 1.5, 2.2, Math.sin(a) * 1.4, .5, Math.cos(a) * 1.4); } } if (arrStage === 3) { sfx('build'); const w = world(0, 2, -1.6); for (let i = 0; i < 8; i++) gkit.puff(w.x + (Math.random() - .5) * 2, w.y, w.z + (Math.random() - .5) * 2, 1.2, 1.8, 0, 1, 0); } } }
   function pose(t, dt) { const s = arrStage ? arrStage : shown, k = arrStage ? arrT : 99, play = view.on ? 1 : 0;
@@ -257,7 +257,7 @@ const windorgan = !ORGAN_ON ? null : (() => {
       const idle = .012 * Math.max(0, Math.sin(t * 1.3 + i * 1.9)) * gust, sy = Math.max(.001, g) * (1 + .018 * pk[i] * Math.sin(t * 46 + i)), sc = g > .01 ? 1 : 0; setM(PIPE + i, x, 1.62, z, 0, -D(a), 0, sc, sy * sc, sc); const [x2, z2] = arc(a, AR + r * .98); setM(LID + i, x2, 1.62 + h * sy, z2, -(open[i] * 1.05 + idle), -D(a), 0, sc && g > .5 ? 1 : 0); }
     hornHit = Math.max(0, hornHit - dt * .3); const hg = arrStage === 3 ? eOut((k - .45) / 1.5) : s >= 3 ? 1 : 0; hornK += ((hornHit > .05 ? 1 : 0) - hornK) * Math.min(1, dt * 5); const sw = 1 + hornK * (.035 + .012 * Math.sin(t * 38)) + .006 * Math.sin(t * .9); setM(HORN, 0, 1.68, -1.6, Math.sin(t * .6) * .006 - .05 * (1 - hg), 0, 0, Math.max(.001, hg * sw), Math.max(.001, hg * (1 + hornK * .015)), Math.max(.001, hg * sw)); }
 
-  /* ---------- the songs ---------- */
+   
   const SONGS = [{ id: 'lights', at: 2, name: 'Evening lights', n: [0, 2, 3, 4, 3, 2] }, { id: 'grow', at: 2, name: 'The growing song', n: [4, 3, 2, 1, 2, 0] }, { id: 'long', at: 3, name: 'The long call', n: [0, 2, 1, 4, 3, 2, 0] }];
   const GL = ['<path d="M-7 -5H7L0 7Z"/>', '<path d="M5 -7V7L-7 0Z"/>', '<circle r="6.4"/>', '<path d="M-5 -7V7L7 0Z"/>', '<path d="M-7 5H7L0 -7Z"/>'];
   const glyph = (i, on, sz = 24) => `<svg viewBox="-12 -12 24 24" width="${sz}" height="${sz}" style="display:block"><rect x="-11" y="-11" width="22" height="22" rx="6" fill="${on ? '#f6e7c4' : '#ffffff14'}" stroke="#f6e7c4" stroke-width="${on ? 0 : 1.1}"/><g fill="${on ? '#2a1c38' : '#f6e7c4'}">${GL[i]}</g></svg>`;
@@ -275,13 +275,13 @@ const windorgan = !ORGAN_ON ? null : (() => {
   function note(i, oct = 0) { if (!view.on || view.lock > 0 || stage() < 2) return; sound(i); pipeTone(i, oct); view.seq.push(i); if (view.seq.length > 12) view.seq.shift(); view.done = null; armT = .32; armN = i;
     for (const s of SONGS) if (stage() >= s.at && view.seq.length >= s.n.length && s.n.every((v, k) => v === view.seq[view.seq.length - s.n.length + k])) { view.done = s.id; view.seq = []; view.lock = 2.4; const st = store(); st.heard[s.id] = (st.heard[s.id] || 0) + 1; Save.dirty = true; setT(.55, () => answer(s)); break; } card(); }
   const timers = []; const setT = (d, f) => timers.push({ d, f });
-  function answer(s) { // the organ plays the end of the song back, fuller, and then whatever listens to it answers
+  function answer(s) {  
     if (s.id === 'long') { hornHit = 1.15; hornTone(4); const m = world(0, 7.9, 1); for (let i = 0; i < 7; i++) setT(i * .22, () => { const w = world((Math.random() - .5) * 1.2, 7.9, 1.2); gkit.puff(w.x, w.y, w.z, 1.7, 2.4, at.s * 3.4, 1.2, at.c * 3.4); }); setT(1.2, () => whale.call()); }
     else { [0, 2, 4].forEach((n, i) => setT(i * .16, () => { sound(n, 1.4); pipeTone(n, 0, 0, 1.6, .9); })); setT(.4, s.id === 'lights' ? lanterns.go : flowers.go); setT(2.1, () => { if (view.on) leave(); }); } }
   let armT = 0, armN = 2;
   gkit.late((t, dt) => { if (!view.on) return; armT = Math.max(0, armT - dt); const p = smooth(0, .2, armT), left = armN < 2; gkit.arms(1, -1.12 + (left ? 0 : p * .3), -.35, -1.12 + (left ? p * .3 : 0), -.35, .06 + p * .05, -.12 - (left ? 0 : (armN - 2) * .06), .12 + (left ? .1 : 0)); });
 
-  /* the buttons: read here, one note per press, so holding a direction never machine-guns */
+   
   function readPlay() { let g = null; try { for (const p of navigator.getGamepads()) if (p && p.connected && p.buttons.length >= 10) { g = p; break; } } catch (e) { } if (!g) return; const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .5)), ax = g.axes[0] || 0, ay = g.axes[1] || 0, m = Math.hypot(ax, ay), now = [b(13), b(14), b(0), b(15), b(12)];
     let dir = -1; if (m > .62) dir = Math.abs(ax) > Math.abs(ay) ? (ax < 0 ? 1 : 3) : (ay > 0 ? 0 : 4); else if (m > .4) dir = view.dir; const oct = b(4) ? -1 : b(5) ? 1 : 0; if (view.prev) { for (let i = 0; i < 5; i++) if (now[i] && !view.prev[i]) note(i, oct); if (dir >= 0 && dir !== view.dir) note(dir, oct); } view.prev = now; view.dir = dir; }
   const wrapUI = () => { const o = UI.open.bind(UI), c = UI.close.bind(UI), r = UI.render.bind(UI), i = UI.input.bind(UI); let lastK = 0;
@@ -289,14 +289,14 @@ const windorgan = !ORGAN_ON ? null : (() => {
     UI.input = function (inp) { if (!view.on) return i(inp); if (inp.b) return leave(); if (state.pad) return; const now = performance.now(), n = inp.down ? 0 : inp.left ? 1 : inp.a ? 2 : inp.right ? 3 : inp.up ? 4 : -1; if (n >= 0 && now - lastK > 90) note(n, 0); lastK = now; }; };
   const wrapCam = () => { const m0 = moveCamera, p = V3(), a = V3(); moveCamera = function (dt, t) { m0(dt, t); view.k = clamp(view.k + (view.on ? dt : -dt) / .8); if (view.k > 0) { const k = smooth(0, 1, view.k); world(2.3 + Math.sin(t * .13) * .25, 2.5, 8.6); p.copy(pw); world(-.35, 3.75, -.8); a.copy(pw); const f = V3(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(9).add(camera.position); camera.position.lerp(p, k); f.lerp(a, k); camera.lookAt(f); camera.updateMatrixWorld(true); if (view.on && typeof menuF !== 'undefined') menuF = -1; } whale.cam(dt); if (whale.breach(dt, view.on)) leave(); }; };
 
-  /* ---------- song 1: a flock of paper lanterns goes up from the yard ---------- */
+   
   const lanterns = (() => { let m = null, P = [], T0 = 0; const N = 44, o = new T.Object3D();
     const geo = () => { const R = [], B = []; for (let i = 0; i <= 6; i++) { const t = i / 6, r = .2 + .13 * Math.sin(t * Math.PI) ** .7; R.push({ p: V3(0, t * .62, 0), u: V3(1, 0, 0), v: V3(0, 0, -1), a: r, b: r }); } B.push(paint(loft(R, 10, { cap1: true }), (v, c) => c.set('#e9743a').lerp(C('#ffd58c'), smooth(.5, 0, v.y)), v => .42 - v.y * .4)); for (const y of [.16, .31, .46]) B.push(paint(move(new T.TorusGeometry(.2 + .13 * Math.sin(y / .62 * Math.PI) ** .7 + .004, .009, 3, 10), 0, y, 0, Math.PI / 2), C('#8a4a36'))); B.push(paint(move(new T.CylinderGeometry(.21, .21, .035, 12, 1, true), 0, .0, 0), C('#6d4440')), paint(move(new T.CylinderGeometry(.12, .2, .05, 12), 0, .64, 0), C('#6d4440')), paint(move(new T.OctahedronGeometry(.06), 0, .05, 0), C('#fff3c4'), .9), paint(move(new T.CylinderGeometry(.006, .006, .3, 4), 0, -.15, 0), C('#8a4a36')), paint(move(new T.OctahedronGeometry(.035), 0, -.31, 0), C('#8a4a36'))); return merge(B.map(strip)); };
     const go = () => { if (!m) { m = new T.InstancedMesh(geo(), MAT.prop, N); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); } P = []; T0 = 0; for (let i = 0; i < N; i++) { const a = i * 2.4, r = 2.6 + Math.sqrt(i / N) * 15, [x0, z0] = L(Math.sin(a) * r, 2.5 + Math.abs(Math.cos(a)) * r * .9); const y = groundAt(x0, z0, at.y + 4); if (y < -100) continue; P.push({ x: x0, z: z0, y: y + .5, w: i * .11 + Math.random() * .3, s: .85 + Math.random() * .55, v: 1.05 + Math.random() * .7, r: Math.random() * 6 }); } m.visible = true; for (let i = 0; i < 9; i++) pipeTone([0, 2, 4, 3][i % 4], 1, .3 + i * .42, 1.1, .32); setT(5, () => toast('Someone taught this island that song long before you came.', 5000)); };
     const step = (t, dt) => { if (!P.length) return; T0 += dt; let n = 0; for (const p of P) { const u = T0 - p.w; if (u < 0) continue; const e = u < 1 ? eOut(u) : 1, up = Math.max(0, u - .9), y = p.y + p.v * (up - 1.2 * (1 - Math.exp(-up / 1.2))) , fade = 1 - smooth(60, 78, u); if (fade <= 0) continue; const dr = up * .34; o.position.set(p.x + dr * .8 + Math.sin(t * .6 + p.r) * .5 * Math.min(1, up * .2), y, p.z + dr * .5 + Math.cos(t * .5 + p.r) * .5 * Math.min(1, up * .2)); o.rotation.set(Math.sin(t * 1.1 + p.r) * .1, p.r + t * .1, Math.cos(t * .9 + p.r) * .1); o.scale.setScalar(Math.max(.001, p.s * 1.25 * e * fade)); o.updateMatrix(); m.setMatrixAt(n++, o.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; if (T0 > 85) { P = []; m.visible = false; } };
     return { go, step, get n() { return P.length; } }; })();
 
-  /* ---------- song 2: bell flowers come up in rounds in front of the dais, and stay ---------- */
+   
   const flowers = (() => { let m = null, spots = null, grown = [], nod = [], base = 0, wave = -1; const o = new T.Object3D(), EACH = 9;
     const geo = () => { const B = [], c = new T.CatmullRomCurve3([V3(0, 0, 0), V3(.02, .55, .03), V3(.03, 1.05, .12), V3(.02, 1.3, .36), V3(0, 1.2, .54)]); B.push(paint(new T.TubeGeometry(c, 9, .026, 5), grad('#2f7a4f', '#7fc46b', 0, 1.2)));
       const R = []; for (let i = 0; i <= 6; i++) { const t = i / 6, r = .035 + .15 * Math.pow(t, .55) + .1 * Math.pow(t, 6); R.push({ p: V3(0, 1.2 - t * .36, .54 + t * .02), u: V3(1, 0, 0), v: V3(0, 0, 1), a: r, b: r, f: a => 1 + .13 * smooth(.6, 1, t) * Math.cos(a * 5) }); } B.push(paint(loft(R, 15), (v, k) => k.set('#7a5fd0').lerp(C('#f3d2ff'), smooth(1.15, .84, v.y)), v => smooth(1.2, .8, v.y) * .4), paint(loft(R.map(r => ({ ...r, a: r.a - .012, b: r.b - .012 })), 15, { flip: true }), C('#ffe6b0'), .5)); B.push(paint(move(ball(.045), 0, .84, .56), C('#ffd27a'), 1.2), paint(move(rod(.008, .008, .2, 4), 0, .95, .56), C('#ffd27a'), .6));
@@ -313,14 +313,14 @@ const windorgan = !ORGAN_ON ? null : (() => {
 
   const whale = makeWhale({ at, L, world, stage, store, tone: whaleTone, setT, eOut, loft, strip, withPart, ORGAN });
 
-  /* ---------- it plays by itself, a little, when the light turns ---------- */
+   
   let lastClock = null; function windSong(t) { const c = S.clock; if (lastClock === null) { lastClock = c; return; } for (const h of [.06, .8]) if (lastClock < h && c >= h && c - lastClock < .05 && shown >= 2 && !view.on && hero.pos.distanceTo(G.position) < 55) { const d = h < .5 ? [0, 2, 3, 4] : [4, 3, 2, 0]; d.forEach((n, i) => setT(i * .9, () => { sound(n, .7); pipeTone(n, 0, 0, 1.6, .4); })); } lastClock = c; }
 
-  /* anything he has put up himself inside the footprint (a pot furnace, a line landing) is never built over: the first part waits until he takes it up */
+   
   const inTheWay = () => at.ok && stations.find(q => q.id !== 'organ' && q.id !== 'organwhale' && !(q.hidden && q.hidden()) && Math.abs(q.y - at.y) < 6 && inOval(...toL(q.x, q.z), 1.12));
   { const m0 = missingFor; missingFor = function (u) { const r = m0(u); if (u && u.id === 'g_organ1' && !owned(u.id)) { const w = inTheWay(); if (w) r.push(`room on the south rim (${w.name || 'something you built'} stands there, take it up first)`); } return r; }; }
-  /* both pieces are only shaped once he has them, in the middle of play. Their shaders are made on the title screen with the rest:
-     a hidden three-corner stand-in of each waits here for warm.js to find */
+   
+
   { const g = new T.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1], ['part', 1]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(3 * k), k)); const den = new T.Group(); den.visible = false; den.name = 'organ-warm';
     const a = new T.Mesh(g, movMat), b = new T.Mesh(g, whale.skin()); a.customDepthMaterial = movShade; a.castShadow = a.receiveShadow = true; den.add(a, b); scene.add(den); }
   let inited = false, for_ = null;
@@ -335,7 +335,7 @@ const windorgan = !ORGAN_ON ? null : (() => {
     if (G.visible) pose(t, dt); windSong(t); lanterns.step(t, dt); flowers.step(t, dt); whale.step(t, dt); });
 
   function preview(n) { const g = new T.Group(), add = (geo, mat = MAT.prop) => { const m = new T.Mesh(geo, mat); g.add(m); return m; }; add(daisGeo()); if (n < 3) add(hoistGeo()); if (n >= 2) add(railGeo());
-    /* the moving parts, set still at the pose of that stage and baked, so the menu picture needs no special material */
+     
     const P = [], put = (list, x, y, z, rx, ry, rz, sx = 1, sy = sx, sz = sx) => { for (const q of list) { q.deleteAttribute('part'); P.push(move(q, x, y, z, rx, ry, rz, sx, sy, sz)); } }; put(bellowsGeo(0), -BX, .18, BZ, 0, 0, 0, 1, 1.05, 1); put(bellowsGeo(1), BX, .18, BZ, 0, 0, 0, 1, .7, 1); put(wheelGeo(), 4.72, 4.45, .28, 0, 0, .3); if (n >= 2) { for (let i = 0; i < 14; i++) { const { a, h, r } = pipeAt(i), [x, z] = arc(a), [x2, z2] = arc(a, AR + r * .98); put(pipeGeo(i), x, 1.62, z, 0, -D(a), 0); put(lidGeo(i), x2, 1.62 + h, z2, i % 5 ? 0 : -.8, -D(a), 0); } for (let i = 0; i < 5; i++) put(levGeo(i), (i - 2) * .36, .96, -.12, 0, 0, 0); } if (n >= 3) put(hornGeo(), 0, 1.68, -1.6, 0, 0, 0); add(T.mergeGeometries(P)); g.scale.setScalar(.2); return [g, 1.05, .45]; }
   const cnt = m => m ? (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 : 0;
   return { preview, at, view, enter, leave, note, stage, store, whale, lanterns, flowers, songs: SONGS, L, get shown() { return shown; }, get busy() { return arrStage; }, tris: () => ({ dais: cnt(mDais), rail: cnt(mRail), hoist: cnt(mHoist), moving: cnt(mMov), whale: whale.tris() }), group: () => G, world };

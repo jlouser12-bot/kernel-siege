@@ -1,7 +1,7 @@
-/* snownight.js: lamplight on pale ground glows instead of burning to white (switch HELD.snownight).
-   One place for every lamp (his lantern, braziers, Skye's riding lantern, poles) and every pale thing (snow, frost grass, ice, white sand): after the lamps are added up,
-   whatever a surface would send back is taken as it is up to KNEE and climbs ever slower above it, all three colours together, so snow keeps its warm colour, its slopes and its blades.
-   Dark or coloured ground (grass, earth, a sandy path, wood) is left exactly as before. It changes one shared piece of shader text before anything is built from it: no new program, no per-frame work. */
+ 
+
+
+
 (() => {
   'use strict';
   if (!(window.HELD && window.HELD.snownight)) return;

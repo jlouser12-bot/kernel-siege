@@ -4,7 +4,7 @@
    Save, additive: S.outposts { seq, list: [{ id, isle, rock, item, x, z, ry, n, got, line, len, paid, bin, rides }], lay: { id, pts }, worn: { rock: playtime } }.
    Drawing: one mesh per line (posts, cable and landing together) and four instanced meshes for everything else. Each is off when it is far from the camera. */
 const outposts = (() => {
-  if (!(window.HELD && window.HELD.outpost)) return null; // held for Josh: off means nothing here exists, and a save that has outposts keeps them untouched
+  if (!(window.HELD && window.HELD.outpost)) return null; // held for he: off means nothing here exists, and a save that has outposts keeps them untouched
   const DRILL_ = { cost: { bronze: 40, star_iron: 20, gear: 4 }, max: 3, cap: 24, rich: 80 }, LINE = { span: 150, posts: 14, speed: 12, load: 4, bin: 40 }, FAR = 170;
   // rock type -> seconds a piece, and what must be behind him before that sky counts as finished with
   const ORES = { iron: { every: 30, ok: () => ST.skylift }, storm: { every: 45, ok: () => ST.beacon >= 2 }, prism: { every: 90, ok: () => ST.cable6 }, glacier: { every: 150, ok: () => ST.cable9 }, brass: { every: 150, ok: () => ST.cable11 } };

@@ -539,7 +539,7 @@ const lightning = { t: 30, phase: 0, x: 0, y: 0, z: 0, node: null, charged: null
   const bolt = new T.Mesh(merge([0, 1, 2, 3, 4].map(i => move(new T.BoxGeometry(.11, 8.4, .11), Math.sin(i * 2.4) * .5, 4 + i * 8, Math.cos(i * 1.7) * .5, 0, 0, Math.sin(i * 3.1) * .12))), new T.MeshBasicMaterial({ color: '#eaf2ff' })); bolt.visible = false; scene.add(bolt);
   const halo = new T.Mesh(new T.TorusGeometry(.9, .035, 5, 20).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: '#b48cff', transparent: true, opacity: .8, depthWrite: false })); halo.visible = false; scene.add(halo);
   tick.push((t, dt) => { const L = lightning, c = L.charged; if (c && (c.charged <= S.playtime || !c.alive)) { c.charged = 0; L.charged = null; } halo.visible = !!L.charged; if (L.charged) { halo.position.set(L.charged.x, L.charged.y + 1.1 * L.charged.size + Math.sin(t * 3) * .12, L.charged.z); halo.rotation.y = t * 2; }
-    /* Josh, build 61: the strikes read as something shooting at the rocks and added nothing, so the storm no longer strikes. Rocks already charged run out by themselves. */ if (!S || !state.play || state.panel || !ST.skylift || !lightning.on) { ring.visible = bolt.visible = false; return; } const isl = [belt1, belt2, crest1, crest2].find(i => (i === belt1 || i === belt2 || ST.beacon >= 2) && Math.hypot(hero.pos.x - i.x, hero.pos.z - i.z) < i.R + 6 && Math.abs(hero.pos.y - i.y) < 25);
+    /* he, build 61: the strikes read as something shooting at the rocks and added nothing, so the storm no longer strikes. Rocks already charged run out by themselves. */ if (!S || !state.play || state.panel || !ST.skylift || !lightning.on) { ring.visible = bolt.visible = false; return; } const isl = [belt1, belt2, crest1, crest2].find(i => (i === belt1 || i === belt2 || ST.beacon >= 2) && Math.hypot(hero.pos.x - i.x, hero.pos.z - i.z) < i.R + 6 && Math.abs(hero.pos.y - i.y) < 25);
     if (L.phase === 0) { if (!isl) return; if ((L.t -= dt) > 0) return; const rocks = nodes.filter(n => n.alive && n.isl === isl && !n.d.dig), n = Math.random() < .7 && rocks.length ? rocks[Math.random() * rocks.length | 0] : null;
       if (n) { L.x = n.x; L.z = n.z; L.y = n.y; } else { const a = Math.random() * 6.28, d = 4 + Math.random() * 5; L.x = hero.pos.x + Math.cos(a) * d; L.z = hero.pos.z + Math.sin(a) * d; L.y = groundAt(L.x, L.z, hero.pos.y + 6); if (L.y < -1000) { L.t = 2; return; } } L.node = n; L.phase = 1; L.t = 1.7; ring.position.set(L.x, L.y + .45, L.z); sfx('clink'); }
     else if (L.phase === 1) { L.t -= dt; ring.visible = true; ring.scale.setScalar(1.5 - (1.7 - L.t) * .45); ring.material.opacity = .4 + .4 * Math.sin(t * 30);
@@ -592,7 +592,7 @@ const drone = (() => {
 })();
 // The storm gull: a creature, not a machine. It nests on the storm island, takes to you for a gift of skyglass,
 // then follows you everywhere and will carry a full pack home to the stockpile (D-pad right), so you can keep working.
-// The storm gull is gone (Josh: carrying the pack home by itself was too strong). A save that befriended it gets its skyglass back, once.
+// The storm gull is gone (he: carrying the pack home by itself was too strong). A save that befriended it gets its skyglass back, once.
 { let done = 0; tick.push(() => { if (done || !S || !state.play) return; done = 1; if (S.friends && S.friends.gull) { delete S.friends.gull; give(S.stock, 'skyglass', 4); Save.tick(true); toast('The storm gull has flown on with the season. The 4 skyglass you gave it are back in your stockpile.', 8000); } }); }
 // The three reaches of the crystal heights. Each has a landmark you can see from the hub, and one thing to find.
 { const open = () => ST.beacon >= 2, grp = new T.Group(); scene.add(grp); const P = [], at = (isl, lx, lz) => [isl.x + lx, isl.y + isl.local(lx, lz), isl.z + lz];
@@ -737,7 +737,7 @@ const canSmelt = r => (!r.needs || ST[r.needs]) && Object.entries(r.in).every(([
 function greatNeed() { if (!S.stats.reef) return ''; const u = UPGRADES.find(q => q.track === 'project' && !q.locked && !owned(q.id) && !blockerOf(q)); if (!u) return ''; const m = missingFor(u); return ` Great work in reach: ${u.name}. ` + (m.length ? `Still needed: ${m.join(', ')}.` : 'Everything for it is at base: build it at the workbench.'); }
 function guideStep() { let last = -1; for (let i = 0; i < GUIDE.length; i++) if (GUIDE[i].done(S)) last = i; for (let i = last + 1; i < GUIDE.length; i++) if (!GUIDE[i].done(S)) return GUIDE[i]; return null; }
 function queueSmelt(r, quiet) { if (!canSmelt(r)) return false; for (const k in r.in) take(k, r.in[k]); S.smelt.push({ r: r.id, left: r.time }); Save.dirty = true; if (!quiet) sfx('drop'); return true; }
-// Quick build (Josh, build 68): from a workbench row, one press starts smelting every bar the item still lacks, as long as the raw
+// Quick build (he, build 68): from a workbench row, one press starts smelting every bar the item still lacks, as long as the raw
 // materials are at hand. Steps that need a bar from an earlier step wait in S.quick (a list of recipe ids) until it is poured.
 function quickPlan(u) { const inv = {}, plan = [], lack = {}, hv = k => (k in inv ? inv[k] : (inv[k] = have(k)));
   const need = (item, n) => { const use = Math.min(hv(item), n); inv[item] -= use; let rest = n - use; if (rest <= 0) return; const r = RECIPES.find(q => q.out === item && (!q.needs || ST[q.needs])); if (!r) { lack[item] = (lack[item] || 0) + rest; return; } while (rest-- > 0) { for (const k in r.in) need(k, r.in[k]); plan.push(r); } };
@@ -844,7 +844,7 @@ function updatePile() {
 }
 
 /* ---------- day and night ---------- */
-const DAY_LENGTH = 1800; // seconds for a full day: 20 minutes of daylight, 10 of sunset, night and dawn together (Josh)
+const DAY_LENGTH = 1800; // seconds for a full day: 20 minutes of daylight, 10 of sunset, night and dawn together (he)
 const DAY = [[0, 2], [.02, 2], [.06, 3], [.727, 3], [.78, 0], [.815, 0], [.86, 1], [.955, 1], [1, 2]]; // [clock, look]
 function updateClock(dt) {
   S.clock = (S.clock + dt / DAY_LENGTH) % 1;
@@ -941,10 +941,10 @@ const rain = (() => {
     } catch (e) { } });
 }
 
-// Low-stock hint (Josh, build 69): a rock or crystal he is short of gets a bobbing marker when he comes near, and one line says why.
+// Low-stock hint (he, build 69): a rock or crystal he is short of gets a bobbing marker when he comes near, and one line says why.
 // "Short" = an open workbench choice still lacks it (counted through the smelter recipes), or fewer than 6 in pack and stockpile together.
 const lowHint = (() => {
-  // Josh, build 76: no arrow and no glow. A small four-point glint sits on top of the rock and twinkles slowly (it swells, shrinks and turns), with a smaller one beside it: told by shape and motion, not colour.
+  // he, build 76: no arrow and no glow. A small four-point glint sits on top of the rock and twinkles slowly (it swells, shrinks and turns), with a smaller one beside it: told by shape and motion, not colour.
   const spark = (x, y, z, k) => [[.075, .36, .075], [.27, .065, .065], [.065, .065, .27]].map(([a, b, c]) => { const g = new T.OctahedronGeometry(1); g.scale(a * k, b * k, c * k); return paint(move(g, x, y, z), C('#ffd46a'), 1); });
   const geo = merge([...spark(0, 0, 0, 1), ...spark(.42, -.34, .16, .5)]);
   const marks = Array.from({ length: 3 }, () => { const m = new T.Mesh(geo, MAT.prop); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });

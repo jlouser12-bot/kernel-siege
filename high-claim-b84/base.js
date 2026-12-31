@@ -11,7 +11,7 @@ const yard = (() => {
   const RACK = { max: 4, cost: { bronze: 4 } }, BELT = { cost: { steel: 2, gear: 1 }, bends: 4 }, POT = { max: 3, cost: { iron: 40, copper: 20, tin: 20 }, every: 4, keep: 20 };
   const wood = C('#8d583f'), woodD = C('#6d4440'), iron = C('#7d879c'), dark = C('#3a3140'), brass = C('#e0b04e'), stone = C('#8a7482'), stoneD = C('#6b5068');
   const G = g => { if (!g.attributes.glow) g.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return g; };
-  const TWO = !!(window.HELD && window.HELD.yard2); // stage two is held for Josh: with this off the yard is build 82's, and pots or bends already in a save are left alone
+  const TWO = !!(window.HELD && window.HELD.yard2); // stage two is held for he: with this off the yard is build 82's, and pots or bends already in a save are left alone
   const B = () => { const b = (S.base ||= { belts: [], racks: [] }); b.belts ||= []; b.racks ||= []; if (TWO) { b.pots ||= []; b.bends ||= {}; } return b; };
   const pots = () => TWO ? B().pots : [], bends = () => TWO ? B().bends : {};
   const costText = K => Object.keys(K.cost).map(k => `${K.cost[k]} ${ITEMS[k].name.toLowerCase().replace(/ (bar|ingot)$/, '')}`).join(K.cost && Object.keys(K.cost).length > 2 ? ', ' : ' and ');

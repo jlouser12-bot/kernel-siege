@@ -1,6 +1,6 @@
 /* ---------- wind streams: a road of rising air from home to a beacon he has planted ----------
    Own file, loaded after thumper.js. The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh, 2026-12-29: getting home is easy (glide), getting out is hard; he wants something "halfway to the Griffin".
+   he, 2026-12-29: getting home is easy (glide), getting out is hard; he wants something "halfway to the Griffin".
    He turned the kite tow down ("I don't want it to be more convenient than having my own griffin to ride") and chose this:
    "make it so that the wind streams are not more convenient than the flying of the griffin. So maybe they take a bit of a
    longer route than a direct one, and they're not faster than the griffin."

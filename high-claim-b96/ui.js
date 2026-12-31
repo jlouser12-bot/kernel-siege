@@ -177,7 +177,7 @@ const UI = {
     const base = ord(S.stock); $('base').hidden = !hub || !base; $('base').innerHTML = `<div class="hh">At base</div><div class="hg">${base}</div>`;
     document.querySelectorAll('#pack img.mi, #base img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('prompt').innerHTML = prompt; $('prompt').classList.toggle('on', !!prompt);
-    { const gt = ''; /* Josh, build 65: the to-do never shows during play; it is at the top of the pause menu */ if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
+    { const gt = ''; /* he, build 65: the to-do never shows during play; it is at the top of the pause menu */ if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
     $('goal').innerHTML = goal ? `Suggested: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : ''; $('goal').querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },

@@ -121,7 +121,7 @@ function step(dt, pad, mining) {
   const gh = gliding ? p.y - groundAt(p.x, p.z, p.y + .5) : 99; hero.landing = lerp(hero.landing || 0, gliding && !stoop && gh < 3.4 && v.y < 0 ? 1 : 0, 1 - Math.exp(-7 * dt)); hero.pulling = lerp(hero.pulling || 0, pullUp > 0 ? 1 : 0, 1 - Math.exp(-8 * dt));
   if (!hero.grounded) airGlide = hero.glide; else if (airGlide > .4) { const hs = Math.hypot(v.x, v.z); airGlide = 0; if (hs > 7) { landRun = clamp(hs / 40, .2, .45); const c = Math.min(1, 11 / hs); v.x *= c; v.z *= c; } } else airGlide = 0; landRun = Math.max(0, landRun - dt); if (m > .3 && wx * v.x + wz * v.z < 0) landRun = 0;
   { const el = document.getElementById('ballo'), nb = typeof feats !== 'undefined' ? feats.balloons || 0 : 0, tx = nb ? `🎈 ${nb} balloon${nb > 1 ? 's' : ''} in tow: ${nb * 6}% slower. Unload to go faster.` : ''; if (el && el.textContent !== tx) { el.textContent = tx; el.hidden = !tx; } }
-  const drag = typeof feats !== 'undefined' ? 1 - .06 * (feats.balloons || 0) : 1; /* each float-line balloon in tow costs 6% of his pace, on foot and in the air (Josh: carrying them is allowed, but he should want to unload) */
+  const drag = typeof feats !== 'undefined' ? 1 - .06 * (feats.balloons || 0) : 1; /* each float-line balloon in tow costs 6% of his pace, on foot and in the air (he: carrying them is allowed, but he should want to unload) */
   const sp = (gliding ? glideS * (1 - .3 * hero.landing) : (run ? 8 : 5) * ST.speed) * (mining ? .12 : 1) * drag, acc = hero.grounded ? (landRun > 0 ? 4.5 : 12) : gliding ? 2.2 : 4.5, k = 1 - Math.exp(-acc * dt);
   if (stoop && m < .05) { wx = Math.sin(hero.yaw); wz = Math.cos(hero.yaw); } // a stoop keeps going the way you face
   v.x += (wx * sp - v.x) * k; v.z += (wz * sp - v.z) * k;

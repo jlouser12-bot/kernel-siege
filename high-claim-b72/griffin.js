@@ -31,7 +31,7 @@ const GRIFFIN = {
   perchCost: { bronze: 6, iron: 4 }, // the fledging perch: what it asks for before it will try its wings
   harnessCost: { steel: 4, stormsilver: 3 }, // the flight harness: straps it can grip him by
   saddleCost: { cloudsteel: 4, star_iron: 4 }, // the saddle: what it takes before it will carry him
-  rideOn: true,               // Josh saw riding and chose "Far, not high" (2026-12-29); false hides the saddle again
+  rideOn: true,               // he saw riding and chose "Far, not high" (2026-12-29); false hides the saddle again
   elder: 800,                 // growing points as a grown griffin before it is at its full strength
   ride: { flaps: [8, 14], air: [50, 90], up: 4.4, cruise: [16, 19], ground: 6.5, regain: 30, over: 10, floor: -22 },
   // riding: wingbeats in a full wind (young to full strength), seconds it can stay up without beating, the kick of one beat,

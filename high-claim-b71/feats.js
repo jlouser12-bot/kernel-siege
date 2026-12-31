@@ -98,7 +98,7 @@ const feats = (() => {
     const was = n.alive, c0 = chunks.length, erupt = own && ST.pickTier >= FEAT.heatTier && heat.n >= FEAT.heatMax && was && n.hp - ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1) <= 0;
     hit0(n, mult); if (!was || n.alive || !S) return; n.rung = false;
     if (own && ST.pickTier >= FEAT.heatTier) { if (erupt) eruption(n); else { heat.n = Math.min(FEAT.heatMax, heat.n + 1); heat.idle = 0; if (heat.n === FEAT.heatMax) { sfx('ding', 1.5, .8); if (!seen('featHeat')) toast('Ember heat. The head is glowing white: the next rock you break erupts.', 6500); } } }
-    // Josh: the pick's power-ups only answer a strike of the pick itself, never the lance beam, a gadget or a helper
+    // he: the pick's power-ups only answer a strike of the pick itself, never the lance beam, a gadget or a helper
     if (own && ST.pickTier >= FEAT.burstTier) { let k = 0; for (let i = c0; i < chunks.length; i++) { const c = chunks[i]; if (c.debris) continue; c.fly = 1; c.m.scale.setScalar(1.35); c.v.set((Math.random() - .5) * 3.4, 8.5 + Math.random() * 3.5, (Math.random() - .5) * 3.4); k++; }
       for (let i = 0; i < 26; i++) sparks.add(q.set(n.x, n.y + .8 * n.size, n.z), rv(3.5, 7), .5 + Math.random() * .4, 1.5, itemCol(n.d.item), 14);
       if (k && !seen('featBurst')) toast('Vein burst. The breaking blow throws the pieces up, and they find their own way to your pack.', 6500); }

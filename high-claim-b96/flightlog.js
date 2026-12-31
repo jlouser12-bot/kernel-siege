@@ -1,6 +1,6 @@
 /* ---------- flight ledger: his best glides and dives kept in a book, medals for them, and a mark to land on ----------
    Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding things to acquire, also for the higher skies. He said the diving "feels really good", so
+   his standing ask: keep adding things to acquire, also for the higher skies. He said the diving "feels really good", so
    this one gives his own wings something to aim for. It adds no movement and no button, hands out no ore and hauls nothing.
    What it is: a ledger on a stand in the yard, and a landing mark painted on the grass beside it. From then on every flight
    on his own wings is measured: how far it carried him from take-off to landing, and the longest single dive in it. A

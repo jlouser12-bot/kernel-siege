@@ -31,7 +31,7 @@ const GRIFFIN = {
   perchCost: { bronze: 6, iron: 4 }, // the fledging perch: what it asks for before it will try its wings
   harnessCost: { steel: 4, stormsilver: 3 }, // the flight harness: straps it can grip him by
   saddleCost: { cloudsteel: 4, star_iron: 4 }, // the saddle: what it takes before it will carry him
-  rideOn: true,               // Josh saw riding and chose "Far, not high" (2026-12-29); false hides the saddle again
+  rideOn: true,               // he saw riding and chose "Far, not high" (2026-12-29); false hides the saddle again
   elder: 800,                 // growing points as a grown griffin before it is at its full strength
   ride: { flaps: [8, 14], air: [50, 90], up: 4.4, cruise: [16, 19], ground: 10.5, regain: 30, over: 10, floor: -22 },
   // riding: wingbeats in a full wind (young to full strength), seconds it can stay up without beating, the kick of one beat,
@@ -45,7 +45,7 @@ const GRIFFIN = {
   fetch: { reach: 18, rest: 5, cost: .16, regain: .02 }, // how far it goes for a loose piece, the pause between trips, and how much breath each one takes                  // seconds its nose rests between buried finds
 };
 // Gear made at the workbench, on its own Griffin tab. Each piece appears once the griffin is old enough for it (stage).
-// Numbers and names are the griffin thread's own ideas, not Josh's: tune freely. Ids start with c_ and must never be renamed.
+// Numbers and names are the griffin thread's own ideas, not his: tune freely. Ids start with c_ and must never be renamed.
 GRIFFIN.gear = [
   { stage: 0, id: 'c_pouch', name: 'Feed pouch', desc: 'A little bag on its collar that holds six meals. Fill it at the nest and it feeds itself when it gets hungry. Feeding it by hand still makes it gentler.', mats: { copper: 3, stone: 6 }, fx: { gPouch: 6 } },
   { stage: 0, id: 'c_whistle', name: 'Call whistle', desc: 'Blow it with left on the D-pad (or V) while you stand on the ground: it wakes, stops what it is doing and comes straight to you, even from the nest.', mats: { tin: 3, copper: 2 }, fx: { gWhistle: 1 } },

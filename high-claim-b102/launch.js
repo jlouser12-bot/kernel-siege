@@ -1,6 +1,6 @@
 /* ---------- bounce drums: launchers you build on the spot, set down and aim yourself ----------
    Loaded after game.js and before main.js. Everything lives in this file; the hooks elsewhere are listed in LAUNCH-HOOKS.md.
-   Josh's rule (2026-12-29): an upgrade must not link two islands for him. He builds a drum on the island where he stands,
+   his rule (2026-12-29): an upgrade must not link two islands for him. He builds a drum on the island where he stands,
    aims it, and where he lands depends on his aim. So:
      - the workbench only teaches the craft (stat drumPower = how hard a drum throws, in m/s). No drum and no link comes with it.
      - Pack menu, "Build a bounce drum here": a see-through drum stands a step in front of him and turns with the view.
@@ -22,7 +22,7 @@ const DRUM = {
     { id: 'n_drum2', track: 'network', name: 'Coiled drum springs', desc: 'Stormsilver coils under the hide. Every drum you build throws harder and further.', mats: { stormsilver: 10, cloudsteel: 3, prism: 2 }, needs: 'n_drum1', fx: { drumPower: 34 } },
   ], after: 'n_cable4',
 };
-/* ---------- wind bellows: an updraft you set down yourself (Josh, 2026-12-29: "gadgets that create an uplift") ----------
+/* ---------- wind bellows: an updraft you set down yourself (he, 2026-12-29: "gadgets that create an uplift") ----------
    Same placing as the drum (pack menu, ghost in front, A builds, B cancels, X lifts it again). A bellows blows a narrow column of
    rising air straight up from where it stands; it is added to the game's own `vents`, so riding it is exactly riding a natural updraft:
    jump in, open the wings, and it carries you to the top of the column and no further.

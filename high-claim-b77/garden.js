@@ -1,6 +1,6 @@
 /* ---------- rock garden: beds at home where a piece of ore grows into a rock ----------
    Own file, loaded after gkit.js (its effects kit). The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding new things to acquire. Steer: mining, hauling, base and discovery, not movement.
+   his standing ask: keep adding new things to acquire. Steer: mining, hauling, base and discovery, not movement.
    What it is: a raised bed in the yard with three plots. At an empty plot X plants the finest raw ore he is carrying
    (it costs a couple of pieces). Over a quarter of an hour of play it grows, in visible steps, into a knot of that ore.
    When it is ripe a little flag stands up and the knot trembles: X breaks it open and the pieces fall at his feet.

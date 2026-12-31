@@ -1,6 +1,6 @@
 /* ---------- surveyor's cairns: a mark to raise on every island of the high skies ----------
    Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
+   his standing ask: keep adding things to acquire, also for the higher skies. The steer: a new thing to do, no movement
    button, nothing that hauls for him, modest reward, next to nothing extra to draw.
    What it is: with the surveyor's kit, every island from the crystal heights upward has one survey stake standing at its
    highest clear point, with a small pennant. Climb to it, press X, and he stacks a cairn there from a few pieces of that

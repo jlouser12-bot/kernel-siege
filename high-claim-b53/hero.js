@@ -1,4 +1,4 @@
-// The sky prospector: built from simple shapes, animated in code. Faces +z.
+ 
 const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, grounded: true, squash: 0, squashV: 0, phase: 0, glide: 0, lean: 0, air: 0, w: 0, run: 0, mine: 0, swing: 0, packLag: 0, packV: 0, lastY: 0, blink: 2, pickLevel: 0, packLevel: 0 };
 (() => {
   const M = patch(new T.MeshLambertMaterial({ vertexColors: true, }), { rim: .9, glowAttr: 1, day: 1.3, nightGlow: 2 });
@@ -17,33 +17,33 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     paint(move(box(.56, .62, .34, .1), 0, .08, -.2), grad(c.pack, c.pack2, -.25, .42)), paint(move(box(.6, .2, .38, .08), 0, .36, -.2), C('#a4552f')),
     paint(move(box(.4, .24, .14, .05), 0, -.06, -.42), C('#b9632f')), paint(move(cyl(.12, .12, .68, 10), 0, .55, -.2, 0, 0, Math.PI / 2), C('#5a9fb0')), ...[-.2, .2].map(x => paint(move(cyl(.128, .128, .05, 10), x, .55, -.2, 0, 0, Math.PI / 2), C(c.strap))),
     ...[-.17, .17].map(x => paint(move(box(.06, .5, .02, .008), x, .12, -.385), C(c.strap))),
-    // pickaxe strapped to the side, lantern on the other
+     
     paint(move(cyl(.026, .03, .95, 6), .34, .2, -.2, .1, 0, -.12), C('#8d583f')),
     paint(move(ico(.085, 1), -.36, -.05, -.22), C('#ffc45e'), 2.6), paint(move(cyl(.05, .1, .06, 8), -.36, .06, -.22), C(c.brass)), paint(move(cyl(.1, .1, .04, 8), -.36, -.15, -.22), C(c.brass)),
     paint(move(cyl(.075, .075, .4, 8), .19, .08, -.42), C('#d8e2e6')), paint(move(ico(.075, 1), .19, .28, -.42), C('#7fd6d0')),
   ]);
   hero.head = bone(hero.torso, 0, .66, .02, [
-    paint(move(ico(.285, 2), 0, .2, 0, 0, 0, 0, 1, .96, .95), C(c.skin)), paint(move(new T.SphereGeometry(.315, 12, 7, 0, 6.3, 0, 1.45), 0, .22, -.02, -.12), grad('#6f362f', '#a65a41', .2, .55)), // leather cap
+    paint(move(ico(.285, 2), 0, .2, 0, 0, 0, 0, 1, .96, .95), C(c.skin)), paint(move(new T.SphereGeometry(.315, 12, 7, 0, 6.3, 0, 1.45), 0, .22, -.02, -.12), grad('#6f362f', '#a65a41', .2, .55)),  
     ...[-1, 1].map(s => paint(move(ico(.1, 1), s * .285, .17, -.01, 0, 0, 0, .55, 1.25, 1), C(c.cap))), paint(move(TOR(.305, .03, 5, 18), 0, .315, -.01, Math.PI / 2 - .1), C(c.strap)),
-    ...[-1, 1].flatMap(s => [paint(move(TOR(.092, .03, 6, 12), s * .108, .33, .275, -.3, s * .22), C(c.brass)), paint(move(new T.SphereGeometry(.086, 10, 6), s * .108, .33, .268, -.3, s * .22, 0, 1, 1, .45), C('#ffb14d'), .5)]), // goggles pushed up
+    ...[-1, 1].flatMap(s => [paint(move(TOR(.092, .03, 6, 12), s * .108, .33, .275, -.3, s * .22), C(c.brass)), paint(move(new T.SphereGeometry(.086, 10, 6), s * .108, .33, .268, -.3, s * .22, 0, 1, 1, .45), C('#ffb14d'), .5)]),  
     ...[-1, 1].map(s => paint(move(ico(.036, 1), s * .1, .165, .262, 0, 0, 0, .8, 1.25, .5), C('#2a1a22'))), paint(move(ico(.045, 1), 0, .11, .285), C('#e08a6c')),
-    paint(move(TOR(.17, .085, 6, 12), 0, -.03, 0, Math.PI / 2 + .1), grad('#e0453f', '#ff7a66', -.1, .06)), // scarf wrap
+    paint(move(TOR(.17, .085, 6, 12), 0, -.03, 0, Math.PI / 2 + .1), grad('#e0453f', '#ff7a66', -.1, .06)),  
   ]);
   const arm = s => { const a = bone(hero.torso, s * .29, .52, 0, [paint(move(new T.CapsuleGeometry(.085, .2, 6, 14), 0, -.13, 0), grad(c.coat, c.coat2, -.3, .05))]); a.low = bone(a, 0, -.28, 0, [paint(move(new T.CapsuleGeometry(.075, .13, 6, 14), 0, -.08, 0), C(c.coat)), paint(move(cyl(.1, .09, .09, 8), 0, -.16, 0), C(c.strap)), paint(move(ico(.105, 1), 0, -.25, 0), C(c.glove))]); return a; };
   const leg = s => { const l = bone(hero.hips, s * .13, -.02, 0, [paint(move(new T.CapsuleGeometry(.11, .14, 6, 14), 0, -.12, 0), C(c.pants)), paint(move(ico(.1, 1), 0, -.27, .015), C('#4a3955'))]);
     l.low = bone(l, 0, -.27, 0, [paint(move(cyl(.1, .115, .22, 8), 0, -.1, 0), C(c.boot)), paint(move(cyl(.135, .125, .07, 8), 0, -.01, 0), C('#9a5d45')), paint(move(box(.05, .05, .03, .01), s * .1, -.06, .09), C(c.brass))]);
     l.foot = bone(l.low, 0, -.2, 0, [paint(move(box(.22, .14, .36, .06), 0, -.06, .06), C('#653728')), paint(move(box(.23, .05, .38, .02), 0, -.125, .06), C('#3f2420')), paint(move(box(.2, .1, .14, .04), 0, -.03, .2), C('#7d4a38'))]); return l; };
   hero.aL = arm(1); hero.aR = arm(-1); hero.lL = leg(1); hero.lR = leg(-1);
-  // the pick, held in the right hand while mining
+   
   hero.pick = bone(hero.aR.low, 0, -.25, 0); hero.pickLevels = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0', '#56698c', '#ffb52e', '#bfeaff', '#ff9ad8', '#d6f0ff', '#ffcf5a', '#ff7a2a'].map((col, i) => { const m = new T.Mesh(merge([paint(move(cyl(.026, .032, .95, 6), 0, 0, .36, Math.PI / 2), C('#8d583f')), paint(move(TOR(.36, .045 + i * .004, 5, 9, 1.5), 0, -.33, .8, 0, Math.PI / 2, Math.PI / 2 - .75), C(col), i === 3 ? .9 : 0), paint(move(cyl(.045, .045, .1, 6), 0, 0, .8, Math.PI / 2), C(c.brass))]), M); m.castShadow = true; m.visible = false; hero.pick.add(m); return m; });
-  // eyelids for blinking
+   
   hero.lids = [-1, 1].map(s => { const m = new T.Mesh(paint(move(ico(.04, 1), s * .1, .168, .266, 0, 0, 0, .9, 1.3, .55), C(c.skin)), M); m.visible = false; hero.head.add(m); return m; });
-  // glider wing, unfolds from the pack
+   
   const wing = [], pts = []; for (let i = 0; i <= 8; i++) { const t = i / 4 - 1; pts.push(V3(t * 1.95, .3 * (1 - t * t) + .1, -.35 - Math.abs(t) * .55)); } const pos = [], cc = [];
   for (let i = 0; i < 8; i++) { const a = pts[i], d = pts[i + 1], A = a.clone().add(V3(0, .12, .95 - Math.abs(i / 4 - 1) * .5)), D = d.clone().add(V3(0, .12, .95 - Math.abs((i + 1) / 4 - 1) * .5)); for (const q of [a, d, A, d, D, A]) pos.push(q.x, q.y, q.z); for (let k = 0; k < 6; k++) cc.push(...C(i % 2 ? '#ffe9c9' : '#ff6f5a').toArray()); }
   const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('color', new T.Float32BufferAttribute(cc, 3)); wg.setAttribute('glow', new T.Float32BufferAttribute(new Float32Array(48), 1)); wg.computeVertexNormals();
   hero.wing = new T.Mesh(wg, patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), { rim: .3, leaf: .5 })); hero.wing.castShadow = true; hero.wing.position.set(0, 2.05, 0); b.add(hero.wing);
-  // scarf tails: a little cloth chain
+   
   const n = 11, mk = off => ({ p: Array.from({ length: n }, () => V3(0, 5, 0)), o: Array.from({ length: n }, () => V3(0, 5, 0)), off, g: new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)).setIndex(Array.from({ length: n - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat()) });
   hero.scarves = [mk(V3(-.1, .0, -.2)), mk(V3(.06, -.02, -.2))]; const sm = patch(new T.MeshLambertMaterial({ color: c.scarf, side: T.DoubleSide, }), { rim: .5, leaf: .45 });
   hero.scarves.forEach(s => { s.m = new T.Mesh(s.g, sm); s.m.frustumCulled = false; s.m.castShadow = true; scene.add(s.m); });
@@ -53,9 +53,9 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     if (s.p[1].distanceTo(anchor) > 4) s.p.forEach((q, i) => { q.copy(anchor); q.y -= i * seg; s.o[i].copy(q); });
     for (let k = 0; k < st; k++) { for (let i = 1; i < n; i++) { const q = s.p[i], o = s.o[i]; tmp.copy(q).sub(o).multiplyScalar(.93); o.copy(q); q.add(tmp); const g = Math.sin(t * 5.2 + i * .75 + si) * .5 + .5; q.x += (.9 + g * .9) * .0030 + Math.sin(t * 6 - i * 1.1 + si * 2) * .0042; q.z += .0013 + Math.cos(t * 5.3 - i * .95) * .0040; q.y -= .0021 - Math.sin(t * 6.6 - i * 1.25 + si) * .0038; }
       for (let r = 0; r < 4; r++) for (let i = 1; i < n; i++) { const a = s.p[i - 1], q = s.p[i]; tmp.copy(q).sub(a); const L = tmp.length() || 1e-4; tmp.multiplyScalar((L - seg) / L); if (i === 1) q.sub(tmp); else { q.addScaledVector(tmp, -.5); a.addScaledVector(tmp, .5); } if (i === 1) s.p[0].copy(anchor); }
-      // keep the cloth out of the backpack
+       
       hero.torso.getWorldPosition(tmp); tmp.y += .4; const bx = tmp.x - Math.sin(hero.yaw) * .38, bz = tmp.z - Math.cos(hero.yaw) * .38; for (let i = 1; i < n; i++) { const q = s.p[i], dx = q.x - bx, dz = q.z - bz, dy = q.y - tmp.y, d = Math.hypot(dx, dy, dz); if (d < .44) { const f = .44 / Math.max(d, .01); q.set(bx + dx * f, tmp.y + dy * f + .002, bz + dz * f); } } }
-    // one continuous ribbon: each point along the cloth gets a single pair of edge points, shared by the pieces on both sides of it, so it bends as one strip
+     
     const a = s.g.attributes.position, w0 = si ? .06 : .08, prevSide = hero._ps || (hero._ps = V3());
     for (let i = 0; i < n; i++) { const A = s.p[Math.max(0, i - 1)], B = s.p[Math.min(n - 1, i + 1)], q = s.p[i]; tmp.copy(B).sub(A); side.set(tmp.z, 0, -tmp.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); side.y = .55; side.normalize();
       if (i && side.dot(prevSide) < 0) side.negate(); if (i) side.lerp(prevSide, .35).normalize(); prevSide.copy(side);
@@ -65,13 +65,13 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   });
   scene.add(hero.root);
   hero.light = new T.PointLight('#ffb765', 0, 9, 1.7); hero.light.position.set(-.5, .9, -.3); hero.root.add(hero.light);
-  // the pack grows as it is upgraded: extra pouches, a pot, a crate on top
+   
   hero.packExtras = [
     [paint(move(box(.2, .26, .2, .05), -.36, .18, -.2), C('#b9632f')), paint(move(box(.2, .26, .2, .05), .36, -.02, -.2), C('#a4552f'))],
     [paint(move(cyl(.13, .11, .16, 8), .3, -.2, -.44), C('#5b6b7c')), paint(move(TOR(.1, .02, 4, 8, 3.2), .3, -.1, -.44), C('#3f4a58')), paint(move(cyl(.14, .14, .5, 10), 0, -.3, -.2, 0, 0, Math.PI / 2), C('#8fbf55'))],
     [paint(move(box(.46, .3, .34, .04), 0, .86, -.2), C('#b87f52')), paint(move(box(.5, .05, .38, .01), 0, .86, -.2), C(c.strap)), paint(move(cyl(.02, .02, .5, 5), -.2, 1.2, -.2), C('#8d583f')), paint(move(box(.02, .16, .24, .005), -.2, 1.36, -.08), C(c.scarf))],
   ].map(parts => { const m = new T.Mesh(merge(parts), M); m.castShadow = true; m.visible = false; hero.pack.add(m); return m; });
-  // the head of the pick strapped to the pack matches the pick you own
+   
   hero.packPicks = ['#b9c6d6', '#d86f3a', '#e8c24a', '#7fe6f0', '#56698c', '#ffb52e', '#bfeaff', '#ff9ad8', '#d6f0ff', '#ffcf5a', '#ff7a2a'].map((col, i) => { const m = new T.Mesh(merge([paint(move(TOR(.34, .042 + i * .006, 5, 9, 1.5), .39, .33, -.23, 0, Math.PI / 2, .85 - .02), C(col), i === 3 ? .6 : 0)]), M); m.castShadow = true; m.visible = !i; hero.pack.add(m); return m; });
   hero.setGear = (pickLevel, packLevel) => {
     hero.pickLevel = pickLevel; hero.packLevel = packLevel;
@@ -82,23 +82,23 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
   const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   hero.animate = (t, dt) => {
     const sp = Math.hypot(hero.vel.x, hero.vel.z), g = hero.grounded;
-    // smoothed gait amounts, so starting and stopping ease in and out
+     
     hero.w = ease(hero.w, g ? clamp(sp / 2.4) : 0, 10, dt);
     hero.run = ease(hero.run, clamp((sp - 5.4) / 2.8), 7, dt);
     hero.air = ease(hero.air, g ? 0 : 1, 14, dt);
     const W = hero.w, run = hero.run, A = hero.air, G = hero.glide, Mn = hero.mine;
-    // stride matched to ground speed so the feet do not slide
+     
     const stride = lerp(2.5, 4.3, run);
     if (g && sp > .25) hero.phase += dt * Math.max(sp, 2.2) / stride * Math.PI * 2;
     else if (g) { const rest = Math.round(hero.phase / Math.PI) * Math.PI; hero.phase = ease(hero.phase, rest, 9, dt); }
     else hero.phase += dt * 2.2;
     const p = hero.phase, S = Math.sin(p), Q = Math.cos(p), idle = Math.sin(t * 2.1), amp = W * lerp(.62, 1.02, run);
 
-    // landing squash and stretch
+     
     hero.squashV += (-hero.squash * 260 - hero.squashV * 17) * dt; hero.squash += hero.squashV * dt;
     const q = clamp(hero.squash, -.32, .3); b.scale.set(1 - q * .5, 1 + q, 1 - q * .5);
 
-    // body: two soft bobs per stride, lean into speed and into turns
+     
     const bob = (.5 - .5 * Math.cos(p * 2 + .6));
     b.position.y = W * (bob * lerp(.055, .12, run) - .035 * run - .02) + idle * .008 * (1 - W);
     b.position.x = S * .022 * W * (1 - run);
@@ -106,16 +106,16 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     hero.hips.rotation.set(0, S * lerp(.14, .22, run) * W, Q * .045 * W);
     hero.torso.rotation.set(idle * .015 + bob * .04 * W, -S * lerp(.2, .34, run) * W, -Q * .035 * W);
     hero.torso.scale.y = 1 + idle * .012 * (1 - W);
-    // head stays level and looks where it is going
+     
     hero.blink -= dt; if (hero.blink < -.12) hero.blink = 1.6 + Math.random() * 3.5; hero.lids.forEach(l => l.visible = hero.blink < 0);
     hero.head.rotation.set(-W * lerp(.03, .16, run) - G * .6 + idle * .02 - bob * .03 * W + Mn * .1, S * .1 * W + Math.sin(t * .6) * .16 * (1 - W) * (1 - Mn) - hero.lean * .5, Q * .02 * W);
 
-    // legs: swing from the hip, fold the knee on the way forward, roll the foot heel to toe
+     
     const legPose = (L, ph, side) => {
       const s = Math.sin(ph), c2 = Math.cos(ph);
       const swing = -s * amp * lerp(.62, .95, run);
-      const fold = Math.pow(Math.max(0, Math.cos(ph - .5)), 1.4);         // recovering leg
-      const plant = Math.pow(Math.max(0, -Math.cos(ph + .35)), 2);       // weight-bearing leg
+      const fold = Math.pow(Math.max(0, Math.cos(ph - .5)), 1.4);          
+      const plant = Math.pow(Math.max(0, -Math.cos(ph + .35)), 2);        
       const knee = amp * (.12 + fold * lerp(1.15, 1.9, run) + plant * .12);
       L.rotation.set(swing - A * (side > 0 ? .55 : -.25) * (1 - G) + G * (side > 0 ? .3 : .15), 0, side * .03 * W);
       L.low.rotation.x = knee + A * (side > 0 ? .95 : .55);
@@ -123,7 +123,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
     };
     legPose(hero.lL, p, 1); legPose(hero.lR, p + Math.PI, -1);
 
-    // arms: counter-swing with a trailing forearm; elbows tuck in when running
+     
     const up = hero.vel.y > 0 ? 1 : .7, armAmp = amp * lerp(.5, .95, run);
     const armPose = (Arm, sgn, side) => {
       const sw = sgn * S * armAmp, lag = sgn * Math.sin(p - .5) * armAmp;
@@ -131,7 +131,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
       Arm.low.rotation.x = -.22 - run * .95 * W * (1 - A) - Math.max(0, -lag) * .55 - W * .12;
     };
     armPose(hero.aL, 1, 1); armPose(hero.aR, -1, -1);
-    // mining swing: wind up over the shoulder, strike, recover
+     
     hero.pickLevels.forEach((m, i) => m.visible = Mn > .05 && i === hero.pickLevel); hero.packPicks.forEach((m, i) => m.visible = Mn <= .05 && i === hero.pickLevel);
     if (Mn > .01) {
       const k = hero.swing, wind = smooth(0, .45, k) * (1 - smooth(.45, .6, k)), hit = smooth(.45, .6, k) * (1 - smooth(.75, 1, k));
@@ -143,7 +143,7 @@ const hero = { root: new T.Group(), pos: V3(5, 0, 19), vel: V3(), yaw: Math.PI, 
       hero.pick.rotation.x = -.5 - wind * .5 + hit * .9;
     }
 
-    // the pack lags behind the body a little, on a spring
+     
     const vy = (b.position.y - hero.lastY) / Math.max(dt, .001); hero.lastY = b.position.y;
     hero.packV += ((-vy * .06 - hero.packLag) * 180 - hero.packV * 14) * dt; hero.packLag = clamp(hero.packLag + hero.packV * dt, -.2, .2);
     hero.pack.rotation.x = hero.packLag - q * .5 + W * .03; hero.pack.position.y = .3 + hero.packLag * .12;

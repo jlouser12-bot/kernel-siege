@@ -1,20 +1,20 @@
-/* ---------- pond: the pond at home is water (HELD.pondlook) ----------
-   Own file, loaded after griffin.js and homeground.js. It gives the pond's one mesh a new surface and one drawing of its own beside it
-   (stones under the edge, reeds, lily leaves). No mirror pass, no render target, no extra picture. Writes nothing to the save.
-     The bed is measured once, so the water is clear over the shallows and dark over the deep.
-     The bank, the sky and a few known lamps lie on it: lamps as long soft streaks that point at whoever looks.
-     Rings run out from his feet, from Skye's, and from the fish. */
+ 
+
+
+
+
+
 const pondLook = (() => {
   if (!(window.HELD && HELD.pondlook)) return null;
   const R0 = POND.r + 1.6, X = main.x + POND.x, Z = main.z + POND.z, Y = main.y + POND.y;
   const pond = scene.children.find(o => o.isMesh && o.geometry.type === 'CircleGeometry' && Math.abs(o.geometry.parameters.radius - R0) < .01 && Math.abs(o.position.x - X) < .1 && Math.abs(o.position.z - Z) < .1); if (!pond) return null;
 
-  /* the surface: the same disc cut finer, each point knowing how deep it is there */
+   
   const NA = 48, NR = 9, pos = [], dep = [], ix = []; const depth = (x, z) => { const h = main.at(x, z); return h < -1000 ? 0 : Y - h; };
   for (let j = 0; j <= NR; j++) for (let i = 0; i < NA; i++) { const r = R0 * Math.sqrt(j / NR), a = i / NA * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; pos.push(x, 0, z); dep.push(depth(X + x, Z + z)); if (j < NR) { const p = j * NA + i, q = j * NA + (i + 1) % NA; ix.push(p, q, p + NA, q, q + NA, p + NA); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('dep', new T.Float32BufferAttribute(dep, 1)); g.setIndex(ix); g.userData.noWeld = 1;
 
-  const NL = 3, NG = 4, NF = 2, uL = Array.from({ length: NL }, () => new T.Vector4(0, 9, 0, 0)), uC = Array.from({ length: NL }, () => C('#ffb765')), uG = Array.from({ length: NG }, () => new T.Vector4(0, 0, -99, 0)), uF = Array.from({ length: NF }, () => new T.Vector4(X, Z, 1, 0)), uOn = new T.Vector2(); /* how many rings and lamps are alive; none alive, none paid for */
+  const NL = 3, NG = 4, NF = 2, uL = Array.from({ length: NL }, () => new T.Vector4(0, 9, 0, 0)), uC = Array.from({ length: NL }, () => C('#ffb765')), uG = Array.from({ length: NG }, () => new T.Vector4(0, 0, -99, 0)), uF = Array.from({ length: NF }, () => new T.Vector4(X, Z, 1, 0)), uOn = new T.Vector2();  
   const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uL: { value: uL }, uC: { value: uC }, uG: { value: uG }, uF: { value: uF }, uOn: { value: uOn } },
     vertexShader: `attribute float dep; varying vec3 vW, vK; varying float vD; uniform float uTime; void main(){ vD = dep; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; float t = uTime; vec2 p = w.xz; vK.xy = vec2(.92, .39) * cos(dot(p, vec2(1.84, .78)) + t * .9) * .5 + vec2(-.45, .89) * cos(dot(p, vec2(-1.31, 2.58)) - t * 1.15) * .42; vK.z = exp(-clamp(dep, 0., 2.) * 2.1); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `varying vec3 vW; varying float vD; ${SKY} uniform vec3 uAmb; uniform vec4 uL[${NL}], uG[${NG}], uF[${NF}]; uniform vec3 uC[${NL}]; uniform vec2 uOn; varying vec3 vK;
@@ -46,10 +46,10 @@ const pondLook = (() => {
       gl_FragColor = vec4(c, al); }` });
   const g0 = pond.geometry, m0 = pond.material; pond.geometry = g; pond.material = mat; g0.dispose(); m0.dispose();
 
-  /* what stands in it and at its edge */
+   
   const rg = rng(77), parts = [], edgeAt = a => { let r = R0; while (r > 1 && depth(X + Math.cos(a) * r, Z + Math.sin(a) * r) < .02) r -= .06; return r; }, bed = (x, z) => -depth(X + x, Z + z);
   const cols = ['#8a8f9c', '#a39a94', '#6f7f8c', '#b5a58f', '#7b7488'];
-  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + rg() * .2; if (Math.cos(a) < -.86) continue; /* the stream leaves there */ const e = edgeAt(a), r = e - .05 - Math.pow(rg(), 1.5) * 1.5, x = Math.cos(a) * r, z = Math.sin(a) * r, s = lerp(.12, .33, Math.pow(rg(), 1.7)), col = C(cols[(rg() * 5) | 0]); parts.push(paint(move(rough(new T.IcosahedronGeometry(1, 1), .22, 1.4, i + 9), x, bed(x, z) + s * .25, z, rg() * .4, rg() * 6, rg() * .4, s * 1.25, s * .62, s), (v, c) => c.copy(col).multiplyScalar(.8 + .3 * clamp((v.y - bed(x, z)) / s)))); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + rg() * .2; if (Math.cos(a) < -.86) continue;   const e = edgeAt(a), r = e - .05 - Math.pow(rg(), 1.5) * 1.5, x = Math.cos(a) * r, z = Math.sin(a) * r, s = lerp(.12, .33, Math.pow(rg(), 1.7)), col = C(cols[(rg() * 5) | 0]); parts.push(paint(move(rough(new T.IcosahedronGeometry(1, 1), .22, 1.4, i + 9), x, bed(x, z) + s * .25, z, rg() * .4, rg() * 6, rg() * .4, s * 1.25, s * .62, s), (v, c) => c.copy(col).multiplyScalar(.8 + .3 * clamp((v.y - bed(x, z)) / s)))); }
   const blade = (x, z, h, w, lean, ry, k) => { const b = new T.PlaneGeometry(w, 1, 1, 4).translate(0, .5, 0), P = b.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getY(i); P.setX(i, P.getX(i) * (1 - Math.pow(u, 1.8) * .92)); P.setZ(i, lean * u * u + Math.abs(P.getX(i)) * -.25); P.setY(i, u * h); } const id = [...b.index.array]; b.setIndex(id.concat(id.slice().reverse())); b.computeVertexNormals(); for (let i = 0; i < P.count; i++) b.attributes.normal.setXYZ(i, .15, .92, .3); const B = bed(x, z), lo = Math.max(B, -.35); parts.push(paint(move(b, x, lo, z, 0, ry, 0), (v, c) => { const u = clamp((v.y - lo) / h); c.set('#1f5f4c').lerp(C(k ? '#a7cf6a' : '#6fb86e'), u); })); };
   const clump = (a0, n, wide) => { for (let i = 0; i < n; i++) { const a = a0 + (rg() - .5) * wide, r = edgeAt(a) - .1 - rg() * .75, x = Math.cos(a) * r, z = Math.sin(a) * r, h = lerp(.75, 1.55, rg()); for (let k = 0; k < 2; k++) blade(x + (rg() - .5) * .12, z + (rg() - .5) * .12, h * (1 - k * .28), .085, (rg() - .3) * .5, rg() * 6.28, k); if (i % 3 === 0) { const y0 = Math.max(bed(x, z), -.35), H = h * 1.12; parts.push(paint(move(new T.CylinderGeometry(.014, .02, H, 5, 1, true), x, y0 + H / 2, z), C('#6f9a55')), paint(move(new T.CylinderGeometry(.052, .052, .26, 8), x, y0 + H, z), C('#7a4a2c')), paint(move(new T.SphereGeometry(.052, 7, 3), x, y0 + H + .13, z), C('#7a4a2c')), paint(move(new T.CylinderGeometry(.007, .012, .16, 4, 1, true), x, y0 + H + .24, z), C('#c9b37a'))); } } };
   clump(2.05, 13, .75); clump(-1.95, 8, .5);
@@ -58,7 +58,7 @@ const pondLook = (() => {
   const flower = ([x, z, s]) => { for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + k * .45, t = k ? 1.0 : .5, pet = new T.SphereGeometry(1, 4, 3).scale(.034, .013, .09).translate(0, 0, .085); parts.push(paint(move(pet.rotateX(-t).rotateY(a), x + s * .1, .06, z), (v, c) => c.set('#fff3f0').lerp(C('#f2a0b8'), clamp((v.y - .06) * 7)))); } parts.push(paint(move(new T.SphereGeometry(.032, 6, 3), x + s * .1, .085, z), C('#ffcf5a'), .3)); }; flower(pads[1]); flower(pads[5]);
   const extra = new T.Mesh(merge(parts.map(q => q.index ? q.toNonIndexed() : q)), MAT.plant); extra.position.set(X, Y, Z); extra.receiveShadow = true; extra.castShadow = false; scene.add(extra);
 
-  /* what shines on it at night: the porch lamp, the window, the blue crystal, the lantern plants and path lanterns near it, and his own lantern. Each frame the five whose reflection really falls on the pond, seen from the camera, get a place; one that slides off the water fades out first, so nothing pops */
+   
   const tv = V3(), porch = V3(1.98, 2.3, 4.2).applyAxisAngle(V3(0, 1, 0), -.35).add(V3(8.6, main.at(8.6, -9.2), -9.2)), warm = C('#ffb060'), fixed = [{ x: porch.x, y: porch.y, z: porch.z, c: C('#ffa24a'), k: 1.2 }, { x: 6.2, y: porch.y - .45, z: -6.9, c: C('#ffc670'), k: .9 }, { x: 16, y: main.at(16, -12.5) + 2.6, z: -11, c: C('#6fe0ff'), k: .8 }], own = { x: 0, y: 0, z: 0, c: C('#ffb765'), k: .9 }; let cand = [], pickT = 0; const slot = [];
   function gather() { const was = cand; cand = fixed.slice(); for (const o of (typeof homeGround !== 'undefined' && homeGround ? homeGround.lamps : [])) cand.push({ x: o.x, y: o.y + 1.2, z: o.z, c: warm, k: .85 });
     scene.traverse(o => { if (!o.isInstancedMesh || o.geometry !== podGeo) return; const M = new T.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); tv.set(.73, .88, 0).applyMatrix4(M).applyMatrix4(o.matrixWorld); if (Math.hypot(tv.x - X, tv.z - Z) < 22 && Math.abs(tv.y - Y) < 6) cand.push({ x: tv.x, y: tv.y, z: tv.z, c: warm, k: .7 }); } }); cand = cand.map(c => was.find(w => w.x === c.x && w.z === c.z) || c); }

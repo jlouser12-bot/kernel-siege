@@ -1,6 +1,6 @@
 /* ---------- order board: buyers from far off post what they want, and pay well for it ----------
    Own file, loaded after thumper.js. The only hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding new things to acquire and look forward to. Steer: mining, hauling, base, discovery.
+   his standing ask: keep adding new things to acquire and look forward to. Steer: mining, hauling, base, discovery.
    What it is: a notice board in the yard with three slates. Each slate is an order: so many of one or two things he has
    handled before (ore, bars, crystals), for a price well above what the merchant pays. Stand at a slate: the prompt
    says what it wants and what he has. X hands it over out of the stockpile and pack.

@@ -1,9 +1,9 @@
-/* ---------- stillpools: the pools of the crystal heights are water (switch HELD.stillpools) ----------
-   dress.js lays every pool as a painted disc in a pebble bank and tells this file where it is (one line in dress.js). The nearest
-   pools get a real surface: ONE mesh for all of them, made at load, so the cost is one draw while a pool is near and none
-   elsewhere. No mirror pass, no render target, no save writes.
-     The sky lies in it, and the crystals of the place stand on their heads along its far side.
-     At night the stars are in it. A drop falls now and then; his feet and Skye's draw rings. */
+ 
+
+
+
+
+
 const stillPools = (() => {
   if (!(window.HELD && HELD.stillpools)) return null;
   const NP = 9, SEG = 42, RI = [0, .3, .56, .76, .9, 1], NV = 1 + SEG * (RI.length - 1), NG = 5, FAR = 85, all = new Map();
@@ -49,7 +49,7 @@ const stillPools = (() => {
   function fill(list) { let n = 0; for (const q of list) { let b = n * NV; const put = (i, x, z, e) => { const j = b + i; pos[j * 3] = x; pos[j * 3 + 1] = q.y + .055; pos[j * 3 + 2] = z; at[j * 4] = e; at[j * 4 + 1] = q.s; at[j * 4 + 2] = 1; }; put(0, q.x, q.z, 0); for (let j = 1; j < RI.length; j++) for (let i = 0; i < SEG; i++) { const a = i / SEG * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = q.k(q.x + ca * q.r, q.z + sa * q.r) * q.r * RI[j]; put(1 + (j - 1) * SEG + i, q.x + ca * k, q.z + sa * k, RI[j]); } n++; } aP.needsUpdate = true; aA.needsUpdate = true; g.setDrawRange(0, n * ix.length / NP); }
   const inPool = p => { for (const q of on) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < q.r * .95 && p.y < q.y + .12 && p.y > q.y - 1.2) return true; } return false; };
   tick.push((t, dt) => {
-    if (ready < 8) { if (++ready === 8) mesh.visible = false; return; } /* drawn on the first frames, so its program is made on the title */
+    if (ready < 8) { if (++ready === 8) mesh.visible = false; return; }  
     if (!S) return; const c = camera.position;
     if ((scanT -= dt) <= 0) { scanT = .5; const L = []; for (const [isl, a] of all) { if (Math.abs(isl.group.position.x - c.x) > 130 || Math.abs(isl.group.position.z - c.z) > 130 || !isl.group.visible) continue; if (typeof DRESS !== 'undefined') { let ok = false; for (const r of DRESS.recs.values()) if (r.isl === isl) { ok = !!(r.solid && r.solid.visible); break; } if (!ok) continue; } for (const q of a) { const d = Math.hypot(q.x - c.x, q.z - c.z, q.y - c.y); if (d < FAR && c.y > q.y) L.push([d, q]); } }
       L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, NP); const next = L.map(a => a[1]), k = next.map(q => q.x.toFixed(1) + q.z.toFixed(1)).sort().join(); if (k !== sig) { sig = k; on = next; if (on.length) fill(on); } mesh.visible = on.length > 0; }

@@ -1,7 +1,7 @@
-/* lampsoft.js (HELD.lampsoft): his own lantern does not burn what is right next to it.
-   A lamp's light grows without end as a thing comes near, so a tree trunk, a post or his goggles within a step or two turned to a white patch.
-   His lantern alone now stops growing at about a step and a half; farther out, where the ground is, it is as before. One line of shared shader text,
-   changed before anything is built from it: no new light, program or draw. The lantern is told apart by its fall-off number (1.71; every other lamp has 1.6, 1.7 or 1.8). */
+ 
+
+
+
 (() => {
   'use strict';
   if (!(window.HELD && window.HELD.lampsoft)) return;

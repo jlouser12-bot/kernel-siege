@@ -1,6 +1,6 @@
 /* ---------- wind hoops: a line of big soft rings to glide through, from one high island down to the next ----------
    Own file, loaded after gkit.js (its effects kit). Hooks into shared files are listed in gadgets/GADGET-HOOKS.md.
-   Josh's standing ask: keep adding things to acquire, also for the higher skies. He said the diving "feels really good", and
+   his standing ask: keep adding things to acquire, also for the higher skies. He said the diving "feels really good", and
    that roads should be fun rather than hard, so this is a flying game with nothing to lose: no timer, wide rings, and a
    missed ring costs nothing.
    What it is: with the hoop caller, many islands of the crystal heights and higher have a small post with a horn at the

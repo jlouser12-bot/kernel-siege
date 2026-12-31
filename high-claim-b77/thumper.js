@@ -10,13 +10,13 @@
    Then that island needs a rest (THUMP.rest seconds of play) before it answers again. Thumping a resting island still
    rings it, for the fun of it, but gives nothing and costs nothing.
    No movement comes from it at all: it does not lift, push or throw him, so it does not touch the mobility budget.
-   No flash and no camera shake (Josh had the storm lightning removed for that). */
+   No flash and no camera shake (he had the storm lightning removed for that). */
 const THUMP = {
   upgrades: [
     { id: 't_thumper1', track: 'tools', name: 'Thumper', desc: 'A brass pile-driver you carry folded in the pack. Set it down (pack menu) and it pounds the ground three times: the island rings, the nearest few rocks you have broken come straight back up, and a geode heaves out of the ground for you to crack. Its spring takes ten minutes to wind again, and an island needs most of an hour before it answers a second time.', mats: { steel: 8, stormsilver: 4, gear: 2 }, fx: { thump: 1 } },
     { id: 't_thumper2', track: 'tools', name: 'Deep thumper', desc: 'A heavier weight on a longer stroke. The ring crosses the whole island, more rocks come back, two geodes come up, and for a short while every rock it passed is shaken loose and gives three more pieces.', mats: { cloudsteel: 6, glacier: 3, heart: 2 }, needs: 't_thumper1', fx: { thump: 2 } },
   ], after: 't_pearl',
-  rest: 3000,            // seconds of play before the same island answers again (Josh, 15:35 ET: "make it have a long cooldown")
+  rest: 3000,            // seconds of play before the same island answers again (he, 15:35 ET: "make it have a long cooldown")
   wind: 600,             // seconds of play before the thumper itself can be set down again, anywhere
   reach: [0, 22, 70],    // how far the ring wakes rocks, by tier (70 covers any island)
   geodes: [0, 1, 2],     // geodes per thump, by tier
