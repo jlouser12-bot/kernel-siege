@@ -1,0 +1,7 @@
+setLevel(0,1);for(let f=0;f<400&&!(Warm.ready&&f>30);f++){advance(1/60);{const g=renderer.getContext();}renderFrame();}tap(0);run(.5);tap(0);run(3);if(state.panel)UI.close();
+const SP=[['yard-n',4,9,0],['yard-e',4,9,1.57],['yard-s',4,9,3.14],['yard-w',4,9,-1.57],['edge-in',-19,-17,.8+3.14],['front',2,24,0]];
+const at=(dx,dz,yaw,c)=>{const I=ISLES.main,x=I.x+dx,z=I.z+dz;S.clock=c;hero.pos.set(x,0,z);hero.pos.y=groundAt(x,z,I.y+14)+.02;hero.vel.set(0,0,0);hero.grounded=true;hero.yaw=yaw+Math.PI;look.copy(hero.pos);state.camYaw=yaw;state.camPitch=.25;run(1.5);state.camYaw=yaw;state.camPitch=.25;run(.6);S.clock=c;};
+
+const gl=renderer.getContext(),out=[];at(4,9,0,.45);const grab=()=>{renderFrame();const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);return b;};
+for(let i=0;i<8;i++){state.camYaw+=.7;pad.axes[1]=-1;for(let k=0;k<9;k++){advance(1/60);}pad.axes[1]=0;window.NO_MEADOW=0;P.uFrame.value=0;grab();const b=grab();window.NO_MEADOW=1;P.uFrame.value=0;grab();const a=grab();let d=0,big=0,H=a.length/gl.drawingBufferWidth/4,W=gl.drawingBufferWidth,low=0;for(let q=0;q<a.length;q+=4){const e=Math.max(Math.abs(a[q]-b[q]),Math.abs(a[q+1]-b[q+1]),Math.abs(a[q+2]-b[q+2]));if(e>2)d++;if(e>24){big++;if((q/4/W|0)<H*.35)low++;}}out.push('step '+i+' px>2 '+(d*400/a.length).toFixed(2)+'% px>24 '+(big*400/a.length).toFixed(2)+'% of them near his feet '+low);}
+return out;
