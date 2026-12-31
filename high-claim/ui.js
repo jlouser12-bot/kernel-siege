@@ -13,6 +13,24 @@ const costLine = u => {
 };
 const key = (pad, kb) => `<b class="key">${state.pad ? pad : kb}</b>`;
 
+/* QUIET BOXES (HELD.quietui). The page's boxes used to be thrown away and built again whenever any number in them changed: about once a second
+   on foot and five times a second with the smelter open, each time with every little picture in them new to the browser, which then painted and
+   sent all of it to the graphics chip again. morph() makes the box say the same thing while touching only what is different. */
+const QUIET = !!(window.HELD && window.HELD.quietui);
+const morph = (() => {
+  const tpl = document.createElement('template'), same = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && (a.nodeName !== 'IMG' || (a.dataset.pv === b.dataset.pv && a.dataset.lock === b.dataset.lock));
+  const sync = (a, b) => { let x = a.firstChild, y = b.firstChild;
+    while (y) { const yn = y.nextSibling;
+      if (!x) a.appendChild(document.importNode(y, true));
+      else if (!same(x, y)) { const n = document.importNode(y, true); a.replaceChild(n, x); x = n.nextSibling; }
+      else { if (x.nodeType === 1) { for (const at of [...x.attributes]) if (!y.hasAttribute(at.name) && !(at.name === 'src' && x.nodeName === 'IMG')) x.removeAttribute(at.name); for (const at of y.attributes) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value); sync(x, y); } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; x = x.nextSibling; }
+      y = yn; }
+    while (x) { const n = x.nextSibling; x.remove(); x = n; } };
+  return (el, html) => { if (!QUIET) { el.innerHTML = html; return; } tpl.innerHTML = html; sync(el, tpl.content); tpl.innerHTML = ''; };
+})();
+/* give the little pictures their image, but never the same one twice: setting it again makes the browser load it again */
+const setPic = (im, s) => { if (!s) im.remove(); else if (!QUIET || im.pvs !== s) { im.src = s; im.pvs = s; } };
+
 const UI = {
   sel: 0, tab: 0, rows: [], last: '',
   bump() { this.hudKey = ''; },
@@ -97,7 +115,7 @@ const UI = {
       rows.push({ html: 'Map of the claim', act: () => this.open('map') });
       rows.push({ html: 'Claim ledger', act: () => this.open('ledger') });
       rows.push({ html: 'Read the letter again', act: () => this.open('letter') });
-      head = `<span style="opacity:.7">Build ${window.BUILD || '?'}</span> · Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m` + (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean) ? '<br><i>On Xbox: hold Menu (three lines) to switch between game controls and browser controls. Hold View (two squares) for the browser\'s full screen.</i>' : '');
+      head = `<span style="opacity:.7">Build ${window.BUILD || '?'}</span> · Picture now: <b>${LEVELS[level].name}</b>, ${canvas.width} × ${canvas.height}, about ${Math.round(1000 / fps.avg)} frames a second${gfx.lowered ? ' (lowered after the picture was too heavy)' : ''}${typeof RunLog !== 'undefined' && RunLog.cur.lost ? ` · picture drops this visit: ${RunLog.cur.lost}` : ''}<br>` + esc(Save.status()) + ` · played ${Math.floor(S.playtime / 3600)}h ${Math.floor(S.playtime / 60) % 60}m` + (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean) ? '<br><i>On Xbox: hold Menu (three lines) to switch between game controls and browser controls. Hold View (two squares) for the browser\'s full screen.</i>' : '');
       { const g = guideStep(); if (g) head = `<b style="color:#ffcf7a">To do</b> ${esc((!state.pad && g.keys || g.text) + greatNeed())}<br><br>` + head; }
       foot = `${key('A', 'Enter')} choose · ${key('◀ ▶', '← →')} change · ${key('B', 'Esc')} back`;
     } else if (k === 'kit') {
@@ -151,7 +169,7 @@ const UI = {
   render() {
     const p = this.build(); this.rows = p.rows; this.cols = p.cols || 1; const jumped = this.jump; if (this.jump) { this.jump = false; const nx = p.rows.findIndex(r => r.next); if (nx >= 0) this.sel = nx; } this.sel = clamp(this.sel, 0, Math.max(0, p.rows.length - 1));
     const html = `<h2>${esc(p.title)}</h2>${p.tabs ? `<div class="tabs">${p.tabs.map((t, i) => `<span data-tab="${i}" class="${i === this.tab ? 'on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}<p class="head">${p.head}</p><div class="rows${p.cols ? ' grid' : ''}"${p.cols ? ` style="grid-template-columns:repeat(${p.cols},1fr)"` : ''}>${p.rows.map((r, i) => `<div data-row="${i}" class="row${i === this.sel ? ' sel' : ''}${r.dim ? ' dim' : ''}${r.ready ? ' ready' : ''}${r.shadow ? ' shadow' : ''}${r.done ? ' done' : ''}">${r.img ? `<img class="pv${r.sil ? ' sil' : ''}" data-pv="${r.img}"${r.lock ? ' data-lock="1"' : ''} alt="">` : ''}<div class="l">${r.html}${r.sub ? `<small>${r.sub}</small>` : ''}</div>${r.right ? `<div class="r">${r.right}</div>` : ''}</div>`).join('')}</div><p class="foot">${p.foot}</p>`;
-    const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { el.innerHTML = html; this.last = html; el.querySelectorAll('img.pv, img.mi').forEach(im => { const s = Preview.get(im.dataset.pv, !!im.dataset.lock); if (s) im.src = s; else im.remove(); }); el.querySelector('.sel')?.scrollIntoView({ block: jumped ? 'center' : 'nearest' }); }
+    const el = $('panel'); el.hidden = false; el.className = 'k-' + state.panel; if (html !== this.last) { if (jumped && QUIET) el.textContent = ''; morph(el, html); this.last = html; el.querySelectorAll('img.pv, img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv, !!im.dataset.lock))); el.querySelector('.sel')?.scrollIntoView({ block: jumped ? 'center' : 'nearest' }); }
   },
   // one menu input per press: {up, down, left, right, a, x, b, lb, rb}
   input(i) {
@@ -173,12 +191,12 @@ const UI = {
     const goal = nextGoal(), k = [S.coin, JSON.stringify(S.pack), JSON.stringify(S.stock), S.settings.todo, S.settings.hub, ST.packCap, prompt, g?.text, goal?.id, state.pad, S.smelt.length, goal && missingFor(goal).length].join('|');
     if (k === this.hudKey) return; this.hudKey = k;
     $('coin').textContent = S.coin; const pc = packCount(), hub = S.settings.hub !== false, cell = (i, c) => `<span><img class="mi" data-pv="item:${i}" alt="">${c}</span>`, ord = o => Object.keys(ITEMS).filter(i => o[i] > 0).map(i => cell(i, o[i])).join('');
-    $('pack').innerHTML = `<div class="hh">Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b></div>` + (pc ? `<div class="hg">${ord(S.pack)}</div>` : '');
-    const base = ord(S.stock); $('base').hidden = !hub || !base; $('base').innerHTML = `<div class="hh">At base</div><div class="hg">${base}</div>`;
-    document.querySelectorAll('#pack img.mi, #base img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
-    $('prompt').innerHTML = prompt; $('prompt').classList.toggle('on', !!prompt);
+    const put = (id, html) => { const e = $(id); if (QUIET && e.quiet === html) return; e.quiet = html; morph(e, html); e.querySelectorAll('img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv))); };
+    put('pack', `<div class="hh">Pack <b class="${pc >= ST.packCap ? 'full' : ''}">${pc} / ${ST.packCap}</b></div>` + (pc ? `<div class="hg">${ord(S.pack)}</div>` : ''));
+    const base = ord(S.stock); $('base').hidden = !hub || !base; if (!(QUIET && UI.calmBase)) put('base', `<div class="hh">At base</div><div class="hg">${base}</div>`); /* the calm box in qol.js fills it instead */
+    if (!QUIET || this.promptWas !== prompt) { this.promptWas = prompt; $('prompt').innerHTML = prompt; } $('prompt').classList.toggle('on', !!prompt);
     { const gt = ''; /* Josh, build 65: the to-do never shows during play; it is at the top of the pause menu */ if (gt !== this.guideText) { this.guideText = gt; this.guideAt = performance.now(); } $('guide').textContent = gt; $('guide').hidden = !gt; }
-    $('goal').innerHTML = goal ? `Suggested: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : ''; $('goal').querySelectorAll('img.mi').forEach(im => { const s = Preview.get(im.dataset.pv); if (s) im.src = s; else im.remove(); });
+    put('goal', goal ? `Suggested: <b>${esc(goal.name)}</b> <span>${costLine(goal)}</span>${missingFor(goal).length ? '' : ' <em>ready at the workbench</em>'}` : '');
     $('melt').hidden = !S.smelt.length; $('melt').textContent = S.smelt.length ? `Smelter: ${S.smelt.length} melting` : '';
   },
 };

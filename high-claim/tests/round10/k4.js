@@ -1,0 +1,4 @@
+// two drops 4 s apart: how long until the game is drawing again?
+module.exports=async({p,procs})=>{await p.evaluate(()=>{setLevel(0,.3)});await p.waitForTimeout(1500);let t0=0;p.on('framenavigated',()=>console.log('RELOADED at',((Date.now()-t0)/1000).toFixed(1)));
+for(let k=0;k<2;k++){t0=Date.now();process.kill(procs()['gpu-process'][0].pid,'SIGKILL');await p.waitForTimeout(4000);}
+for(;Date.now()-t0<170000;){const r=await p.evaluate(()=>[typeof state!=='undefined'?state.gone:'no3d',document.getElementById('fail').hidden,document.getElementById('fail').innerText.slice(0,90),document.body.classList.contains('ready'),typeof renderer!=='undefined'&&!renderer.getContext().isContextLost()]).catch(e=>['nav']);const s=JSON.stringify(r);if(s!==global.L){global.L=s;console.log(((Date.now()-t0)/1000).toFixed(1),s);}if(r[0]===false&&r[4])break;await p.waitForTimeout(500);}};

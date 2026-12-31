@@ -1,0 +1,5 @@
+// kill with a menu open, arm forced to 3 on the fresh canvas; then further kills spaced beyond the browser's bar
+module.exports=async({p,procs,shot})=>{await p.evaluate(()=>{setLevel(0,.4);tap(0);run(2);if(state.panel)UI.close();});await p.waitForTimeout(2500);p.on('framenavigated',()=>console.log('RELOADED'));
+const N=+process.env.KN||1,G=+process.env.GAP||125000;for(let k=0;k<N;k++){if(k)await p.waitForTimeout(G);const m=['catalog','','pack'][k%3];if(m)await p.evaluate(m=>UI.open(m),m);await p.waitForTimeout(1300);process.kill(procs()['gpu-process'][0].pid,'SIGKILL');await p.waitForTimeout(4500);await shot('k5_'+k);
+console.log(JSON.stringify(await p.evaluate(()=>{const l=RunLog.cur.losses.at(-1);const g=renderer.getContext();const r=[state.gone,document.getElementById('fail').hidden,l.arm,l.how,l.tries,l.backMs,l.drawnMs,l.panel,l.dom,l.gpu.length,g.getContextAttributes().alpha,g.getError(),RunLog.sample(),RunLog.cur.arm,document.querySelectorAll('canvas#view').length,RunLog.cur.errs];if(state.panel)UI.close();return r;})));}
+console.log('runlog bytes',await p.evaluate(()=>JSON.stringify(RunLog.cur).length));};

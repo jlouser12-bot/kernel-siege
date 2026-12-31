@@ -1,0 +1,23 @@
+// test-side meter: every byte into and out of the GPU
+(()=>{const G=window.GLM={buf:0,tex:0,rb:0,nb:0,nt:0,up:0,upBD:0,upBSD:0,upTex:0,nBD:0,nBSD:0,nTex:0,realloc:0,rp:0,draws:0,by:{}};
+const P=WebGL2RenderingContext.prototype,bs=new WeakMap(),ts=new WeakMap(),rs=new WeakMap(),bound={};let boundT={},boundR=null,unit=0;
+const w=(n,f)=>{const o=P[n];P[n]=function(...a){return f.call(this,o,a);};};
+w('bindBuffer',function(o,a){bound[a[0]]=a[1];return o.apply(this,a);});
+w('activeTexture',function(o,a){unit=a[0];return o.apply(this,a);});
+w('bindTexture',function(o,a){boundT[a[0]]=a[1];return o.apply(this,a);});
+w('bindRenderbuffer',function(o,a){boundR=a[1];return o.apply(this,a);});
+w('bufferData',function(o,a){const n=typeof a[1]==='number'?a[1]:a[1].byteLength,b=bound[a[0]],old=bs.get(b)||0;if(old)G.realloc++;else G.nb++;G.buf+=n-old;bs.set(b,n);G.up+=n;G.upBD+=n;G.nBD++;return o.apply(this,a);});
+w('bufferSubData',function(o,a){const n=a[4]?a[4]*a[2].BYTES_PER_ELEMENT:a[2].byteLength;G.up+=n;G.upBSD+=n;G.nBSD++;G.big=G.big||{};G.big[n]=(G.big[n]||0)+1;return o.apply(this,a);});
+w('deleteBuffer',function(o,a){const n=bs.get(a[0]);if(n!==undefined){G.buf-=n;G.nb--;bs.delete(a[0]);}return o.apply(this,a);});
+const bpp={0x8058:4,0x881A:8,0x8229:1,0x81A6:4,0x81A5:2,0x8CAC:4,0x88F0:4,0x8C43:4,0x8C3A:4,0x822D:2,0x8814:16,0x1908:4,0x1903:1,0x822B:2};
+const setT=(tg,l,n)=>{const t=boundT[tg>=0x8515&&tg<=0x851A?0x8513:tg];let m=ts.get(t);if(!m){ts.set(t,m={});G.nt++;}const k=tg+'/'+l;G.tex+=n-(m[k]||0);m[k]=n;};
+w('texStorage2D',function(o,a){const [tg,lv,f,W,H]=a;let n=0;for(let i=0;i<lv;i++)n+=Math.max(1,W>>i)*Math.max(1,H>>i);n*=(bpp[f]||(G.by['?'+f]=1,4))*(tg===0x8513?6:1);setT(tg,0,n);G.by[f.toString(16)+' '+W+'x'+H]=(G.by[f.toString(16)+' '+W+'x'+H]||0)+1;return o.apply(this,a);});
+w('texStorage3D',function(o,a){setT(a[0],0,a[3]*a[4]*a[5]*(bpp[a[2]]||4));return o.apply(this,a);});
+w('texImage2D',function(o,a){if(a.length>=9&&typeof a[3]==='number'){const n=a[3]*a[4]*(bpp[a[2]]||4);setT(a[0],a[1],n);G.by['ti'+a[2].toString(16)+' '+a[3]+'x'+a[4]]=(G.by['ti'+a[2].toString(16)+' '+a[3]+'x'+a[4]]||0)+1;if(a[8]){G.up+=n;G.upTex+=n;G.nTex++;}}else{const s=a[5],n=s.width*s.height*4;setT(a[0],a[1],n);G.up+=n;G.upTex+=n;G.nTex++;}return o.apply(this,a);});
+w('texSubImage2D',function(o,a){const s=a[a.length-1];const n=s&&s.byteLength?s.byteLength:s&&s.width?s.width*s.height*4:0;G.up+=n;G.upTex+=n;G.nTex++;return o.apply(this,a);});
+w('deleteTexture',function(o,a){const m=ts.get(a[0]);if(m){for(const k in m)G.tex-=m[k];G.nt--;ts.delete(a[0]);}return o.apply(this,a);});
+w('renderbufferStorage',function(o,a){const n=a[2]*a[3]*4;G.rb+=n-(rs.get(boundR)||0);rs.set(boundR,n);return o.apply(this,a);});
+w('deleteRenderbuffer',function(o,a){G.rb-=rs.get(a[0])||0;rs.delete(a[0]);return o.apply(this,a);});
+w('readPixels',function(o,a){G.rp++;return o.apply(this,a);});
+for(const n of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced'])w(n,function(o,a){G.draws++;return o.apply(this,a);});
+})();

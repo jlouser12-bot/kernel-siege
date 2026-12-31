@@ -1,0 +1,3 @@
+// fresh canvases refused for another reason: the browser's own hand-back must still work
+module.exports=async({p,procs})=>{await p.evaluate(()=>{setLevel(0,.4)});await p.waitForTimeout(2000);await p.evaluate(()=>{const o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){return t==='webgl2'&&this!==canvas?null:o.call(this,t,a);};});process.kill(procs()['gpu-process'][0].pid,'SIGKILL');await p.waitForTimeout(4000);
+console.log(JSON.stringify(await p.evaluate(()=>{const l=RunLog.cur.losses.at(-1);return ['refused',state.gone,l.how,l.tries,l.refused,l.backMs,l.drawnMs,QuickBack.live===canvas,renderer.getContext().getError()];})));};
