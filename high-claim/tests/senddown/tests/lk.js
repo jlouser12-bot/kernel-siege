@@ -1,0 +1,18 @@
+// tour of the skies on fast clock, kill the graphics process, compare pictures and memory before and after
+module.exports=async({p,procs,shot})=>{
+await p.evaluate(async()=>{setLevel(0,.6);state.auto=false;state.freeze=true;for(let f=0;f<400&&!(Warm.ready&&f>20);f++){advance(1/60);if(f%6==0)renderFrame();if(f%20==0)await new Promise(r=>setTimeout(r,0));}tap(0);run(.5);if(state.panel)UI.close();
+window.er=[];addEventListener('error',e=>er.push(e.message));const cw=console.warn;console.warn=(...a)=>{er.push('W '+a.join(' ').slice(0,140));cw(...a);};
+window.go=(k,yaw)=>{let x=4,z=14,y=9;if(k!=='home'){const I=ISLES[k];x=I.x;z=I.z;y=I.y+8;}hero.pos.set(x,groundAt(x,z,y+4)+.02,z);hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);state.camYaw=yaw||0;state.camPitch=.2;};
+window.stub=()=>{const gl=renderer.getContext();for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])gl[k]=()=>{};return()=>{for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])delete gl[k];};};
+window.tour=async L=>{window.LEAN_DT=.6;const un=stub();for(const k of L){for(let q=0;q<4;q++){go(k,q*1.571);for(let i=0;i<14;i++){advance(1/30);renderFrame();}await new Promise(r=>setTimeout(r,0));}}un();window.LEAN_DT=0;};
+window.CT={};window.pic=(k,yaw)=>{S.clock=.4;state.t=500;go(k,yaw);for(let i=0;i<24;i++){advance(1/60);if(i>12)renderFrame();}S.clock=.4;P.uFrame.value=0;renderFrame();P.uFrame.value=0;renderFrame();(CT[k+yaw]=CT[k+yaw]||[]).push(renderer.info.render.calls+'/'+(renderer.info.render.triangles/1000|0));const c=document.createElement('canvas');c.width=320;c.height=180;const x=c.getContext('2d');x.drawImage(document.getElementById('view'),0,0,320,180);return x.getImageData(0,0,320,180).data;};
+window.dif=(a,b)=>{let n=0,m=0;for(let i=0;i<a.length;i+=4){const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));if(d>24)n++;m=Math.max(m,d);}return (n/a.length*400).toFixed(2)+'% max '+m;};
+window.V=[['home',0],['home',2.4],['crest1',1],['frost1',2],['ruin1',1]];window.LEAN_=typeof LEAN!=='undefined'?LEAN:{bytes:0,freed:0,back:0,banned:0};window.mem=()=>[LEAN_.bytes/1e6,LEAN_.freed,LEAN_.back,LEAN_.banned].map(v=>+v.toFixed(1)).join('/');});
+const T='spire,reef1,crest1,frost1,frost5,shoal1,wreck4,ruin1,home'.split(',');
+const N=+process.env.KN||1,GAP=+process.env.GAP||125000;
+for(let k=0;k<N;k++){const t0=Date.now();
+ console.log('before',JSON.stringify(await p.evaluate(async T=>{await tour(T);const m0=mem();window.A=V.map(v=>pic(...v));const A2=V.map(v=>pic(...v));go('home',0);for(let i=0;i<5;i++){advance(1/60);renderFrame();}state.freeze=false;return ['mem '+m0+' then '+mem(),'noise '+A.map((a,i)=>dif(a,A2[i])).join(' | ')];},T)));
+ await p.waitForTimeout(1500);process.kill(procs()['gpu-process'][0].pid,'SIGKILL');await p.waitForTimeout(5000);if(k===0)await shot('lk_after');
+ console.log('after',JSON.stringify(await p.evaluate(async()=>{const l=RunLog.cur.losses.at(-1);if(state.gone){return ['GONE',document.getElementById('fail').textContent,JSON.stringify(l).slice(0,500),'at '+Math.round(performance.now()/1000)];}const m1=mem();state.freeze=true;const B2=V.map(v=>pic(...v));const g=renderer.getContext();const r=[l.how,l.backMs,l.drawnMs,'gone '+!!state.gone,'mem '+m1+' then '+mem(),'diff '+A.map((a,i)=>dif(a,B2[i])).join(' | '),'draws '+JSON.stringify(CT),'far '+window.NO_FARPOOL,'glErr '+g.getError(),'errs '+[...new Set(er)].slice(0,5).join(';'),LEAN_.err||'',document.getElementById('fail').hidden?'':document.getElementById('fail').textContent,'refused '+(l.refused||''),'at '+Math.round(performance.now()/1000)];return r;})));
+ if(k<N-1)await p.waitForTimeout(Math.max(0,GAP-(Date.now()-t0)));}
+};
