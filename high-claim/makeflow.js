@@ -45,10 +45,14 @@ const MakeFlow = (() => {
    
   const feed0 = quickFeed; quickFeed = function () { if (!(S.quick || []).length && S.quickFor && (gear || home())) return; return feed0.apply(this, arguments); };
 
+   
+
+  const lost = m => { const c = {}; for (const x of S.smelt) { const r = RECIPES.find(q => q.id === x.r); if (r) c[r.out] = (c[r.out] || 0) + (r.n || 1); } return Object.keys(m || {}).some(k => have(k) + (c[k] || 0) < m[k]); };
+
   tick.push((t, dt) => { now += dt; if (!S || !state.play || (look -= dt) > 0) return; look = .2;
     if (gear && !(S.quick || []).length && Object.keys(gear.need).every(k => have(k) >= gear.need[k])) { toast(`The metal for ${gear.name} is poured. Fit it from his page.`, 6000); sfx('ui'); gear = null; S.quickFor = ''; if (state.panel === 'griffin') UI.render(); return; }
-    if (!S.quickFor || (S.quick || []).length) { wait = 0; return; } const u = UPGRADES.find(q => q.id === S.quickFor); if (!u) return; if (owned(u.id)) { S.quickFor = ''; return; }
-    if (missingFor(u).length) return; if (state.falling || (typeof rewards !== 'undefined' && rewards && rewards.cine)) return; if ((wait += .2) < .7) return;   wait = 0;
+    if (!S.quickFor || (S.quick || []).length) { wait = 0; return; } const u = UPGRADES.find(q => q.id === S.quickFor); if (!u) { if (gear && lost(gear.need)) { toast(`The metal for ${gear.name} went to something else.`, 5000); gear = null; } if (!gear) S.quickFor = ''; return; } if (owned(u.id)) { S.quickFor = ''; return; }
+    const miss = missingFor(u); if (miss.length) { const gone = lost(u.mats); if (gone || Object.keys(u.mats).every(k => have(k) >= u.mats[k])) { S.quickFor = ''; Save.dirty = true; toast(gone ? `The bars for ${u.name} went to something else.` : `The bars for ${u.name} are poured. Still missing: ${miss.join(', ')}.`, 5000); } return; } if (state.falling || (typeof rewards !== 'undefined' && rewards && rewards.cine)) return; if ((wait += .2) < .7) return;   wait = 0;
     if (!home()) return;  
     S.quickFor = ''; if (craft(u) && state.panel === 'catalog') { UI.jump = true; UI.render(); } });
   return { plan, step, home, ready: u => !missingFor(u).length || !!plan(u) };

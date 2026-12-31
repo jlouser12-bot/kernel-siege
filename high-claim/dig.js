@@ -227,13 +227,13 @@ vec3 cell(vec2 p){ vec2 i = floor(p), f = fract(p), b = step(.5, f) - 1.; float 
     else setLid(f, got ? 1 : 0); }
   let clear = false, openT = 0, wheelA = 0, leafK = -1; const isOpen = () => !!slot()?.o;
   const hatchClear = () => { for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, r = i < 8 ? .95 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r; if (b0(x, z) - depthAt(x, z) > HY + .03) return false; } return true; };
-  stations.push({ id: 'dighatch', name: 'Old hatch', x: CX + .9, z: CZ, y: isl.y + HY, r: 1.9, hidden: () => !ready || !clear || isOpen() || openT > 0 || digging > 0, prompt: () => 'Turn the wheel', use: () => { slot(true).o = 1; openT = .001; Save.tick('big'); sfx('bar', .8); } });
-  const pay = () => { give(S.stock, 'gear', 3); give(S.stock, 'relic', 3); Save.tick('big'); UI.bump(); sfx('stage'); toast('Someone mapped the whole climb before you, and left it running. Tucked under the rim: 3 old gears and 3 relics, sent home to your stockpile.', 9000); };
+  stations.push({ id: 'dighatch', name: 'Old hatch', x: CX + .9, z: CZ, y: isl.y + HY, r: 1.9, hidden: () => !ready || !clear || isOpen() || openT > 0 || digging > 0, prompt: () => 'Turn the wheel', use: () => { slot(true).o = 1; openT = .001; give(S.stock, 'gear', 3); give(S.stock, 'relic', 3);   Save.tick('big'); sfx('bar', .8); } });
+  const pay = () => { Save.tick('big'); UI.bump(); sfx('stage'); toast('Someone mapped the whole climb before you, and left it running. Tucked under the rim: 3 old gears and 3 relics, sent home to your stockpile.', 9000); };
 
-  function reset() { read(); clear = false; openT = 0; leafK = -1; for (const f of FINDS) { f.k = 0; f.s = -1; f.out = has(f.id) ? 1 : 0; } shape(); lumps(); crumble(); geo.setIndex(isOpen() ? iOpen : iFull);
-    for (const n of nodes) if (n.isl === isl && Math.hypot(n.x - CX, n.z - CZ) < 4.5 + n.r * .5) for (let q = 0; q < 12 && Math.hypot(n.x - CX, n.z - CZ) < 4.5 + n.r * .5; q++) moveNode(n);  
+  function reset(early) { read(); clear = false; openT = 0; leafK = -1; for (const f of FINDS) { f.k = 0; f.s = -1; f.out = has(f.id) ? 1 : 0; } shape(); lumps(); crumble(); geo.setIndex(isOpen() ? iOpen : iFull);
+    if (!early)   for (const n of nodes) if (n.isl === isl && Math.hypot(n.x - CX, n.z - CZ) < 4.5 + n.r * .5) for (let q = 0; q < 12 && Math.hypot(n.x - CX, n.z - CZ) < 4.5 + n.r * .5; q++) moveNode(n);  
     ready = true; }
-  const start1 = startGame; startGame = function (save) { S = save; reset(); const r = start1.apply(this, arguments); reset(); return r; };
+  const start1 = startGame; startGame = function (save) { S = save; reset(true); const r = start1.apply(this, arguments); reset(); return r; };
 
    
   let wrapped = false, warm = 0, inPit = 0, camLift = 0;

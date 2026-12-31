@@ -320,6 +320,7 @@ const Sound = (() => {
       case 'wings': noise(.24, .16, 'bandpass', 380, 0, 3.2, .7); noise(.1, .07, 'lowpass', 300, .05); break;  
        
       case 'n_snow': noise(.075, .55, 'bandpass', rnd(900, 1150), 0, .6, .9); noise(.09, .5, 'bandpass', rnd(1500, 1900), .045, .55, 1.3); noise(.1, .5, 'lowpass', 260, .01, .6); break;  
+      case 'n_wade': noise(.13, .26, 'bandpass', rnd(620, 820), 0, .65, .8); noise(.15, .17, 'bandpass', rnd(1500, 2000), .05, .6, 1.1); tone(rnd(290, 370), .07, 'sine', .023, .05, 1.5); break;  
       case 'n_board': noise(.03, .5, 'bandpass', rnd(480, 600), 0, .7, 1.6); tone(rnd(128, 150), .1, 'triangle', .17, 0, .72); tone(rnd(300, 340), .045, 'sine', .05, 0, .8); break;  
       case 'n_stone': noise(.028, .6, 'bandpass', rnd(1150, 1500), 0, .75, 1.3); noise(.06, .5, 'lowpass', 330, 0, .6); break;  
       case 'n_flump': noise(.3, .85, 'lowpass', 420, 0, .4); breath(.02, .42, .22, 700, 1300); break;  
@@ -404,7 +405,13 @@ const Sound = (() => {
   function under() {
     let best = null, bh = -1e9; const p = hero.pos; for (const i of islands) { if (Math.abs(p.x - i.x) > i.R * 1.3 || Math.abs(p.z - i.z) > i.R * 1.3) continue; const h = i.at(p.x, p.z); if (h > bh && h < p.y + .5) { bh = h; best = i; } }
     if (best && best !== under.isle) { under.isle = best; under.key = ''; for (const k in ISLES) if (ISLES[k] === best) { under.key = k; break; } }  
-    if (!best || p.y - bh > .14) return STONY.test(under.key || '') ? 'n_stone' : 'n_board'; return /^frost/.test(under.key) ? 'n_snow' : null;
+    if (!best || p.y - bh > .14) { for (const w of walks) if (w.stone && Math.abs(w.at(p.x, p.z) - p.y) < .3) return 'n_stone'; return STONY.test(under.key || '') ? 'n_stone' : 'n_board'; }  
+    const dx = p.x - best.x, dz = p.z - best.z;
+    if (/^frost/.test(under.key)) { if (typeof snowlife === 'undefined' || !snowlife || snowlife.snowy(best, under.key, p.x, p.z, p.y)) return 'n_snow';  
+      if (Math.hypot(dx, dz) < ({ frost3: 2.9, frostn7: 4.4 }[under.key] || 0)) return under.key === 'frost3' || S.road5 && S.road5.n && S.road5.n.boil ? 'n_wade' : 'n_stone';  
+      best.ground(p.x - best.group.position.x, p.z - best.group.position.z, bh - best.group.position.y, under.tone || (under.tone = new T.Color())); return under.tone.r < .34 && under.tone.b > under.tone.g ? 'n_stone' : null; }  
+    if (under.key !== 'main') return null; if (Math.hypot(dx - POND.x, dz - POND.z) < POND.r && p.y < best.y + POND.y - .05) return 'n_wade';
+    return typeof yearmill !== 'undefined' && yearmill && yearmill.at.ok && yearmill.stage() > 1 && yearmill.yearAt(p.x, p.z) === 3 ? 'n_snow' : null;
   }
    
   function better(kind, pitch, v) {
