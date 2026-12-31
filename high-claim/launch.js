@@ -36,6 +36,7 @@ const VENT = {
   ], after: 'a_balloon',
 };
 const launchers = (() => {
+  const BN = typeof BOUNCE !== 'undefined' && BOUNCE; // bounce.js: the hide gives, the drum rocks, rings of air (looks only)
   const G = DRUM.gravity, PR = 1.25, TOP = .62, HEAD = .5, RAD = Math.PI / 180, q = V3();
   const wood = '#8d583f', dark = '#6d4440', brass = '#e0b04e', hide = '#f2dcbc';
   for (const K of [DRUM, VENT]) for (const u of K.upgrades) if (!UPGRADES.some(x => x.id === u.id)) { const at = UPGRADES.findIndex(x => x.id === (u.needs && K.upgrades.some(d => d.id === u.needs) ? u.needs : K.after)); UPGRADES.splice(at < 0 ? UPGRADES.length : at + 1, 0, u); }
@@ -51,11 +52,12 @@ const launchers = (() => {
     P.push(paint(move(CYL(.16, .2, .3, 8), 0, .52, 0), C(dark))); P.push(paint(move(CYL(.07, .07, 1.5, 6), 0, .62, 0, 0, 0, Math.PI / 2), C(brass))); // the hinge the head tips on
     P.push(paint(move(CYL(.04, .06, 2.6, 5), -PR - .45, 1.3, 0), C(dark))); P.push(paint(move(new T.ConeGeometry(.3, .8, 3), -PR - .45, 2.4, .4, Math.PI / 2), C('#e2664f'))); P.push(paint(move(ICO(.1, 0), -PR - .45, 2.68, 0), C('#ffc45e'), 1.2)); // a pennant so a drum can be found from far off
     return merge(P); })();
+  /* with bounce the hide hollows, so what stands inside the barrel stops under its floor */ if (BN) { const p = baseGeo.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < PR && Math.hypot(p.getX(i), p.getZ(i)) < PR && p.getY(i) < .9) p.setY(i, p.getY(i) * .34); BN.made(skinGeo); }
   const ghostMat = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45, depthWrite: false, fog: false });
   function model(ghost) { const g = new T.Group(), head = new T.Group(), mat = ghost ? ghostMat : MAT.prop; head.position.y = HEAD;
     const b = new T.Mesh(baseGeo, mat), h = new T.Mesh(headGeo, mat), skin = new T.Mesh(skinGeo, mat); skin.position.y = TOP - HEAD; h.position.y = TOP - HEAD; head.add(h, skin); g.add(b, head);
     if (!ghost) { b.castShadow = h.castShadow = true; skin.receiveShadow = true; } return { g, head, skin }; }
-  const pose = (m, d) => { m.g.position.set(d.x, d.y, d.z); m.g.rotation.y = d.yaw; m.head.rotation.x = (90 - d.tilt) * RAD * .8; }; // the head shows most of the tilt
+  const pose = (m, d) => { m.g.position.set(d.x, d.y, d.z); m.g.rotation.y = d.yaw; m.head.rotation.x = (90 - d.tilt) * RAD * .8; if (BN && m !== ghost) BN.own(m, d); }; // the head shows most of the tilt
 
   /* ----- the throw: one formula for the preview and the real thing ----- */
   const power = () => ST.drumPower || 0;
@@ -176,14 +178,14 @@ const launchers = (() => {
   function boing(f = 1, v = 1) { try { if (!S?.settings.sound || !actx || actx.state !== 'running') return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(150 * f, t); o.frequency.exponentialRampToValueAtTime(420 * f, t + .16); o.frequency.exponentialRampToValueAtTime(260 * f, t + .4); g.gain.setValueAtTime(.16 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + .5); } catch (e) {} }
 
   /* ----- being thrown ----- */
-  function start(d) { state.launch = { d, wind: .2, h: null, t: 0, flip: 0, n: 0 }; hero.vel.set(0, 0, 0); const b = built[drums().indexOf(d)]; if (b) b.dipV = -3.2; sfx('drop', .8, .7);
+  function start(d) { state.launch = { d, wind: BN ? BN.wait : .2, h: null, t: 0, flip: 0, n: 0 }; hero.vel.set(0, 0, 0); const b = built[drums().indexOf(d)]; if (BN) BN.hit(d, state.launch); else if (b) b.dipV = -3.2; sfx('drop', .8, .7);
     if (!S.seen.drum) { S.seen.drum = 1; Save.dirty = true; toast('Thrown! Hold jump as you hit a drum for a flip. Press jump in mid-air to open your wings and leave the throw.', 8000); } }
   let wasHeld = false, cool = null, showing = false;
   function fly(dt, held) { // called from main.js step() in place of normal movement while state.launch is set
     const z = state.launch, p = hero.pos, v = hero.vel, pressed = held && !wasHeld; wasHeld = held; hero.grounded = false; hero.glide = 0; hero.wantGlide = false;
-    if (z.wind > 0) { const d = z.d, f = feet(d), b = built[drums().indexOf(d)]; z.wind -= dt; p.x = lerp(p.x, f.x, 1 - Math.exp(-18 * dt)); p.z = lerp(p.z, f.z, 1 - Math.exp(-18 * dt)); p.y = f.y + (b ? b.dip : 0); hero.grounded = true; v.set(0, 0, 0);
+    if (z.wind > 0) { const d = z.d, f = feet(d), b = built[drums().indexOf(d)]; z.wind -= dt; p.x = lerp(p.x, f.x, 1 - Math.exp(-18 * dt)); p.z = lerp(p.z, f.z, 1 - Math.exp(-18 * dt)); p.y = f.y + (b ? b.dip : 0); if (BN) BN.feet(d, z, p, f); hero.grounded = true; v.set(0, 0, 0);
       let dy = d.yaw - hero.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); hero.yaw += dy * (1 - Math.exp(-16 * dt));
-      if (z.wind <= 0) { vel(d, v); z.h = { x: f.x, y: f.y, z: f.z, vx: v.x, vy: v.y, vz: v.z }; z.t = 0; z.end = trace(z.h, d); if (b) b.dipV = 7; hero.squashV = 5; z.n++; boing(1 + .12 * (z.n - 1)); z.flip = held ? 1e-4 : 0; z.spins = z.end.t > 2.2 ? 2 : 1; }
+      if (z.wind <= 0) { vel(d, v); z.h = { x: f.x, y: f.y, z: f.z, vx: v.x, vy: v.y, vz: v.z }; z.t = 0; z.end = trace(z.h, d); if (BN) BN.go(d, z); else if (b) b.dipV = 7; hero.squashV = 5; z.n++; boing(1 + .12 * (z.n - 1)); z.flip = held ? 1e-4 : 0; z.spins = z.end.t > 2.2 ? 2 : 1; }
       return; }
     const h = z.h, e = z.end; z.t += dt;
     if (pressed && p.y > h.y + DRUM.maxRise) z.want = 1; if (!held) z.want = 0;
@@ -191,13 +193,14 @@ const launchers = (() => {
     const t = Math.min(z.t, e.t); at(h, t, p); v.set(h.vx, h.vy - G * t, h.vz); hero.yaw = Math.atan2(h.vx, h.vz);
     if (z.flip) { z.flip = Math.min(1, z.t / (e.t * .8)); hero.flipX = smooth(0, 1, z.flip) * 6.2832 * z.spins; } else hero.flipX = 0;
     if (z.t < e.t) return; hero.flipX = 0;
-    if (e.drum && drums().includes(e.drum)) { const b = built[drums().indexOf(e.drum)]; if (b) b.dipV = -5; z.d = e.drum; z.wind = .09; z.h = null; hero.squashV = -4; return; } // on to the next drum
+    if (e.drum && drums().includes(e.drum)) { const b = built[drums().indexOf(e.drum)]; if (b && !BN) b.dipV = -5; z.d = e.drum; z.wind = BN ? BN.chain : .09; if (BN) BN.hit(z.d, z); z.h = null; hero.squashV = -4; return; } // on to the next drum
     state.launch = null; airJumps = 0;
     if (e.ground) { p.copy(e.p); v.set(h.vx * .35, 0, h.vz * .35); hero.grounded = true; hero.squashV = -5; sfx('drop', .7); cool = z.d; if ([[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) { safe.copy(p); lastCamp = p.clone(); } Save.dirty = true; }
     else if (e.wall) v.set(-h.vx * .15, Math.min(v.y, 0), -h.vz * .15); // hit the rock face: drop away from it
   }
   tick.push((t, dt) => { if (!S) return; sync(); syncV(); windStep(t); input(); if (aim) aimStep();
     built.forEach(b => { b.dipV += (-b.dip * 190 - b.dipV * 9) * dt; b.dip = clamp(b.dip + b.dipV * dt, -.42, .3); b.skin.position.y = TOP - HEAD + b.dip; const k = 1 + b.dip * .25; b.skin.scale.set(k, 1, k); });
+    if (BN) BN.step(t, dt);
     if (showing && !aim && (state.launch || !state.play || state.panel || state.falling || state.zip || state.skiff)) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; }
     if (state.launch || aim || !state.play || state.panel || state.falling || state.zip || state.skiff ) return; const p = hero.pos;
     { let nd = null, bd = 4.6; for (const d of drums().concat(fixed)) { const q2 = Math.hypot(p.x - d.x, p.z - d.z); if (q2 < bd && Math.abs(p.y - d.y) < 4) { bd = q2; nd = d; } } if (nd) { const land = arcTrace(nd, nd), good = !!land && (land.ground || !!land.drum); arcDraw(!good); ring.visible = beam.visible = good; cross.visible = !!land && !good; if (land) { const mk = good ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (!good) cross.quaternion.copy(camera.quaternion); beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } showing = true; } else if (showing) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; } }

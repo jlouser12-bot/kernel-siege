@@ -263,7 +263,7 @@ rewards.mod((() => {
   M.emblem = () => { const m = new T.Mesh(jarGeo(1.2), MAT.prop); m.userData.own = 1; return m; };
   function build() {
     if (jar) return; jar = new T.Mesh(jarGeo(1), MAT.prop); jar.scale.setScalar(.62); jar.position.set(.31, -.08, .1); jar.castShadow = true; jar.userData.keep = true; hero.hips.add(jar);
-    motes = new T.InstancedMesh(rewards.sparkGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes);
+    motes = new T.InstancedMesh(ICO(.27, 1), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes);
     P = Array.from({ length: N }, (_, i) => ({ p: hero.pos.clone(), a: Math.random() * TAU, w: (.35 + Math.random() * .5) * (i % 2 ? 1 : -1), r: 1.3 + Math.random() * 2.6, h: .7 + Math.random() * 1.9, k: 2.2 + Math.random() * 3.2, ph: Math.random() * 9, s: .05 + Math.random() * .035, node: null, sx: Math.random() * 6, sy: Math.random() * 6 }));
   }
   M.load = on => { if (jar) jar.visible = on; if (motes) motes.visible = false; if (on) build(); out = 0; marks = []; };
