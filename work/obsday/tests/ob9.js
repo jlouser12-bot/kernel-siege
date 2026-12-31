@@ -1,0 +1,6 @@
+window.NO_WARM=1;setLevel(0,1);tap(0);run(.5);tap(0);run(5);const cs=document.createElement('style');cs.textContent='body>*:not(canvas){opacity:0!important}canvas{visibility:visible!important}';document.head.append(cs);
+const at=projects.at,D=projects.day;S.griffin.fedAt=S.playtime+999;S.griffin.roost=9;S.griffin.digAt=S.playtime+9999;griffin.mode='follow';
+const put=(a,d,cy,p,hd)=>{const x=at.x+Math.sin(at.yaw+a)*d,z=at.z+Math.cos(at.yaw+a)*d;hero.pos.set(x,groundAt(x,z,at.y+8)+.02,z);hero.vel.set(0,0,0);hero.grounded=true;hero.yaw=at.yaw+(hd??a)+Math.PI;state.camYaw=at.yaw+a+(cy||0);state.camPitch=p??.2;look.copy(hero.pos)};
+S.clock=.36;put(.5,13);S.coin=30000;run(1);griffin.pos.set(hero.pos.x+1.5,hero.pos.y,hero.pos.z);craft(UPGRADES.find(u=>u.id==='g_scope1'));UI.close();run(9.6);await shot('op-1');
+let g=0;for(let i=0;i<60&&D.skye<2;i++){put(.35,9.5,.1,.42);if(D.skye<1){griffin.mode='follow';griffin.act='';if(i%3===0)griffin.pos.set(hero.pos.x+1.5,hero.pos.y,hero.pos.z)}run(.8);g=i}run(1);await shot('op-2');
+put(.1,4.4);run(3);put(.5,13,.05,.12);S.proj.rise.p=.52;run(3);await shot('op-3');S.proj.rise.p=.99;run(3);S.clock=.86;put(.12,4.9,-.02,.24,.0);run(3);S.clock=.86;run(.1);await shot('op-4');return [g,D.skye]
