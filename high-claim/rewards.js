@@ -37,6 +37,8 @@ const rewards = (() => {
   let MB = null; const matMote = () => MB || (MB = new T.MeshBasicMaterial({ color: new T.Color(.9, .78, .36), fog: false })); /* kept under .9 a channel so the bloom pass leaves it alone */
   const DIA = () => new T.OctahedronGeometry(1, 0);
   // a four-pointed sparkle: reads as a glint from any side, in a couple of dozen triangles
+  /* starmark: the four-pointed star means one thing, ore he needs. Fireflies are round dots, a shooting star's trail is thin slivers */
+  const MARKED = !!(window.HELD && window.HELD.starmark), dotGeo = () => MARKED ? new T.IcosahedronGeometry(.34, 1) : sparkGeo(), sliverGeo = () => MARKED ? new T.OctahedronGeometry(1, 0).scale(.2, 1, .2) : sparkGeo();
   const sparkGeo = () => merge([[1, .22, .22], [.22, 1, .22], [.22, .22, 1]].map(([x, y, z]) => move(new T.OctahedronGeometry(1, 0), 0, 0, 0, 0, 0, 0, x, y, z)));
   // the mark of each sky: a shape, never a colour
   function sigilGeo(kind) {
@@ -241,7 +243,7 @@ const rewards = (() => {
     place(id, x, y, z, yaw = 0, where) { R.sites[id] = { x, y, z, yaw, where }; return R; },
     when(id, fn) { R.conds[id] = fn; return R; },
     mod(m) { R.mods.push(m); R.defs[m.id] = m; return m; },
-    got, layer, LAYERS, treeFree, sparkGeo, note, bell, SCALE, brass, matMote, mat2, sigilGeo, begin, finish, sync, seg, ease3, back, TAU,
+    got, layer, LAYERS, treeFree, sparkGeo, dotGeo, sliverGeo, note, bell, SCALE, brass, matMote, mat2, sigilGeo, begin, finish, sync, seg, ease3, back, TAU,
     save: () => rw(),
   });
   return R;
@@ -263,7 +265,7 @@ rewards.mod((() => {
   M.emblem = () => { const m = new T.Mesh(jarGeo(1.2), MAT.prop); m.userData.own = 1; return m; };
   function build() {
     if (jar) return; jar = new T.Mesh(jarGeo(1), MAT.prop); jar.scale.setScalar(.62); jar.position.set(.31, -.08, .1); jar.castShadow = true; jar.userData.keep = true; hero.hips.add(jar);
-    motes = new T.InstancedMesh(ICO(.27, 1), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes);
+    motes = new T.InstancedMesh(rewards.dotGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes);
     P = Array.from({ length: N }, (_, i) => ({ p: hero.pos.clone(), a: Math.random() * TAU, w: (.35 + Math.random() * .5) * (i % 2 ? 1 : -1), r: 1.3 + Math.random() * 2.6, h: .7 + Math.random() * 1.9, k: 2.2 + Math.random() * 3.2, ph: Math.random() * 9, s: .05 + Math.random() * .035, node: null, sx: Math.random() * 6, sy: Math.random() * 6 }));
   }
   M.load = on => { if (jar) jar.visible = on; if (motes) motes.visible = false; if (on) build(); out = 0; marks = []; };
@@ -287,11 +289,13 @@ rewards.mod((() => {
       else { const rr = q.r * (fast ? .55 : 1); tx = cen.x + Math.sin(q.a) * rr; tz = cen.z + Math.cos(q.a) * rr; ty = cen.y + q.h + Math.sin(t * 1.3 + q.ph) * .35; const g = groundAt(tx, tz, ty + 2); if (g > -1e3 && ty < g + .35) ty = g + .35; }
       if (q.to) { tx = q.to.x; ty = q.to.y; tz = q.to.z; }
       const k = 1 - Math.exp(-(q.to ? q.tk : q.k * (want ? 1 : 2.2)) * dt); q.p.x += (tx - q.p.x) * k; q.p.y += (ty - q.p.y) * k; q.p.z += (tz - q.p.z) * k;
-      const blink = .55 + .45 * Math.sin(t * (2.2 + (i % 5) * .35) + q.ph), s = q.s * (.6 + .9 * blink) * smooth(0, 1, clamp(out * 1.6 - (i / N) * .6)) * (q.gone > 0 ? 0 : q.sk || 1);
+      const blink = .55 + .45 * Math.sin(t * (2.2 + (i % 5) * .35) + q.ph), s = q.s * (.6 + .9 * blink) * smooth(0, 1, clamp(out * 1.6 - (i / N) * .6)) * (q.gone > 0 ? 0 : q.sk || 1) * near(q.p);
       _e.set(q.sx + t * .9, q.sy + t * 1.3, 0); _q.setFromEuler(_e); _s.set(s, s, s); _m.compose(q.p, _q, _s); motes.setMatrixAt(i, _m);
     });
     motes.instanceMatrix.needsUpdate = true;
   };
+  /* starmark: one that drifts close to the camera shrinks with the distance and is gone at arm's length, so on screen it is never more than a small dot */
+  const near = p => { if (!(window.HELD && window.HELD.starmark)) return 1; const d = p.distanceTo(camera.position); return clamp(d / 7) * smooth(.8, 1.8, d); };
   const R_busy = () => state.zip || state.ride || state.skiff;
   return M;
 })());
@@ -440,7 +444,7 @@ rewards.mod((() => {
   M.emblem = () => { const m = new T.Mesh(starGeo(), MAT.prop); m.scale.setScalar(.5); m.userData.own = 1; const g = new T.Group(); g.add(m); return g; };
   const craterGeo = () => { const P = [paint(move(CYL(1.05, 1.15, .05, 14), 0, .02, 0), (v, c) => c.set('#3a2c3f').lerp(C('#6b5568'), clamp(Math.hypot(v.x, v.z) - .4)))]; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + (i % 2) * .2, r = 1.05 + (i % 3) * .08, sz = .16 + (i * 37 % 10) / 10 * .14; P.push(paint(move(ICO(sz, 0), Math.sin(a) * r, sz * .45, Math.cos(a) * r, i, i * 2, 0, 1, .75, 1), (v, c) => c.set('#4b3f55').lerp(C('#9a8aa0'), clamp(v.y * 4)))); } for (let i = 0; i < 6; i++) P.push(paint(move(new T.OctahedronGeometry(.05, 0), Math.sin(i * 1.05 + .4) * .62, .1, Math.cos(i * 1.05 + .4) * .62, 0, i, 0, 1, 1.8, 1), C('#ffcf6a'), .35)); return merge(P); };
   let crater = null;
-  function build() { if (star) return; crater = new T.Mesh(craterGeo(), MAT.prop); crater.receiveShadow = true; crater.userData.keep = true; crater.visible = false; scene.add(crater); star = new T.Mesh(starGeo(), MAT.prop); star.castShadow = true; star.userData.keep = true; star.visible = false; scene.add(star); motes = new T.InstancedMesh(rewards.sparkGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes); }
+  function build() { if (star) return; crater = new T.Mesh(craterGeo(), MAT.prop); crater.receiveShadow = true; crater.userData.keep = true; crater.visible = false; scene.add(crater); star = new T.Mesh(starGeo(), MAT.prop); star.castShadow = true; star.userData.keep = true; star.visible = false; scene.add(star); motes = new T.InstancedMesh(rewards.sliverGeo(), rewards.matMote(), N); motes.frustumCulled = false; motes.userData.keep = true; motes.visible = false; scene.add(motes); }
   function clear() { if (station) { const i = stations.indexOf(station); if (i >= 0) stations.splice(i, 1); station = null; } if (col) { const j = colliders.indexOf(col); if (j >= 0) colliders.splice(j, 1); col = null; } if (star) star.visible = motes.visible = crater.visible = false; st = null; }
   function land(x, y, z, quiet) {
     st = { phase: 'down', t: quiet ? 9 : 0, x, y, z }; star.visible = motes.visible = crater.visible = true; crater.position.set(x, y, z); crater.rotation.y = x * 3; rewards.save().starPos = [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)]; Save.dirty = true;

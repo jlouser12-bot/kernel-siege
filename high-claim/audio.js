@@ -98,10 +98,10 @@ const Sound = (() => {
   const st = () => (typeof S !== 'undefined' && S) ? S.settings : null;
   const vol = () => { const s = st(); return hidden || !s || s.sound === false ? 0 : s.vol === undefined ? VOL0 : s.vol; };
   const musVol = () => { const s = st(); return !s || s.music === false ? 0 : s.musicVol === undefined ? MUS0 : s.musicVol; };
-  let setTo = ''; const wanted = () => vol() + '/' + musVol();
+  let soft = -1, setTo = ''; const wanted = () => vol() + '/' + musVol();
   function applyVolume(fast) {
-    if (!ctx) return; const t = ctx.currentTime, k = fast ? .03 : .25; setTo = wanted();
-    sfxBus.gain.setTargetAtTime(curve(vol(), VOL0), t, k); musBus.gain.setTargetAtTime(vol() > 0 ? curve(vol(), VOL0) * curve(musVol(), MUS0) : 0, t, k);
+    if (!ctx) return; const t = ctx.currentTime, k = vol() > 0 && (soft < 0 || t - soft < 4) ? 1.5 : fast ? .03 : .25; setTo = wanted(); if (soft < 0 && started && vol() > 0) soft = t;
+    sfxBus.gain.setTargetAtTime(curve(vol(), VOL0), t, k); musBus.gain.setTargetAtTime(vol() > 0 ? curve(vol(), VOL0) * curve(musVol(), MUS0) * .63 : 0, t, k);
   }
   function make() {
     try {
@@ -166,7 +166,7 @@ const Sound = (() => {
   }
 
   function begin() {
-    started = true; const t = ctx.currentTime;
+    started = true; const t = ctx.currentTime; sfxBus.gain.value = 0;
     // wind: one stretch of soft noise, looped with its ends blended, heard twice: a low body and a thin rush that follows his speed through the air
     const sr = ctx.sampleRate, n = Math.floor(sr * 5), b = ctx.createBuffer(1, n, sr), a = b.getChannelData(0), X = 6000; let last = 0;
     for (let i = 0; i < n; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; a[i] = last * 6; }
@@ -182,8 +182,11 @@ const Sound = (() => {
   /* ---------- the small sounds (replaces sfx() from game.js; same call, same names, plus 'deny' and 'build' which used to be silent) ---------- */
   let noiseBuf = null; const lastAt = {};
   // Measured (tests/mix.js): the music sits near -20 LUFS, and these used to be 11 to 32 below it, so a television would have swallowed them. The last three were too loud.
-  const LIFT = { step: 4, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.7, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7, v_small: 1.12, v_tool: .97, v_wings: .86, v_machine: 1.35, v_kit: 1.42, v_skye: 1.65, v_find: 1.08, v_step: 1.08, v_great: .9, m_move: 2.2, m_pick: 1.1, m_no: 1.4,
-    n_snow: .42, n_board: .7, n_stone: .95, n_flump: .6, n_winch: 2.6, n_net: .9, n_creak: 2, n_tip: 2.6, n_quench: .22, n_straw: .9, n_breath: .6, n_knock: 1, n_split: .5, n_cloud: .6, n_lamp: 1.1, n_door: 1 };
+  const LIFT = { hit: .66, break: .6, blast: .75, step: 5.6, ui: 2.8, pick: 2, clink: 2.1, drop: 1.6, deny: 2, wings: 2.8, zip: 1.4, build: 1.4, bar: 1.2, coin: 1.4, roadend: .58, still: .62, stage: .75, project: .85, sightold: .8, sightbirds: .7, sightlights: .7, v_small: 1.12, v_tool: .97, v_wings: .86, v_machine: 1.35, v_kit: 1.42, v_skye: 1.85, v_find: 1.08, v_step: 1.08, v_great: .9, m_move: 2.2, m_pick: 1.1, m_no: 1.4,
+    n_snow: .6, n_board: .85, n_stone: .95, n_flump: .6, n_winch: 2.6, n_net: .9, n_creak: 2, n_tip: 2.6, n_quench: .22, n_straw: .9, n_breath: .6, n_knock: 1, n_split: .5, n_cloud: .6, n_lamp: 1.1, n_door: 1 };
+  const TIRE = { pick: .16, drop: .14, clink: .12, hit: .03, break: .05 }, tired = {}; // the same sound again and again sinks back, and comes up again after a few quiet seconds
+  const EVEN = /^(v_|m_|ui|ding|deny|stage|project|roadend|still|sight)/;
+  function worn(kind, t) { let m = EVEN.test(kind) ? 1 : rnd(.86, 1.12); const w = TIRE[kind]; if (w) { const q = tired[kind] || (tired[kind] = { n: 0, t }); q.n *= Math.exp(-Math.max(0, t - q.t) / 2.5); q.t = t; m /= 1 + w * q.n; q.n++; } return m; }
   const ringing = []; // the long sounds still in the air, so a skipped moment can let them go
   const GAP = { wings: 1, still: 4, bar: 2.6, roadend: 4, stage: 1, project: 4, sightold: 20, sightbirds: 5, sightlights: 20 }, OWN = new Set(['hit', 'clink', 'pick', 'drop', 'ding', 'ui', 'zip', 'bar', 'tick', 'v_skye']); if (window.HELD && window.HELD.voices) GAP.m_no = .2; // OWN: these place the pitch themselves
   /* ---------- VOICES (HELD.voices): big things do not sound like small things. One 'fanfare' was asked for in 94 places; here it is sorted into
@@ -207,7 +210,7 @@ const Sound = (() => {
     if (NEW && busy(kind)) return;
     const t = ctx.currentTime; if (kind === 'wake') return; const rank = VOX ? RANK[kind] | 0 : 0; if (rank && floor && t < floor.until && rank < floor.rank) return; const key = kind + Math.round(pitch * 20); // chords (the same sound at several pitches at once) are allowed, the very same sound twice in one instant is not
     if (t - (lastAt[key] ?? -9) < (GAP[kind] || .045)) return; lastAt[key] = t; const P = OWN.has(kind) ? 1 : pitch;
-    const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1); if (place && ctx.createStereoPanner) { const s = ctx.createStereoPanner(); s.pan.value = place; out.connect(s); s.connect(sfxBus); } else out.connect(sfxBus); if (rank) { if (floor && t < floor.end) floor.out.gain.setTargetAtTime(0, t, .05); floor = { rank, kind, out, until: t + LASTS[kind], end: t + 6 }; } if (kind === 'roadend' || kind === 'still') { ringing.length = 0; ringing.push(out); } const j = rnd(.96, 1.04);
+    const out = ctx.createGain(); out.gain.value = v * (LIFT[kind] || 1) * worn(kind, t); if (place && ctx.createStereoPanner) { const s = ctx.createStereoPanner(); s.pan.value = place; out.connect(s); s.connect(sfxBus); } else out.connect(sfxBus); if (rank) { if (floor && t < floor.end) floor.out.gain.setTargetAtTime(0, t, .05); floor = { rank, kind, out, until: t + LASTS[kind], end: t + 6 }; } if (kind === 'roadend' || kind === 'still') { ringing.length = 0; ringing.push(out); } const j = rnd(.96, 1.04);
     // tone(start pitch, seconds, shape, loudness, delay, slide to, attack)
     const tone = (f, d, type = 'sine', lv = .1, at = 0, slide = 1, att = .004) => { const o = ctx.createOscillator(), g = ctx.createGain(); f *= P; o.type = type; o.frequency.setValueAtTime(f, t + at); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + at + d); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(lv, t + at + att); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + d + .03); };
     // noise(seconds, loudness, filter kind, pitch, delay, slide to): a slice of the one shared noise buffer, so nothing is allocated per sound
@@ -223,7 +226,7 @@ const Sound = (() => {
       case 'hit': { // pick on rock: the chip, the ring of the steel, the weight behind it. Better picks ring a little lower and fuller; crystal (pitch 1.8) sings.
         const tier = Math.min(1, (typeof ST !== 'undefined' && ST.pickPower ? Math.log2(Math.max(1, ST.pickPower)) : 0) / 6), glass = pitch > 1.4, r = (glass ? 2500 : (1750 - tier * 420) * Math.sqrt(pitch)) * j;
         noise(.045, .42, 'highpass', glass ? 3200 : 1900); noise(.11, .3, 'bandpass', 700 * j, 0, .5);
-        tone(r, glass ? .5 : .13 + tier * .08, 'sine', glass ? .07 : .06); tone(r * 1.52, glass ? .32 : .07, 'sine', .03); if (glass) tone(r * 2.24, .2, 'sine', .018);
+        tone(r, glass ? .5 : .13 + tier * .08, 'sine', glass ? .05 : .06); tone(r * 1.52, glass ? .24 : .07, 'sine', glass ? .017 : .03); if (glass) tone(r * 2.24, .14, 'sine', .009);
         tone(170 - tier * 35, .09, 'triangle', .13 + tier * .05, 0, .55); break; }
       case 'break': noise(.4, .5, 'lowpass', 1800, 0, .18); noise(.08, .3, 'highpass', 2200); tone(105, .26, 'triangle', .17, 0, .5); for (let i = 0; i < 3; i++) noise(.05, .13, 'bandpass', rnd(500, 1300), rnd(.1, .38), .7, 2); break;
       case 'clink': tone(2150 * j * pitch, .1, 'sine', .04); tone(3260 * j * pitch, .06, 'sine', .022); break;
