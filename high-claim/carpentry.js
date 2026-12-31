@@ -71,5 +71,5 @@ const Carpentry = (() => {
    
   function basalt(h, r, seed) { const L = [], n = Math.max(2, Math.round(h / (r * 1.7))), e = C('#aab4da'), a = C('#50577a'), b = C('#7f88b2'); let y = -.4; const H = h + .4; for (let k = 0; k < n; k++) { const top = k === n - 1, dh = H / n * (top ? 1 : .8 + .4 * h1(seed + k * 3)), hh = top ? h - y : dh, q = r * (1 - .03 * k), c = a.clone().lerp(b, clamp((y + hh) / Math.max(1, h)) * .7 + h1(seed + k) * .18), bv = Math.min(.07, r * .14), g = new G.LatheGeometry([[q * .97, 0], [q, bv], [q, hh - bv], [q - bv, hh], [0, hh + (top ? -.02 : 0)]].map(p => new G.Vector2(p[0] + .0001, p[1])), 6).toNonIndexed(); g.computeVertexNormals(); at(g, (h1(seed + k * 5) - .5) * r * .1, y, (h1(seed + k * 7) - .5) * r * .1, 0, (h1(seed + k * 11) - .5) * .12); const y1 = y + hh, y0 = y; L.push(paint(g, (v, o) => o.copy(c).lerp(e, v.y > y1 - bv * .6 ? (top ? .75 : .4) : 0).multiplyScalar(v.y < y0 + bv * .6 ? .55 : 1), .05)); y += hh; if (y >= h - .05) break; } return L; }
 
-  return { chest, barrel, basalt, crate, tub, wheel, oreCart, sorter, sorterWheel, lineCart, tent, lump, put };
+  return { chest, barrel, basalt, crate, tub, wheel, oreCart, sorter, sorterWheel, lineCart, tent, lump, put, plank, rod, stud, box, cyl, at, tint, h1, shard };
 })();

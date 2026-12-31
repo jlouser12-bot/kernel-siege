@@ -157,7 +157,7 @@ const rewards = (() => {
 #rwDial{position:absolute;right:8vw;top:7vh;width:3.1em;height:3.1em;opacity:0;transition:opacity .6s}.play #rwDial.on{opacity:1}.menu #rwDial{opacity:0!important}`;
     document.head.appendChild(css); card = document.createElement('div'); card.id = 'rwCard'; document.body.appendChild(card); return card;
   }
-  const showCard = (L, def) => { const c = mkCard(); c.innerHTML = `<small>${esc(L.sky)} · complete</small><div class="rule">◆</div><h3>${esc(def.name)}</h3><p>${esc(def.line)}</p><i>${key('A', 'Enter')} carry on</i>`; requestAnimationFrame(() => c.classList.add('on')); };
+  const showCard = (L, def) => { const c = mkCard(); c.innerHTML = `<small>${esc(L.sky)} · complete</small><div class="rule">◆</div><h3>${esc(def.name)}</h3><p>${esc(def.line)}</p><i>${key('A', 'Enter')} carry on</i>`; requestAnimationFrame(() => { if (R.cine && !R.cine.out) c.classList.add('on'); });   };
 
   function begin(o) {
     if (R.cine || state.panel || !hero.grounded || state.zip || state.ride) return; const def = R.defs[o.L.id]; if (!def) return;
@@ -345,7 +345,7 @@ rewards.mod((() => {
     const p = parts(.62), mk = (geos, mat = MAT.prop) => { const m = new T.Mesh(merge(geos), mat); m.castShadow = true; m.position.y = 1.62; m.userData.keep = true; g.add(m); return m; };
     rings = [mk(p.ringA), mk(p.ringB), mk(p.ringC), mk(p.globe)]; scene.add(g);
     col = { x, z, r: .75, y0: y - 1, y1: y + 2.3 }; colliders.push(col);
-    station = { id: 'sunclock', name: 'The sun clock', x, z, y, r: 2.9, hidden: () => !g || !g.visible, prompt: () => turn ? 'The sky is turning' : resting() > 0 ? `The sun clock is winding itself: ${fmt(resting())}` : 'Turn the sun clock', use: () => { if (turn) return; if (resting() > 0) { toast(`The spring is still winding. It will be ready in ${fmt(resting())}.`, 4000); sfx('clink', .7); return; } UI.open('sunclock'); } }; stations.push(station);
+    station = { id: 'sunclock', name: 'The sun clock', x, z, y, r: 2.9, rest: () => !!turn || resting() > 0, hidden: () => !g || !stands, prompt: () => turn ? 'The sky is turning' : resting() > 0 ? `The sun clock is winding itself: ${fmt(resting())}` : 'Turn the sun clock', use: () => { if (turn) return; if (resting() > 0) { toast(`The spring is still winding. It will be ready in ${fmt(resting())}.`, 4000); sfx('clink', .7); return; } UI.open('sunclock'); } }; stations.push(station);
   }
   const resting = () => Math.max(0, (rewards.save().clockAt || 0) - S.playtime), fmt = s => s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.ceil(s)} s`;
   function mkDial() {
@@ -353,8 +353,8 @@ rewards.mod((() => {
     dial.innerHTML = `<svg viewBox="-50 -50 100 100" width="100%" height="100%"><circle r="46" fill="#2a1f3d99"/><path d="M-46 0A46 46 0 0 0 46 0Z" fill="#1a103066"/><circle r="45" fill="none" stroke="#e6a94c" stroke-width="3"/><line x1="-45" x2="45" stroke="#e6a94c" stroke-width="2"/><g id="rwDialT"><g transform="translate(0 -30)"><g id="rwSun"><circle r="9" fill="#ffcf6a"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="-1.6" y="-16" width="3.2" height="5" fill="#ffcf6a" transform="rotate(${i * 45})"/>`).join('')}</g></g><g transform="translate(0 30)"><g id="rwMoon"><path d="M3 -9A9 9 0 1 0 3 9A7 7 0 1 1 3 -9Z" fill="#d6e8ff"/></g></g></g></svg>`;
     document.getElementById('ui').appendChild(dial);
   }
-  M.load = on => { if (g) g.visible = on; if (dial) dial.classList.toggle('on', on); turn = null; if (on) { build(); mkDial(); dial.classList.add('on'); } };
-  M.grant = () => { build(); g.visible = true; mkDial(); dial.classList.add('on'); spin = 3; };
+  let stands = false;   M.load = on => { stands = on; if (g) g.visible = on; if (dial) dial.classList.toggle('on', on); turn = null; if (on) { build(); mkDial(); dial.classList.add('on'); } };
+  M.grant = () => { build(); stands = g.visible = true; mkDial(); dial.classList.add('on'); spin = 3; };
   M.panel = { k: 'sunclock', build(ui) {
     const go = (to, say) => () => { ui.close(); const from = S.clock, span = ((to - from) % 1 + 1) % 1 || 1; turn = { from, span, t: 0, say }; tickN = 0; rewards.save().clockAt = S.playtime + REST; Save.dirty = true; rewards.note(180, 0, .9, .06, 'triangle', 2.4); };
     const night = U.uNight.value > .5, day = S.clock > .05 && S.clock < .6;

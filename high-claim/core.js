@@ -104,7 +104,7 @@ function patch(m, o = {}) {
     if (o.sway) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uSway,uBendH,uPush; uniform vec3 uHero, uPal;' + (BLOW ? ' uniform vec4 uBlow; uniform float uBlowK;' : '')).replace('#include <project_vertex>', SWAY);
     if (m.isMeshDepthMaterial) return;
     if (o.glowAttr) {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow; if (glow < -30.) { vGlow = 0.; transformed += normalize(normal) * clamp(distance((modelMatrix * vec4(transformed, 1.)).xyz, cameraPosition) * .0012 - .035, 0., .3); }');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;');
     }
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `

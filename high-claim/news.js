@@ -17,6 +17,7 @@
  
 const News = (() => {
   const NEWS = [
+    [127, 'Reach out to what you use, yard pieces on the first press, and a page of all that is new', 7],
     [126, 'Your save is safer: an older one on another device can never go over it', 4],
     [125, 'Both hands on the pick, no accidental buys, better-built carts, smoother at home', 6],
     [124, 'New water at home, a calmer camera, safer bounce drums and new music for every sky', 7],
@@ -77,7 +78,7 @@ const News = (() => {
   };
   const lines = (s, build = B) => {
     if (!s || !(s.playtime > 60)) return [];  
-    const from = lastPlayed(s); if (!from) return [];
+    const from = lastPlayed(s); if (!from) return []; const own = typeof newPage !== 'undefined' && newPage && newPage.lines(s, from); if (own) return own;
     return NEWS.filter(n => n[0] > from && n[0] <= build && n[1]).sort((a, b) => (b[2] || 0) - (a[2] || 0) || b[0] - a[0]).slice(0, MOST).map(n => n[1]);
   };
   const css = document.createElement('style'); css.textContent = `
@@ -96,7 +97,7 @@ const News = (() => {
   tick.push((t, dt) => { try {
     if (!S) return;
     if (!state.play) { if (shown !== S) { shown = S; if (!S.news) { const b = lastPlayed(S); if (b) S.news = b; } draw(); } return; }  
-    if (S.news !== B && B && (played += dt) >= PLAYED) { S.news = B; Save.dirty = true; }
+    if (S.news !== B && B && (played += dt) >= PLAYED) { if (typeof newPage !== 'undefined' && newPage) newPage.keep(S.news); S.news = B; Save.dirty = true; }
   } catch { } });
   return { NEWS, lastPlayed, lines };
 })();

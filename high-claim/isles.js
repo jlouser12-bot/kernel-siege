@@ -168,8 +168,8 @@ const isleLook = (() => {
       for (let i = 0; i < nr && used + 12 <= budget; i++) {
         const a = rr() * TAU, low = !ice || rr() < .3, k = low ? (ice ? [.2, .4, .62][(rr() * 3) | 0] + .06 : .5 + rr() * .42) : kLip + wCut * 1.2; at(a, k);
         const L = ice ? (.6 + rr() * rr() * 2.6) * clamp(R / 11, .6, 1.4) : R * (.08 + rr() * .14), r0 = ice ? .1 + L * .07 : L * .16, y0 = o.y + (ice ? .1 : L * .15), tilt = ice ? 0 : .25 + rr() * .5;
-        const g = new T.ConeGeometry(r0, L, ice ? 5 : 6, 1, true); g.translate(0, -L / 2, 0); if (!ice) g.rotateX(Math.PI), g.translate(0, -L, 0);
-        add(g, o.x * (ice ? .97 : 1.02), y0, o.z * (ice ? .97 : 1.02), ice ? 0 : Math.sin(a) * tilt, rr() * 6, ice ? 0 : -Math.cos(a) * tilt, 1, 1, 1, (px, py, pz, c) => c.copy(F.gem).lerp(tipC, clamp((y0 - py) / L) * .6).multiplyScalar(ice ? 1 : .92)); used += ice ? 5 : 6;
+        const g = new T.ConeGeometry(r0, L, ice ? 5 : 6, 1, !ice); g.translate(0, -L / 2, 0); g.rotateX(Math.PI); g.translate(0, -L, 0);  
+        add(g, o.x * (ice ? .97 : 1.02), y0, o.z * (ice ? .97 : 1.02), ice ? 0 : Math.sin(a) * tilt, rr() * 6, ice ? 0 : -Math.cos(a) * tilt, 1, 1, 1, (px, py, pz, c) => c.copy(F.gem).lerp(tipC, clamp((y0 - py) / L) * .6).multiplyScalar(ice ? 1 : .92)); used += ice ? 10 : 6;
       }
     }
     if (F.hang === 'block' && R >= 5) {

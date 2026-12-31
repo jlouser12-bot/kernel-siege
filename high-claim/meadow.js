@@ -46,8 +46,9 @@ const MEADOW = (() => {
   function before() { restore(); if (window.NO_MEADOW) { if (live) { live = false; root.visible = false; } return; } live = true; root.visible = true; frame++; stat.frames++; take();
     fr.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); W.fov = Math.min(110, camera.fov + 7); W.aspect = camera.aspect * 1.03; W.near = .05; W.far = camera.far; W.updateProjectionMatrix(); wide.setFromProjectionMatrix(M.multiplyMatrices(W.projectionMatrix, camera.matrixWorldInverse)); const cp = camera.position;
     for (const k of kinds.values()) k.sN = k.sL = false;
+    if (!state.play) { let n = 0; for (const r of recs) if (!r.cells && ++n < 7) cut(r); }  
     for (const r of recs) { const m = r.m, mask = m.layers.mask, on = m.visible === true && mask === 1 && m.parent === scene; let k = r.k; const g = m.geometry.userData.liteOf || m.geometry, own = on && k && m.material !== r.mat;  
-      if (!k || g !== k.geo) { if (!on) continue; if (k) { k.list.splice(k.list.indexOf(r), 1); k.dirty = true; k.nN = k.nL = -1; } r.k = k = kindOf(g, r.mat, r.sec); k.list.push(r); k.nN = k.nL = -1; if (!r.cells) cut(r); else ball(r); k.total = 0; for (const q of k.list) k.total += q.m.instanceMatrix.count; room(k); k.dirty = true; }
+      if (!k || g !== k.geo) { if (!on) continue; if (k) { k.list.splice(k.list.indexOf(r), 1); k.dirty = true; k.nN = k.nL = -1; } r.k = k = kindOf(g, r.mat, r.sec); k.list.push(r); k.nN = k.nL = -1; if (!r.cells) cut(r); else if (r.mv !== m.instanceMatrix.version || r.geo !== m.geometry) ball(r); k.total = 0; for (const q of k.list) k.total += q.m.instanceMatrix.count; room(k); k.dirty = true; }
       const use = on && !own; if (use !== r.on) { r.on = use; if (use) { for (const c of r.cells) c.st = 0; } else if (r.cells.some(c => c.st)) k.dirty = true; } if (!use) continue;
       if (m.instanceMatrix.version !== r.mv || m.instanceColor.version !== r.cv) { ball(r); k.dirty = true; }
       m.layers.mask = 64; masked.push(m); if (k.dirty) continue; const thin = r.s.thin;

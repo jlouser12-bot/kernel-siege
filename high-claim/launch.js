@@ -85,8 +85,14 @@ const launchers = (() => {
       b.d = d; b.st.x = d.x; b.st.z = d.z; b.st.y = d.y; pose(b, d); }); }
   const costText = (K = DRUM) => Object.keys(K.cost).map(k => `${K.cost[k]} ${ITEMS[k].name.toLowerCase().replace(' bar', '')}`).join(' and ');
   const sendHint = () => skiff.can() ? `  ${state.pad ? 'X' : 'F'}: have the barge bring enough for three ·` : ' ';
-  function send() { if (!aim || aim.moved) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (canPay(K)) return; if (!skiff.can()) return toast('A cargo barge could bring that out to you (Air tab at the workbench).', 5000); if (skiff.request(K.cost, K === VENT ? 'wind bellows' : 'drum', K === VENT ? 'wind bellows' : 'drums')) cancelQuiet(); }
+  function send() { if (!aim || aim.moved || aim.wait) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (canPay(K) || melts(K)) return; if (!skiff.can()) return toast('A cargo barge could bring that out to you (Air tab at the workbench).', 5000); if (skiff.request(K.cost, K === VENT ? 'wind bellows' : 'drum', K === VENT ? 'wind bellows' : 'drums')) cancelQuiet(); }
   const canPay = (K = DRUM) => Object.keys(K.cost).every(k => have(k) >= K.cost[k]);
+
+  const melts = K => { if (canPay(K) || !ST.smelter) return null; const q = quickPlan({ mats: K.cost }); return q.plan.length && !q.lack.length ? q : null; };
+  const pourText = q => { const n = {}; for (const r of q.plan) { const k = ITEMS[r.out].name.toLowerCase().replace(/ (bar|ingot)$/, ''); n[k] = (n[k] || 0) + 1; } return Object.keys(n).map(k => `${n[k]} ${k}`).join(' and '); };
+  function pourFor(K) { const q = melts(K); if (!q) return false; S.quick = (S.quick || []).concat(q.plan.map(r => r.id)); quickFeed(); Save.tick(true); sfx('drop'); aim.wait = { t: 0, K, text: pourText(q) }; return true; }
+   
+  function waitStep() { const w = aim.wait; if (canPay(w.K)) { aim.wait = null; return confirm(); } if (w.t > 4 && !S.smelt.length && !(S.quick || []).length) { aim.wait = null; return; } say(`The smelter at home pours ${w.text} for it. Then it builds itself.  ${state.pad ? 'B' : 'Q'}: cancel`); }
 
    
   const belGeo = (() => { const P = [paint(move(CYL(.78, .92, .5, 16), 0, .25, 0), C(wood)), paint(move(TOR(.86, .07, 8, 24), 0, .5, 0, Math.PI / 2), C(brass)), paint(move(TOR(.93, .06, 8, 24), 0, .06, 0, Math.PI / 2), C(dark)), paint(move(CYL(1.02, .58, .5, 18), 0, .78, 0), C(brass)), paint(move(new T.CircleGeometry(.9, 20), 0, 1.035, 0, -Math.PI / 2), C('#3a2a33'))];
@@ -129,11 +135,11 @@ const launchers = (() => {
     for (const [fw, sd] of [[2.6, 1.6], [2.6, 0], [1.3, 1.7], [2.6, -1.6], [.2, 1.8], [.2, -1.8], [2.6, 1.6]]) { x = p.x + fx * fw - fz * sd; z = p.z + fz * fw + fx * sd; g = groundAt(x, z, p.y + 1.6); if ((room = fits())) break; } d.x = x; d.z = z; d.y = g > -1000 ? g : p.y;
     aim.ok = room; ghostMat.opacity = room ? .5 : .2; ghostV.g.position.set(d.x, d.y, d.z); ghostV.g.visible = true; dotMesh.visible = cross.visible = false;
     ring.visible = beam.visible = room; if (room) { ring.position.set(d.x, d.y + up, d.z); ring.scale.setScalar(VENT.r / 1.1); beam.position.set(d.x, d.y + up / 2, d.z); beam.scale.set(1, up / 8, 1); }
-    const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay(VENT);
+    const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay(VENT) || !!melts(VENT);
     say(!room ? `No room for a bellows here. Stand on open, level ground.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
       : !pay ? `A wind bellows takes ${costText(VENT)}. You do not have that yet.${sendHint()} ${K[1]}: cancel`
       : `Its wind lifts you ${up} m, as high as the ring. Jump in and open your wings to ride it.  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText(VENT) + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`); }
-  function aimStep() { if (aim.kind === 'vent') return aimVent();
+  function aimStep() { if (aim.wait) return waitStep(); if (aim.kind === 'vent') return aimVent();
     const d = aim.d, p = hero.pos, fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw);  
     d.yaw = Math.atan2(fx, fz); { const pw = power(), rMax = pw * pw / G, rMin = rMax * Math.sin(2 * DRUM.tiltMax * RAD), want = lerp(rMin, rMax, clamp((state.camPitch + .45) / 1.1, 0, 1)); d.tilt = Math.round((90 - .5 * Math.asin(clamp(want / rMax, 0, 1)) / RAD) * 10) / 10; }  
     let x = 0, z = 0, g = 0, room = false; const fits = () => hero.grounded && g > -1000 && !inPond(x, z) && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 3);
@@ -142,7 +148,7 @@ const launchers = (() => {
     const land = room ? arcTrace(d, null) : null; aim.land = land; if (!room) nPts = 0;
     const high = !!land && (land.ground || land.drum) && land.p.y - d.y > DRUM.maxRise; aim.ok = room && !high; ghostMat.opacity = aim.ok ? .5 : .2; arcDraw(!(land && !high && (land.ground || land.drum)));
     ring.visible = !!land && !high && (land.ground || !!land.drum); cross.visible = !!land && !ring.visible; if (land) { const mk = ring.visible ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (cross.visible) cross.quaternion.copy(camera.quaternion); beam.visible = ring.visible; beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } else beam.visible = false;
-    const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay();
+    const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay() || !!melts(DRUM);
     say(!room ? `No room for a drum here. Stand on open, level ground.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
       : high ? `Too high: a drum cannot throw you up onto that ledge. Aim lower.  ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`
       : !pay ? `A drum takes ${costText()}. You do not have that yet.${sendHint()} ${K[1]}: cancel`
@@ -159,12 +165,14 @@ const launchers = (() => {
     aim = { d: { x: 0, y: 0, z: 0, yaw: 0, tilt: 45 }, moved: false }; sfx('ui');
     if (!S.seen.drumAim) { S.seen.drumAim = 1; Save.dirty = true; toast('Building a drum. It turns with your view: look where you want to go, and look up or down to tilt it. The dotted line is the throw.', 9000); } return true; }
   function lift(d) { const i = drums().indexOf(d); if (i < 0 || aim) return; drums().splice(i, 1); S.lifted = { d: { ...d } }; aim = { d: { ...d }, was: d, moved: true }; sfx('pick'); }
-  function confirm() { if (!aim) return; if (!aim.ok) return sfx('ui', .6);
+  function confirm() { if (!aim || aim.wait) return; if (!aim.ok) return sfx('ui', .6); if (!aim.moved && pourFor(aim.kind === 'vent' ? VENT : DRUM)) return;
     if (aim.kind === 'vent') { if (!aim.moved) { if (!canPay(VENT)) { sfx('ui', .6); return toast(`A wind bellows takes ${costText(VENT)}.`); } for (const k in VENT.cost) take(k, VENT.cost[k]); S.stats.bellows = (S.stats.bellows || 0) + 1; }
       const d = aim.d, r = n => Math.round(n * 100) / 100; winds().push({ x: r(d.x), y: r(d.y), z: r(d.z) }); endAim(); sfx('drop'); Save.tick(true); UI.bump(); return; }
     if (!aim.moved) { if (!canPay()) { sfx('ui', .6); return toast(`A drum takes ${costText()}.`); } for (const k in DRUM.cost) take(k, DRUM.cost[k]); S.stats.drums = (S.stats.drums || 0) + 1; }
     const d = aim.d, r = n => Math.round(n * 100) / 100; drums().push({ x: r(d.x), y: r(d.y), z: r(d.z), yaw: d.yaw, tilt: d.tilt }); endAim(); sfx('drop'); boing(1.2, .7); Save.tick(true); UI.bump(); }
   function cancel() { if (!aim) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (aim.moved) { for (const k in K.cost) give(S.pack, k, K.cost[k]); toast(`${K === VENT ? 'Bellows' : 'Drum'} taken apart: ${costText(K)} back in your pack.`); Save.tick(true); UI.bump(); } endAim(); sfx('pick', .8); }
+   
+  const free = s => { if (!aim) return true; if (!aim.moved && !canPay(aim.kind === 'vent' ? VENT : DRUM)) { send(); return false; } if (!s) return false; cancelQuiet(); return true; };
   const cancelQuiet = () => { if (aim && aim.moved) (aim.kind === 'vent' ? winds() : drums()).push(aim.was); endAim(); };  
    
   let hangS = null, hangT = 0; tick.push((t, dt) => { if (!S || !state.play) return; if (hangS !== S) { hangS = S; hangT = 6; }
@@ -207,11 +215,11 @@ const launchers = (() => {
     if (e.ground) { p.copy(e.p); v.set(h.vx * .35, 0, h.vz * .35); rimHold(p, v); hero.grounded = true; hero.squashV = -5; sfx('drop', .7); cool = fixed.find(o => o !== z.d && Math.hypot(p.x - o.x, p.z - o.z) < PR + .6 && Math.abs(p.y - o.y) < 2) || z.d; if ([[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) { safe.copy(p); lastCamp = p.clone(); } Save.dirty = true; }
     else if (e.wall) v.set(-h.vx * .15, Math.min(v.y, 0), -h.vz * .15);  
   }
-  tick.push((t, dt) => { if (!S) return; if (S.lifted && !aim) { (S.lifted.vent ? winds() : drums()).push(S.lifted.d); delete S.lifted; Save.dirty = true; } sync(); syncV(); windStep(t); input(); if (aim) aimStep();
+  tick.push((t, dt) => { if (!S) return; if (S.lifted && !aim) { (S.lifted.vent ? winds() : drums()).push(S.lifted.d); delete S.lifted; Save.dirty = true; } sync(); syncV(); windStep(t); input(); if (aim) { if (aim.wait) aim.wait.t += dt; aimStep(); }
     built.forEach(b => { b.dipV += (-b.dip * 190 - b.dipV * 9) * dt; b.dip = clamp(b.dip + b.dipV * dt, -.42, .3); b.skin.position.y = TOP - HEAD + b.dip; const k = 1 + b.dip * .25; b.skin.scale.set(k, 1, k); });
     if (BN) BN.step(t, dt);
     if (showing && !aim && (state.launch || !state.play || state.panel || state.falling || state.zip || state.skiff)) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; }
-    if (state.launch || aim || !state.play || state.panel || state.falling || state.zip || state.skiff ) return; const p = hero.pos;
+    if (state.rayRide || state.launch || aim || !state.play || state.panel || state.falling || state.zip || state.skiff ) return; const p = hero.pos;
     { let nd = null, bd = 4.6; for (const d of drums().concat(fixed)) { const q2 = Math.hypot(p.x - d.x, p.z - d.z); if (q2 < bd && Math.abs(p.y - d.y) < 4) { bd = q2; nd = d; } } if (nd) { const land = arcTrace(nd, nd), good = !!land && (land.ground || !!land.drum); arcDraw(!good); ring.visible = beam.visible = good; cross.visible = !!land && !good; if (land) { const mk = good ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (!good) cross.quaternion.copy(camera.quaternion); beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } showing = true; } else if (showing) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; } }
     if (cool && ((!drums().includes(cool) && !fixed.includes(cool)) || Math.hypot(p.x - cool.x, p.z - cool.z) > PR + .9)) cool = null;
     if (!state.ride)   for (const d of drums().concat(fixed)) if (d !== cool && Math.hypot(p.x - d.x, p.z - d.z) < PR - .1 && p.y > d.y - .3 && p.y < d.y + TOP + .7 && hero.vel.y <= .5) { start(d); break; }
@@ -220,5 +228,5 @@ const launchers = (() => {
   const anim = hero.animate; hero.flipX = 0;
   hero.animate = function (t, dt) { anim.call(hero, t, dt); if (!hero.flipX) return; const r = hero.root, a = hero.flipX, cy = .95; r.rotation.order = 'YXZ'; r.rotation.x = a; r.position.set(hero.pos.x - Math.sin(hero.yaw) * Math.sin(a) * cy, hero.pos.y + cy - Math.cos(a) * cy, hero.pos.z - Math.cos(hero.yaw) * Math.sin(a) * cy); r.updateMatrixWorld(true); };
   tick.push(() => { if (!hero.flipX && hero.root.rotation.x) hero.root.rotation.x = 0; });
-  return { fixed, fly, begin, beginV, lift, liftV, confirm, cancel, send, packRow, ventRow, winds, trace, vel, model, pose, drums, get aim() { return aim; } };
+  return { fixed, fly, begin, beginV, lift, liftV, confirm, cancel, send, free, packRow, ventRow, winds, trace, vel, model, pose, drums, get aim() { return aim; } };
 })();

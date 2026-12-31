@@ -26,6 +26,7 @@ window.calmnotes = (() => {
   const OVER = [
     [/^Made: (.+?)\. /, m => t => t.startsWith(`Everything for ${m[1]} is poured`) || t.startsWith(`Smelting for ${m[1]}: `)],
     [/^Everything for (.+) is poured/, m => t => t.startsWith(`Smelting for ${m[1]}: `)],
+    [/^You got your dropped ore back/, () => t => /^The straps held/.test(t)],  
     [/^The star is down/, () => t => t.startsWith('A falling star!')], [/^Star iron and/, () => t => /^The star is down|^A falling star!/.test(t)],
     [/^(?:Loaded \d|The barge casts off)/, () => t => /^You call the barge|^The barge is here/.test(t)],  
     [/^The barge is (?:here|home)/, () => t => /^You call the barge|^The barge (?:is on its way|turns for|casts off)/.test(t)],

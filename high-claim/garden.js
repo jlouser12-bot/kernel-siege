@@ -52,7 +52,7 @@ const garden = (() => {
   beds.forEach((b, bi) => { b.g = new T.Group(); b.g.position.set(b.x, b.y, b.z); b.g.rotation.y = b.yaw; b.g.visible = false; scene.add(b.g); const m = new T.Mesh(bedGeo, MAT.prop); m.castShadow = true; m.receiveShadow = true; b.g.add(m);
     b.col = { x: b.x, z: b.z, r: 1.0, y0: b.y - 1, y1: b.y - 6 }; colliders.push(b.col); b.plots = [-1.4, 0, 1.4].map((d, pi) => { const n = bi * 3 + pi, p = { n, x: b.x + b.ux * d, z: b.z + b.uz * d, pieces: [], knot: new T.Group(), item: null };
       p.knot.position.set(d, .5, 0); b.g.add(p.knot); p.flag = new T.Mesh(flagGeo, MAT.prop); p.flag.position.set(d + .5, .5, -.58); p.flag.visible = false; b.g.add(p.flag); p.hand = new T.Mesh(handGeo, MAT.prop); p.hand.position.set(d + .5, .86, -.525); p.hand.visible = false; b.g.add(p.hand); p.up = 0; p.d = d;
-      const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); p.st = { id: 'gardenplot', name: 'Garden plot', x: p.x + fx * 1.25, z: p.z + fz * 1.25, y: b.y, r: 1.15, hidden: () => tier() < bi + 1, prompt: () => promptOf(p), use: () => use(p) }; stations.push(p.st); return p; }); });
+      const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); p.st = { id: 'gardenplot', name: 'Garden plot', x: p.x + fx * 1.25, z: p.z + fz * 1.25, y: b.y, r: 1.15, hidden: () => tier() < bi + 1, prompt: () => promptOf(p), rest: () => { const e = plots()[p.n]; return e ? growth(e) < 1 : !finest(); }, use: () => use(p) }; stations.push(p.st); return p; }); });
   const all = () => beds.flatMap(b => b.plots);
   const growth = e => e ? clamp((S.playtime - e.t) / GARDEN.grow[Math.max(1, tier())]) : 0;
   const mins = e => Math.max(1, Math.ceil((1 - growth(e)) * GARDEN.grow[Math.max(1, tier())] / 60));

@@ -130,3 +130,6 @@ span.mi.empty { border-radius: 50%; border: 2px dashed #ffffff40; box-sizing: bo
 #panel.k-griffin { width: min(88vw, 58em) }
 
 .row.done.sel { padding: .55em .9em } .row.done.sel small { display: block } .k-catalog .row.done.sel img.pv { width: 5.2em; height: 5.2em } .row.done.sel.dim { opacity: 1 }
+
+
+span.ok:not(.chip) + .chip, span.no:not(.chip) + .chip { margin-left: .6em } .row small .chip { vertical-align: middle }

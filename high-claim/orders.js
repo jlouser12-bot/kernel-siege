@@ -47,7 +47,7 @@ const orders = (() => {
   }
   const payOf = o => Math.round(o.plain * ORDERS.pay[Math.max(1, tier())]);
   const short = o => o.want.filter(w => have(w[0]) < w[1]);
-  const list = (o, counts) => o.want.map(w => `${w[1]} ${ITEMS[w[0]].name.toLowerCase()}${counts ? ` (you have ${Math.min(have(w[0]), 999)})` : ''}`).join(' and ');
+  const list = (o, counts) => o.want.map(w => `${w[1]} ${ITEMS[w[0]].name.toLowerCase()}${w[1] > 1 && /(bar|ingot|crystal)$/.test(ITEMS[w[0]].name) ? 's' : ''}${counts ? ` (you have ${Math.min(have(w[0]), 999)})` : ''}`).join(' and ');
   function promptOf(i) { const o = store().slate[i]; if (!o) return 'A clean slate. A new order will be chalked up soon'; if (o.done) { const left = Math.max(1, Math.ceil((o.done - S.playtime) / 60)); return `Order filled. A new one in about ${left} min`; } return `${short(o).length ? 'Order' : 'Fill the order'}: ${list(o, true)} for ${payOf(o)} coins`; }
   function fill(i) { const s = store(), o = s.slate[i]; if (!o) return; if (o.done) return toast('That one is filled and paid. The slate will be rewritten shortly.', 2600);
     const miss = short(o); if (miss.length) return toast(`${o.who[0].toUpperCase() + o.who.slice(1)} want${o.who.startsWith('the ') ? '' : 's'} ${list(o)}. Still short: ${miss.map(w => `${w[1] - have(w[0])} ${ITEMS[w[0]].name.toLowerCase()}`).join(', ')}. It can come from the stockpile or your pack.`, 6500);

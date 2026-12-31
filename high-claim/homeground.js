@@ -164,7 +164,7 @@ const homeGround = (() => {
 
    
   const G = 120, gs = S_M / G, gx = i => (i + .5) * gs - S_M / 2, gi = x => clamp(Math.floor((x + S_M / 2) / gs), 0, G - 1);
-  let hgt = null; const SKIP = /^(skiff|cart|find|griffin|gwild|gpet|hoop|seam)/, roams = new Set(), was = new Map(), known = new Set(), byHome = () => Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < main.R + 8 && Math.abs(hero.pos.y - main.y) < 16;    
+  let hgt = null; const SKIP = /^(yardoffer|skiff|cart|find|griffin|gwild|gpet|hoop|seam)/, roams = new Set(), was = new Map(), known = new Set(), byHome = () => Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < main.R + 8 && Math.abs(hero.pos.y - main.y) < 16;    
   const places = () => stations.filter(s => { if (!s.hidden || yard.lay || !s.hidden()) { if (s.hidden && !yard.lay) known.add(s); return true; } if ((window.HELD || {}).even === 0 || byHome()) { known.delete(s); return false; } return known.has(s); }).filter(s =>  !SKIP.test(s.id) && !roams.has(s) && Math.hypot(s.x - main.x, s.z - main.z) < main.R * .95).map(s => ({ s, id: s.id, x: s.x, z: s.z, y: s.y ?? groundAt(s.x, s.z, main.y + 8), r: s.r || 1.5 })).filter(s => Math.abs(s.y - main.at(s.x, s.z)) < 1.2);
   let cost0 = null, bare0 = null;  
   function trails(L) { if (!hgt) { hgt = new Float32Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) hgt[j * G + i] = main.at(gx(i), gx(j)); }
@@ -196,7 +196,7 @@ const homeGround = (() => {
   function rockSites(belts, L) { rocks = []; const r = rng(12); let last = null; for (const [x, z, R] of COURT) for (let a = 0; a < 6.28; a += .5 / R) { const px = x + Math.cos(a) * (R + .34), pz = z + Math.sin(a) * (R + .34); if (COURT.some(c => Math.hypot(c[0] - px, c[1] - pz) < c[2] + .3)) continue; const k = r(), s = .13 + r() * .17, t = r() * 6; if (k < .3 || last && Math.hypot(last.x - px, last.z - pz) < last.s + s * .8) continue; if (line.some(q => Math.hypot(q[0] - px, q[1] - pz) < 1.5) || clearOf(px, pz, belts, L, .3) > .3) continue; const e = [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].some(([u, v]) => read(goal, px + u, pz + v, D) > .7 && bare(px + u, pz + v) < .3); if (e) continue; rocks.push(last = { x: px, z: pz, s, t, k: rocks.length % 3, y: main.at(px, pz) }); } }
 
    
-  let hurry = true, moving = 0;
+  let hurry = true, moving = 0, laid = '';
   function lay(belts) { posts_ = rocks_ = null; const E = yard.ends(), L = places(); for (const e of E) if (!L.some(q => q.id === e.id)) L.push({ id: e.id, x: e.x, z: e.z, y: main.at(e.x, e.z), r: 1.6 }); const ways = trails(L); goal.set(base);
     ways.forEach((w, n) => { const s = L[n]; if (!w) return; for (let i = 0; i < w.length - 1; i++) seg(goal, ...w[i], ...w[i + 1], .34 + .1 * noise(w[i][0] * .8, 5, w[i][1] * .8), D, .92, .42); });
     for (const s of L) { const e = E.find(q => q.id === s.id); if (e || !ways[L.indexOf(s)]) continue; if (read(base, s.x, s.z, P) < .5) dot(goal, s.x, s.z, .55, D, .85, .5); }
@@ -205,14 +205,14 @@ const homeGround = (() => {
     for (const c of colliders) if (c.y1 > main.y && (c.y0 || 0) < main.y + 7 && c.r < 2.6 && Math.hypot(c.x, c.z) < 28 && !((rocks_ || (rocks_ = typeof nodes !== 'undefined' ? nodes.filter(n => n.isle === 'main') : [])).some(n => Math.hypot(n.x - c.x, n.z - c.z) < .3)) && Math.abs((c.y0 || 0) + 1 - main.at(c.x, c.z)) < 1.6) dot(goal, c.x, c.z, c.r * .75, SH, .85, c.r * .55 + .25);
     for (const b of belts) { const q = b.curve.getPoints(Math.ceil(b.len / .8)); for (let i = 0; i < q.length - 1; i++) { seg(goal, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z, .3, D, .62, .4); seg(goal, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z, .2, SH, .5, .3); } }
     lampSites(belts, L); rockSites(belts, L); for (const o of lamps) { const x = o.x + Math.cos(o.ry) * .42, z = o.z - Math.sin(o.ry) * .42; dot(goal, x, z, .4, LI, 1, 2.6); dot(goal, o.x, o.z, .2, SH, .7, .3); } for (const o of rocks) dot(goal, o.x, o.z, o.s * .9, SH, .6, .22);
-    if (hurry) { now.set(goal); send(); hurry = false; } else moving = 1; api.L = L; api.ways = ways;
+    if (hurry) { now.set(goal); send(); hurry = false; } else moving = 1; api.L = L; api.ways = ways; laid = places().map(q => q.id + q.x.toFixed(1) + q.z.toFixed(1)).join();
     return [...lamps.map(o => move(LAMP.clone(), o.x, o.y - .04, o.z, 0, o.ry, .03)), ...rocks.map(o => move(ROCK[o.k].clone(), o.x, o.y + o.s * .12, o.z, .2 * Math.sin(o.t), o.t, .2 * Math.cos(o.t), o.s * 1.25, o.s * .72, o.s))]; }
   const mown = (x, z, tall) => Math.max(read(goal, x, z, D), read(goal, x, z, P)) > (tall ? .42 : .5) || lamps.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < .1);
 
   addEventListener('DOMContentLoaded', () => { if (typeof yard === 'undefined' || !yard.refresh) return; yard.mow = mown; yard.dress(lay); let wait = 0, sig = '', step = 0;
     tick.push((t, dt) => { if (typeof S === 'undefined' || !S || !playing() || Math.abs(hero.pos.y - main.y) > 90 || Math.hypot(hero.pos.x, hero.pos.z) > 110) return;
       if (moving > 0 && (step -= dt) < 0) { step = .1; let d = 0; for (let i = 0; i < now.length; i++) { const e = goal[i] - now[i]; if (e) { now[i] = Math.abs(e) < .01 ? goal[i] : now[i] + e * .16; d = 1; } } send(); moving = d; }  
-      if ((wait -= dt) < 0) { wait = 1.5; if (yard.lay) return; const pl = places(); for (const q of pl) { const o = was.get(q.s); if (o && !/^(stock|bench|smelter)$/.test(q.id) && Math.hypot(o[0] - q.x, o[1] - q.z) > .05) roams.add(q.s); was.set(q.s, [q.x, q.z]); } const s = pl.filter(q => !roams.has(q.s)).map(q => q.id + q.x.toFixed(1) + q.z.toFixed(1)).join(); if (s !== sig) { sig = s; yard.refresh(); } } }); });
+      if ((wait -= dt) < 0) { wait = 1.5; if (yard.lay) return; const pl = places(); for (const q of pl) { const o = was.get(q.s); if (o && !/^(stock|bench|smelter)$/.test(q.id) && Math.hypot(o[0] - q.x, o[1] - q.z) > .05) roams.add(q.s); was.set(q.s, [q.x, q.z]); } const s = pl.filter(q => !roams.has(q.s)).map(q => q.id + q.x.toFixed(1) + q.z.toFixed(1)).join(); if (s !== sig) { sig = s; if (s !== laid) yard.refresh();   } } }); });
   const api = { prep, bare, mown, get mat() { return mat; }, get lamps() { return lamps; }, get rocks() { return rocks; }, now, goal, read, COURT, tex, bank };
   return api;
 })();
