@@ -89,7 +89,7 @@ function step(dt, pad, mining) {
   const free = state.play && !state.panel && !state.falling;
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + touch.mx + (pad?.x || 0), mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + touch.my + (pad?.y || 0);
   const held = free && (keys.has('Space') || touch.jump || !!pad?.jump), run = keys.has('ShiftLeft') || keys.has('ShiftRight') || pad?.run || Math.hypot(touch.mx, touch.my) > 1.1;
-  if (!free) mx = mz = 0; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; } state.idle = m > .05 ? 0 : state.idle + dt;
+  if (!free || (typeof campKeep !== 'undefined' && campKeep && campKeep.hold(mx, mz, dt))) mx = mz = 0; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; } state.idle = m > .05 ? 0 : state.idle + dt;
   // camera: free orbit like Astroneer. The stick eases in and out, and the camera never turns on its own.
   const sens = S.settings.sens, k2 = 1 - Math.exp(-16 * dt), fp = free || state.zip;
   camV.x += ((fp ? pad?.lx || 0 : 0) * 2.5 * sens - camV.x) * k2; camV.y += ((fp ? pad?.ly || 0 : 0) * 1.55 * sens * (S.settings.invertY ? -1 : 1) - camV.y) * k2;
@@ -171,6 +171,7 @@ function moveCamera(dt, t) {
   aim.set(look.x, look.y + 1.35, look.z);
   { const bs = hero.bankShift || 0; if (bs) { const o = -bs * 1.15, rx = Math.cos(state.camYaw) * o, rz = -Math.sin(state.camYaw) * o, f = -Math.cos(hero.yaw - state.camYaw); want.x += rx * f; want.z += rz * f; aim.x += rx * f; aim.z += rz * f; } /* banking (hero.js, HELD.bank): the camera slides a little toward the inside of the turn, so he sits a little to the outside of the screen */ }
   { const dv = hero.dive || 0; if (dv > 0) { const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); aim.x += fx * 5 * dv; aim.z += fz * 5 * dv; aim.y -= 2.2 * dv; } /* diving: look past him to where he is heading, so the ground he dives at is in view (camera only; the dive is untouched) */ }
+  if (typeof LineRide !== 'undefined' && LineRide) LineRide.cam(want, aim, look, dt); /* lineride.js, HELD.lineview: on a cable the camera stands beside the line, so the cable never covers him */
   const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) { const lift = g + 1.05 - want.y; want.y += lift; aim.y += lift; } if (upK > 0) aim.set(want.x + vdx, want.y + vdy, want.z + vdz); /* the ground stops the camera, not the view: he keeps tilting up */
   state.blend = clamp(state.blend + (state.play ? dt / 2.2 : -dt / 2.2)); const k = smooth(0, 1, state.blend);
   if (k < 1) { // slow opening flight around the island

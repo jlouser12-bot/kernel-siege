@@ -17,6 +17,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [113, 'A new map page. Picks remade, missing workbench pictures back, better cable rides', 9],
     [112, 'Crystals have new shapes and split when struck. Trees no longer hide you from view', 8],
     [111, 'Fall, and you come round nearby on that sky. A tall lantern marks the ore you dropped', 6],
     [110, 'A surprise waits on the frost crown. And what you make now gets a proud moment', 8],
