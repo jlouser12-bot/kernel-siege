@@ -78,7 +78,7 @@ const flightlog = (() => {
         if (dv) { air.dive = Math.max(air.dive, dv - p.y); dv = null; }
         if (d > s.glide + 1 && d >= 40) { best = s.glide > 0 && d < FLOG.glide[0]; s.glide = d; medal('glide', msgs); if (!msgs.length && d >= FLOG.glide[0]) msgs.push(`Your longest glide yet: ${Math.round(d)} m.`); }
         if (air.dive > s.dive + 1 && air.dive >= 12) { const m0 = msgs.length; s.dive = air.dive; medal('dive', msgs); if (msgs.length === m0 && air.dive >= FLOG.dive[0]) msgs.push(`Your deepest dive yet: ${Math.round(air.dive)} m.`); }
-        const md = Math.hypot(p.x - mark.x, p.z - mark.z); if (md < FLOG.markR && Math.abs(p.y - mark.y) < 1.5 && d >= FLOG.markFrom) { s.mark++; const m0 = msgs.length; medal('mark', msgs); if (msgs.length === m0) msgs.push(md < .8 ? `Dead centre on the mark. That is ${s.mark}.` : `On the mark. That is ${s.mark}.`); const k = K(); if (k) k.burst(p.x, p.y + .2, p.z, cream, 10, 1.6, .06, 1.2); sfx('ding', 1.4, .6); }
+        const md = Math.hypot(p.x - mark.x, p.z - mark.z); if (md < FLOG.markR && Math.abs(p.y - mark.y) < 1.5 && d >= FLOG.markFrom) { s.mark++; const m0 = msgs.length; medal('mark', msgs); if (msgs.length === m0) msgs.push(md < .8 ? `Dead center on the mark. That is ${s.mark}.` : `On the mark. That is ${s.mark}.`); const k = K(); if (k) k.burst(p.x, p.y + .2, p.z, cream, 10, 1.6, .06, 1.2); sfx('ding', 1.4, .6); }
         if (msgs.length) { toast(msgs.join(' '), 5500); if (msgs.some(m => m.includes('medal'))) { sfx('fanfare', 1, .6); sfx('coin', 1.2, .5); } else sfx('ding', 1.2, .4); } }
       air = null; dv = null; last.copy(p); hadGround = true; return; }
     if (!air) { if (!hadGround) return; air = { x: last.x, z: last.z, y: last.y, dive: 0, bad: false }; }

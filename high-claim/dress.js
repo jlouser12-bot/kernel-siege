@@ -468,7 +468,7 @@
     else if (!rec.sv) { if (!rec.sg) rec.sg = surveyG(rec.isl); const e = T0 + (typeof state !== 'undefined' && state.play ? DRESS.slice : 1e9); let r; do r = rec.sg.next(); while (!r.done && performance.now() < e); k = 1; if (!r.done) return false; rec.sg = null; rec.sv = r.value; }
     else if (!rec.L) { rec.L = layout(rec); k = 2; }
     else if (!rec.grounded) { drop(rec); ground(rec, rec.L); rec.grounded = 1; k = 3; }
-    else { const L = rec.L; rec.grounded = 0; rec.solid = L.S.mesh(MAT.land); rec.plant = L.P.mesh(MATP); rec.sig = L.sig; rec.at = clock; rec.tris = (L.S.i.length + L.P.i.length) / 3; rec.sv = rec.L = null;
+    else { const L = rec.L; rec.grounded = 0; rec.solid = L.S.mesh(MAT.land); rec.plant = L.P.mesh(MATP); rec.sig = L.sig; rec.at = clock; rec.tris = (L.S.i.length + L.P.i.length) / 3; for (const b of [L.S, L.P]) b.p = b.n = b.c = b.g = b.o = b.i = null; rec.sv = rec.L = null;
       for (const q of ['solid', 'plant']) if (rec[q]) { rec.isl.group.add(rec[q]); rec[q].updateMatrix(); rec[q].updateMatrixWorld(true); }
       built.push(rec); if (!rec.solid && !rec.plant) rec.empty = 1; k = 4; }
     const ms = performance.now() - T0; DRESS.t[k] = Math.max(DRESS.t[k], ms); DRESS.ms = Math.max(DRESS.ms, ms); return k === 4;

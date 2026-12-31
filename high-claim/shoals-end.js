@@ -16,7 +16,7 @@ if (window.SH) SH.end = (() => {
     return [...pic, ...wood, arrow]; }
   { const a = Math.atan2(h1.z - east.z, h1.x - east.x), R = east.outline(a) - 1.6, lx = Math.cos(a) * R, lz = Math.sin(a) * R, x = east.x + lx, z = east.z + lz, y = east.y + east.local(lx, lz), ry = -a + 1.5708;
     const m = new T.Mesh(merge([paint(move(CYL(.08, .11, 1.9, 6), x, y + .95, z), SH.woodFn), ...(window.HELD && HELD.posts ? carved(x, y + 1.6, z, a) : [paint(move(new T.BoxGeometry(1.5, .5, .08), x, y + 1.6, z, 0, ry, .12), SH.woodFn), paint(move(new T.ConeGeometry(.3, .5, 3), x + Math.cos(a) * .95, y + 1.5, z + Math.sin(a) * .95, 0, ry, -1.5708 - .5), SH.woodFn)]), paint(move(new T.SphereGeometry(.2, 8, 4, 0, 6.283, 0, 1.57), x, y + 1.95, z, 0, 0, 0, 1, .5, 1), K.shell)]), mat); m.castShadow = true; SH.grp.add(m); colliders.push({ x, z, r: .3, y0: y - 1, y1: y + 2 });
-    stations.push({ id: 'shsign', name: 'A new signboard', x, z, y, r: 2, hidden: () => !SH.open(), prompt: () => 'Read the signboard', use: () => { S.seen.shoalSign = 1; Save.dirty = true; toast('It points east, and down. Burnt into the wood: "THE SHOALS. Low islands, in the cloud itself. Glide from here and keep the nearest one under your nose. Things live down there. M."', 11000); } }); }
+    stations.push({ id: 'shsign', name: 'A new signboard', x, z, y, r: 2, hidden: () => !SH.open(), prompt: () => 'Read the signboard', use: () => { S.seen.shoalSign = 1; Save.dirty = true; toast('It points east, and down. Burned into the wood: "THE SHOALS. Low islands, in the cloud itself. Glide from here and keep the nearest one under your nose. Things live down there. M."', 11000); } }); }
 
    
   { const a = Math.atan2(h1.z - east.z, h1.x - east.x) + .16, R = east.outline(a) - 1.3, lx = Math.cos(a) * R, lz = Math.sin(a) * R, x = east.x + lx, z = east.z + lz, y = east.y + east.local(lx, lz), H = 17.5;
@@ -33,7 +33,7 @@ if (window.SH) SH.end = (() => {
   SH.board(h1, vx - h1.x, vz - h1.z, 1.2, 'shhome', 'A painted board', 'Painted: a little figure with wings spread, standing on a column of curled lines, and above it an island with a house. Under it: "The cloud breathes out here. Step off the rim into it with your wings open and it will put you back up in the sky. Home is west. M."');
   L6.upgrades('n_cable7', [{ id: 'n_lowline', track: 'network', name: 'Low line', desc: 'A cable from the east isle of home down to the hub of the Shoals, for days when you would rather not fly.', mats: { bronze: 12, iron: 20 }, needs: 'g_beacon2', fx: { lowLine: 1 } }]);
   BASE_STATS.lowLine = 0; L6.cable('lowLine', east, 6, 6, h1, -10, 3, 'Low line');
-  Object.assign(SH.NAMES, { shoal1: 'The Shoals. You are standing in the cloud sea, and it is not empty.', shoal2: 'The second hub isle. The Ray run goes east from here, and the Reed channel south-east.' });
+  Object.assign(SH.NAMES, { shoal1: 'The Shoals. You are standing in the cloud sea, and it is not empty.', shoal2: 'Crossways. The Ray run goes east from here, and the Reed channel south-east.' });
   h1.camp = V3(...SH.at(h1, -8, 7));
 
    
@@ -80,7 +80,7 @@ if (window.SH) SH.end = (() => {
       if (count() < 4) { L6.moment({ id: 'sh_g' + ready[0], x: cx, y: cy + 3.2, z: cz, back: 14, up: 5, secs: 5.5 }); toast(`You pour ${NEED} ${ITEMS[ready[1]].name.toLowerCase()} into the hollow. The rib above it lets go, leans back, and a lamp wakes at its tip. The shell shifts like something turning over in its sleep. ${4 - count()} to go.`, 9000); return; }
       sv.open = 1; S.stats.shoalsDone = 1; Save.tick('big'); } });
    
-  { let wait = 1.6; tick.push((t, dt) => { if (!S || !opened() || (S.plumes && S.plumes.dawn) || typeof feats === 'undefined' || !feats.earnWings || state.panel) return; if ((wait -= dt) > 0) return; wait = 1.6; sfx('fanfare'); feats.earnWings('dawn'); L6.moment({ id: 'sh_dawn', x: cx, y: cy + 3.6, z: cz, back: 16, up: 6.5, secs: 11 }); toast('The last rib lets go. The shell opens like a day beginning, and the four ribs lie back round it like petals. Your wings take the colour of it, root to tip: Dawn wings. Over the Shoals, open them low above the cloud and the cloud itself will hold you up.', 15000); }); }
+  { let wait = 1.6; tick.push((t, dt) => { if (!S || !opened() || (S.plumes && S.plumes.dawn) || typeof feats === 'undefined' || !feats.earnWings || state.panel) return; if ((wait -= dt) > 0) return; wait = 1.6; sfx('fanfare'); feats.earnWings('dawn'); L6.moment({ id: 'sh_dawn', x: cx, y: cy + 3.6, z: cz, back: 16, up: 6.5, secs: 11 }); toast('The last rib lets go. The shell opens like a day beginning, and the four ribs lie back round it like petals. Your wings take the color of it, root to tip: Dawn wings. Over the Shoals, open them low above the cloud and the cloud itself will hold you up.', 15000); }); }
 
    
   const SKIM = 14, FLOOR = -36.2; const dawn = () => !!(S && S.plumes && S.plumes.dawn && S.plume === 'dawn');

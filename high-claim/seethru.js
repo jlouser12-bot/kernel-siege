@@ -47,8 +47,8 @@ const SeeThru = (() => {
   const list = [], near = [], on = []; let rk = 0, wide = 1.4, scanIn = 0, nearIn = 0, w = 0, aimK = 0, aimN = null, openK = 0, openN = null, clock = 0;
   const sp = new T.Sphere(), a = V3(), b = V3(), q = V3(), ab = V3(), im = new T.Matrix4(), prevAt = V3();
    
-  function early() { const at = n => new T.BufferAttribute(new Float32Array(3 * n), n), g = new T.BufferGeometry(); g.setAttribute('position', at(3)); g.setAttribute('normal', at(3)); g.setAttribute('color', at(3)); g.setAttribute('glow', at(1));
-    for (const m of [MAT.land, window.DRESS && DRESS.MATP]) if (m) { const o = new T.Mesh(g, m); o.receiveShadow = true; const k = kindOf(o); if (!kinds.has(k)) standIn(o, k, clock); }
+  function early() { const at = n => new T.BufferAttribute(new Float32Array(3 * n), n), g = new T.BufferGeometry(); g.setAttribute('position', at(3)); g.setAttribute('normal', at(3)); g.setAttribute('color', at(3)); g.setAttribute('glow', at(1)); const bare = g.clone(); bare.deleteAttribute('glow');
+    for (const m of [MAT.land, window.DRESS && DRESS.MATP]) if (m) for (const h of [g, bare]) { const o = new T.Mesh(h, m); o.receiveShadow = true; const k = kindOf(o); if (!kinds.has(k)) standIn(o, k, clock); }
     const more = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && mats.has(o.material) && !o.material.transparent && o.geometry.morphAttributes.position) more.push(o); }); for (const o of more) { const k = kindOf(o); if (!kinds.has(k)) standIn(o, k, clock); } }
   function scan() { skip = skips(); if (window.HELD.lookbook2b && typeof nodes !== 'undefined') for (const n of nodes) if (n.mesh) n.mesh.traverse(o => { if (o.isMesh) ORE.add(o); }); if (!kinds.size) early(); list.length = 0; scene.traverse(o => { if (o.isMesh && o.parent !== den && can(o)) { const k = kindOf(o); if (!kinds.has(k)) standIn(o, k, clock); o.userData.seeK = k; list.push(o); } }); }
   const ready = k => { const t = kinds.get(k); if (t === -1) return true; if (t !== undefined && clock - t > 5 && (window.NO_WARM || typeof Warm === 'undefined' || (Warm.ready && !Warm.left))) { kinds.set(k, -1); return true; } return false; };

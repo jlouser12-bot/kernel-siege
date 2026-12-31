@@ -48,7 +48,7 @@ const yard = (() => {
   const keep = k => { if (asksT < 0 || Math.abs(state.t - asksT) > .5) ask(); return Math.max(POT.keep, asks[k] ? asks[k].n : 0); };
   const potShort = (p, r) => Object.keys(r.in).find(k => (S.stock[k] || 0) - keep(k) < r.in[k]);
   function potState(p) { const r = RECIPES.find(q => q.id === p.r); if (!r) return { s: 'rest', t: 'resting' }; if (!potIn(p)) return { s: 'wait', need: 'in', t: `set to make ${low(r.out)}s. It waits for a belt in from the stockpile` }; if (!potOut(p)) return { s: 'wait', need: 'out', t: `set to make ${low(r.out)}s. It waits for a belt out, to the stockpile or a rack` };
-    const k = potShort(p, r); return k ? { s: 'short', k, t: `set to make ${low(r.out)}s, but it leaves you ${keep(k)} of the ${low(k)}${keep(k) > POT.keep ? ' for what you can build next' : ''}` } : { s: 'run', r, t: `making ${low(r.out)}s from ${Object.keys(r.in).map(low).join(' and ')}` }; }
+    const k = potShort(p, r); return k ? { s: 'short', k, t: `set to make ${low(r.out)}s, but it leaves you ${keep(k)} ${low(k).replace(/(ingot|bar)$/, '$1s')}${keep(k) > POT.keep ? ' for what you can build next' : ''}` } : { s: 'run', r, t: `making ${low(r.out)}s from ${Object.keys(r.in).map(low).join(' and ')}` }; }
    
   function bestMix() { if (!ST.furnace) return null; ask(); let best = null, bs = 0; for (const r of potRecipes()) { if (potShort(0, r)) continue; const miss = (asks[r.out] ? asks[r.out].n : 0) - have(r.out); if (miss > bs) { bs = miss; best = r; } } return best; }
   function potTurn(p) { const L = potRecipes(), i = L.findIndex(r => r.id === p.r), nx = L[i + 1]; p.r = nx ? nx.id : ''; rt(p).t = 0; Save.tick(true); sfx('ui'); UI.bump();

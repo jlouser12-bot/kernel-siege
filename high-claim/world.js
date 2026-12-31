@@ -314,7 +314,7 @@ groundShade(lists, [{ x: 8, y: main.local(8, -9), z: -9, r: 6.2, a: .42 }, ...FR
 [0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });
 scatter(pineGeo, MAT.leaf, lists.pine, { depth: DEPTH.leaf }); scatter(podGeo, MAT.plant, lists.pod, { depth: DEPTH.plant, far: 85 }); scatter(fanGeo, MAT.plant, lists.fan, { depth: DEPTH.plant, far: 85 }); scatter(capGeo, MAT.plant, lists.cap, { depth: DEPTH.plant, far: 85 });
-MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 80, thin: 38 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 60, thin: 26 });
+MAT.plant.side = T.DoubleSide; scatter(flowerGeo, MAT.plant, lists.fl, { cast: false, far: 80, thin: 38 }); scatter(tuftGeo, MAT.grass, lists.grass, { cast: false, far: 60, thin: 26 }); lists.grass = []; lists.fl = [];  
 for (let i = beltPatches.length - 1; i >= 0; i--) { const c = beltPatches[i].m.boundingSphere.center; if (c.x < -170 && c.z > 14 && c.y > 96) crestPatches.push(...beltPatches.splice(i, 1)); }
 tick.push(() => { for (const p of farPatches) p.m.visible = p.c.distanceTo(camera.position) < p.d;
   const open = typeof ST !== 'undefined' && !!ST.skylift; belt1.group.visible = belt2.group.visible = open; for (const p of beltPatches) { if (!open) p.m.visible = false; else if (!p.far) p.m.visible = true; }

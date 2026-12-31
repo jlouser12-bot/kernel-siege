@@ -53,6 +53,9 @@ const L6 = (() => {
   function deck(o) { const d = { x: 0, y: 0, z: 0, r: 1.5, on: true, px: 0, py: 0, pz: 0, spin: 0, ...o }; d.px = d.x; d.py = d.y; d.pz = d.z; decks.push(d); return d; }
   const onDeck = d => d.on && hero.grounded && Math.hypot(hero.pos.x - d.px, hero.pos.z - d.pz) < d.r && Math.abs(hero.pos.y - d.py) < .5;
    
+  let hop = null; function board(d, then) { const p = hero.pos; if (!d.on || !hero.grounded || state.falling || Math.hypot(p.x - d.x, p.z - d.z) > d.r + 2.4 || Math.abs(p.y - d.y) > 1.6) return false; if (!hop) hop = { d, then, x: p.x, y: p.y, z: p.z, t: 0 }; return true; }
+  tick.push((t, dt) => { if (!hop) return; const h = hop, d = h.d; if (!state.play || state.falling || !d.on) { hop = null; return; } h.t = Math.min(1, h.t + dt / .34); const e = h.t * h.t * (3 - 2 * h.t); hero.pos.set(h.x + (d.x - h.x) * e, h.y + (d.y - h.y) * e + Math.sin(e * Math.PI) * .45, h.z + (d.z - h.z) * e); hero.vel.set(0, 0, 0); if (h.t < 1) return; hop = null; hero.pos.y = d.y; hero.grounded = true; if (onDeck(d) && h.then) h.then(); });
+   
   function carry() { if (typeof hero === 'undefined' || !state.play) { for (const d of decks) { d.px = d.x; d.py = d.y; d.pz = d.z; d.spin = 0; } return; }
     for (const d of decks) { if (onDeck(d)) { const p = hero.pos; let rx = p.x - d.px, rz = p.z - d.pz; if (d.spin) { const c = Math.cos(d.spin), s = Math.sin(d.spin), nx = rx * c + rz * s, nz = -rx * s + rz * c; rx = nx; rz = nz; hero.yaw += d.spin; } p.x = d.x + rx; p.z = d.z + rz; p.y = d.y; if (hero.vel.y < 0) hero.vel.y = 0; L6.riding = d; }
       d.px = d.x; d.py = d.y; d.pz = d.z; d.spin = 0; } }
@@ -75,7 +78,7 @@ const L6 = (() => {
    
   function post(P, x, y, z, n, done, glyphGeo) { P.push(paint(move(CYL(.2, .3, 3.3, 6), x, y + 1.6, z), wood), ...(window.ROADSIGN && ROADSIGN(x, y, z) || [paint(move(glyphGeo, x, y + 3.5, z), brass)])); const marks = []; for (let i = 0; i < n; i++) { P.push(paint(move(TOR(.1, .025, 5, 10), x, y + .7 + i * .32, z + .27), dark)); const m = new T.Mesh(paint(ICO(.085, 1), pale, .6), MAT.prop); m.position.set(x, y + .7 + i * .32, z + .27); tgt.add(m); marks.push(m); } tick.push(() => { if (!S) return; const k = done(); for (let i = 0; i < n; i++) marks[i].visible = i < k; }); colliders.push({ x, z, r: .35, y0: y - 1, y1: y + 3.4 }); }
    
-  const mesh = (P, cast = true) => { const bins = new Map(), bb = new T.Box3(), c = V3(); let lost = 0; for (const g of P) { bb.setFromBufferAttribute(g.attributes.position); bb.getCenter(c); if (bb.min.y < -1000) { lost++; continue; } let best = null, bd = 1e9; for (const i of mine) { const d = Math.hypot(c.x - i.x, c.z - i.z) + Math.abs(c.y - i.y) * .5; if (d < bd) { bd = d; best = i; } } (bins.get(best) || bins.set(best, []).get(best)).push(g); } let last = null; for (const l of bins.values()) { const m = new T.Mesh(merge(l), MAT.prop); m.castShadow = cast; m.receiveShadow = true; tgt.add(m); last = m; } if (lost) console.log('L6 props off the ground, left out:', lost); return last; };
+  const mesh = (P, cast = true) => { const bins = new Map(), bb = new T.Box3(), c = V3(); let lost = 0; for (const g of P) { bb.setFromBufferAttribute(g.attributes.position); bb.getCenter(c); if (bb.min.y < -1000) { lost++; continue; } let best = null, bd = 1e9; for (const i of mine) { const d = Math.hypot(c.x - i.x, c.z - i.z) + Math.abs(c.y - i.y) * .5; if (d < bd) { bd = d; best = i; } } (bins.get(best) || bins.set(best, []).get(best)).push(g); } let last = null; for (const l of bins.values()) { const m = new T.Mesh(merge(l), MAT.prop); m.castShadow = cast; m.receiveShadow = true; tgt.add(m); last = m; } P.length = 0; bins.clear(); if (lost) console.log('L6 props off the ground, left out:', lost); return last; };
    
   const culls = [], cullAt = V3(0, -1e6, 0); let cullT = 0, cullN = -1;
   const setLayer = (o, far) => { const l = far ? 1 : 0; if (o._l6 === l) return; o._l6 = l; o.traverse(q => q.layers.set(l)); };
@@ -104,11 +107,11 @@ const L6 = (() => {
     if (on && ((cullT -= dt) <= 0 || cullAt.distanceToSquared(camera.position) > 900)) { cullT = .3; cullAt.copy(camera.position);   if (cullN !== groups.reduce((n, g) => n + g.children.length, 0)) cullScan(); for (const q of culls) setLayer(q.o, q.c.distanceTo(camera.position) > q.d || camera.position.y < q.c.y - 125); }
     L6.riding = null; carry(); if (!S || !state.play) return; now += dt; if (!on || !hero.grounded) return; const p = hero.pos;
     for (const k in NAMES) { const isl = ISLES[k]; if (!S.seen[k] && Math.hypot(p.x - isl.x, p.z - isl.z) < isl.R && Math.abs(p.y - isl.y) < 14) { S.seen[k] = 1; Save.dirty = true; toast(NAMES[k], 6500); } }
-    for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall anywhere near here, you wake in this ring instead of at home.', 4500); } } } });
+    for (const r of rings) if (Math.hypot(p.x - r.x, p.z - r.z) < 1.5 && Math.abs(p.y - r.y) < 2) { if (!lastCamp || !lastCamp.ring || lastCamp.distanceTo(p) > 3) { lastCamp = V3(r.x, r.y, r.z); lastCamp.ring = 1; if (now - r.told > 30) { r.told = now; sfx('clink', 1.6, .5); toast('Rest ring. If you fall, you wake up here.', 3500); } } } });
 
    
   { let acc = 0, list = null; tick.push((t, dt) => { if (!S || (acc += dt) < .5) return; acc = 0; if (!list || list.n !== nodes.length) { list = nodes.filter(n => n.d && n.d.open); list.n = nodes.length; } for (const n of list) if (n.alive && !!n.d.open(n) !== n.mesh.visible) setNodeAlive(n, n.alive); }); }
-  return { plant, bare, groups, into, COL, open, bucket, at, grp, live, isles, roadOf, mine, patches, decks, deck, onDeck, carry, spans, span, item, upgrades, column, ring, rings, wheel, wheelStand, post, mesh, shock, node, plain, cable, NAMES, stoneFn, COLS: { stone, stoneD, brass, dark, pale, wood }, riding: null, get now() { return now; } };
+  return { plant, bare, groups, into, COL, open, bucket, at, grp, live, isles, roadOf, mine, patches, decks, deck, onDeck, board, carry, spans, span, item, upgrades, column, ring, rings, wheel, wheelStand, post, mesh, shock, node, plain, cable, NAMES, stoneFn, COLS: { stone, stoneD, brass, dark, pale, wood }, riding: null, get now() { return now; } };
 })();
 window.L6 = L6;
 

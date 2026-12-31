@@ -100,7 +100,7 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
     if (!on) return; now += dt; { const t0 = performance.now(); buildStep(dt); built.last = performance.now() - t0; if (built.last > built.worst) built.worst = built.last; }
     if ((cullT -= dt) <= 0) { cullT = .3; const cp = camera.position, yard = cp.y > -12 && Math.hypot(cp.x, cp.z) < 44, up = cp.y > -12 ? 1 : 0;    
       grp.visible = !yard; for (const i of mine) { const d = Math.hypot(cp.x - i.x, cp.z - i.z), far = yard || d > (up ? 420 : 330) + i.R || cp.y > i.y + 160; setLayer(i.group, far); const near = !!i.mesh && !(far || d > (up ? NEAR_UP : NEAR)); if (i.mesh) { setLayer(i.mesh, !near); i.mesh.castShadow = d < 10 + i.R; } if (i.farMesh) setLayer(i.farMesh, far || near); } for (const q of moving) setLayer(q.o, up || q.c.distanceTo(cp) > q.d); }
-    if (!S || !state.play || !hero.grounded) return; const p = hero.pos; if (!inZone(p.x, p.z)) { here = null; return; }
+    if (!S || !state.play || !hero.grounded) return; const p = hero.pos; if (!inZone(p.x, p.z) || p.y > 40  ) { here = null; return; }
     const isl = islandUnder(p); here = isl; if (!isl) { if (lastCamp && lastCamp.sh) safe.copy(lastCamp); return; }    
     if (isl.camp && (!lastCamp || lastCamp.sh !== isl.id)) { lastCamp = V3(isl.camp.x, isl.camp.y, isl.camp.z); lastCamp.ring = 1; lastCamp.sh = isl.id; safe.copy(lastCamp); }    
     if (NAMES[isl.id] && !S.seen[isl.id]) { S.seen[isl.id] = 1; Save.dirty = true; toast(NAMES[isl.id], 6500); }
@@ -109,7 +109,7 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
   for (const i of mine) { const [x, y, z] = at(i, 0, 0); i.camp = V3(x, y, z); }
 
    
-  if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const p = hero.pos; if (open() && inZone(p.x, p.z) && (p.y > sea(p.x, p.z) - 1.4 || groundAt(p.x, p.z, p.y + .5) > p.y - .6)) return true; return r0.apply(this, arguments); }; }
+  if (window.roadS && roadS.reel) { const r0 = roadS.reel; roadS.reel = function () { const p = hero.pos; if (open() && inZone(p.x, p.z) && (p.y < 20 || safe.y < 100)   && (p.y > sea(p.x, p.z) - 1.4 || groundAt(p.x, p.z, p.y + .5) > p.y - .6)) return true; return r0.apply(this, arguments); }; }
 
    
   const K = { wood: C('#9a6a48'), woodD: C('#6d4836'), rope: C('#d9c79a'), brass: C('#e0b04e'), pale: C('#f3ecd6'), dark: C('#2a2c3a'), shell: C('#f2d9cf'), teal: C('#5fb6a8'), foam: C('#ffffff'), stone: C('#b9b39f'), stoneD: C('#7d7a6c'), red: C('#d8563a') };

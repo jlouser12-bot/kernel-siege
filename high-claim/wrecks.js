@@ -16,7 +16,7 @@ const Wrecks = (() => {
   class Bag {  
     constructor() { this.p = []; this.n = []; this.c = []; this.g = []; this.i = []; }
     v(p, n, c, g = 0) { this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.c.push(c.r, c.g, c.b); this.g.push(g); return this.g.length - 1; }
-    geo() { const o = new T.BufferGeometry(), n = this.g.length, f = (k, a, s) => o.setAttribute(k, new T.BufferAttribute(new Float32Array(a), s)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('glow', this.g, 1); o.setIndex(new T.BufferAttribute(n < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), 1)); o.computeBoundingSphere(); o.computeBoundingBox(); o.userData.noWeld = 1; return o; }
+    geo() { const o = new T.BufferGeometry(), n = this.g.length, f = (k, a, s) => o.setAttribute(k, new T.BufferAttribute(new Float32Array(a), s)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('glow', this.g, 1); o.setIndex(new T.BufferAttribute(n < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i), 1)); o.computeBoundingSphere(); o.computeBoundingBox(); o.userData.noWeld = 1; this.p = this.n = this.c = this.g = this.i = null;   return o; }
     add(g, col, glow = 0) {  
       const P = g.attributes.position, N = g.attributes.normal, b = this.g.length, c = new T.Color(), p = v3(), n = v3(); for (let k = 0; k < P.count; k++) { p.fromBufferAttribute(P, k); n.fromBufferAttribute(N, k); const r = typeof col === 'function' ? col(p, n, c, k) || c : col; this.v(p, n, r, typeof glow === 'function' ? glow(p) : glow); }
       if (g.index) for (const k of g.index.array) this.i.push(b + k); else for (let k = 0; k < P.count; k++) this.i.push(b + k); return this; }

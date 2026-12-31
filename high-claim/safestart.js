@@ -3,6 +3,7 @@
 
 
 
+window.BESTX = 0;  
 const SafeStart = (() => {
   const CORE = ['safestart', 'three', 'core', 'world', 'hero', 'post', 'data', 'frost-data', 'save', 'game', 'ui', 'main'], ROUNDS = 5;
   const build = window.BUILD || 0, KEY = 'loftstone.safe.' + build;
@@ -15,6 +16,7 @@ const SafeStart = (() => {
   document.addEventListener('load', e => { const t = e.target; if (done || !t || t.tagName !== 'SCRIPT') return; const n = name(t.src); try { if (n === 'game') base.updateGame = updateGame; else if (n === 'post') base.renderFrame = renderFrame; else if (n === 'hero') base.animate = hero.animate; else if (n === 'ui') base.hud = UI.hud; } catch (x) { } }, true);
   const again = () => { if (!keep()) return; gone = true; location.reload(); };
   addEventListener('load', () => { done = true; const core = n => CORE.includes(n);
+    for (const l of document.querySelectorAll('link[rel=stylesheet]')) { let none = !l.sheet; try { none = none || !l.sheet.cssRules.length; } catch (e) { } if (none) missing.push('style'); }  
     try { if (typeof RunLog !== 'undefined' && (st.skip.length || missing.length)) RunLog.cur.left = [...st.skip, ...missing.filter(n => !st.skip.includes(n)).map(n => n + '?')].slice(0, 12); } catch (e) { }
     if (missing.some(core)) { if (st.core < 5) { st.core++; const f = document.getElementById('fail'); if (f) { f.hidden = false; f.textContent = 'Part of the game did not arrive. Trying again in a few seconds. Your progress is saved.'; } setTimeout(again, 3000 + st.core * 2000); } return; }
     if (missing.length && !st.again) { st.again = 1; return again(); }
