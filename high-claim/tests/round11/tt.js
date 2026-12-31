@@ -1,0 +1,1 @@
+module.exports=async({p,shot})=>{await p.setViewportSize({width:1920,height:1080});await p.waitForTimeout(2500);await shot(process.env.SH+'_title');await p.evaluate(()=>{setLevel(0,.5);tap(0);});await p.waitForTimeout(3000);await p.evaluate(()=>UI.close());await p.waitForTimeout(1500);await shot(process.env.SH+'_start');};
