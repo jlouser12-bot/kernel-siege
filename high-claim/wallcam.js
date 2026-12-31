@@ -20,9 +20,9 @@ const WallCam = (() => {
       else if ((o.hold -= dt) > 0) { tp = o.tp; ty = o.ty; } }
     else o.hold = 0;
     o.tp = tp; o.ty = ty;  
-    const go = (x, v, t, k, top) => { const a = clamp((t - x) * k * k - 2 * k * v, -9, 9); v = clamp(v + a * dt, -top, top); return [x + v * dt, v]; }; const up = tp > o.op, k = up ? 6.5 : o.off > 0 ? 6 : 2;
-    [o.op, o.v] = go(o.op, o.v, tp, k, up ? 1.5 : o.off > 0 ? 1.6 : .45); [o.oy, o.vs] = go(o.oy, o.vs, ty, ty ? 5 : 2, ty ? 1.3 : .5); if (!tp && Math.abs(o.op) < .002) o.op = o.v = 0; if (!ty && Math.abs(o.oy) < .002) o.oy = o.vs = 0; }
-  const mc = moveCamera; moveCamera = function (dt, t) { try { step(dt); } catch (e) { o.on = 0; o.op = o.oy = o.v = o.vs = 0; console.error('wallcam', e); } if (!o.op && !o.oy || !active()) { if (!active()) { o.op *= .8; o.oy *= .8; o.v = o.vs = 0; } return mc(dt, t); }
+    const go = (x, v, t, k, top) => { const a = clamp((t - x) * k * k - 2 * k * v, -9, 9); v = clamp(v + a * dt, -top, top); return [x + v * dt, v]; }; const up = tp > o.op, off = !active(), k = up ? 6.5 : off ? 5 : o.off > 0 ? 6 : 2;
+    [o.op, o.v] = go(o.op, o.v, tp, k, up ? 1.5 : off ? 1.1 : o.off > 0 ? 1.6 : .45); [o.oy, o.vs] = go(o.oy, o.vs, ty, ty || off ? 5 : 2, ty || off ? 1.3 : .5); if (!tp && Math.abs(o.op) < .002) o.op = o.v = 0; if (!ty && Math.abs(o.oy) < .002) o.oy = o.vs = 0; }
+  const mc = moveCamera; moveCamera = function (dt, t) { try { if (!state.panel) step(dt);   } catch (e) { o.on = 0; o.op = o.oy = o.v = o.vs = 0; console.error('wallcam', e); } if (!o.op && !o.oy || !o.on || state.blend < 1) { if (state.blend < 1) o.op = o.oy = o.v = o.vs = 0; return mc(dt, t); }  
     const y = state.camYaw, p = state.camPitch; state.camYaw = y + o.oy; state.camPitch = p + o.op; try { return mc(dt, t); } finally { state.camYaw = y; state.camPitch = p; } };
   o.free = free; return o;
 })();

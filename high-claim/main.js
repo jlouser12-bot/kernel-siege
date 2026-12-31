@@ -3,7 +3,7 @@ const onXbox = /xbox/i.test(navigator.userAgent) || (() => { try { return localS
 setTimeout(() => { try { const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), n = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : ''; if (/SraKmd|arden|scarlett|xbox/i.test(n)) localStorage.setItem('highclaim.xbox', '1'); } catch (e) {} }, 4000);
 try { history.replaceState({ s: 0 }, ''); history.pushState({ s: 1 }, ''); addEventListener('popstate', () => { if (state.play) history.pushState({ s: 1 }, ''); }); } catch { }  
  
-const camPit = () => Math.min(1.3, state.camPitch + (hero.dive || 0) * .5);
+const camPit = () => Math.min(1.3, state.camPitch + (CC ? CC.dv : hero.dive || 0) * .5);
 const state = { play: false, look: 3, from: 3, mix: 1, auto: true, stats: false, camYaw: 0, camPitch: .2, dist: 6.2, blend: 0, fade: 1, t: 0, pad: null, idle: 0, panel: null, zip: null, falling: false };
 const keys = new Set(), touch = { mx: 0, my: 0, lx: 0, ly: 0, jump: false, mine: false };
 
@@ -164,28 +164,29 @@ function step(dt, pad, mining) {
 
  
 const look = V3(5, 3, 18), want = V3(), aim = V3(), cA = V3(), sv2 = V3();
-let camD = 6.2;
+let camD = 6.2; const CC = window.HELD && HELD.calmcam ? { v: 0, lift: 0, dv: 0, k: 0, zip: false, p: V3(), a: V3(), at: V3() } : null;  
 const nearC = [], nearK = [];
 function clearDist(D, cp, dt) {  
   const dx = Math.sin(state.camYaw) * cp, dzz = Math.cos(state.camYaw) * cp, dy = Math.sin(camPit()); let ok = D; const nc = nearC, nk = nearK, hr = D * Math.abs(cp) + .3; nc.length = nk.length = 0;  
   for (const c of colliders) { const x = c.x - look.x, z = c.z - look.z, r = c.r + hr; if (c.r > .9 && x * x + z * z < r * r + .01) nc.push(c); } for (const c of canopies) { const x = c.x - look.x, z = c.z - look.z, r = c.r + hr; if (x * x + z * z < r * r + .01) nk.push(c); }
   scan: for (let d = 1; d <= D; d += .35) { const x = look.x + dx * d, y = look.y + 1.55 + dy * d, z = look.z + dzz * d; for (const c of nc) if (y > c.y0 && y < c.y1 && Math.hypot(x - c.x, z - c.z) < c.r + .3) { ok = d - .4; break scan; } for (const c of nk) if (Math.hypot(x - c.x, y - c.y, z - c.z) < c.r && !(typeof SeeThru !== 'undefined' && SeeThru && SeeThru.leaf(c))) { ok = d - .4; break scan; } }
-  ok = Math.max(ok, 1.6); camD = lerp(camD, ok, 1 - Math.exp(-(ok < camD ? 14 : 3) * dt)); return camD;
+  ok = Math.max(ok, 1.6); if (CC) { const w = Math.max(-26, (ok - camD) * (ok < camD ? 14 : 3)), a = (w * CC.v < 0 ? 700 : ok < camD ? 210 : 60) * dt; CC.v = Math.abs(w) < Math.abs(CC.v) && w * CC.v >= 0 ? w : CC.v + clamp(w - CC.v, -a, a); camD += CC.v * dt; if (camD < 1.6) { camD = 1.6; CC.v = 0; } return camD; } camD = lerp(camD, ok, 1 - Math.exp(-(ok < camD ? 14 : 3) * dt)); return camD;
 }
 function moveCamera(dt, t) {
+  if (CC) { CC.dv = Math.max(hero.dive || 0, lerp(CC.dv, hero.dive || 0, 1 - Math.exp(-14 * dt))); if (CC.dv < .002 && !hero.dive) CC.dv = 0; if (CC.zip && !state.zip && look.distanceTo(hero.pos) < 9) look.copy(hero.pos); }  
   const p = hero.pos; look.x = lerp(look.x, p.x, 1 - Math.exp(-14 * dt)); look.z = lerp(look.z, p.z, 1 - Math.exp(-14 * dt)); look.y = lerp(look.y, p.y + hero.glide * clamp(hero.vel.y * .13, -2.6, 1), 1 - Math.exp(-(hero.grounded ? 9 : 6 + Math.min(Math.abs(hero.vel.y), 22) * .5) * dt)); if (look.distanceTo(p) > 12) look.copy(p);
   const cp = Math.cos(camPit()), D = clearDist(state.dist * (1 + hero.glide * .35) * (1 + (hero.dive || 0) * .18) * (1 + (hero.soar || 0) * .45), cp, dt);   want.set(look.x + Math.sin(state.camYaw) * cp * D, look.y + 1.55 + Math.sin(camPit()) * D, look.z + Math.cos(state.camYaw) * cp * D);
   const upK = hero.grounded ? clamp((-.12 - camPit()) / .2, 0, 1) : 0, vdx = look.x - want.x, vdy = look.y + 1.35 - want.y, vdz = look.z - want.z; if (upK > 0) { const pp = -.12, c2 = Math.cos(pp); want.set(look.x + Math.sin(state.camYaw) * c2 * D, look.y + 1.55 + Math.sin(pp) * D, look.z + Math.cos(state.camYaw) * c2 * D); }  
   aim.set(look.x, look.y + 1.35, look.z);
   { const bs = hero.bankShift || 0; if (bs) { const o = -bs * 1.15, rx = Math.cos(state.camYaw) * o, rz = -Math.sin(state.camYaw) * o, f = -Math.cos(hero.yaw - state.camYaw); want.x += rx * f; want.z += rz * f; aim.x += rx * f; aim.z += rz * f; }   }
-  { const dv = hero.dive || 0; if (dv > 0) { const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); aim.x += fx * 5 * dv; aim.z += fz * 5 * dv; aim.y -= 2.2 * dv; }   }
+  { const dv = CC ? CC.dv : hero.dive || 0; if (dv > 0) { const fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw); aim.x += fx * 5 * dv; aim.z += fz * 5 * dv; aim.y -= 2.2 * dv; }   }
   if (typeof LineRide !== 'undefined' && LineRide) LineRide.cam(want, aim, look, dt);  
-  const g = groundAt(want.x, want.z, look.y + 5); if (want.y < g + 1.05) { const lift = g + 1.05 - want.y; want.y += lift; aim.y += lift; } if (upK > 0) aim.set(want.x + vdx, want.y + vdy, want.z + vdz);  
+  const g = groundAt(want.x, want.z, look.y + 5); if (CC) { const need = Math.max(0, g + 1.05 - want.y); CC.lift = Math.max(lerp(CC.lift, need, 1 - Math.exp(-(need > CC.lift ? 9 : 6) * dt)), need - .6, 0); if (CC.lift > 0 && need <= 0 && CC.lift < .002) CC.lift = 0; want.y += CC.lift; aim.y += CC.lift; } else if (want.y < g + 1.05) { const lift = g + 1.05 - want.y; want.y += lift; aim.y += lift; } if (upK > 0) aim.set(want.x + vdx, want.y + vdy, want.z + vdz);  
   if (typeof TitleView !== 'undefined' && TitleView && TitleView.cam(dt, t, want, aim)) return;  
   state.blend = clamp(state.blend + (state.play ? dt / 2.2 : -dt / 2.2)); const k = smooth(0, 1, state.blend);
   if (k < 1) {  
     const a = t * .05 + .62, r = 42 + Math.sin(t * .11) * 7; cA.set(Math.sin(a) * r + 2, 11 + Math.sin(t * .13 + 1) * 5.5, Math.cos(a) * r - 4); if (state.shot) cA.copy(state.shot.p); sv2.set(2, 2.2, -4); if (state.shot) sv2.copy(state.shot.a); camera.position.lerpVectors(cA, want, k); sv2.lerp(aim, k); camera.lookAt(sv2);
-  } else { camera.position.copy(want); camera.lookAt(aim); }
+  } else { if (CC) { if (CC.zip && !state.zip && camera.position.distanceTo(want) < 7) { CC.p.subVectors(camera.position, want); CC.a.subVectors(CC.at, aim); CC.k = 1; } CC.zip = !!state.zip; if (CC.k > 0) { const o = smooth(0, 1, CC.k); want.addScaledVector(CC.p, o); aim.addScaledVector(CC.a, o); CC.k = Math.max(0, CC.k - dt / .5); } CC.at.copy(aim); }   camera.position.copy(want); camera.lookAt(aim); }
 }
 
  

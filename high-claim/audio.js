@@ -53,22 +53,62 @@ const Sound = (() => {
   const nightAmt = () => { const c = (typeof S !== 'undefined' && S) ? S.clock : .3; return c > .8 && c < .97 ? Math.min(1, (c - .8) / .04, (.97 - c) / .03) : 0; };
 
    
+
+
+
+  const TUNES = !!(window.HELD && window.HELD.tunes);
    
-  function writeBar(ac, out, t, sk, step, night, lastNote) {
-    const ch = sk.ch[step % sk.ch.length], L = sk.bar, tail = 5;
+  const SIX = {
+    'home isles': [[50, 57, 64, 66], [43, 55, 62, 66, 71], [47, 57, 62, 66], [45, 57, 61, 64], [40, 52, 59, 62, 67], [42, 54, 57, 61, 64]],
+    'canyon reefs': [[43, 55, 62, 67, 71], [41, 53, 60, 65, 69], [48, 55, 64, 67], [50, 57, 65, 69], [45, 57, 60, 64, 67], [40, 55, 60, 64, 67]],
+    'storm belt': [[40, 52, 59, 62, 66], [45, 57, 61, 64], [47, 57, 62, 66], [43, 55, 59, 62, 66], [38, 50, 57, 62, 66], [40, 55, 59, 62, 67]],
+    'crystal heights': [[41, 53, 60, 64, 71], [41, 55, 62, 67, 71], [45, 57, 60, 64, 71], [48, 55, 59, 64, 67], [40, 52, 59, 62, 67], [38, 53, 57, 60, 64]],
+    'frost crown': [[45, 57, 64, 71], [41, 53, 60, 64, 69], [43, 55, 62, 69], [40, 52, 59, 64, 67], [48, 55, 60, 64, 67], [38, 50, 57, 60, 65]],
+    'old houses': [[38, 50, 57, 62, 65], [34, 46, 57, 62, 65], [43, 55, 58, 62, 65], [45, 57, 62, 64], [41, 53, 57, 60, 65], [36, 48, 55, 60, 64]],
+    'ember sky': [[42, 54, 57, 61, 68], [38, 50, 57, 61, 66], [40, 52, 56, 59, 64], [37, 49, 56, 59, 64], [35, 47, 54, 57, 62], [45, 52, 57, 61, 64]],
+    'quiet sky': [[36, 48, 55, 62, 67], [41, 53, 60, 67], [33, 45, 52, 64], [43, 55, 62, 69], [38, 50, 57, 62, 65], [40, 52, 59, 64, 67]],
+    'quiet sky, wound': [[38, 50, 57, 64, 66], [43, 55, 62, 66, 71], [47, 54, 62, 66, 69], [45, 52, 57, 61, 64], [40, 52, 59, 62, 67], [42, 54, 57, 61, 64]],
+    'low isles': [[34, 46, 53, 57, 62], [39, 51, 58, 62, 67], [43, 50, 58, 62, 65], [41, 53, 57, 60, 67], [36, 48, 55, 58, 63], [38, 50, 57, 60, 65]] };
+   
+  if (TUNES) { SKIES.push({ name: 'low isles', pad: 'sine', lead: 'flute', bar: 14, dens: 1.4, ch: SIX['low isles'], mel: [65, 67, 70, 72, 74, 77, 79] }); PREFIX.push(['shoal', 8]); }
+  const beside = (a, b) => { const d = Math.abs(a - b) % 12; return d === 1 || d === 11; }, chordOf = (sk, T, i) => SIX[sk.name][WAYS[T.way][i]];
+  const WAYS = [[0, 1, 2, 3, 0, 4, 1, 3, 2, 1, 5, 0], [2, 1, 0, 5, 2, 3, 4, 0, 1, 2, 3, 0], [0, 5, 1, 4, 2, 0, 1, 3, 4, 5, 1, 0], [1, 4, 0, 2, 1, 5, 3, 0, 4, 1, 3, 0], [4, 1, 5, 2, 4, 0, 1, 3, 2, 5, 3, 0], [3, 0, 4, 5, 1, 0, 2, 4, 1, 3, 5, 0]];
+  const FORM = ['a0', '', 'a1', 'b0', 'a0', '', 'b1', 'a2', 'b0', 'a1', '', 'c'];
+  const STEPS = [[1, 1], [-1, 2], [2, -1], [1, -2], [-1, -1], [2, 1], [1, 2]], GAPS = [[1.5, 3], [3, 1.5], [3, 3], [1.5, 1.5], [2.25, .75], [.75, 2.25], [4.5, 1.5]], OTHER = { pluck: 'bell', bell: 'glass', glass: 'bell', flute: 'pluck' };
+  const books = new Map(), KEEP = 600;  
+  function book(sk) { let b = books.get(sk); if (b) return b; let s = 77 + sk.name.length * 131 + sk.bar * 17; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, of = a => a[Math.floor(r() * a.length)], n = sk.mel.length, order = [...STEPS.keys()].sort(() => r() - .5), or2 = [...GAPS.keys()].sort(() => r() - .5);
+    b = { tunes: STEPS.map((_, i) => ({ a: STEPS[order[i]], b: STEPS[order[(i + 3) % 7]].map(q => -q), ga: GAPS[or2[i]], gb: GAPS[or2[(i + 2) % 7]], from: 1 + Math.floor(r() * (n - 3)), at: 1.5 + r() * 2.5, lead: i % 3 === 2 ? OTHER[sk.lead] : sk.lead, last: -1e9 })), ways: WAYS.map(w => ({ w, last: -1e9 })) };
+    b.i0 = Math.floor(Math.random() * 7); books.set(sk, b); return b; }
+  const oldest = (L, i0) => { let k = -1; for (let i = 0; i < L.length; i++) { const q = (i + i0) % L.length; if (k < 0 || L[q].last < L[k].last) k = q; } return k; };
+   
+  function phrase(sk, T, i, night) {
+    const f = FORM[i], ch = chordOf(sk, T, i), nx = i + 1 < FORM.length ? chordOf(sk, T, i + 1) : ch, mel = sk.mel, out = []; if (!f) { T.ring = 0; return out; } const pc = new Set(ch.map(m => m % 12)), fit = k => Math.max(0, Math.min(mel.length - 1, k));
+    let at = T.t.at; const rub = k => ch.some(m => beside(mel[k], m)) || at > sk.bar - 5 && nx.some(m => beside(mel[k], m)) || out.some(o => at - o[0] < 5.5 && beside(o[1], mel[k])) || !out.length && T.ring && beside(T.ring, mel[k]), free = k => !rub(k), hit = k => pc.has(mel[k] % 12) && !rub(k);
+    const near = (k, ok) => { k = fit(k); if (!mel.some((_, i) => ok(i))) { if (ok === hit && mel.some((_, i) => free(i))) ok = free; else return -1; } for (let d = 0; d < mel.length; d++) { if (k - d >= 0 && ok(k - d)) return k - d; if (k + d < mel.length && ok(k + d)) return k + d; } return -1; }, put = (k, v) => { if (k >= 0) out.push([at, mel[k], v]); }, t = T.t, kind = f[0], turn = +f[1] || 0;
+    if (kind === 'c') { put(near(t.from, hit), 1); return out; }
+    const st = kind === 'a' ? t.a : t.b, g = kind === 'a' ? t.ga : t.gb, n = sk.dens < 1 ? (kind === 'a' ? 2 : 1) : sk.dens < 1.4 ? 2 : kind === 'a' ? 3 : 2; let k = near(t.from + (kind === 'b' ? 1 : 0) + (turn === 1 ? 1 : turn === 2 ? -1 : 0), hit);
+    for (let j = 0; j < n && at < sk.bar - 1; j++) { if (j) { const w = near(Math.max(0, k) + st[j - 1], j === n - 1 ? hit : free); if (w < 0) break; k = w; } if (!night || j % 2 === 0) put(k, j ? .82 : 1); at += g[j % 2]; }
+    T.ring = out.length ? out[out.length - 1][1] : 0; return out; }
+
+   
+   
+  function writeBar(ac, out, t, sk, step, night, lastNote, T) {
+    const ch = T ? chordOf(sk, T, step) : sk.ch[step % sk.ch.length], L = sk.bar, tail = 5;
     const padV = .034 * (night ? .85 : 1);
-    const voice = (m, v, type, det) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = mtof(m); o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + L * .42); g.gain.setValueAtTime(v, t + L * .8); g.gain.linearRampToValueAtTime(0, t + L + tail); o.connect(g); g.connect(out.pad); o.start(t); o.stop(t + L + tail + .1); };
+    const nx = T && step + 1 < WAYS[0].length ? chordOf(sk, T, step + 1) : null;  
+    const voice = (m, v, type, det) => { const o = ac.createOscillator(), g = ac.createGain(), tail = nx && nx.some((b, i) => beside(m, i ? b : b - (b > 44 ? 12 : 0))) ? .2 : 5; o.type = type; o.frequency.value = mtof(m); o.detune.value = det; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + L * .42); g.gain.setValueAtTime(v, t + L * .8); g.gain.linearRampToValueAtTime(0, t + L + tail); o.connect(g); g.connect(out.pad); o.start(t); o.stop(t + L + tail + .1); };
     voice(ch[0] - (ch[0] > 44 ? 12 : 0), padV * 1.5, 'sine', 0);  
     for (let i = 1; i < ch.length; i++) { const v = padV * (sk.pad === 'triangle' ? .86 : 1) * (i === ch.length - 1 ? .7 : 1); voice(ch[i], v, sk.pad, -4); voice(ch[i], v, sk.pad, 5); }
      
-    let n = Math.floor(sk.dens * (night ? .5 : 1) + Math.random()), at = rnd(1.5, 4), idx = lastNote;
-    if (step % 8 === 7) n = 0;  
-    while (n-- > 0 && at < L - 1) {
-      idx = Math.max(0, Math.min(sk.mel.length - 1, idx + pick([-2, -1, -1, 1, 1, 2]))); const f = mtof(sk.mel[idx] - (night && sk.mel[idx] > 76 ? 12 : 0)), s = t + at, v = rnd(.035, .055);
-      const part = (mult, vol, len, type = 'sine', att = .008) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f * mult; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + att); g.gain.exponentialRampToValueAtTime(.0001, s + len); o.connect(g); g.connect(out.lead); o.start(s); o.stop(s + len + .05); return o; };
-      if (sk.lead === 'bell') { part(1, v, 4.2); part(2.003, v * .22, 2.4); part(3.01, v * .06, 1.2); }
-      else if (sk.lead === 'pluck') { part(1, v * .8, 2.4, 'triangle'); part(2, v * .18, 1.1); }
-      else if (sk.lead === 'glass') { part(1, v * .9, 5); part(2.76, v * .09, 1.8); part(.5, v * .25, 3.5); }
+    const line = T && phrase(sk, T, step, night), lead = T ? T.t.lead : sk.lead; let q = 0;
+    let n = line ? line.length : Math.floor(sk.dens * (night ? .5 : 1) + Math.random()), at = rnd(1.5, 4), idx = lastNote;
+    if (!line && step % 8 === 7) n = 0;  
+    while (n-- > 0 && (line || at < L - 1)) { const N = line && line[q++]; if (N) at = N[0] + rnd(-.04, .04);
+      if (!N) idx = Math.max(0, Math.min(sk.mel.length - 1, idx + pick([-2, -1, -1, 1, 1, 2]))); const nn = N ? N[1] : sk.mel[idx], f = mtof(nn - (night && nn > 76 ? 12 : 0)), s = t + at, v = N ? .046 * N[2] * rnd(.94, 1.06) : rnd(.035, .055);
+      const part = (mult, vol, len, type = 'sine', att = T ? step ? .03 : .15 : .008) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f * mult; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + att); g.gain.exponentialRampToValueAtTime(.0001, s + len); o.connect(g); g.connect(out.lead); o.start(s); o.stop(s + len + .05); return o; };
+      if (lead === 'bell') { part(1, v, 4.2); part(2.003, v * .22, 2.4); part(3.01, v * .06, 1.2); }
+      else if (lead === 'pluck') { part(1, v * .8, 2.4, 'triangle'); part(2, v * .18, 1.1); }
+      else if (lead === 'glass') { part(1, v * .9, 5); part(T ? 3 : 2.76, v * .09, 1.8); part(.5, v * .25, 3.5); }
       else { const o = part(1, v * 1.1, 3.2, 'sine', .35), lf = ac.createOscillator(), lg = ac.createGain(); lf.frequency.value = 4.6; lg.gain.value = f * .004; lf.connect(lg); lg.connect(o.frequency); lf.start(s); lf.stop(s + 3.3); part(2, v * .1, 2.2, 'sine', .4); }
       at += pick([1.5, 3, 3, 4.5, 6]);
     }
@@ -94,6 +134,16 @@ const Sound = (() => {
 
    
   let ctx = null, limiter, sfxBus, musBus, chain, started = false, nextBar = 0, step = 0, lastNote = 3, restUntil = 0, wind = null, slow = 0, wasGlide = false, endStep = -1, ends = -1;
+   
+  let piece = null, borderAt = -1e9, newSky = null, newAt = 0; const played = [];
+  const mus = () => { const at = findSky(); return at === 7 && S.seen && S.seen.summit ? WOUND : SKIES[at]; };
+  function endPiece(now, secs) { if (!piece) return; const p = piece; piece = null; p.log.end = now; for (const g of [p.pad.gain, p.lead.gain]) { const v = g.value; g.cancelScheduledValues(now); g.setValueAtTime(v, now); g.setTargetAtTime(0, now, secs / 4); } setTimeout(() => { p.pad.disconnect(); p.lead.disconnect(); }, (secs + 12) * 1000); }
+  function startPiece(sk, now) { const b = book(sk), k = oldest(b.tunes, b.i0), w = oldest(b.ways, b.i0); if (now - b.tunes[k].last < KEEP) return false; b.tunes[k].last = b.ways[w].last = now; const g = () => ctx.createGain(); piece = { sk, t: b.tunes[k], way: w, i: 0, pad: g(), lead: g(), low: 0 }; piece.pad.connect(chain.pad); piece.lead.connect(chain.lead);
+    piece.pad.gain.setValueAtTime(0, nextBar); piece.pad.gain.linearRampToValueAtTime(1, nextBar + 5); piece.lead.gain.setValueAtTime(0, nextBar); piece.lead.gain.linearRampToValueAtTime(1, nextBar + 14);  
+    piece.log = { at: now, sky: sk.name, tune: k, way: w, end: 0 }; played.push(piece.log); if (played.length > 200) played.shift(); return true; }
+   
+  function border(now) { if (!TUNES) return; const sk = mus(), was = piece ? piece.sk : borderSk; if (sk === was) { newSky = null; return; } if (newSky !== sk) { newSky = sk; newAt = now; return; } if (now - newAt < 4 || now - borderAt < 60 || endStep >= 0) return; borderAt = now; borderSk = sk; newSky = null; if (piece) { endPiece(now, 4); nextBar = restUntil = now + 1.2; } else restUntil = Math.min(restUntil, now + 6), nextBar = Math.max(now + 1.2, Math.min(nextBar, restUntil)); }
+  let borderSk = null, low = false, hushed = 0; const scene = () => !!(window.stage && stage.busy && stage.on && stage.on().some(k => k !== 'title' && k !== 'fall' && (stage.SCENES[k] || {}).w > 2));
   let hidden = false;  
   const st = () => (typeof S !== 'undefined' && S) ? S.settings : null;
   const vol = () => { const s = st(); return hidden || !s || s.sound === false ? 0 : s.vol === undefined ? VOL0 : s.vol; };
@@ -193,6 +243,7 @@ const Sound = (() => {
 
   const VOX = !!(window.HELD && window.HELD.voices);
   const KEYS = [[62, 1], [67, 1], [64, 0], [60, 1], [57, 0], [62, 0], [54, 0], [60, 1]];  
+  if (TUNES) KEYS.push([58, 1]);
   const keyNow = () => { const n = findSky(); return n === 7 && typeof S !== 'undefined' && S.seen && S.seen.summit ? [62, 1] : KEYS[n] || KEYS[0]; };
   const RANK = { v_small: 1, v_tool: 2, v_wings: 2, v_machine: 2, v_kit: 2, v_skye: 2, v_find: 2, v_step: 2, stage: 2, v_great: 3, project: 3, roadend: 4 };  
   const LASTS = { v_small: .55, v_tool: 1.3, v_wings: 1.5, v_machine: 1.4, v_kit: .7, v_skye: 1.45, v_find: 1, v_step: 1.5, stage: 1, v_great: 1.7, project: 2.2, roadend: 3.5 };  
@@ -291,10 +342,10 @@ const Sound = (() => {
   if (window.HELD && window.HELD.voices) ROADS.push('rayRun', 'reedChannel', 'salvageRoad', 'vineRoad');
   const roadEnds = () => { let n = 0; if (typeof S !== 'undefined' && S && S.stats) for (const k of ROADS) if (S.stats[k]) n++; return n; };
    
-  function hush(secs) { if (!ctx || !started || endStep >= 0) return; const now = ctx.currentTime; for (const g of [chain.pad.gain, chain.lead.gain]) { g.cancelScheduledValues(now); g.setTargetAtTime(0, now, .5); g.setTargetAtTime(1, now + secs, .4); } restUntil = now + secs; nextBar = now + secs; }
+  function hush(secs) { if (!ctx || !started || endStep >= 0) return; const now = ctx.currentTime; for (const g of [chain.pad.gain, chain.lead.gain]) { g.cancelScheduledValues(now); g.setTargetAtTime(0, now, .5); g.setTargetAtTime(1, now + secs, .4); } restUntil = now + secs; nextBar = now + secs; hushed = now + secs; low = false; }
    
   let finaleAt = -999;
-  function finale() { const now = ctx.currentTime; if (endStep >= 0 || now - finaleAt < 150) return; finaleAt = now; if (musVol() > 0) { hush(4.5); restUntil = 0; nextBar = now + 4.5; endStep = 0; } play('roadend', 1, 1); }
+  function finale() { const now = ctx.currentTime; if (endStep >= 0 || now - finaleAt < 150) return; finaleAt = now; if (musVol() > 0) { endPiece(now, 4); hush(4.5); restUntil = 0; nextBar = now + 4.5; endStep = 0; } play('roadend', 1, 1); }
    
   addEventListener('hc-moment', e => { try {
     if (!ctx || ctx.state !== 'running' || !started || vol() <= 0) return; const { id, phase } = e.detail || {};
@@ -405,13 +456,21 @@ const Sound = (() => {
       if (nextBar < now + .2) nextBar = now + .3;  
       if (now < restUntil) nextBar = restUntil; else {
         if (endStep >= 0) { nextBar += writeEnding(ctx, chain, nextBar, endStep++); chain.tone.frequency.setTargetAtTime(1900, now, 2); if (endStep >= ENDING.length) { endStep = -1; step = 0; restUntil = nextBar + 20; } return; }
+        if (TUNES) {
+        const night = nightAmt() > .5; if (!piece) { const sk = mus(); borderSk = sk; if (low || !startPiece(sk, now)) { restUntil = nextBar + 10; nextBar = restUntil; return; } }  
+        chain.tone.frequency.setTargetAtTime(night ? 850 : 1500, now, 4);
+        const p = piece; writeBar(ctx, p, nextBar, p.sk, p.i++, night, 0, p); nextBar += p.sk.bar; p.log.end = nextBar;
+        if (p.i >= FORM.length) { piece = null; restUntil = nextBar + 5 + rnd(60, 110); setTimeout(() => { p.pad.disconnect(); p.lead.disconnect(); }, (nextBar - now + 14) * 1000); }  
+        } else {
         const at = findSky(), sk = at === 7 && S.seen && S.seen.summit ? WOUND : SKIES[at], night = nightAmt() > .5;
         chain.tone.frequency.setTargetAtTime(night ? 850 : 1500, now, 4);
         lastNote = writeBar(ctx, chain, nextBar, sk, step++, night, lastNote); nextBar += sk.bar;
         if (step % 16 === 0) { restUntil = nextBar + rnd(18, 30); }  
+        }
       }
     }
     slow += dt; if (slow < .125) return; slow = 0;
+    border(now); if (TUNES && now >= hushed) { const b = endStep < 0 && now - finaleAt > 150 && scene(); if (b !== low) { low = b; for (const g of [chain.pad.gain, chain.lead.gain]) g.setTargetAtTime(b ? .3 : 1, now, b ? .7 : 1.5); } }  
     if (typeof hero !== 'undefined' && wind) {
       const pace = trueSpeed(now), air = pace < 0 ? (hero.grounded ? 0 : Math.min(1, Math.max(0, (hero.vel.length() - 5) / 22))) : Math.min(1, Math.max(0, (pace - 5) / 22)), fast = Math.min(1, Math.max(0, (pace - 27) / 16)), high = Math.min(1, Math.max(0, hero.pos.y / 300)), menu = state.play ? 1 : .5, still = 1 - .4 * nightAmt();  
       const sw = hero.airSwell || 0;   wind.g.gain.setTargetAtTime((.055 + high * .03 + air * .05 + sw * .045) * menu * still, now, .6); wind.lo.frequency.setTargetAtTime(480 + high * 260 + air * 500 + sw * 240, now, .5);
@@ -456,5 +515,5 @@ const Sound = (() => {
       return p;
     };
   }
-  return { at, under, on: ON, NEW, heard: lastAt, sortOut, log, get floor() { return floor; }, KEYS, RANK, windNow: () => wind ? wind.hg.gain.value : 0, SKIES, ENDING, ROADS, machine, machines, writeEnding, hush, get ending() { return endStep; }, play, findSky, writeBar, musicChain, applyVolume, get ctx() { return ctx; }, get sky() { return sky; }, get started() { return started; }, state: () => ({ ctx: ctx && ctx.state, started, sky, step, nextBar, vol: vol(), musVol: musVol() }) };
+  return { TUNES, WOUND, SIX, WAYS, musicChain, played, book, phrase, writeBar, at, under, on: ON, NEW, heard: lastAt, sortOut, log, get floor() { return floor; }, KEYS, RANK, windNow: () => wind ? wind.hg.gain.value : 0, SKIES, ENDING, ROADS, machine, machines, writeEnding, hush, get ending() { return endStep; }, play, findSky, writeBar, musicChain, applyVolume, get ctx() { return ctx; }, get sky() { return sky; }, get started() { return started; }, state: () => ({ ctx: ctx && ctx.state, started, sky, step, nextBar, vol: vol(), musVol: musVol() }) };
 })();

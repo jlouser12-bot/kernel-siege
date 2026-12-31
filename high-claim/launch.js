@@ -68,10 +68,11 @@ const launchers = (() => {
   const drums = () => S.drums || (S.drums = []);
   const winds = () => S.vents || (S.vents = []);  
    
+  const inRock = p => islands.some(i => { const y = p.y - i.y, dx = p.x - i.x, dz = p.z - i.z; return y < 1 && y > -i.R * .9 && dx * dx + dz * dz < Math.pow(i.outline(Math.atan2(dz, dx)) * (1.16 + .02 * y / i.R) + .5, 2); });  
   function trace(h, skip, each) { const p = V3(); let py = h.y;
     for (let t = .05; t < 9; t += .05) { at(h, t, p); const vy = h.vy - G * t; if (each) each(p, t);
       if (vy < 0) for (const d of drums()) if (d !== skip && Math.hypot(p.x - d.x, p.z - d.z) < PR && p.y <= d.y + TOP + .1 && py >= d.y + TOP - .4) return { t, p, drum: d };
-      const g = groundAt(p.x, p.z, p.y + 60); if (g > -1000 && p.y <= g) { if (vy < 0 && py >= g - .9) return { t, p: p.setY(g), ground: true }; if (g - p.y > 1.2) return { t, p, wall: true }; }
+      let g = groundAt(p.x, p.z, p.y + 60); if (g > p.y + 1.2 && !inRock(p)) g = groundAt(p.x, p.z, Math.max(p.y, py) + .9);   if (g > -1000 && p.y <= g) { if (vy < 0 && py >= g - .9) return { t, p: p.setY(g), ground: true }; if (g - p.y > 1.2) return { t, p, wall: true }; }
       if (p.y < h.y - 90) return { t, p, lost: true }; py = p.y; }
     return { t: 9, p, lost: true }; }
 
@@ -124,8 +125,8 @@ const launchers = (() => {
   const say = t => { if (hint.textContent !== t) hint.textContent = t; hint.style.display = t ? '' : 'none'; };
   const M4 = new T.Matrix4();
   function aimVent() {  
-    const d = aim.d, p = hero.pos, fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw), x = p.x + fx * 2.6 - fz * 1.6, z = p.z + fz * 2.6 + fx * 1.6, g = groundAt(x, z, p.y + 1.6), up = ST.ventLift; d.x = x; d.z = z; d.y = g > -1000 ? g : p.y;
-    const room = hero.grounded && g > -1000 && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 4);
+    const d = aim.d, p = hero.pos, fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw), up = ST.ventLift; let x = 0, z = 0, g = 0, room = false; const fits = () => hero.grounded && g > -1000 && !inPond(x, z) && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 4);
+    for (const [fw, sd] of [[2.6, 1.6], [2.6, 0], [1.3, 1.7], [2.6, -1.6], [.2, 1.8], [.2, -1.8], [2.6, 1.6]]) { x = p.x + fx * fw - fz * sd; z = p.z + fz * fw + fx * sd; g = groundAt(x, z, p.y + 1.6); if ((room = fits())) break; } d.x = x; d.z = z; d.y = g > -1000 ? g : p.y;
     aim.ok = room; ghostMat.opacity = room ? .5 : .2; ghostV.g.position.set(d.x, d.y, d.z); ghostV.g.visible = true; dotMesh.visible = cross.visible = false;
     ring.visible = beam.visible = room; if (room) { ring.position.set(d.x, d.y + up, d.z); ring.scale.setScalar(VENT.r / 1.1); beam.position.set(d.x, d.y + up / 2, d.z); beam.scale.set(1, up / 8, 1); }
     const K = state.pad ? ['A', 'B'] : ['Space', 'Q'], pay = aim.moved || canPay(VENT);
@@ -135,9 +136,9 @@ const launchers = (() => {
   function aimStep() { if (aim.kind === 'vent') return aimVent();
     const d = aim.d, p = hero.pos, fx = -Math.sin(state.camYaw), fz = -Math.cos(state.camYaw);  
     d.yaw = Math.atan2(fx, fz); { const pw = power(), rMax = pw * pw / G, rMin = rMax * Math.sin(2 * DRUM.tiltMax * RAD), want = lerp(rMin, rMax, clamp((state.camPitch + .45) / 1.1, 0, 1)); d.tilt = Math.round((90 - .5 * Math.asin(clamp(want / rMax, 0, 1)) / RAD) * 10) / 10; }  
-    let x = 0, z = 0, g = 0, room = false; const fits = () => hero.grounded && g > -1000 && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 3);
+    let x = 0, z = 0, g = 0, room = false; const fits = () => hero.grounded && g > -1000 && !inPond(x, z) && Math.abs(g - p.y) < 1.5 && [[.9, 0], [-.9, 0], [0, .9], [0, -.9]].every(o => Math.abs(groundAt(x + o[0], z + o[1], g + 1.5) - g) < .8) && !colliders.some(c => Math.hypot(c.x - x, c.z - z) < c.r + 1 && g < c.y1 && g > c.y0 - 2) && !drums().some(o => Math.hypot(o.x - x, o.z - z) < 3) && !winds().some(o => Math.hypot(o.x - x, o.z - z) < 3);
     for (const [fw, sd] of [[2.3, 1.5], [1.3, 1.5], [.2, 1.7], [-1, 1.6], [.2, -1.7], [-1.8, 0]]) { x = p.x + fx * fw - fz * sd; z = p.z + fz * fw + fx * sd; g = groundAt(x, z, p.y + 1.6); if ((room = fits())) break; } if (!room) { x = p.x + fx * 2.3 - fz * 1.5; z = p.z + fz * 2.3 + fx * 1.5; g = groundAt(x, z, p.y + 1.6); } d.x = x; d.z = z; d.y = g > -1000 ? g : p.y;
-    pose(ghost, d); ghost.g.visible = true;
+    { const c = n => Math.round(n * 100) / 100; d.x = c(d.x); d.y = c(d.y); d.z = c(d.z); d.yaw = Math.round(d.yaw * 1000) / 1000; } pose(ghost, d); ghost.g.visible = true;
     const land = room ? arcTrace(d, null) : null; aim.land = land; if (!room) nPts = 0;
     const high = !!land && (land.ground || land.drum) && land.p.y - d.y > DRUM.maxRise; aim.ok = room && !high; ghostMat.opacity = aim.ok ? .5 : .2; arcDraw(!(land && !high && (land.ground || land.drum)));
     ring.visible = !!land && !high && (land.ground || !!land.drum); cross.visible = !!land && !ring.visible; if (land) { const mk = ring.visible ? ring : cross, sc = Math.max(1, camera.position.distanceTo(land.p) / 14); mk.position.copy(land.p).y += .25; mk.scale.setScalar(sc); if (cross.visible) cross.quaternion.copy(camera.quaternion); beam.visible = ring.visible; beam.position.copy(land.p).y += 4 * sc; beam.scale.set(sc, sc, sc); } else beam.visible = false;
@@ -147,24 +148,24 @@ const launchers = (() => {
       : !pay ? `A drum takes ${costText()}. You do not have that yet.${sendHint()} ${K[1]}: cancel`
       : `${land.drum ? '✓ GOOD: lands on your other drum.' : land.ground ? '✓ GOOD LANDING, ' + Math.round(Math.hypot(land.p.x - d.x, land.p.z - d.z)) + ' m away. The ring is where you come down.' : land.wall ? '✕ MISS: this throw hits the rock face. Tilt it up.' : '✕ MISS: this throw lands nowhere. Look up or down to change the tilt.'} Tilt ${d.tilt}°.  ${K[0]}: ${aim.moved ? 'set it down' : 'build it here (' + costText() + ')'} · ${K[1]}: ${aim.moved ? 'take it apart' : 'cancel'}`);
   }
-  const endAim = () => { aim = null; ring.scale.setScalar(1); beam.scale.set(1, 1, 1); ghostV.g.visible = ghost.g.visible = dotMesh.visible = ring.visible = cross.visible = beam.visible = false; say(''); };
+  const endAim = () => { if (S) delete S.lifted; aim = null; ring.scale.setScalar(1); beam.scale.set(1, 1, 1); ghostV.g.visible = ghost.g.visible = dotMesh.visible = ring.visible = cross.visible = beam.visible = false; say(''); };
   function beginV() {  
     if (!ST.ventLift) return false; if (!hero.grounded) { toast('Stand on the ground to set a bellows down.'); return false; } if (winds().length >= VENT.max) { toast(`You have ${VENT.max} wind bellows standing. Lift one and take it apart first.`, 4000); return false; }
     aim = { kind: 'vent', d: { x: 0, y: 0, z: 0 }, moved: false }; sfx('ui');
     if (!S.seen.ventAim) { S.seen.ventAim = 1; Save.dirty = true; toast('Setting down a wind bellows. It stands a step in front of you, to your right; the tall marker shows how high its wind will carry you.', 9000); } return true; }
-  function liftV(d) { const i = winds().indexOf(d); if (i < 0 || aim) return; winds().splice(i, 1); aim = { kind: 'vent', d: { ...d }, moved: true }; sfx('pick'); }
+  function liftV(d) { const i = winds().indexOf(d); if (i < 0 || aim) return; winds().splice(i, 1); S.lifted = { vent: 1, d: { ...d } }; aim = { kind: 'vent', d: { ...d }, was: d, moved: true }; sfx('pick'); }
   function begin() {  
     if (!power()) return false; if (!hero.grounded) { toast('Stand on the ground to build a drum.'); return false; } if (drums().length >= DRUM.max) { toast(`You have ${DRUM.max} drums standing. Lift one and take it apart first.`, 4000); return false; }
     aim = { d: { x: 0, y: 0, z: 0, yaw: 0, tilt: 45 }, moved: false }; sfx('ui');
     if (!S.seen.drumAim) { S.seen.drumAim = 1; Save.dirty = true; toast('Building a drum. It turns with your view: look where you want to go, and look up or down to tilt it. The dotted line is the throw.', 9000); } return true; }
-  function lift(d) { const i = drums().indexOf(d); if (i < 0 || aim) return; drums().splice(i, 1); aim = { d: { ...d }, moved: true }; sfx('pick'); }
+  function lift(d) { const i = drums().indexOf(d); if (i < 0 || aim) return; drums().splice(i, 1); S.lifted = { d: { ...d } }; aim = { d: { ...d }, was: d, moved: true }; sfx('pick'); }
   function confirm() { if (!aim) return; if (!aim.ok) return sfx('ui', .6);
     if (aim.kind === 'vent') { if (!aim.moved) { if (!canPay(VENT)) { sfx('ui', .6); return toast(`A wind bellows takes ${costText(VENT)}.`); } for (const k in VENT.cost) take(k, VENT.cost[k]); S.stats.bellows = (S.stats.bellows || 0) + 1; }
       const d = aim.d, r = n => Math.round(n * 100) / 100; winds().push({ x: r(d.x), y: r(d.y), z: r(d.z) }); endAim(); sfx('drop'); Save.tick(true); UI.bump(); return; }
     if (!aim.moved) { if (!canPay()) { sfx('ui', .6); return toast(`A drum takes ${costText()}.`); } for (const k in DRUM.cost) take(k, DRUM.cost[k]); S.stats.drums = (S.stats.drums || 0) + 1; }
-    const d = aim.d, r = n => Math.round(n * 100) / 100; drums().push({ x: r(d.x), y: r(d.y), z: r(d.z), yaw: r(d.yaw), tilt: d.tilt }); endAim(); sfx('drop'); boing(1.2, .7); Save.tick(true); UI.bump(); }
+    const d = aim.d, r = n => Math.round(n * 100) / 100; drums().push({ x: r(d.x), y: r(d.y), z: r(d.z), yaw: d.yaw, tilt: d.tilt }); endAim(); sfx('drop'); boing(1.2, .7); Save.tick(true); UI.bump(); }
   function cancel() { if (!aim) return; const K = aim.kind === 'vent' ? VENT : DRUM; if (aim.moved) { for (const k in K.cost) give(S.pack, k, K.cost[k]); toast(`${K === VENT ? 'Bellows' : 'Drum'} taken apart: ${costText(K)} back in your pack.`); Save.tick(true); UI.bump(); } endAim(); sfx('pick', .8); }
-  const cancelQuiet = () => { if (aim && aim.moved) (aim.kind === 'vent' ? winds() : drums()).push(aim.d); endAim(); };  
+  const cancelQuiet = () => { if (aim && aim.moved) (aim.kind === 'vent' ? winds() : drums()).push(aim.was); endAim(); };  
   let pA = true, pB = true;
   function input() {  
     let a = keys.has('Space'), b = keys.has('KeyQ'); try { for (const g of navigator.getGamepads()) if (g?.connected && g.buttons.length >= 10) { a = a || g.buttons[0].pressed; b = b || g.buttons[1].pressed; } } catch (e) {}
@@ -180,6 +181,11 @@ const launchers = (() => {
    
   function start(d) { state.launch = { d, wind: BN ? BN.wait : .2, h: null, t: 0, flip: 0, n: 0 }; hero.vel.set(0, 0, 0); const b = built[drums().indexOf(d)]; if (BN) BN.hit(d, state.launch); else if (b) b.dipV = -3.2; sfx('drop', .8, .7);
     if (!S.seen.drum) { S.seen.drum = 1; Save.dirty = true; toast('Thrown! Hold jump as you hit a drum for a flip. Press jump in mid-air to open your wings and leave the throw.', 8000); } }
+   
+  const inPond = (x, z) => typeof POND !== 'undefined' && Math.hypot(x - POND.x, z - POND.z) < POND.r + .6 && Math.abs(hero.pos.y - main.y) < 12;
+  const near4 = (x, z, y, r) => [[r, 0], [-r, 0], [0, r], [0, -r]].map(([u, w]) => Math.abs(groundAt(x + u, z + w, y + 1.5) - y) < 1.2);
+  function rimHold(p, v) { const sp = Math.hypot(v.x, v.z) || 1, g = groundAt(p.x + v.x / sp * 1.7, p.z + v.z / sp * 1.7, p.y + 1.5); if (g < p.y - 1.4) v.set(0, 0, 0);
+    for (let i = 0; i < 5; i++) { const n = near4(p.x, p.z, p.y, .7), ux = n[0] - n[1], uz = n[2] - n[3]; if (n.every(Boolean) || !(ux || uz)) break; const x = p.x + ux * .2, z = p.z + uz * .2, y = groundAt(x, z, p.y + 1.2); if (Math.abs(y - p.y) > .5) break; p.set(x, y, z); v.set(0, 0, 0); } }
   let wasHeld = false, cool = null, showing = false;
   function fly(dt, held) {  
     const z = state.launch, p = hero.pos, v = hero.vel, pressed = held && !wasHeld; wasHeld = held; hero.grounded = false; hero.glide = 0; hero.wantGlide = false;
@@ -195,10 +201,10 @@ const launchers = (() => {
     if (z.t < e.t) return; hero.flipX = 0;
     if (e.drum && drums().includes(e.drum)) { const b = built[drums().indexOf(e.drum)]; if (b && !BN) b.dipV = -5; z.d = e.drum; z.wind = BN ? BN.chain : .09; if (BN) BN.hit(z.d, z); z.h = null; hero.squashV = -4; return; }  
     state.launch = null; airJumps = 0;
-    if (e.ground) { p.copy(e.p); v.set(h.vx * .35, 0, h.vz * .35); hero.grounded = true; hero.squashV = -5; sfx('drop', .7); cool = z.d; if ([[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) { safe.copy(p); lastCamp = p.clone(); } Save.dirty = true; }
+    if (e.ground) { p.copy(e.p); v.set(h.vx * .35, 0, h.vz * .35); rimHold(p, v); hero.grounded = true; hero.squashV = -5; sfx('drop', .7); cool = fixed.find(o => o !== z.d && Math.hypot(p.x - o.x, p.z - o.z) < PR + .6 && Math.abs(p.y - o.y) < 2) || z.d; if ([[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) { safe.copy(p); lastCamp = p.clone(); } Save.dirty = true; }
     else if (e.wall) v.set(-h.vx * .15, Math.min(v.y, 0), -h.vz * .15);  
   }
-  tick.push((t, dt) => { if (!S) return; sync(); syncV(); windStep(t); input(); if (aim) aimStep();
+  tick.push((t, dt) => { if (!S) return; if (S.lifted && !aim) { (S.lifted.vent ? winds() : drums()).push(S.lifted.d); delete S.lifted; Save.dirty = true; } sync(); syncV(); windStep(t); input(); if (aim) aimStep();
     built.forEach(b => { b.dipV += (-b.dip * 190 - b.dipV * 9) * dt; b.dip = clamp(b.dip + b.dipV * dt, -.42, .3); b.skin.position.y = TOP - HEAD + b.dip; const k = 1 + b.dip * .25; b.skin.scale.set(k, 1, k); });
     if (BN) BN.step(t, dt);
     if (showing && !aim && (state.launch || !state.play || state.panel || state.falling || state.zip || state.skiff)) { showing = false; arcIn.visible = arcOut.visible = ring.visible = cross.visible = beam.visible = false; }

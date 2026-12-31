@@ -17,6 +17,7 @@
  
 const News = (() => {
   const NEWS = [
+    [124, 'New water at home, a calmer camera, safer bounce drums and new music for every sky', 7],
     [123, 'Your first belt lays itself, outpost drills go down where you want them, a soft rumble', 6],
     [122, 'A goal step done gets a tick. Grass on bare islands. Wind rushes past in fast flight', 6],
     [121, 'Skye packs his own food. The game pauses if your controller falls asleep', 8],

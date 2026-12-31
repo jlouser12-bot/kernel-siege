@@ -110,7 +110,7 @@ const cargo = (() => {
     J.best = best; J.bc = bc; if (J.n >= 48) { job = null; if (best) J.then(best); } }
   const r2 = v => +v.toFixed(2);
   let goal = null, look2 = 0, rest = 0, off = 0;
-  const wrap = n => { const f = skiff[n]; skiff[n] = function (...a) { const b = S && S.barge; grp.position.y -= off; const k0 = b ? b.t.join() + b.mode : ''; const out = f.apply(this, a); grp.position.y += off; const c = S && S.barge; if (c && c.mode === 'out' && c.k === 0 && c.t.join() + c.mode !== k0) { goal = null; pick(c, Math.atan2(c.t[0] - hero.pos.x, c.t[2] - hero.pos.z), t => { c.t = t.map(r2); }); } return out; }; };
+  const wrap = n => { const f = skiff[n]; skiff[n] = function (...a) { const b = S && S.barge; grp.position.y -= off; const k0 = b ? b.t.join() + b.mode : ''; const out = f.apply(this, a); grp.position.y += off; const c = S && S.barge; if (c && c.mode === 'out' && c.k === 0 && c.t.join() + c.mode !== k0) { goal = null; pick(c, Math.atan2(c.t[0] - hero.pos.x, c.t[2] - hero.pos.z), t => { if (c.k > 0) { const q = grp.position; c.f = [q.x, q.y, q.z].map(r2); c.k = 0; } c.t = t.map(r2); }); } return out; }; };
   wrap('call'); wrap('request');
 
    
