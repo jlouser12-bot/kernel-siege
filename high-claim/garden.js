@@ -11,7 +11,7 @@
    Light on the picture: one small bed model and up to five small shared-geometry pieces per plot. */
 const GARDEN = {
   upgrades: [
-    { id: 'w_garden1', track: 'workshop', name: 'Rock garden', desc: 'A raised bed for the yard with three plots of dark grit. Press a piece of raw ore into a plot and it grows, slowly, into a knot of the same ore you can break open. It takes the finest raw ore in your pack. Ore from the far skies grows as well as copper does.', mats: { stone: 30, iron: 6, skyglass: 4 }, fx: { garden: 1 } },
+    { id: 'w_garden1', track: 'workshop', name: 'Rock garden', desc: 'A raised bed for the yard with three plots of dark grit. Press two pieces of raw ore into a plot and they grow, slowly, into a knot of the same ore you can break open. It takes the finest raw ore in your pack. Ore from the far skies grows as well as copper does.', mats: { stone: 30, iron: 6, skyglass: 4 }, fx: { garden: 1 } },
     { id: 'w_garden2', track: 'workshop', name: 'Second bed', desc: 'Three more plots, and richer grit in all six: everything grows a third faster.', mats: { steel: 8, stormsilver: 4, glacier: 2 }, needs: 'w_garden1', fx: { garden: 2 } },
   ], after: 'w_works',
   seed: 2,                 // pieces of ore a planting costs

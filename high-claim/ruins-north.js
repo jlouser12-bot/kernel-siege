@@ -97,7 +97,7 @@ const ruinN = (() => {
   Object.assign(L6.NAMES, { ruin21: 'The Winding stair. A wheel of brass leans out over the drop, and beside you stands a capstan with its bars still in.', ruin22: 'The Carousel.', ruin23: 'The Pendulum. The rod alone is longer than your cabin.', ruin24: 'The Escapement. Five pillars, tick and tock.', ruin25: 'The Gearfield.', ruin26: 'The Governor. Two brass balls hang on arms from a tall shaft.', ruin27: 'The Great Orrery. Three rings, each wider than a house, around a heart of brass. All of it stopped.', ruin28: 'A scrap of rock with a nest on it. The nest is made of wire.' });
 
   /* ---------- the frame ---------- */
-  { const [x, y, z] = L6.at(ruin2, 5.4, -6.4); L6.post(P, x, y, z, 7, () => done() ? 7 : taken() + (N().set ? 0 : 0), merge([TOR(.26, .05, 5, 14), move(TOR(.26, .05, 5, 14), 0, 0, 0, 1.5708), ICO(.09, 1)]));
+  { const [x, y, z] = L6.at(ruin2, 1.0, -7.4); L6.post(P, x, y, z, 7, () => done() ? 7 : taken() + (N().set ? 0 : 0), merge([TOR(.26, .05, 5, 14), move(TOR(.26, .05, 5, 14), 0, 0, 0, 1.5708), ICO(.09, 1)]));
     stations.push({ id: 'ruinpostN', name: 'North post', x, z, y, r: 1.7, hidden: () => !L6.open(), prompt: () => 'Read the north post', use: () => toast(done() ? 'Seven marks on the post. The Orrery turns, and the whole clockwork road with it.' : `North: the clockwork road. Six machines to wind and ride, each holding a brass planet, and at the end the Great Orrery that wants them back. Planets so far: ${taken()} of 6.`, 8000) }); }
   L6.mesh(P);
   tick.push((t, dt) => { if (!S || !L6.open()) return; now += dt; const d = done();

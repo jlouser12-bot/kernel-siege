@@ -17,6 +17,7 @@
 // The card is drawn once, with no movement: the console is most likely to drop the 3D picture just after a load.
 const News = (() => {
   const NEWS = [
+    [120, 'Every cable post shows where its line goes. Home lights up lamp by lamp at dusk', 8],
     [119, 'Bounce drums throw with more spring. The view no longer goes into walls or trees', 7],
     [118, 'Nights are easier on the eyes, and trees open up when they hide your ice.', 9],
     [117, 'Skye flies along with you. The merchant ship comes for what you sell. New sounds', 9],

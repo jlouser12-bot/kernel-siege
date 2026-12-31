@@ -33,7 +33,7 @@ function start() {
 }
 
 /* ---------- keyboard, mouse, touch ---------- */
-const menuKey = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'a', Space: 'a', KeyF: 'x', Escape: 'b', Backspace: 'b', KeyQ: 'lb', KeyR: 'rb', Tab: 'b' };
+const menuKey = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Enter: 'a', Space: 'a', KeyF: 'x', KeyX: 'x', Escape: 'b', Backspace: 'b', KeyQ: 'lb', KeyR: 'rb', Tab: 'b' };
 addEventListener('keydown', e => {
   if (e.keyCode >= 195 && e.keyCode <= 218) { sfx('wake'); if (e.keyCode === 195 && !state.play) start(); return; } // controller buttons arriving as keys: the gamepad code handles them, and the browser keeps its own shortcuts (such as holding Menu)
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();

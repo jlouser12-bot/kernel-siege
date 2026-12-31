@@ -35,6 +35,7 @@ function computeStats() {
 const nodes = [];
 const nodeGeo = {};
 function rockNodeGeo(type, seed) {
+  if (window.rockSkin) return rockSkin.boulder(type, seed); /* rockskin.js */
   // a lumpy boulder with seams of ore running right round it and nuggets of the ore standing proud along the seams
   const d = NODE_TYPES[type], g = rough(rough(new T.IcosahedronGeometry(1, 8), .34, 1.05, seed), .12, 3.1, seed + 4);
   const lo = C(d.base[0]), hi = C(d.base[1]), dark = C(d.base[0]).multiplyScalar(.62), vein = d.vein && C(d.vein), hot = vein && C(d.vein).lerp(C('#ffffff'), .35), u = V3();
@@ -152,7 +153,7 @@ const FORM = (() => {
     iron_ore: () => move(new T.BoxGeometry(.36, .08, .24), 0, 0, 0, 0, .3, .12),            // a flat plate
     storm_ore: () => move(new T.ConeGeometry(.15, .36, 3), 0, .03, 0, 0, .4, .25),          // a three-sided spike
     brass_ore: () => move(new T.TorusGeometry(.13, .05, 6, 14), 0, 0, 0, -.25, .5, 0),       // a ring
-    ember: () => move(new T.OctahedronGeometry(.19, 0), 0, 0, 0, 0, .4, 0, .8, 1.25, .8),   // a diamond
+    ember: () => merge([...[1, -1].map(s => move(new T.ConeGeometry(.15, .2, 4), 0, s * .15, 0, s < 0 ? Math.PI : 0, .4, 0)), move(new T.CylinderGeometry(.06, .06, .12, 4), 0, 0, 0, 0, .4, 0)]), // a diamond split across the middle, held by its core
     skyglass: () => move(new T.ConeGeometry(.1, .42, 6), 0, .04, 0, 0, 0, .2),              // a tall shard
     sunstone: () => new T.DodecahedronGeometry(.17, 0),                                    // a cut gem
     heart: () => up(ext([[-.02, .2], [.1, .2], [.02, .04], [.11, .04], [-.07, -.2], [-.01, -.03], [-.1, -.03]], .08), -.2), // a lightning bolt
@@ -160,7 +161,9 @@ const FORM = (() => {
     salt: () => merge([move(new T.BoxGeometry(.17, .17, .17), -.06, -.06, 0), move(new T.BoxGeometry(.13, .13, .13), .09, -.08, .02, 0, .5, 0), move(new T.BoxGeometry(.12, .12, .12), .01, .08, 0, 0, .3, 0)]), // three stacked cubes
     aurora: () => move(new T.TorusGeometry(.15, .045, 5, 10, 3.6), 0, 0, 0, 0, 0, .9), // an open crescent
     pearl: () => merge([new T.SphereGeometry(.13, 10, 7), move(new T.TorusGeometry(.15, .025, 4, 12), 0, -.02, 0, Math.PI / 2, 0, 0)]), // a ball in a ring
-    star_iron: () => move(new T.TetrahedronGeometry(.21, 0), 0, 0, 0, .6, .3, 0),          // a four-cornered pyramid
+    star_iron: () => { const g = merge([[0, 0, 0], [Math.PI, 0, 0], [0, 0, 1.5708], [0, 0, -1.5708], [1.5708, 0, 0], [-1.5708, 0, 0]].map(r => new T.ConeGeometry(.075, .22, 4).translate(0, .11, 0).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...r))))); return move(g, 0, 0, 0, .35, .3, .4); }, // a jack: six points, the star in the rock
+    gear: () => { const s = new T.Shape(Array.from({ length: 32 }, (_, i) => { const a = i / 32 * 6.283, r = i % 4 < 2 ? .2 : .145; return new T.Vector2(Math.cos(a) * r, Math.sin(a) * r); })); s.holes.push(new T.Path(ngon(8, .06).reverse().map(p => new T.Vector2(p[0], p[1])))); const e = new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); e.translate(0, 0, -.04); return move(e, 0, 0, 0, -.25, .5, 0); }, // a toothed wheel
+    relic: () => merge([move(new T.LatheGeometry([[0, -.18], [.08, -.18], [.13, -.06], [.12, .03], [.05, .1], [.05, .14], [.1, .19]].map(p => new T.Vector2(p[0], p[1])), 9), 0, 0, 0), ...[-1, 1].map(k => move(new T.TorusGeometry(.06, .018, 4, 8), k * .12, .07, 0))]), // a little jar with two handles
     glowsilk: () => merge([move(new T.SphereGeometry(.1, 8, 6), 0, 0, 0, 0, 0, 0, 1, 2.1, 1), move(new T.TorusGeometry(.09, .02, 4, 10), 0, .06, 0, 1.5708), move(new T.TorusGeometry(.09, .02, 4, 10), 0, -.06, 0, 1.5708)]), // a spindle wound with thread
     lampcap: () => { const cap = new T.SphereGeometry(.15, 8, 5, 0, 6.283, 0, 1.75); cap.scale(1, .7, 1); return merge([move(cap, 0, .02, 0), move(new T.CylinderGeometry(.035, .045, .2, 5), 0, -.08, 0)]); }, // a little mushroom
     lodestone: () => merge([move(new T.TorusGeometry(.13, .05, 5, 10, 3.6), 0, 0, 0, 0, 0, -.25), move(new T.BoxGeometry(.11, .07, .11), .12, -.07, 0), move(new T.BoxGeometry(.11, .07, .11), -.14, .02, 0)]), // a horseshoe with two square feet
@@ -171,14 +174,14 @@ const FORM = (() => {
     // bars: each metal is cast in its own mould
     copper: () => up(ext([[-.085, 0], [.085, 0], [.055, .12], [-.055, .12]], .34), -.065),                        // the classic sloped ingot
     tin: () => new T.BoxGeometry(.27, .07, .27),                                                              // a flat square plate
-    bronze: () => up(ext(ngon(6, .095, 0), .34), -.065),                                                       // a six-sided bar
+    bronze: () => merge([up(ext([[-.095, 0], [.095, 0], [.07, .11], [-.07, .11]], .36), -.065), move(new T.CylinderGeometry(.07, .082, .05, 12), 0, .068, 0)]), // a cast bar with a round boss raised in the middle
     iron: () => merge([new T.BoxGeometry(.34, .11, .19), move(new T.BoxGeometry(.05, .03, .19), -.09, .07, 0), move(new T.BoxGeometry(.05, .03, .19), .09, .07, 0)]), // a brick with two bands
     steel: () => up(ext([[-.09, 0], [.09, 0], [.09, .035], [.025, .035], [.025, .105], [.09, .105], [.09, .14], [-.09, .14], [-.09, .105], [-.025, .105], [-.025, .035], [-.09, .035]], .34), -.07), // a girder
-    stormsilver: () => up(ext([[-.1, 0], [.1, 0], [0, .16]], .34), -.065),                                     // a three-sided bar
-    cloudsteel: () => move(new T.CylinderGeometry(.075, .075, .34, 14), 0, .01, 0, 0, 0, 1.57),                  // a round rod
+    stormsilver: () => { const e = ext([[-.18, 0], [.18, 0], [.17, .04], [.1, .05], [.09, .09], [.02, .1], [.01, .145], [-.17, .145]], .17); e.rotateY(-Math.PI / 2); return up(e, -.065); }, // a cast bar, one end cut down in steps
+    cloudsteel: () => flat([1, -1].flatMap(s => [0, 1, 2].flatMap(i => [0, 1, 2, 3, 4].map(j => { const a = Math.PI * (j + .5) / 5; return [s * (.12 - i * .12 + Math.cos(a) * .068), s * (.055 + Math.sin(a) * .06)]; })))), // a cast bar with soft scalloped sides, like a cloud
     starmetal: () => flat(ngon(5, .19, .31, .085)),                                                            // a star
-    sunbrass: () => { const s = new T.Shape(ngon(20, .18).map(p => new T.Vector2(p[0], p[1]))); s.holes.push(new T.Path(ngon(14, .075).reverse().map(p => new T.Vector2(p[0], p[1])))); const e = new T.ExtrudeGeometry(s, { depth: .09, bevelEnabled: false }); e.translate(0, 0, -.045); e.rotateX(-.25); e.rotateY(.5); return e; }, // a ring coin
-    embersteel: () => flat([[0, .2], [.13, 0], [0, -.2], [-.13, 0]]),                                           // a diamond plate
+    sunbrass: () => { const s = new T.Shape(ngon(10, .22, 0, .15).map(p => new T.Vector2(p[0], p[1]))); s.holes.push(new T.Path(ngon(14, .075).reverse().map(p => new T.Vector2(p[0], p[1])))); const e = new T.ExtrudeGeometry(s, { depth: .09, bevelEnabled: false }); e.translate(0, 0, -.045); e.rotateX(-.25); e.rotateY(.5); return e; }, // a ring with ten rays
+    embersteel: () => merge([flat([[0, .22], [.15, 0], [0, -.22], [-.15, 0]]), move(new T.ConeGeometry(.13, .17, 4), 0, .125, 0)]), // a diamond plate with a peak on it
   };
 })();
 for (const id in ITEMS) {
@@ -298,7 +301,7 @@ const zip = { group: new T.Group(), A: V3(), B: V3(), stat: 'zip' }, cables = [z
   smelterFire = new T.Mesh(paint(ICO(.3, 1), C('#ff8a2c'), .9), MAT.prop); smelterFire.position.set(x + Math.sin(a0) * .55, sm.position.y + .45, z + Math.cos(a0) * .55); scene.add(smelterFire);
   smelterGlow.position.copy(smelterFire.position).add(V3(Math.sin(a0) * .6, .4, Math.cos(a0) * .6)); scene.add(smelterGlow);
   smelterFix = place([rbox(.9, .06, .5, 0, 1.2, 1.12, wood('#8d583f'), 0, .5), rbox(.9, .06, .5, 0, 1.1, 1.15, wood('#a56a48'), 0, -.4), cylp(.2, .2, .04, .7, 1.9, .8, C('#3b7f86'), 6)], x, z, -.9 + a0 + .9);
-  stations.push({ id: 'smelter', name: 'Smelter', x: x + Math.sin(a0) * 1.3, z: z + Math.cos(a0) * 1.3, r: 2.4, prompt: () => ST.smelter ? 'Use the smelter' : 'The smelter is cold. Relight it at the workbench', use: () => ST.smelter ? UI.open('smelter') : toast('Relight the smelter at the workbench first: 6 stone and 8 coin.') });
+  stations.push({ id: 'smelter', name: 'Smelter', x: x + Math.sin(a0) * 1.3, z: z + Math.cos(a0) * 1.3, r: 2.4, prompt: () => ST.smelter ? 'Use the smelter' : 'The smelter is cold. Relight it at the workbench', use: () => ST.smelter ? UI.open('smelter') : toast('Relight the smelter at the workbench first: 6 stone.') });
 
   // cables: the hilltop zipline to the spire, then the lines up through the canyon reefs (each appears when built)
   const post = (isl, lx, lz) => { const q = V3(isl.x + lx, 0, isl.z + lz); q.y = isl.y + isl.local(lx, lz) + 3.2; return q; };
@@ -624,8 +627,8 @@ const drone = (() => {
   { const [x, y, z] = at(crest4, -1.5, -2.5); P.push(paint(move(new T.BoxGeometry(1.9, 1.3, 1.6), x, y + .65, z, 0, .5, 0), wood), paint(move(new T.ConeGeometry(1.55, 1, 4), x, y + 1.8, z, 0, .5 + Math.PI / 4, 0), C('#6d4440')), paint(move(new T.BoxGeometry(.5, .8, .06), x + .72, y + .4, z + .42, 0, .5, 0), C('#3d3346')), paint(move(ICO(.12, 1), x + 1.0, y + 1.25, z + .62), C('#ffd27a'), 1.4)); colliders.push({ x, z, r: 1.2, y0: y - 1, y1: y + 2.4 });
     stations.push({ id: 'find4', name: 'The keeper\'s hut', x: x + 1.3, z: z + .9, y, r: 2, hidden: () => !open(), prompt: () => S.seen.find4 ? 'Look in the hut again' : 'Look inside the hut', use: () => { if (S.seen.find4) { toast('A cot, a kettle, a shelf of dried caps. Somebody tended these lights for years.', 4500); sfx('clink'); return; } S.seen.find4 = 1; give(S.stock, 'sunstone', 3); give(S.stock, 'steel', 6); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('Under the cot: a keeper\'s strongbox. 3 sunstone and 6 steel bars, sent home to your stockpile.', 8000); } }); }
   // crest5, Starfall: a crater ringed with thrown rock, the fallen star still warm in the middle
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = 3.3 + (i % 2) * .5, [x, y, z] = at(crest5, Math.cos(a) * r, Math.sin(a) * r), s = .5 + (i % 3) * .22; P.push(paint(move(rough(ICO(s, 1), .25, 2.2, 90 + i), x, y + s * .35, z), (v, c) => c.copy(dark).lerp(C('#4b5068'), clamp((v.y - y) / s)))); colliders.push({ x, z, r: s * .8, y0: y - 1, y1: y + s }); }
-  { const [x, y, z] = at(crest5, 0, 0); P.push(paint(move(rough(ICO(1.15, 2), .2, 2, 77), x, y + .55, z), (v, c) => { const k = clamp(Math.sin(v.x * 5 + v.z * 3) * Math.sin(v.y * 6 + v.x * 2) * 2.2); c.copy(dark).lerp(C('#ffb347'), k * k); }, .9)); colliders.push({ x, z, r: 1.15, y0: y - 1, y1: y + 1.7 });
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, r = 3.3 + (i % 2) * .5, [x, y, z] = at(crest5, Math.cos(a) * r, Math.sin(a) * r), s = .5 + (i % 3) * .22; P.push(window.rockSkin ? rockSkin.thrown(s, i, x, y + s * .35, z) : paint(move(rough(ICO(s, 1), .25, 2.2, 90 + i), x, y + s * .35, z), (v, c) => c.copy(dark).lerp(C('#4b5068'), clamp((v.y - y) / s)))); colliders.push({ x, z, r: s * .8, y0: y - 1, y1: y + s }); }
+  { const [x, y, z] = at(crest5, 0, 0); P.push(window.rockSkin ? rockSkin.fallen(x, y + .55, z) : paint(move(rough(ICO(1.15, 2), .2, 2, 77), x, y + .55, z), (v, c) => { const k = clamp(Math.sin(v.x * 5 + v.z * 3) * Math.sin(v.y * 6 + v.x * 2) * 2.2); c.copy(dark).lerp(C('#ffb347'), k * k); }, .9)); colliders.push({ x, z, r: 1.15, y0: y - 1, y1: y + 1.7 });
     stations.push({ id: 'find5', name: 'The fallen star', x, z, y, r: 2.6, hidden: () => !open(), prompt: () => S.seen.find5 ? 'Lay a hand on the fallen star' : 'Chip a piece off the fallen star', use: () => { if (S.seen.find5) { toast('Still warm, after however long. It hums the same note as the chimes to the west.', 4500); sfx('clink'); return; } S.seen.find5 = 1; give(S.stock, 'star_iron', 6); give(S.stock, 'heart', 2); Save.tick('big'); sfx('fanfare'); UI.bump(); toast('A slab splits off clean: 6 star iron and 2 storm crystals from its core, sent home to your stockpile.', 8000); } }); }
   const m = new T.Mesh(merge(P), MAT.prop); m.castShadow = true; grp.add(m);
   tick.push(() => { grp.visible = open(); if (!S || !state.play || !hero.grounded) return; for (const [k, isl] of [['c3', crest3], ['c4', crest4], ['c5', crest5]]) if (!S.seen[k] && Math.hypot(hero.pos.x - isl.x, hero.pos.z - isl.z) < isl.R && Math.abs(hero.pos.y - isl.y) < 8) { S.seen[k] = 1; Save.dirty = true; toast(k === 'c3' ? 'The Chime reach. The stones are singing.' : k === 'c4' ? 'The Lantern shelf. Somebody grew these.' : 'Starfall. Something hit this island hard, once.', 6000); } }); }
