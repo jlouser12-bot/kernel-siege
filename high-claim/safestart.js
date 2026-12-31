@@ -3,6 +3,7 @@
 
 
 
+window.Preview = { get: () => '', forget() {} };  
 window.BESTX = 0;  
 const SafeStart = (() => {
   const CORE = ['safestart', 'three', 'core', 'world', 'hero', 'post', 'data', 'frost-data', 'save', 'game', 'ui', 'main'], ROUNDS = 5;

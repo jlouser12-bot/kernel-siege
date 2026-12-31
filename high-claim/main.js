@@ -156,7 +156,7 @@ function step(dt, pad, mining) {
     if (g2 > p.y + .35 && g2 < p.y + 2.4) { v.y = 7.6; v.x = fx * 3; v.z = fz * 3; hero.squashV = 3; if (!state.climbed || now - state.climbed > .6) sfx('pick', .5); state.climbed = now; } }
   const ox = p.x, oz = p.z; p.x += v.x * dt; p.z += v.z * dt;
   for (const c of colliders) { const dx = p.x - c.x, dzz = p.z - c.z, r = c.r + .3, d = Math.hypot(dx, dzz); if (d < r && p.y < c.y1 && p.y > c.y0 - 1) { const f = r / Math.max(d, .001); p.x = c.x + dx * f; p.z = c.z + dzz * f; } }
-  if (hero.grounded) { const g = groundAt(p.x, p.z, p.y + 1.2); const run2 = Math.hypot(p.x - ox, p.z - oz); if (g > p.y + .02 && (g - p.y) / Math.max(run2, .004) > 2.1
+  if (hero.grounded) { const g = groundAt(p.x, p.z, p.y + 1.2); const run2 = Math.hypot(p.x - ox, p.z - oz); if (g > p.y + .02 && (g - p.y) / Math.max(run2, .004) > 2.1 && !lipStep(g, ox, oz, dt)
       && !(run2 > .003 && g - p.y < .36 && !(window.HELD && HELD.lowstep === 0) && Math.abs(groundAt(p.x + (p.x - ox) / run2 * .3, p.z + (p.z - oz) / run2 * .3, p.y + 1.2) - g) < .12)  ) { p.x = ox; p.z = oz; v.x *= .5; v.z *= .5; } } else { const g = groundAt(p.x, p.z, p.y + 3); if (g > p.y + .55 && groundAt(ox, oz, p.y + 3) <= p.y + .55) { p.x = ox; p.z = oz; v.x = v.z = 0; } }
   if (!hero.grounded && !(state.climbed && performance.now() / 1000 - state.climbed < .5) ) for (let gU = groundAt(p.x, p.z, p.y + .6), q = 0, i; i = islands[q]; q++) { const dx = p.x - i.x, dzz = p.z - i.z, r = Math.hypot(dx, dzz), o = i.R * 1.35; if (r > o || gU > (ROCK && i.depth && i.at(p.x, p.z) > -1e3 ? i.y - Math.max(i.depth, i.R * .9) - 1 : -1e3)   || p.y > i.y + 1 || p.y < i.y - (ROCK ? Math.max(i.R * .9, i.depth || 0) : i.R * .9)) continue; const lim = p.y < i.y - i.R * .9 ? 0 : i.outline(Math.atan2(dzz, dx)) * (1.16 + .02 * (p.y - i.y) / i.R) + .5; if (r < lim) { const q = Math.min(lim - r, 9 * dt) / Math.max(r, .01); p.x += dx * q; p.z += dzz * q; } if (ROCK && i.depth && r > .5 && i.at(p.x, p.z) > -1e3  ) {   const k = clamp(Math.pow(clamp((i.y - .6 - p.y) / (i.depth * .85 + 1.5)), .87)), body = i.outline(Math.atan2(dzz, dx)) * Math.pow(1 - k, .72) * .98 + .35, nx = dx / r, nz = dzz / r, r2 = Math.hypot(p.x - i.x, p.z - i.z); if (r2 < body) { const out = Math.min(body - r2, 45 * dt); p.x += nx * out; p.z += nz * out; const vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= vn * nx; v.z -= vn * nz; } } } }  
   p.y += v.y * dt; const g = groundAt(p.x, p.z, p.y + (hero.grounded ? .75 : Math.max(.6, .05 - v.y * dt)));  
@@ -171,6 +171,9 @@ function step(dt, pad, mining) {
 }
 
 const ROCK = window.HELD && HELD.solidrock;
+ 
+const lipAt = { x: 0, z: 0, t: 0 };
+function lipStep(g, ox, oz, dt) { const p = hero.pos, v = hero.vel, L = Math.hypot(v.x, v.z), up = g - p.y; if (window.HELD && HELD.liplet === 0) return false; if (Math.abs(ox - lipAt.x) + Math.abs(oz - lipAt.z) < .06) lipAt.t += dt; else { lipAt.x = ox; lipAt.z = oz; lipAt.t = 0; } const held = lipAt.t > .3;   if (up > (held ? .73 : .6) || L < .02) return false; for (const d of [.3, .6]) { const h = groundAt(ox + v.x / L * d, oz + v.z / L * d, p.y + 1.2); if (h < -1e3 || h > p.y + (held ? 1.05 : .8)) return false; } hero.lag = Math.min(.8, (hero.lag || 0) + up); return true; }
  
 const look = V3(5, 3, 18), want = V3(), aim = V3(), cA = V3(), sv2 = V3();
 let camD = 6.2; const CC = window.HELD && HELD.calmcam ? { v: 0, lift: 0, dv: 0, k: 0, zip: false, p: V3(), a: V3(), at: V3() } : null;  

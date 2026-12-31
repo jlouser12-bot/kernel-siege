@@ -78,7 +78,7 @@ const gems = (() => {
     place(wheel, GEMS.yard, .8, null); place(box, GEMS.yard.map(([a, b]) => [a + 4, b + 2]), 1.2, wheel);
     GW.position.set(wheel.x, wheel.y, wheel.z); GW.rotation.y = wheel.yaw; GC.position.set(box.x, box.y, box.z); GC.rotation.y = box.yaw;
     inst = new T.InstancedMesh(gemGeo, new T.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), COLS * ROWS); inst.count = 0; inst.frustumCulled = false; GC.add(inst);
-    cols.push({ x: wheel.x, z: wheel.z, r: .7, top: wheel.y + 1.3 }, { x: box.x, z: box.z, r: .9, top: box.y + 2.1 });
+    cols.push({ x: wheel.x, z: wheel.z, r: .7, top: wheel.y + 1.3, y0: wheel.y - 1, y1: wheel.y + 1.3 }, { x: box.x, z: box.z, r: .9, top: box.y + 2.1, y0: box.y - 1, y1: box.y + 2.1 });
     stations.push({ id: 'gemwheel', name: 'Gem wheel', x: wheel.x + Math.sin(wheel.yaw) * .9, z: wheel.z + Math.cos(wheel.yaw) * .9, y: wheel.y, r: 1.7, hidden: () => !on(),
       prompt: () => { if (cut) return cut.done ? 'Gem wheel' : 'Cut the facet'; const it = pick(); if (it) { const o = store()[it]; return `Cut ${/^[aeiou]/i.test(ITEMS[it].name) ? 'an' : 'a'} ${ITEMS[it].name.toLowerCase()} gem (${GEMS.need} pieces)${o ? `, to better the ${CUT[o]} one` : ''}`; } const [n, f] = count(); return f >= kinds.length ? 'Gem wheel: every kind is cut flawless' : `Gem wheel: it takes ${GEMS.need} pieces of one ore`; },
       use: () => { if (cut) return press(); if (pick()) return begin(); const [n, f] = count(); toast(f >= kinds.length ? 'Every kind you can find is in the case, flawless.' : `The wheel takes ${GEMS.need} pieces of one kind of ore, from your pack or the stockpile. ${n} of ${kinds.length} kinds are in the case.`, 5500); } });
