@@ -1,0 +1,11 @@
+const errs=[];addEventListener('error',e=>errs.push(String(e.message).slice(0,200)+' '+String(e.filename).split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>errs.push('rej '+String(e.reason).slice(0,150)));
+tap(0);run(.3);tap(0);run(2);if(state.panel)UI.close();setLevel(0,1);let sd=+(window.SEED||1)*7919;const R=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff};
+const sx=s=>s.x??s.pos?.x??s.pos?.[0]??1e9,sz=s=>s.z??s.pos?.z??s.pos?.[2]??1e9;const keys=Object.keys(ISLES).filter(k=>/^(main|spire|frost|crest|shoal|wreck|ruin1|north|reef|ember1)/.test(k));const own0=JSON.stringify(S.up),n={act:0,isl:0,used:0,menus:0,ride:0,bad:0},t0=performance.now();let T=0,worst=0,wk='';const modes={};const kinds=[0,1,2,3,4,5,6,7,12,13,14,15];
+const lim=(+(window.SECS||85))*1000;const start={...S.stock};
+while(performance.now()-t0<lim){const k=keys[Math.floor(R()*keys.length)],I=ISLES[k];if(!I)continue;const x=(I.x??I.pos[0])+R()*4-2,z=(I.z??I.pos[2])+R()*4-2,y=I.y??I.pos[1];const gy=groundAt(x,z,y+14);if(!(gy>-900))continue;
+ if(state.panel)UI.close();hero.pos.set(x,gy+.02,z);hero.vel.set(0,0,0);hero.grounded=true;look.copy(hero.pos);n.isl++;
+ for(let a=0;a<14;a++){n.act++;const r=R();pad.axes[0]=R()*2-1;pad.axes[1]=R()*2-1;pad.axes[2]=(R()-.5);if(r<.18){const s=stations.filter(s=>Math.hypot(sx(s)-hero.pos.x,sz(s)-hero.pos.z)<40).sort(()=>R()-.5)[0];if(s){hero.pos.set(sx(s),(s.y??s.pos?.y??s.pos?.[1]??hero.pos.y)+.05,sz(s));run(.2);tap(2);n.used++}}else{const b=kinds[Math.floor(R()*kinds.length)];B(b,1);const s=performance.now();run(R()*.6);B(b,0)}
+  const s=performance.now();run(.3+R()*1.2);T+=1;if(state.panel){n.menus++;const m=state.panel;run(.2);if(R()<.7)UI.close()}
+  const md=S.griffin&&griffin.mode||'';modes[md]=(modes[md]||0)+1;if(![hero.pos.x,hero.pos.y,hero.pos.z,camera.position.x,camera.position.y,hero.root?hero.root.position.y:0].every(Number.isFinite)){n.bad++;errs.push('NaN on '+k);break}
+  if(a%5===0)renderFrame()}}
+pad.axes.fill(0);const lost=Object.keys(JSON.parse(own0)).filter(k=>JSON.parse(own0)[k]>(S.up[k]||0));let neg=Object.keys(S.stock).filter(k=>!(S.stock[k]>=0));return{errs:[...new Set(errs)].slice(0,8),nerr:errs.length,n,modes,lost,neg,min:+(state.t/60).toFixed(1)};
