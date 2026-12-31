@@ -21,7 +21,7 @@ if (window.SH) SH.raft = (() => {
   const raft = new T.Mesh(raftG, mat); raft.castShadow = true; raft.visible = false; SH.grp.add(raft); SH.follow(raft, raft.position, 260);
   const deck = L6.deck({ x: 0, y: -99, z: 0, r: RR - .15, on: false }), vel = V3(), home = V3(), tmp = V3(); let yawR = 0, call = null, told = 0, now = 0;
   // where the raft lies off an island: just outside its rim, on the side facing a place
-  const berth = (isl, tx, tz) => { const p = SH.rim(isl, tx, tz, .6), d = Math.hypot(tx - isl.x, tz - isl.z); p.x += (tx - isl.x) / d * (RR + .7); p.z += (tz - isl.z) / d * (RR + .7); return p; };
+  const berth = (isl, tx, tz) => { const p = SH.rim(isl, tx, tz, .6), d = Math.hypot(tx - isl.x, tz - isl.z); p.x += (tx - isl.x) / d * (RR - .3); p.z += (tz - isl.z) / d * (RR - .3); return p; };
   home.copy(berth(hub, I[1].x, I[1].z));
   // the nearest island's rim, and how far outside it a point is
   const shore = (x, z, out) => { let best = null, be = 1e9; for (const i of SH.mine) { const dx = x - i.x, dz = z - i.z, d = Math.hypot(dx, dz); if (d > i.R + 12) continue; const e = d - i.outline(Math.atan2(dz, dx)); if (e < be) { be = e; best = i; out.set(dx / (d || 1), 0, dz / (d || 1)); } } return best ? { isl: best, e: be } : null; };
@@ -61,7 +61,8 @@ if (window.SH) SH.raft = (() => {
         const wx = deck.x - whirl.x, wz = deck.z - whirl.z, wd = Math.hypot(wx, wz); if (wd < whirl.r && wd > .5) { const k = (1 - wd / whirl.r) * 3.2; vel.x += (-wz / wd * 1.0 - wx / wd * .45) * k * dt; vel.z += (wx / wd * 1.0 - wz / wd * .45) * k * dt; } }
       let nx = deck.x + vel.x * dt, nz = deck.z + vel.z * dt;
       // it cannot climb an island or a stack: it slides along them
-      const sh = shore(nx, nz, tmp); if (sh && sh.e < RR + .45) { const push = RR + .45 - sh.e; nx += tmp.x * push; nz += tmp.z * push; const vn = vel.x * tmp.x + vel.z * tmp.z; if (vn < 0) { vel.x -= tmp.x * vn; vel.z -= tmp.z * vn; } }
+      const sh = shore(nx, nz, tmp); if (sh && sh.e < RR - .9) { const push = RR - .9 - sh.e;   // it rides up over the soft lip of the rim: with its edge outside the lip he stood in the dip, a metre too low to step aboard
+        nx += tmp.x * push; nz += tmp.z * push; const vn = vel.x * tmp.x + vel.z * tmp.z; if (vn < 0) { vel.x -= tmp.x * vn; vel.z -= tmp.z * vn; } }
       for (const L of legs) for (const s of L.stacks) { const dx = nx - s.x, dz = nz - s.z, d = Math.hypot(dx, dz); if (d < s.r + RR) { nx = s.x + dx / d * (s.r + RR); nz = s.z + dz / d * (s.r + RR); const vn = (vel.x * dx + vel.z * dz) / d; if (vn < 0) { vel.x -= dx / d * vn * 1.4; vel.z -= dz / d * vn * 1.4; sfx('drop', .6, .4); } } }
       if (!SH.inZone(nx, nz)) { nx = deck.x; nz = deck.z; vel.set(0, 0, 0); }
       // gates: crossing the line between a pair of buoys, either way, lights the pair
@@ -70,9 +71,10 @@ if (window.SH) SH.raft = (() => {
       place(nx, nz); if (on || call) { sv.x = +nx.toFixed(1); sv.z = +nz.toFixed(1); if (on) Save.dirty = true; }
     }
     // height: on the cloud out in the channel, drawn up level with the rim close in to an island
-    const sh = shore(deck.x, deck.z, tmp), sy = SH.sea(deck.x, deck.z) + .3, y = sh && sh.e < 8 ? lerp(rimY(sh.isl, tmp.x, tmp.z) - .12, sy, smooth01((sh.e - RR - .5) / 4.5)) : sy; deck.y = deck.y < -90 ? y : lerp(deck.y, y, 1 - Math.exp(-8 * dt));
+    const sh = shore(deck.x, deck.z, tmp), sy = SH.sea(deck.x, deck.z) + .3, y = sh && sh.e < 8 ? lerp(rimY(sh.isl, tmp.x, tmp.z) - .12, sy, smooth01((sh.e - RR + .8) / 5)) : sy; deck.y = deck.y < -90 ? y : lerp(deck.y, y, 1 - Math.exp(-8 * dt));
     const sp = vel.length(); if (sp > .3) { const w = Math.atan2(vel.x, vel.z); yawR += Math.atan2(Math.sin(w - yawR), Math.cos(w - yawR)) * (1 - Math.exp(-2 * dt)); }
     { dipV += ((on ? .16 : 0) - dip) * 60 * dt; dipV *= Math.exp(-5 * dt); dip += dipV * dt; deck.y -= dip; const sp = Math.hypot(vel.x, vel.z); if (sp > .9) { SH.foam(deck.x - vel.x / sp * 2.4, deck.z - vel.z / sp * 2.4, .9, 3, now * 3); SH.foam(deck.x - vel.x / sp * 4.4, deck.z - vel.z / sp * 4.4, 1.5, 3, -now * 2); } }   // it settles under his weight with a soft bounce, and leaves a wake
+    if (deck.on && !call) { if (sh && sh.e < RR + .6) SH.hold(deck, -tmp.x, -tmp.z); else SH.hold(deck); }   // leaning on the edge steers it; it used to walk him off
     raft.position.set(deck.x, deck.y - .22, deck.z); raft.rotation.set(Math.sin(now * 1.1) * .025 + vel.z * .008, yawR, Math.cos(now * .9) * .025 - vel.x * .008);
     if (deck.y - sy < 1) SH.foam(deck.x, deck.z, RR + .2, 8, yawR);
     // buoys and their lamps, only for stretches near the camera

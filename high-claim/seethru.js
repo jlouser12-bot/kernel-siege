@@ -18,7 +18,8 @@ const SeeThru = (() => {
       sk = max(sk, 1. - smoothstep(1.35, 1.7, length(vViewPosition)));
       sk *= uSee.w * smoothstep(NEAR0, NEAR1, front) * smoothstep(.25, .6, wq.y - uSeeS.z);
       if (SOLID && uSeeS.w > 0.) sk *= 1. - uSeeS.w * (1. - smoothstep(1., 1.06, distance(wq, uSeeAim.xyz) / uSeeAim.w));
-      if (CROWN) for (int i = 0; i < 4; i++) sk = max(sk, uSeeCw[i] * mix(1.08, 1., smoothstep(8., 11., length(vViewPosition))) * (1. - smoothstep(.96, 1.08, distance(wq.xz, uSeeC[i].xz) / uSeeC[i].w)) * smoothstep(-1.7, -.1, wq.y - uSeeC[i].y));
+      float soft = mix(.2, .5, smoothstep(2., 6., sz)); sk = clamp(.5 + (sk - .5) / soft, 0., 1.); /* a narrow edge, so no sheet of dots lies over the picture */
+      if (CROWN) for (int i = 0; i < 4; i++) sk = max(sk, uSeeCw[i] * mix(1.08, 1., smoothstep(8., 11., length(vViewPosition))) * clamp(.5 + ((1. - smoothstep(.96, 1.08, distance(wq.xz, uSeeC[i].xz) / uSeeC[i].w)) * smoothstep(-1.7, -.1, wq.y - uSeeC[i].y) - .5) / soft, 0., 1.));
       if (sk > 0.) { ivec2 pq = ivec2(gl_FragCoord.xy) & 3, pr = pq >> 1; pq &= 1; /* 4 x 4 ordered pattern */
         int bi = 4 * (pq.x ^ pq.y) * 2 + 4 * pq.y + 2 * (pr.x ^ pr.y) + pr.y; if (sk * KEEP > (float(bi) + .5) / 16.) discard; } }`;
   const KEEP = window.SEE_KEEP || '1.0';
@@ -31,7 +32,7 @@ const SeeThru = (() => {
   /* which things may fade */
   let skip = null;
   const mats = new Set([MAT.leaf, MAT.plant, MAT.prop, MAT.crystal, MAT.land]); /* what trees, plants, posts, machines, crystals and rocks are made of. He, Skye, grass, water and sky are made of other things and are never touched */
-  function skips() { const s = new Set(); if (window.DRESS && DRESS.MATP) mats.add(DRESS.MATP); for (const r of [hero.group, typeof griffin !== 'undefined' && griffin && griffin.rig && griffin.rig.root]) if (r && r.traverse) r.traverse(o => s.add(o)); return s; }
+  function skips() { const s = new Set(); if (window.DRESS && DRESS.MATP) mats.add(DRESS.MATP); if (hero.WM) mats.add(hero.WM); /* the wings of the cargo barge, when it comes down beside him. His own are on him and stay whole */ for (const r of [hero.root, typeof griffin !== 'undefined' && griffin && griffin.rig && griffin.rig.root]) if (r && r.traverse) r.traverse(o => s.add(o)); return s; }
   function can(o) { const m = o.material; if (!o.isMesh || o.isSkinnedMesh || !mats.has(m) || m.transparent || o.userData.warm || o.userData.noSee || !o.geometry || !o.geometry.attributes.position || skip.has(o)) return false;
     if (m === MAT.land && !o.isInstancedMesh && !o.userData.dress) return false; /* the islands themselves */ if (o.isInstancedMesh && o.count > 400) return false; return true; }
   const kindOf = o => { const a = o.geometry.attributes; return o.material.uuid + (o.isInstancedMesh ? 'I' + (o.instanceColor ? 'c' : '') : '') + (o.receiveShadow ? 'r' : '') + (a.color ? 'c' : '') + (a.glow ? 'g' : '') + (a.uv ? 'u' : '') + (a.normal ? 'n' : ''); };
