@@ -213,7 +213,7 @@
   const landOf = isl => isl.group.children.find(o => o.isMesh && o.material === MAT.land && !o.userData.dress);
   function scan(now) {
     if (now - scanAt < 4 && now < 1e9) return; scanAt = now; cand.length = 0; grassM.length = 0;
-    const lands = new Set(islands.map(landOf)), tuft = [tuftGeo, tuftGeo.userData.lite, flowerGeo, flowerGeo.userData.lite], skipRoot = new Set([typeof hero !== 'undefined' && hero.root]);
+    const lands = new Set(islands.map(landOf)), tuft = [tuftGeo, tuftGeo.userData.lite, flowerGeo, flowerGeo.userData.lite, ...(typeof FLORA !== 'undefined' && FLORA ? FLORA.small() : [])], skipRoot = new Set([typeof hero !== 'undefined' && hero.root]);
     const walk = o => {
       if (skipRoot.has(o) || o.userData.dress) return;
       if (o.isMesh && o.geometry && !o.isSkinnedMesh && !lands.has(o) && o.geometry.attributes.position) {

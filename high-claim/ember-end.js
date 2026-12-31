@@ -44,14 +44,18 @@ window.wayOn = (() => {
   // the Lightway's two broken mirrors, so nobody is sent home from the middle of it. Only what is still to mend and not yet in the stockpile or pack
   const lightBring = () => { const l = b('road5', 'l'), miss = [...(l.salt ? [] : [['salt', 3]]), ...(l.cast ? [] : [['aurora', 4], ['starmetal', 2]])].filter(([k, n]) => have(k) < n); return miss.length ? `. Bring ${miss.map(([k, n]) => n + ' ' + nm(k, n)).join(', ').replace(/, ([^,]*)$/, ' and $1')} for its mirrors` : ''; };
   let at = -9, last = null;
+  /* HELD.onegoal: the climb in stages, one stage per sky. Inside a stage a step he can make this minute (qol.js knows, melting included) is named before one he still has to dig for. */
+  const ONE = !!(window.HELD && window.HELD.onegoal), STAGE = [['n_cable7', 'the frost crown'], ['n_cable9', 'the ruins'], ['n_cable11', 'the ember isles'], ['n_cable13', 'the next sky'], ['g_anchor3', '']]; let kept = '';
+  const stage = id => { let from = 0; for (const [end, to] of STAGE) { const e = SPINE.indexOf(end) + 1; if (SPINE.indexOf(id) < e) { const all = SPINE.slice(from, e).map(q => UPGRADES.find(x => x.id === q)).filter(Boolean), left = all.filter(u => !S.up[u.id]); return { to, all, left, step: all.length - left.length + 1, of: all.length }; } from = e; } return null; };
   const way = () => { if (!S || !ST.cable6) return null; if (S.playtime - at < 1 && S.playtime >= at && last && last.S === S) return last.v; at = S.playtime; let v = null;
-    const id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; });
+    let id = SPINE.find(q => { const u = UPGRADES.find(x => x.id === q); return u && !S.up[q]; }); const climb = ONE && id ? stage(id) : null;
+    if (climb && window.QOL_CANMAKE) { const c = climb.left.filter(u => !blockerOf(u) && QOL_CANMAKE(u)); if (c.length) id = (c.find(u => u.id === kept) || c[0]).id; kept = id; }
     if (id) { const u = UPGRADES.find(x => x.id === id), miss = Object.keys(u.mats || {}).filter(k => have(k) < u.mats[k]), road = miss.find(k => ROAD[k] && !ROAD[k][0]());
       let text; if (road) text = `The way on needs ${nm(road)}. It grows at the end of ${ROAD[road][1]}` + (road === 'northlight' ? lightBring() : '');
       else if (miss.length) { const k = miss[0], r = RECIPES.find(q => q.out === k); text = `The way on: ${u.name}. Still short of ${miss.map(m => u.mats[m] - have(m) + ' ' + nm(m, u.mats[m] - have(m))).join(', ')}` + (r ? ` (${nm(k)} is smelted from ${Object.keys(r.in).map(q => nm(q)).join(' and ')})` : ''); }
       else text = `The way on: ${u.name}. You have everything for it (${(TRACKS.find(t => t.id === u.track) || {}).name || 'workbench'})`;
       v = { id, u, text, ready: !miss.length, road: road || null };
-      /* the gate after this one, so one trip can fetch for both */ const n = SPINE.slice(SPINE.indexOf(id) + 1).map(q => UPGRADES.find(x => x.id === q)).find(x => x && !S.up[x.id] && !x.locked); v.next = n || null; }
+      /* the gate after this one, so one trip can fetch for both */ const n = (climb ? SPINE : SPINE.slice(SPINE.indexOf(id) + 1)).filter(q => q !== id).map(q => UPGRADES.find(x => x.id === q)).find(x => x && !S.up[x.id] && !x.locked); v.next = n || null; if (climb) { v.climb = climb; v.at = road ? ROAD[road][1] : ''; } }
     last = { S, v }; return v; };
   /* is there a road he can walk right now and has not finished? */
   const IN = { geyserite: () => ST.cable7, northlight: () => ST.cable7, ivory: () => ST.cable7, skycoral: () => L6.open(), cogstone: () => ST.cable10, runeslate: () => L6.open(), anchorlead: () => L6.open(), sunglass: () => ST.cable12, emery: () => L7.open(), pumice: () => L7.open() };

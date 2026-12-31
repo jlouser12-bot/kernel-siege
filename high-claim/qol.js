@@ -4,8 +4,10 @@
   const GOLD = '<b style="color:#ffcf7a">', pic = id => `<img class="mi" data-pv="item:${id}" alt="">`;
   const openUps = () => { const out = []; for (const t of TRACKS) for (const v of trackView(t.id)) if (v.state === 'next') out.push({ u: v.u, t }); return out; };
   // what the upgrades he can see right now ask for, per item: { n, names }
+  const ONE = !!(window.HELD && window.HELD.onegoal); // one clear goal: every line that names a goal follows wayOn() (ember-end.js)
   const wanted = () => { const w = {}; for (const { u } of openUps()) for (const k in u.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); e.n += u.mats[k]; e.names.push(u.name); }
     try { const nx = window.wayOn && wayOn()?.next; if (nx) for (const k in nx.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); if (!e.names.includes(nx.name)) { e.n += nx.mats[k]; e.names.push(nx.name); } } } catch (e) { } // the gate after the next one: do not sell what it will ask for
+    if (ONE) try { const c = window.wayOn && wayOn()?.climb; if (c) for (const u of c.left) for (const k in u.mats || {}) { const e = w[k] || (w[k] = { n: 0, names: [] }); if (!e.names.includes(u.name)) { e.n += u.mats[k]; e.names.push(u.name); } } } catch (e) { } // nor what the rest of this climb asks for
     return w; };
   const chips = bag => { const ids = Object.keys(ITEMS).filter(i => bag[i] > 0); return ids.length ? ids.map(i => `<span class="chip">${pic(i)}<b>${bag[i]}</b> ${esc(ITEMS[i].name.toLowerCase())}</span>`).join('') : 'empty'; };
 
@@ -74,14 +76,15 @@
     },
     pause(p, ui) {
       { const c = p.rows.find(r => r.html === 'Controls'); if (c && c.sub) { ctrlText = c.sub; c.sub = 'The full list, one to a line.'; c.right = 'open'; c.act = () => ui.open('controls'); } } // was one long sentence in small print
+      if (ONE) { const r = p.rows.find(r => r.html === 'To-do line'); if (r) { const st = S.settings; r.html = 'Goal line'; r.right = st.goal === false ? 'off' : 'on'; r.sub = 'What the climb needs next, at the bottom left.'; r.act = () => { st.goal = st.goal === false; UI.hudKey = ''; UI.hud(); }; } }
       p.rows = p.rows.filter(r => r.html !== 'To-do line'); // the to-do no longer shows in play, so the switch did nothing
       const mark = '<b style="color:#ffcf7a">To do</b>', at = p.head.startsWith(mark) ? p.head.indexOf('<br><br>') : -1, rest = at >= 0 ? p.head.slice(at + 8) : p.head;
-      const g = guideStep(), lines = []; if (g) lines.push(`${GOLD}To do</b> ${esc(!state.pad && g.keys || g.text)}`);
-      const gn = greatNeed().replace(/^\s*Great work in reach:\s*/, ''); if (gn) lines.push(`${GOLD}Great work</b> ${esc(gn)}`);
+      const g = guideStep(), lines = [], one = ONE ? oneText() : ''; if (one) lines.push(`${GOLD}To do</b> ${esc(one)}`); else if (g) lines.push(`${GOLD}To do</b> ${esc(!state.pad && g.keys || g.text)}`);
+      const gn = greatNeed().replace(/^\s*Great work in reach:\s*/, ''); if (gn && !one) lines.push(`${GOLD}Great work</b> ${esc(gn)}`);
       lines.push(`${GOLD}Your pick</b> ${esc(PICK_NAMES[ST.pickTier])}. ${abilLine(ST.pickTier)}`);
-      const ups = openUps(), ready = ups.filter(o => !missingFor(o.u).length);
+      let ups = openUps(); if (ONE && one) { const w = { mats: wayOn().climb.left.reduce((a, u) => plus(a, u.mats), {}) }; ups = ups.filter(o => wayOn().climb.left.includes(o.u) || !eats(o.u, w)); } /* nothing that would eat what the climb still asks for */ const ready = ups.filter(o => !missingFor(o.u).length);
       if (ready.length) lines.push(`${GOLD}Ready to make</b> ${ready.slice(0, 4).map(o => `${esc(o.u.name)} <i>(${esc(o.t.name)})</i>`).join(', ')}${ready.length > 4 ? ` and ${ready.length - 4} more` : ''}`);
-      else { const near = ups.filter(o => o.u.track !== 'project').map(o => ({ o, m: missingFor(o.u) })).sort((a, b) => a.m.length - b.m.length)[0]; if (near) lines.push(`${GOLD}Closest</b> ${esc(near.o.u.name)} <i>(${esc(near.o.t.name)})</i>: still needs ${esc(near.m.slice(0, 3).join(', '))}${near.m.length > 3 ? ' and more' : ''}`); }
+      else if (!one) { const near = ups.filter(o => o.u.track !== 'project').map(o => ({ o, m: missingFor(o.u) })).sort((a, b) => a.m.length - b.m.length)[0]; if (near) lines.push(`${GOLD}Closest</b> ${esc(near.o.u.name)} <i>(${esc(near.o.t.name)})</i>: still needs ${esc(near.m.slice(0, 3).join(', '))}${near.m.length > 3 ? ' and more' : ''}`); }
       { const qb = ST.smelter ? ups.filter(o => { const u = o.u; if (!missingFor(u).length || (u.needs && !owned(u.needs)) || (u.bp && !S.bp[u.id]) || S.coin < (u.coin || 0)) return false; const q = quickPlan(u); return q && q.plan.length && !q.lack.length; }) : [];
         if (qb.length) lines.push(`${GOLD}Quick build can finish</b> ${qb.slice(0, 4).map(o => `${esc(o.u.name)} <i>(${esc(o.t.name)})</i>`).join(', ')}${qb.length > 4 ? ` and ${qb.length - 4} more` : ''}: press X on it at the workbench`); }
       p.head = (lines.length ? lines.join('<br>') + '<br><br>' : '') + rest;
@@ -209,7 +212,7 @@
       const c = cur && cur.el.isConnected ? cur : null; // an answer to his press takes the box now; what it cuts short goes back to the front of the line
       if (c && !c.reply && !c.small) { const half = now() - c.t0 > dur(c) * .6, from = half ? c.i + 1 : c.i; if (from < c.pages.length) queue.unshift(from === 0 ? { text: c.text, ms: c.ms, K: c.K, key: c.key, data: c.data } : { text: c.pages.slice(from).join(' '), ms: c.ms }); }
       m.reply = 1; show(m); };
-    window.QOL_MSG = { queue, waiting: () => queue.length, get now() { return cur ? cur.pages[cur.i] : ''; }, paginate, say };
+    window.QOL_MSG = { queue, waiting: () => queue.length, get now() { return cur ? cur.pages[cur.i] : ''; }, paginate, say, /* a line that is no longer true leaves the box and the waiting line */ forget: k => { for (let i = queue.length - 1; i >= 0; i--) if (queue[i].key === k) queue.splice(i, 1); if (cur && cur.key === k) { clearTimeout(cur.tm); cur.i = cur.pages.length - 1; step(cur); } } };
     return say;
   })();
   const sideToast = calmToast || stackToast;
@@ -260,8 +263,41 @@
   const before = up => { const t = passed(), ready = up.filter(u => !missingFor(u).length), r = ready.find(u => !(t[u.id] >= PASS));
     if (r) { passing(t, r.id); if (t[r.id] >= PASS) { for (const u of ready) t[u.id] = PASS; keepPass(); } else return r; } else passT = -1;
     return up.find(u => !(t[u.id] >= PASS)) || null; };
-  let last = null, lastAt = -1e9, lastKey = ''; const isUp = id => !!(S.up && S.up[id]);
+  /* ONE CLEAR GOAL (switch HELD.onegoal). While wayOn() has a step, the goal line, the pause to-do, the short-of line, the marked rocks and the "For what is next" box all name that step.
+     Two lines, 16 pixels at least: how far along this climb is and the step; then only what is missing, with the sum for the whole climb. Nothing here writes to the save except the Goal line row in the pause menu, when it is pressed. */
+  const canMake = u => { if (S.coin < (u.coin || 0) || (u.bp && !S.bp[u.id])) return false; return !Object.keys(solve(u.mats).lack).length; };
+  if (ONE) window.QOL_CANMAKE = canMake;
+  const SHORT = { g_hoist_boiler: 'Hoist boiler', g_hoist_lamp: 'Hoist guide lamp', g_hoist_drum: 'Hoist winding drum', g_gate1: 'Gate pillars', g_gate_mortar: 'Gate mortar', g_gate_lock: 'Gate lock', g_gate_lintel: 'Gate lintel', g_gate_foot: 'Gate footing', g_gate2: 'Gate ring', g_lens1: 'Lens frame', g_lens_blank: 'Lens blank', g_lens_grind: 'Lens grinding', g_lens_polish: 'Lens polish', g_lens2: 'Sky lens', g_anchor1: 'Engine mainspring', g_anchor2: 'Engine governor', g_anchor3: 'Engine heart' };
+  const facts = () => { const w = window.wayOn && wayOn(), c = w && w.climb; if (!c) return null; const mats = c.left.reduce((a, u) => plus(a, u.mats), {}), one = solve(w.u.mats), all = solve(mats), fell = S.bundle?.items || {};
+    /* road-end ore he has not reached is told as its road, not as a number to fetch */ const fetch = l => tight(l).filter(k => !waits(k));
+    return { w, c, one, all, fell, need: fetch(one.lack), rest: fetch(all.lack), coin: Math.max(0, (w.u.coin || 0) - S.coin), can: canMake(w.u), short: SHORT[w.id] || w.u.name }; };
+  const atHome = () => Math.hypot(hero.pos.x - main.x, hero.pos.z - main.z) < 70 && Math.abs(hero.pos.y - main.y) < 40;
+  const near2 = k => nodes.some(n => n.d.item === k && n.d.tier <= ST.pickTier && nodeOpen(n) && Math.abs(n.y - hero.pos.y) < 45 && Math.hypot(n.x - hero.pos.x, n.z - hero.pos.z) < 260);
+  const rocks = (k, n) => { let d = 0, c = 0; for (const q of nodes) if (q.d.item === k && q.d.tier <= ST.pickTier && nodeOpen(q)) { d += q.d.drops || 1; c++; } return c ? Math.ceil(n / (d / c)) : 0; };
+  /* second line, longest first: the first one that fits on one line is shown */
+  const whys = f => { const { w, one, all, need, rest, fell, coin, can } = f, it = (k, n) => `${pic(k)} ${esc(many(k, n))}`, page = (TRACKS.find(t => t.id === w.u.track) || {}).name || '', out = [];
+    if (can) { const press = missingFor(w.u).length ? `press ${key('X', 'X')} on it at the workbench` : `make it at the workbench${page ? ` (${esc(page)})` : ''}`;
+      if (atHome()) out.push(`You have it all: ${press}`); else { const r = rest.slice(0, 2).map(k => it(k, all.lack[k])); if (rest.length === 2) out.push(`You can make it at home. The rest takes ${and(r)}`); if (rest.length) out.push(`You can make it at home. The rest takes ${r[0]}${rest.length > 1 ? ' and more' : ''}`, `You can make it at home. After it: ${r[0]}`); out.push('You have it all: make it at home'); }
+      return out.concat('You have it all: make it at the workbench'); }
+    if (w.road) { const [a, b] = [ITEMS[w.road].name, w.at.replace(/:.*$/, '')]; return [`${pic(w.road)} ${esc(a)}: at the end of ${esc(b)}`, `${pic(w.road)} ${esc(a)}: end of ${esc(b)}`, `${pic(w.road)} ${esc(a)}: ${esc(b)}`, `${pic(w.road)} ${esc(a)}: ${esc(b.split(',')[0])}`]; }
+    if (!need.length) return coin ? [`${coin.toLocaleString('en-US')} coin more, and the trade post buys spare bars`, `${coin.toLocaleString('en-US')} coin more`] : ['The smelter is pouring the last of it'];
+    const k = need[0], n = one.lack[k], sum = all.lack[k] || n, cash = coin ? `${coin.toLocaleString('en-US')} coin` : '', here = near2(k), r = rocks(k, sum), place = whereIs(k), extra = need.length === 1 && !cash;
+    if (fell[k]) { const m = Math.min(fell[k], n), at = m === n ? `it lies where you fell` : `${m} ${m > 1 ? 'lie' : 'lies'} where you fell`; out.push(`Get ${it(k, n)} for it: ${at}`, `Get ${it(k, n)}: ${at}`); return out; }
+    if (extra && sum > n) { const tail = here && r ? ` (${r} rocks)` : place ? ` (${place})` : ''; out.push(`Get ${it(k, n)} for it, ${sum} for the whole way${tail}`, `Get ${it(k, n)}, ${sum} for the whole way${tail}`, `Get ${it(k, n)}, ${sum} for the whole way`); }
+    const bits = need.map(q => it(q, one.lack[q])).concat(cash || []), m = b => `Get ${and(b)}`; if (extra) out.push(m(bits) + (here && r > 1 ? ` (about ${r} rocks)` : place ? ` (${place})` : '')); out.push(m(bits)); if (bits.length > 3) out.push(`Get ${bits.slice(0, 3).join(', ')} and more`); if (bits.length > 2) out.push(`Get ${bits.slice(0, 2).join(', ')} and more`); if (bits.length > 1) out.push(`Get ${bits[0]} and more`); return out; };
+  const headline = f => `${f.c.to ? `To ${esc(f.c.to)}` : 'The last work'}${f.c.of > 1 ? `, step ${f.c.step} of ${f.c.of}` : ''}: <b>${esc(f.short)}</b>`;
+  /* the same goal at more length for the pause menu: what to carry home and what to melt there, so one trip does it */
+  const oneText = () => { const f = facts(); if (!f) return ''; const { w, c, one, all, need, rest, fell, coin, can } = f, lay = (k, l) => fell[k] ? ` (${Math.min(fell[k], l[k])} of it lying where you fell)` : '', where = (k, l) => { const p = whereIs(k), r = rocks(k, l[k]); return lay(k, l) || (p ? ` (${r > 1 ? `about ${r} rocks ` : ''}${p === 'home' ? 'at home' : `${/ruins|sky|wrecks|light/.test(p) ? 'in' : 'on'} ${p}`})` : ''); };
+    let t = `${c.to ? `The way to ${c.to}` : 'The last work'}${c.of > 1 ? `, step ${c.step} of ${c.of}` : ''}: ${w.u.name}. `;
+    if (can) t += missingFor(w.u).length ? 'You have everything for it: press X on it at the workbench and the smelter makes the bars. ' : 'You have everything for it: make it at the workbench. ';
+    else { if (w.road) t += w.text.replace(/^The way on needs/, 'It needs').replace(/\.?$/, '. '); const l = need.map(k => many(k, one.lack[k])).concat(coin ? `${coin.toLocaleString('en-US')} coin` : []); if (l.length && !w.road) t += `Still to get for it: ${and(l)}. `; }
+    if (c.left.length > 1 && rest.length && (can || rest.some(k => all.lack[k] > (one.lack[k] || 0)))) t += `${can ? 'The rest of the way takes' : 'The whole way takes'} ${and(rest.slice(0, 3).map(k => many(k, all.lack[k]) + where(k, all.lack)).concat(rest.length > 3 ? 'a little more' : []))}. `;
+    const M = Object.keys(all.melt); if (M.length && !w.road) t += `Bars to melt at home: ${and(M.map(k => many(k, all.melt[k])))}.`; return t.trim(); };
+  /* for the marked rocks and the short-of line (game.js, lowHint): only what this climb still has to dig */
+  if (ONE) window.QOL_LOW = () => { const f = facts(); if (!f) return null; const o = {}; for (const k of f.rest) o[k] = { n: f.all.lack[k], why: f.c.to ? `The way to ${f.c.to}` : 'The last work' }; if (!f.can) for (const k of f.need) o[k] = { n: f.one.lack[k], why: f.w.u.name }; return o; };
+  let last = null, lastAt = -1e9, lastKey = '', goalId = ''; const isUp = id => !!(S.up && S.up[id]);
   const pick = () => { const way = window.wayOn ? wayOn() : null, h = ST.cable6 ? home() : null, cheap = () => openUps().map(o => o.u).sort((a, b) => matCount(a) - matCount(b));
+    if (ONE && way && way.climb) { const f = facts(); passT = -1; if (goalId && goalId !== way.id && window.QOL_MSG) QOL_MSG.forget('short'); goalId = way.id; return { u: way.u, one: f, head: headline(f), whys: whys(f), say: ' ' }; }
     if (!(way && way.u) && !h) return { u: before(cheap()) || goal0() };
     const t = passed(), W = way && way.u ? stand(way.u, way) : null, H = h && !(W && (window.wayOn.roadOpen?.() || t[h.id] >= PASSHOME || eats(h, way.u))) ? stand(h) : null;
     let g = !H ? W : !W ? H : W.now < 2 ? W : H.now < 2 ? H : W; /* a home part that still needs mining waits: the way on is mined for first */
@@ -286,16 +322,19 @@
   const hud0 = UI.hud, pics = e => e.querySelectorAll('img.mi').forEach(im => setPic(im, Preview.get(im.dataset.pv)));
   /* the line in words: what is missing and where it comes from (the older chips stay for anything outside the way on and the home project) */
   let goalBox = null, goalText = '';
-  const sayGoal = () => { const e = $('goal'), g = last; if (!g || !g.say) { if (goalBox && e.firstChild === goalBox) { e.quiet = null; UI.bump(); goalBox = null; } return; } const t = `Suggested: <b>${esc(g.u.name)}</b><div class="qwhy">${g.say}</div>`; if (goalBox && e.firstChild === goalBox && goalText === t) return; goalText = t; if (!QUIET || !goalBox || e.firstChild !== goalBox) { goalBox = document.createElement('div'); goalBox.innerHTML = t; pics(goalBox); e.replaceChildren(goalBox); } else { morph(goalBox, t); pics(goalBox); } };
+  const sayOne = (e, g) => { const t = g.head + '|' + g.whys.join('|') + innerWidth; if (goalBox && e.firstChild === goalBox && goalText === t) return; goalText = t; goalBox = document.createElement('div'); goalBox.innerHTML = `<div>${g.head}</div><div class="qwhy"></div>`; e.replaceChildren(goalBox); const w = goalBox.lastChild, cs = getComputedStyle(e), room = parseFloat(cs.maxWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    for (const s of g.whys) { w.innerHTML = `<span>${s}</span>`; pics(w); if (!(room > 0) || w.firstChild.offsetWidth <= room) break; } };
+  const sayGoal = () => { const e = $('goal'), g = last; if (ONE) { const off = !!S && S.settings.goal === false; if (e.hidden !== off) e.hidden = off; e.classList.toggle('one', !!(g && g.one)); if (g && g.one) return sayOne(e, g); } if (!g || !g.say) { if (goalBox && e.firstChild === goalBox) { e.quiet = null; UI.bump(); goalBox = null; } return; } const t = `Suggested: <b>${esc(g.u.name)}</b><div class="qwhy">${g.say}</div>`; if (goalBox && e.firstChild === goalBox && goalText === t) return; goalText = t; if (!QUIET || !goalBox || e.firstChild !== goalBox) { goalBox = document.createElement('div'); goalBox.innerHTML = t; pics(goalBox); e.replaceChildren(goalBox); } else { morph(goalBox, t); pics(goalBox); } };
+  if (ONE) { const st = document.createElement('style'); st.textContent = '#goal[hidden] { display: none } .play #goal.one { font-size: max(16px, 1.06em); font-weight: 600; line-height: 1.3; max-width: 38vw; background: #2a1f3dc8; opacity: 1; padding: .35em .75em; border-radius: .6em } #goal.one b { font-size: 1.22em; line-height: 1.15 } #goal.one > div > div:first-child { white-space: nowrap } #goal.one .qwhy { line-height: 1.3; font-weight: 500; margin-top: 0; white-space: nowrap }'; document.head.appendChild(st); }
   { const st = document.createElement('style'); st.textContent = '.play #goal { background: #2a1f3db0 } #goal b.key { color: #2a1f3d } #goal .qwhy { line-height: 1.4; margin-top: .1em } #goal .qwhy::first-letter { text-transform: uppercase } #goal .qwhy i { opacity: .85 } #goal .qwhy img.mi { vertical-align: -.25em }'; document.head.appendChild(st); }
   /* HELD.calmhud: the "At base" box shows only what the suggested thing and the way on ask for, and what has just come in. The full list stays in the pack menu. */
   const CALM = !!(window.HELD && window.HELD.calmhud), FRESH = 45; let cSeen = null, cAt = {}, cSave = null, calmText = '', calmBox = null;
   const calmBase = () => { const e = $('base'); if (e.hidden) return; if (cSave !== S) { cSave = S; cSeen = null; cAt = {}; }
     for (const k in ITEMS) { const n = S.stock[k] || 0; if (cSeen && n > (cSeen[k] || 0) + 1) cAt[k] = S.playtime; } cSeen = { ...S.stock }; /* one at a time is a drill or the smelter dripping, not something he brought */
-    const way = window.wayOn ? wayOn() : null, mats = {}; for (const u of [last && last.u, way && way.u]) if (u) for (const k in u.mats || {}) mats[k] = Math.max(mats[k] || 0, u.mats[k]);
+    const way = window.wayOn ? wayOn() : null, mats = {}; for (const u of ONE && way && way.climb ? [way.u] : [last && last.u, way && way.u]) if (u) for (const k in u.mats || {}) mats[k] = Math.max(mats[k] || 0, u.mats[k]);
     for (const k of Object.keys(mats)) if (have(k) < mats[k]) { const r = RECIPES.find(q => q.out === k); if (r) for (const i in r.in) if (!(i in mats)) mats[i] = 0; } /* and what a missing bar is made of */
     const ids = Object.keys(ITEMS), goal = ids.filter(k => k in mats), fresh = ids.filter(k => !(k in mats) && S.stock[k] > 0 && S.playtime - (cAt[k] ?? -1e9) < FRESH).sort((a, b) => cAt[b] - cAt[a]).slice(0, 6), rest = ids.filter(k => S.stock[k] > 0 && !goal.includes(k) && !fresh.includes(k)).length;
-    const cell = (k, t) => `<span><img class="mi" data-pv="item:${k}" alt="">${t}</span>`, of = k => mats[k] ? have(k) >= mats[k] ? `${have(k)} ✓` : `<b>${have(k)}</b> of ${mats[k]}` : have(k);
+    const cell = (k, t) => `<span><img class="mi" data-pv="item:${k}" alt="">${t}</span>`, L1 = ONE && way && way.climb ? solve(way.u.mats).lack : {}, of = k => L1[k] ? `<b>${have(k)}</b> of ${have(k) + L1[k]}` : mats[k] ? have(k) >= mats[k] ? `${have(k)} ✓` : `<b>${have(k)}</b> of ${mats[k]}` : have(k);
     const t = (goal.length ? `<div class="hh">For what is next</div><div class="hg">${goal.map(k => cell(k, of(k))).join('')}</div>` : '') + (fresh.length ? `<div class="hh">Just in</div><div class="hg">${fresh.map(k => cell(k, S.stock[k])).join('')}</div>` : '') + (rest ? `<div class="qrest">${goal.length || fresh.length ? '+ ' : ''}${rest} more kinds in the pack menu</div>` : '');
     if (calmBox && e.firstChild === calmBox && calmText === t) return; calmText = t; if (!QUIET || !calmBox || e.firstChild !== calmBox) { calmBox = document.createElement('div'); calmBox.innerHTML = t; pics(calmBox); e.replaceChildren(calmBox); } else { morph(calmBox, t); pics(calmBox); } };
   if (CALM) UI.calmBase = true;
