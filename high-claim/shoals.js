@@ -63,7 +63,26 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
 
   /* ---------- props: each road hands its still pieces to the island they stand on; one mesh per island ---------- */
   const moving = [];   // things that move: { o, c (a Vector3 that follows it), d }
-  const bake = () => { for (const isl of mine) { if (!isl.props.length) continue; const m = new T.Mesh(merge(isl.props), MAT.prop); m.castShadow = isl.R > 9; m.receiveShadow = true; grp.add(m); isl.mesh = m; isl.props.length = 0; if (isl.far && isl.far.length) { const f = new T.Mesh(merge(isl.far), MAT.prop); f.castShadow = false; grp.add(f); isl.farMesh = f; isl.far.length = 0; } } };
+  /* Stored as a recipe, built when he comes near. An island's still pieces are one large shape (about 1 MB each, 40 MB for all of them), far too
+     much to hold on the console for a place he visits now and then. isl.props therefore takes three kinds of entry: { g, m } (a kit shape and
+     where it goes), a function that makes a shape, or a finished shape. bake() keeps those; buildStep() makes the island he is nearing a few
+     pieces per frame, exactly the shape it would have been, and frees it again a while after he has gone. The plain far shape stays throughout. */
+  const slim = g => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'glow') g.deleteAttribute(k); try { if (typeof weld === 'function') weld(g); } catch (e) { } return g; };
+  const bake = () => { const kits = new Set(); for (const isl of mine) { if (!isl.props.length) continue; const done = isl.props.filter(q => q.isBufferGeometry); isl.recipe = isl.props.filter(q => !q.isBufferGeometry); if (done.length) isl.recipe.unshift({ g: merge(done), m: null }); for (const q of isl.recipe) if (q.g) kits.add(q.g); isl.props.length = 0;
+    if (isl.far && isl.far.length) { const f = new T.Mesh(slim(merge(isl.far)), MAT.prop); f.castShadow = false; grp.add(f); isl.farMesh = f; isl.far.length = 0; } } for (const g of kits) slim(g); };
+  const piece = q => typeof q === 'function' ? slim(q()) : q.m ? slim(q.g).clone().applyMatrix4(q.m) : q.g;
+  function join(list) { let n = 0, ni = 0; for (const g of list) { const c = g.attributes.position.count; n += c; ni += g.index ? g.index.count : c; }   // one shape out of many, corners shared
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), glo = new Float32Array(n), idx = n < 65536 ? new Uint16Array(ni) : new Uint32Array(ni); let v = 0, w = 0;
+    for (const g of list) { const a = g.attributes, c = a.position.count; pos.set(a.position.array, v * 3); nor.set(a.normal.array, v * 3); col.set(a.color.array, v * 3); glo.set(a.glow.array, v); if (g.index) { const s = g.index.array; for (let i = 0; i < s.length; i++) idx[w++] = s[i] + v; } else for (let i = 0; i < c; i++) idx[w++] = v + i; v += c; }
+    const o = new T.BufferGeometry(); o.setAttribute('position', new T.BufferAttribute(pos, 3)); o.setAttribute('normal', new T.BufferAttribute(nor, 3)); o.setAttribute('color', new T.BufferAttribute(col, 3)); o.setAttribute('glow', new T.BufferAttribute(glo, 1)); o.setIndex(new T.BufferAttribute(idx, 1)); o.computeBoundingSphere(); return o; }
+  const NEAR = 78, NEAR_UP = 120, AHEAD = 24, KEEP = 6; let job = null; const built = { last: 0, worst: 0 };   // drawn in full inside NEAR metres of an island's middle; made AHEAD metres before that; kept KEEP seconds after
+  const finish = () => { const isl = job.isl, m = new T.Mesh(join(job.list), MAT.prop); job = null; m.castShadow = false; m.receiveShadow = true; m.name = 'shoalprops'; m._sh = 1; m.layers.set(1); grp.add(m); isl.mesh = m; cullT = 0; };
+  const drop = isl => { const m = isl.mesh; isl.mesh = null; grp.remove(m); m.geometry.dispose(); };
+  function buildStep(dt) { const cp = camera.position, up = cp.y > -12, yard = up && Math.hypot(cp.x, cp.z) < 44, lim = (up ? NEAR_UP + 15 : NEAR + AHEAD); let best = null, bd = lim;
+    for (const i of mine) { if (!i.recipe) continue; const d = yard || cp.y > i.y + 160 ? 1e9 : Math.hypot(cp.x - i.x, cp.z - i.z); if (d < lim + 15) i.idle = 0; else if (i.mesh && (i.idle = (i.idle || 0) + dt) > KEEP) drop(i); if (!i.mesh && d < bd) { bd = d; best = i; } }
+    if (job && job.isl.idle === undefined) job = null; if (best && (!job || (job.isl !== best && bd < 40))) job = { isl: best, i: 0, list: [] }; if (!job) return;
+    const t0 = performance.now(), ms = bd < job.isl.R + 12 ? 6 : 2, R = job.isl.recipe; if (job.i >= R.length) return finish();   // joined on a frame of its own
+    do job.list.push(piece(R[job.i++])); while (job.i < R.length && performance.now() - t0 < ms); }
   const follow = (o, c, d = 200) => { moving.push({ o, c: c || o.position, d }); return o; };
   const setLayer = (o, far) => { const l = far ? 1 : 0; if (o._sh === l) return; o._sh = l; o.traverse(q => q.layers.set(l)); };
 
@@ -73,9 +92,9 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
   tick.push((t, dt) => {
     const on = open(); if (on !== was) { was = on; grp.visible = on; for (const i of mine) { i.group.visible = on; i.group.position.y = on ? i.y0 : i.y0 - 20000; } }
     for (const p of patches) p.m.visible = on && p.c.distanceTo(camera.position) < p.d;
-    if (!on) return; now += dt;
+    if (!on) return; now += dt; { const t0 = performance.now(); buildStep(dt); built.last = performance.now() - t0; if (built.last > built.worst) built.worst = built.last; }
     if ((cullT -= dt) <= 0) { cullT = .3; const cp = camera.position, yard = cp.y > -12 && Math.hypot(cp.x, cp.z) < 44, up = cp.y > -12 ? 1 : 0;   // in the home yard nothing of the Shoals is drawn at all; from up in the sky only the near islands, without their small things
-      grp.visible = !yard; for (const i of mine) { const d = Math.hypot(cp.x - i.x, cp.z - i.z), far = yard || d > (up ? 420 : 330) + i.R || cp.y > i.y + 160; setLayer(i.group, far); const near = !(far || d > (up ? 120 : 78)); if (i.mesh) { setLayer(i.mesh, !near); i.mesh.castShadow = d < 10 + i.R; } if (i.farMesh) setLayer(i.farMesh, far || near); } for (const q of moving) setLayer(q.o, up || q.c.distanceTo(cp) > q.d); }
+      grp.visible = !yard; for (const i of mine) { const d = Math.hypot(cp.x - i.x, cp.z - i.z), far = yard || d > (up ? 420 : 330) + i.R || cp.y > i.y + 160; setLayer(i.group, far); const near = !!i.mesh && !(far || d > (up ? NEAR_UP : NEAR)); if (i.mesh) { setLayer(i.mesh, !near); i.mesh.castShadow = d < 10 + i.R; } if (i.farMesh) setLayer(i.farMesh, far || near); } for (const q of moving) setLayer(q.o, up || q.c.distanceTo(cp) > q.d); }
     if (!S || !state.play || !hero.grounded) return; const p = hero.pos; if (!inZone(p.x, p.z)) { here = null; return; }
     const isl = islandUnder(p); here = isl; if (!isl) { if (lastCamp && lastCamp.sh) safe.copy(lastCamp); return; }   // on a raft, a ray or a crossing: a fall drops his ore at the island camp he wakes at, never out in the cloud
     if (isl.camp && (!lastCamp || lastCamp.sh !== isl.id)) { lastCamp = V3(isl.camp.x, isl.camp.y, isl.camp.z); lastCamp.ring = 1; lastCamp.sh = isl.id; safe.copy(lastCamp); }   // safe too: a fall from a ray or the raft, where he never walked, still wakes him on the island he last stood on
@@ -102,8 +121,8 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
     stations.push({ id, name, x, z, y, r: 1.9, hidden: () => !open(), prompt: () => 'Read the board', use: () => toast(typeof text === 'function' ? text() : text, 10000) }); return [x, y, z]; }
   // cloud banks: heaps of still cloud piled against an island's foot or over something sunk, so nothing here seems to hang in the air
   const bankLo = C('#b9c4dc'), bankHi = C('#ffffff');
-  function bank(isl, x, z, r, n, seed, top = -41.5) { const Rr = rng(seed * 13 + 5); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Rr() * .8, d = r * (.75 + Rr() * .5), s = 1.9 + Rr() * 1.9, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, py = top - s * .35 - Rr() * 1.6, g = rough(new T.IcosahedronGeometry(1, 2), .16, 1.3, seed + i * 3), gp = g.attributes.position; for (let k = 0; k < gp.count; k++) { const y = gp.getY(k); if (y < -.2) gp.setY(k, -.2 + (y + .2) * .3); }
-      isl.props.push(paint(move(g, px, py, pz, 0, Rr() * 6, 0, s * 1.25, s * .8, s * 1.25), (v, c) => c.copy(bankLo).lerp(bankHi, clamp((v.y - py + s * .2) / (s * .75))))); } }
+  function bank(isl, x, z, r, n, seed, top = -41.5) { const Rr = rng(seed * 13 + 5); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Rr() * .8, d = r * (.75 + Rr() * .5), s = 1.9 + Rr() * 1.9, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, py = top - s * .35 - Rr() * 1.6, ry = Rr() * 6; isl.props.push(() => { const g = rough(new T.IcosahedronGeometry(1, 2), .16, 1.3, seed + i * 3), gp = g.attributes.position; for (let k = 0; k < gp.count; k++) { const y = gp.getY(k); if (y < -.2) gp.setY(k, -.2 + (y + .2) * .3); }
+      return paint(move(g, px, py, pz, 0, ry, 0, s * 1.25, s * .8, s * 1.25), (v, c) => c.copy(bankLo).lerp(bankHi, clamp((v.y - py + s * .2) / (s * .75)))); }); } }
   for (const i of mine) { const n = Math.round(i.R * 1.15); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + i.seed, R = i.outline(a) * .93; bank(i, i.x + Math.cos(a) * R, i.z + Math.sin(a) * R, .6, 1, i.seed * 7 + k, i.y - 3.4 - (k % 3) * .7); } }
   // foam: soft white knots of cloud that sit round anything floating. One instanced cloud for the whole layer.
   const FN = 90, foamM = new T.InstancedMesh(paint(rough(ICO(.5, 1), .25, 1.4, 5), (v, c) => c.copy(K.foam).multiplyScalar(.82 + .18 * clamp(v.y + .5))), MAT.prop, FN), fm4 = new T.Matrix4(), fq = new T.Quaternion(), fs = V3(), fp = V3(); foamM.frustumCulled = false; foamM.castShadow = false; foamM.count = 0; grp.add(foamM); let foamN = 0;
@@ -111,5 +130,5 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
   function foam(x, z, r, n, seed = 0, y, k = 1) { for (let i = 0; i < n && foamN < FN; i++) { const a = i / n * 6.283 + seed + Math.sin(now * .3 + i) * .15, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, s = .7 + .5 * Math.sin(i * 2.4 + seed + now * .8); fp.set(px, (y === undefined ? sea(px, pz) : y) + .1 + .12 * s, pz); fs.set(s * 1.3 * k, s * .7 * k, s * 1.3 * k); fm4.compose(fp, fq, fs); foamM.setMatrixAt(foamN++, fm4); } }
   tick.unshift(() => { foamM.count = foamN; if (foamN) foamM.instanceMatrix.needsUpdate = true; foamN = 0; });   // roads add knots during the frame; they are counted at the start of the next
 
-  return { open, bucket, grp, live, sea, inZone, isles, roadOf, mine, at, rim, road, plant, bare, bake, follow, moving, NAMES, K, woodFn, post, board, foam, bank, COL, get here() { return here; }, get now() { return now; } };
+  return { open, bucket, grp, live, sea, inZone, isles, roadOf, mine, at, rim, road, plant, bare, bake, join, piece, built, follow, moving, NAMES, K, woodFn, post, board, foam, bank, COL, get here() { return here; }, get now() { return now; } };
 })();
