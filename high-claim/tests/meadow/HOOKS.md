@@ -1,5 +1,5 @@
 # meadow: home at three quarters of the cost (row 70, live, no switch; window.NO_MEADOW = 1 goes back)
-Built and tested on next/ of 02:32 ET Dec 31 (build 116, canopy in): world.js 08895f555c0cd88980505d691a485c16, meadow.js ab377dcc3e228d6aa0fcdbd1a6076e22.
+Built and tested on next/ of 02:32 ET Dec 31 (build 116, canopy in): world.js 08895f555c0cd88980505d691a485c16, meadow.js 5c21931687b04becfe3e790fccad14ca.
 
 ## To merge
 `python3 apply.py <game folder>`: copies meadow.js, puts its tag right after seethru.js, five small edits in world.js (scatter, scatterOne, patchStep). Safe twice. post.js is not touched. No save keys, ids, text, switches, shaders.
@@ -24,10 +24,10 @@ Night is the same within 1%. The goal of 200 draws is met at all six spots; the 
 
 ## Tests
 s70 (726), s45, s38, s33, s4, s37 no errors, s38 output equal with and without; pe.js 131/131, none in play; graphics process killed in play: back in 1.4 s. Pictures laid over each other: home differs only in grass blades beyond 16 m (at most 1.4% of pixels by more than 24 of 255); 18 other islands from reef to shoal differ in 0.03% of pixels or fewer.
-Second pass: 1. plants went missing where base.js mows, because it found the copies: the copies are now hidden from every search of the scene. 2. a patch being faded when first seen was left out: fixed. 3. lists that come out the same are not sent again.
+Second pass: 1. plants went missing where base.js mows, because it found the copies: the copies are now hidden from every search of the scene. 2. a patch being faded when first seen was left out: fixed. 3. lists that come out the same are not sent again, and a list with nothing in view is not drawn (02:58 ET version; no spot is heavier than before, flora and canopy on or off).
 
 ## Cost, plainly
-While he turns, the lists are sent again: 90 to 160 kB a frame on average while walking or turning normally, 400 kB in a very fast spin, 1.4 MB in the worst single frame. Shape memory about +1 MB.
+While he turns, the lists are sent again: 50 to 80 kB a frame on average while walking or turning normally, 180 kB in a very fast spin, 0.5 to 1 MB in the worst single frame. (The home grass is in four lists by quarter to halve this, for 2 to 5 draws more than the table says.) Shape memory about +1 MB, 6.8 MB of lists in all if every sky is visited with flora on.
 
 ## Not checked
 The Xbox. The four higher picture levels. Whether he could see far grass change shape at 16 to 19 m on the TV (it did not show in enlarged pictures).
