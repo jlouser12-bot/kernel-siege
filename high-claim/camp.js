@@ -78,7 +78,9 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
    
   function* plan() { const w = choose(); yield; { const q = inland(w.p); if (w.kind === 'ring' && h2(q, w.p) > 1.2) w.kind = 'beside'; w.p = q; } yield; const b = S.bundle, up = !!b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260), pitch = b && !up ? clamp((w.p.y - b.y) * .01 + .16, -.05, .35) : null; w.up = up; w.pitch = pitch; w.yaw = yield* face(w.p, up ? null : b, pitch === null ? state.camPitch : pitch); return w; }
    
-  let rk = '', rv = false; const ringWaits = () => { const k = safe.x.toFixed(1) + safe.z.toFixed(1); if (k !== rk) { rk = k; rv = false; const id = isleAt(safe); if (safe.y > 100 && id && !BASE.test(id)) { const w = choose(); rv = w.kind !== 'home' && Math.abs(w.p.y - safe.y) < SKY; } } return rv; };
+   
+  let flown = 0; tick.push((t, dt) => { if (state.ride) flown = 9; else if (hero.grounded || state.zip || state.falling) flown = 0; else if (hero.glide > .5) flown += dt; });
+  let rk = '', rv = false; const ringWaits = () => { if (flown > 4) return false; const k = safe.x.toFixed(1) + safe.z.toFixed(1); if (k !== rk) { rk = k; rv = false; const id = isleAt(safe); if (safe.y > 100 && id && !BASE.test(id)) { const w = choose(); rv = w.kind !== 'home' && Math.abs(w.p.y - safe.y) < SKY; } } return rv; };
   let job = null, done = null; const step1 = () => { if (!job) return; try { const r = job.next(); if (r.done) { done = r.value; job = null; } } catch (e) { job = null; const w = choose(); done = { p: w.p, kind: w.kind, yaw: 2.2, pitch: null, up: false }; } };
 
    

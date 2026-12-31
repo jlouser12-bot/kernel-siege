@@ -17,6 +17,7 @@
  
 const News = (() => {
   const NEWS = [
+    [130, 'Small steps no longer stop you, and leaving a line never sends you back along it', 5],
     [129, 'The title page reads well over snow, and big stones open up when they stand in your view', 5],
     [128, 'You wake where you should after a fall, cliffs are solid, tow balloons stay aside', 6],
     [127, 'Reach out to what you use, yard pieces on the first press, and a page of all that is new', 7],

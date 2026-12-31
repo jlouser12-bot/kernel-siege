@@ -911,7 +911,7 @@ const griffin = (() => {
       if (!fl && g.perch && (g.grow || 0) >= GRIFFIN.fledge && o.mode === 'ride' && hero.glide > .5) { if ((o.ffT = (o.ffT || 0) + dt) > 1.2) { const gg = G(); gg.stage = 1; gg.grow2 = 0; o.pos.copy(perch); relook(); o.mode = 'fly'; o.flyTo = null; o.fv.copy(hero.vel); o.fv.y += 3; Save.tick('big'); sfx('fanfare'); voice('trill'); sparkle(o.pos, 5); say('$N lets go of your pack. For one terrible moment he drops, and then his wings catch and he is flying beside you, shrieking with joy. He has fledged. He will fly with you now, wherever you go.', 12000); return; } } else o.ffT = 0;
       if (o.find && (o.find.t += dp) > 240) { o.find = null; mound.visible = dart.visible = false; G().digAt = S.playtime + 120; if (o.mode === 'dig') o.mode = 'follow'; }
        
-      const wantsLift = liftPressed(); if (play && hero.grounded && p.y > (g.top ?? -1e9) + .5 && fl > 1) { G().top = p.y; Save.dirty = true; }
+      const wantsLift = liftPressed() && !state.panel;   if (play && hero.grounded && p.y > (g.top ?? -1e9) + .5 && fl > 1) { G().top = p.y; Save.dirty = true; }
       if (wantsLift && ST.gWhistle && play && hero.grounded && o.mode !== 'mount' && !o.carry && !o.fetch && (g.stay || ['nap', 'nest', 'perch'].includes(o.mode) || o.roam || o.pos.distanceTo(p) > (fl > 2 ? 16 : 5))) whistle(g, p);
       if (o.mode === 'mount' && wantsLift && o.ride && o.ride.in <= 0) endRide();
       if (fl > 2 && wantsLift && play && g.stay && hero.grounded && !o.carry && o.mode !== 'mount') tryMount(g, p);

@@ -374,7 +374,7 @@
   const fmtT = t => t >= 90 ? `${Math.round(t / 60)} min` : `${Math.ceil(t)} s`;
   const extra = {
     bench: () => { const g = goalUp(); if (g) return ` · ${SHORT[g.id] || g.name} can be made`; const n = openUps().filter(o => typeof MakeFlow !== 'undefined' && MakeFlow ? MakeFlow.ready(o.u) : !missingFor(o.u).length).length; return n ? ` · ${n} ready to make` : ''; },
-    smelter: () => { const q = S.smelt.length; if (!ST.smelter) return ''; if (!q) return ' · idle'; const t = S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / Math.min(ST.smeltSlots, q); return ` · ${q} melting, about ${fmtT(t)} left`; },
+    smelter: () => { const q = S.smelt.length; if (!ST.smelter) return ''; if (!q) return ' · idle'; const t = S.smelt.reduce((a, b) => a + b.left, 0) / ST.smeltSpeed / Math.min(ST.smeltSlots, q); return q === 1 && t < 2.5 ? ' · idle' : ` · ${q} melting, about ${fmtT(t)} left`; },  
     trade: () => blueprintsOnOffer().some(b => S.coin >= b.bp) ? ' · a blueprint you can afford' : '',
   };
    

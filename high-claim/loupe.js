@@ -40,7 +40,7 @@ const loupe = (() => {
     if (!S.seen.loupeSplit) { S.seen.loupeSplit = 1; toast('A clean split: one more piece. The loupe marks the side to stand on for the breaking blow.', 6000); } Save.dirty = true; }
 
    
-  { const hit0 = hitNode; hitNode = function (n, mult = 1) { const mine = on() && n.alive && typeof n.seam === 'number' && mining.target === n && hero.mine > .3 && !hitNode.chain, good = mine && side(n); const r = hit0.apply(this, arguments); if (!n.alive) { if (good) split(n); delete n.seam; if (shown === n) shown = null; } return r; }; }
+  { const hit0 = hitNode; hitNode = function (n, mult = 1) { const bx = n.x, by = n.y, bz = n.z  , mine = on() && n.alive && typeof n.seam === 'number' && mining.target === n && hero.mine > .3 && !hitNode.chain, good = mine && side(n); const r = hit0.apply(this, arguments); if (!n.alive) { if (good) split(Object.create(n, { x: { value: bx }, y: { value: by }, z: { value: bz } })); delete n.seam; if (shown === n) shown = null; } return r; }; }
 
   tick.push((t, dt) => {
     if (!S || !on() || !state.play) { G.visible = false; shown = null; return; } const p = hero.pos;

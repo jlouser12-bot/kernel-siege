@@ -125,13 +125,14 @@ function updateNodes(dt) {
 }
 const lootOf = n => { const L = n.d.loot; if (!L) return n.d.item; let t = 0; for (const [, w] of L) t += w; let r = Math.random() * t; for (const [k, w] of L) if ((r -= w) <= 0) return k; return L[0][0]; };
 function hitNode(n, mult = 1) {
+  const bx = n.x, by = n.y, bz = n.z;  
   n.hp -= ST.pickPower * mult * (n.d.crystal ? ST.crystalPower : 1); n.shake = 1; sfx('hit', n.d.crystal ? 1.8 : 1);
   const drops = n.d.drops + (SCARCE.has(n.d.item) ? 0 : n.d.crystal ? ST.crystalDrop : n.d.dig ? 0 : ST.extraDrop) + (n.charged > S.playtime ? 3 : 0), want = n.hp <= 0 ? drops : Math.floor((1 - n.hp / n.d.hp) * drops);
   for (; n.given < want; n.given++) spawnChunk(lootOf(n), n.x, n.y + .7 * n.size, n.z, hero.pos);
   for (let i = 0; i < 5; i++) spawnChunk(n.d.item, n.x, n.y + .6 * n.size, n.z, hero.pos, true);
   if (n.hp <= 0 && !SCARCE.has(n.d.item) && Math.random() < ST.bonus) spawnChunk(n.d.item, n.x, n.y + .7 * n.size, n.z, hero.pos);
   if (n.hp <= 0) { setNodeAlive(n, false); moveNode(n); S.nodes[n.id] = S.playtime + n.d.regrow * ST.regrow * (n.d.tier >= SLOW_TIER && n.d.regrow < 1e8 ? SLOW_REGROW : 1); if (n.isle.startsWith('reef')) S.stats.reef = 1; if (n.isle.startsWith('belt')) S.stats.belt = 1; if (n.isle.startsWith('crest')) S.stats.crest = 1; if (n.isle.startsWith('frost')) S.stats.frost = 1; if (HI[hiKey(n.isle)]) S.stats[hiKey(n.isle)] = 1; S.stats.mined++; Save.dirty = true; sfx('break'); if (n.isle === 'spire') S.stats.spire = 1; }
-  if (n.hp <= 0 && n.d.crystal && ST.shatter && !hitNode.chain && (hitNode.rest || 0) < S.playtime) { hitNode.rest = S.playtime + 40; hitNode.chain = 1; let k = 0; for (const o of nodes) if (o !== n && o.alive && o.d.crystal && nodeOpen(o) && o.d.tier <= ST.pickTier && Math.hypot(o.x - n.x, o.z - n.z) < 8 && Math.abs(o.y - n.y) < 5) { hitNode(o, 1e6); k++; } hitNode.chain = 0; if (k) { sfx('clink', .5); if (window.road) road.shock(n.x, n.y + .5, n.z); toast(`Shatter note: ${k} more crystal${k > 1 ? 's' : ''} broke with it. It rests for 40 seconds.`, 4000); } else hitNode.rest = 0; }
+  if (n.hp <= 0 && n.d.crystal && ST.shatter && !hitNode.chain && (hitNode.rest || 0) < S.playtime) { hitNode.rest = S.playtime + 40; hitNode.chain = 1; let k = 0; for (const o of nodes) if (o !== n && o.alive && o.d.crystal && nodeOpen(o) && o.d.tier <= ST.pickTier && Math.hypot(o.x - bx, o.z - bz) < 8 && Math.abs(o.y - by) < 5) { hitNode(o, 1e6); k++; } hitNode.chain = 0; if (k) { sfx('clink', .5); if (window.road) road.shock(bx, by + .5, bz); toast(`Shatter note: ${k} more crystal${k > 1 ? 's' : ''} broke with it. It rests for 40 seconds.`, 4000); } else hitNode.rest = 0; }
 }
 
  
@@ -196,7 +197,7 @@ function spawnChunk(item, x, y, z, awayFrom, debris = false) {
   const m = new T.Mesh(chunkGeo[item], MAT.prop); m.castShadow = !debris;
   let a = Math.random() * 6.28; if (awayFrom) a = Math.atan2(awayFrom.x - x, awayFrom.z - z) + (Math.random() - .5) * 2.6;
   const sp = debris ? 2 + Math.random() * 3 : .7 + Math.random() * 1.1;
-  m.position.set(x + Math.sin(a) * .5, y, z + Math.cos(a) * .5); m.scale.setScalar(debris ? .22 + Math.random() * .2 : 1);
+  m.position.set(x + Math.sin(a) * .5, y, z + Math.cos(a) * .5); if (!debris && groundAt(m.position.x, m.position.z, y + .6) < y - 8) m.position.set(x, y, z); m.scale.setScalar(debris ? .22 + Math.random() * .2 : 1);
   scene.add(m);
   chunks.push({ item, m, v: V3(Math.sin(a) * sp, 3.2 + Math.random() * 2.2, Math.cos(a) * sp), age: 0, debris, rest: false, spin: V3(Math.random() * 8, Math.random() * 8, Math.random() * 8), full: 0 });
 }
@@ -208,13 +209,13 @@ function updateChunks(dt) {
     if (!gone && !c.debris && c.age > .45) {  
       const dx = hp.x - p.x, dy = hp.y + .9 - p.y, dz = hp.z - p.z, d = Math.hypot(dx, dy, dz);
       if (d < ST.magnet && packRoom() > 0 && !state.falling) {
-        c.rest = false; const pull = Math.min(9 + c.age * 4, 30, d / Math.max(dt, .004));   c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
+        c.rest = false; c.hop = 1; const pull = Math.min(9 + c.age * 4, 30, d / Math.max(dt, .004));   c.v.set(dx / d * pull, dy / d * pull + 1.5, dz / d * pull);
         if (d < .55) { give(S.pack, c.item); Save.dirty = true; sfx('pick'); hero.squashV += .6; gone = true; UI.bump(); }
       } else if (d < 1.4 && packRoom() <= 0) { c.full += dt; if (c.full > .1 && performance.now() - (updateChunks.told || 0) > 5000) { updateChunks.told = performance.now(); toast('Pack is full. Unload at the stockpile.'); } }
     }
     if (gone) { scene.remove(c.m); chunks.splice(i, 1); continue; }
     if (c.rest) continue;
-    c.v.y -= 22 * dt; p.addScaledVector(c.v, dt);
+    c.v.y -= 22 * dt; if (!c.debris && !c.fly && !c.out && !c.hop && groundAt(p.x + c.v.x * dt * 3, p.z + c.v.z * dt * 3, p.y + .6) < p.y - 8 && groundAt(p.x, p.z, p.y + .6) > p.y - 8) { c.v.x *= -.3; c.v.z *= -.3; }   c.hop = 0; p.addScaledVector(c.v, dt);
     c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt;
     const g = groundAt(p.x, p.z, p.y + .6) + .1;
     if (p.y < g && c.v.y < 0) {
@@ -230,6 +231,7 @@ function findTarget() {
   for (const n of nodes) {
     if (!n.alive) continue; const dx = n.x - hero.pos.x, dz = n.z - hero.pos.z, d = Math.hypot(dx, dz) - n.r;
     if (d > 1.5 || Math.abs(n.y - hero.pos.y) > 2.2) continue;
+    if (!n.mesh.visible && !nodeOpen(n)) continue;  
     const facing = Math.max((dx * fx + dz * fz), (dx * cx + dz * cz)) / (d + n.r + .01); if (facing < -.2) continue;
     const score = d - facing * .8; if (score < bs) { bs = score; best = n; }
   }
