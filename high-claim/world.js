@@ -310,6 +310,8 @@ if (window.HELD && HELD.fargreen) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); tuftGeo.userData.lite = g; tuftGeo.userData.liteAt = 16;
   const parts = [paint(CYL(.015, .025, .45, 3, 1, true).translate(0, .22, 0), C('#3c8a68'))]; for (let i = 0; i < 5; i++) parts.push(paint(move(new T.OctahedronGeometry(.092, 0), Math.cos(i * 1.257) * .1, .47, Math.sin(i * 1.257) * .1, 0, -i * 1.257, 0, 1, .5, 1), C('#ffffff'))); parts.push(paint(move(new T.OctahedronGeometry(.06, 0), 0, .5, 0), C('#ffcf5a'), .5)); flowerGeo.userData.lite = merge(parts); flowerGeo.userData.liteAt = 14; }
 if (typeof homeGround !== 'undefined' && homeGround) homeGround.prep(lists);
+if (window.HELD && HELD.vaultclear) for (const [x, y, z] of [[-71, 36, -36], [-85.1, 47, -68.96], [-100.5, 46, -71.5], [-173.35, 135, -29.15], [-212.5, 141, -45], [-156.16, 150, -67.18], [-133.5, 204, -15.5], [-85, 186, -70.5]])  
+  for (const q of ['grass', 'fl']) lists[q] = lists[q].filter(o => Math.hypot(o.x - x, o.z - z) >= 1.3 || Math.abs(o.y - y) > 4);
 groundShade(lists, [{ x: 8, y: main.local(8, -9), z: -9, r: 6.2, a: .42 }, ...FROST_SHADE]);  
 [0, 1, 2].forEach(i => scatter(TREES_FAR[i], MAT.leaf, farTrees[i].concat(i ? [] : farTrees[3]), { cast: false }));
 [0, 1, 2].forEach(i => { scatter(TREES[i], MAT.leaf, lists['t' + i], { depth: DEPTH.leaf }); scatter(ROCKS[i], MAT.land, lists['r' + i]); scatter(CRYSTALS[i], MAT.crystal, lists['c' + i]); });

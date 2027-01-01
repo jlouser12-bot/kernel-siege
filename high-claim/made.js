@@ -98,7 +98,7 @@ const madeit = (() => {
 
    
   const jobs = []; const want = id => { if (!baked[id] && !jobs.includes(id)) jobs.unshift(id); };
-  let wasPanel = null; function ahead() { if (state.panel !== wasPanel) { wasPanel = state.panel; if (state.panel === 'catalog') { for (const t of TRACKS) for (const r of trackView(t.id)) if (r.state === 'next' && !missingFor(r.u).length) want(r.u.id); want('_plan'); } } if (jobs.length) bake(jobs.shift()); }
+  let wasPanel = null, aheadIn = 0;   function ahead() { if (state.panel !== wasPanel) { wasPanel = state.panel; aheadIn = state.panel !== 'catalog' ? 0 : window.HELD && HELD.benchonce === 0 ? 1 : 4; } if (aheadIn && --aheadIn === 0) { { for (const t of TRACKS) for (const r of trackView(t.id)) if (r.state === 'next' && !missingFor(r.u).length) want(r.u.id); want('_plan'); } return; } if (jobs.length && !aheadIn) bake(jobs.shift()); }
 
    
   let held0 = null; function pressed() { let hit = false; const now = []; try { for (const g of navigator.getGamepads()) if (g && g.connected && g.buttons.length >= 10) { g.buttons.forEach((b, i) => { if (b.pressed || b.value > .3) now.push('b' + i); }); if ((g.axes || []).slice(0, 4).some(a => Math.abs(a) > .24)) hit = true; } } catch (e) { } for (const k of keys) now.push(k); if (touch.jump || touch.mine || Math.hypot(touch.mx, touch.my) > .2) hit = true;

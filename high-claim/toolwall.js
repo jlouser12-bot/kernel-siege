@@ -11,6 +11,7 @@ const toolwall = (() => {
 
    
   const W = 2.62, Y0 = 1.2, Y1 = 2.86, wall = () => { const p = []; for (const s of [-1, 1]) p.push(P1(box(.13, 3.02, .13), dark, s * (W / 2 + .02), 1.5, BACK - .02)); const n = 7; for (let i = 0; i < n; i++) p.push(P1(new T.BoxGeometry(W / n - .008, Y1 - Y0, .05), shade('#c08a5e', .86 + .24 * hash3(i, 5, 3)), (i - (n - 1) / 2) * W / n, (Y0 + Y1) / 2, BACK)); p.push(P1(new T.BoxGeometry(W, Y1 - Y0, .03), '#4a2f33', 0, (Y0 + Y1) / 2, BACK - .03));
+    if (window.HELD && HELD.wallback) {   const X = [-1.31, -.96, -.5, -.17, .27, .62, 1.02, 1.31]; for (let i = 0; i < 7; i++) p.push(P1(new T.PlaneGeometry(X[i + 1] - X[i] - .028, Y1 - Y0 - .02), shade('#a8764f', .72 + .3 * hash3(i, 2, 7)), (X[i] + X[i + 1]) / 2, (Y0 + Y1) / 2, BACK - .088 - (i % 2) * .01, 0, Math.PI, 0)); for (const y of [Y0 + .34, Y1 - .34]) p.push(P1(new T.BoxGeometry(W - .1, .15, .045), dark, 0, y, BACK - .118)); }
     p.push(P1(box(W + .16, .09, .1), dark, 0, Y0 - .02, BACK + .02), P1(box(W + .16, .09, .1), dark, 0, Y1 + .02, BACK + .02)); for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) p.push(P1(new T.BoxGeometry(.335, .035, .27), shade('#2f8f8a', .8 + .35 * hash3(i, r, 9)), (i - 4) * .325 + (r ? .05 : -.05), 3.06 - r * .085, BACK - .06 + r * .2, .42, 0, (hash3(i, r, 2) - .5) * .06)); return p; };
 
    

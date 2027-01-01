@@ -69,9 +69,17 @@ const Save = {
     try { const w = readSave(localStorage.getItem(SIDE_KEY)); if (w && !w.tooNew && this.keep(w, true)) localStorage.removeItem(SIDE_KEY); } catch { }  
     this.data = s && !s.tooNew ? s : newSave(); this.fresh = !s; this.base = minutesOf(this.data); this.first = this.base; this.baseAt = num(this.data.savedAt); this.start = num(this.data.playtime); return this.data;
   },
+   
+  whole(s) {
+    try {
+      let was; const last = () => was === undefined ? was = readSave(this.raw) || null : was;
+      const go = (o, path) => { for (const k in o) { const v = o[k]; if (v !== v) { let g = last(); for (const q of path) g = g && g[q]; g = g && g[k]; o[k] = typeof g === 'number' && isFinite(g) ? g : 0; console.warn('save: not a number', [...path, k].join('.'), 'back to', o[k]); } else if (v && typeof v === 'object' && path.length < 4) go(v, [...path, k]); } };
+      go(s, []);
+    } catch { }
+  },
   writeLocal() {
     if (!this.playing()) return false;  
-    const s = this.data; s.savedAt = Date.now(); this.lastLocal ||= .001;
+    const s = this.data; s.savedAt = Date.now(); this.lastLocal ||= .001; this.whole(s);
     try {
       const prev = localStorage.getItem(SAVE_KEY), next = JSON.stringify(s);
       if (prev && prev !== this.raw) {  
@@ -161,7 +169,7 @@ const Save = {
     try {
       if (!leaving) { this.writing = 'look'; const says = await this.look(); if (turn !== this.turn) return; if (says !== 'go') { this.cloudDirty = true; this.writing = false; if (!this.sure) this.cloudFail = Date.now(); return; } }
       this.writing = 'set';
-      const copy = JSON.parse(JSON.stringify(this.data)); copy.by = this.me + ':' + copy.savedAt; this.base = minutesOf(copy); this.baseAt = copy.savedAt; copy.from = tokOf(copy);
+      this.whole(this.data); const copy = JSON.parse(JSON.stringify(this.data)); copy.by = this.me + ':' + copy.savedAt; this.base = minutesOf(copy); this.baseAt = copy.savedAt; copy.from = tokOf(copy);
       if (this.unkept) { const u = this.unkept; await inTime(this.cloud.kept.set({ save: u, savedAt: num(u.savedAt), v: u.v }), 20000); this.unkept = null; }
       this.wrote = true; const sent = inTime(this.cloud.main.set({ save: copy, savedAt: copy.savedAt, v: copy.v }), 20000);
       const beside = (k, s) => inTime(this.cloud[k].set({ save: s, savedAt: num(s.savedAt), v: s.v }), 20000);  
@@ -186,6 +194,7 @@ const Save = {
   status() {
     if (this.localBad) return this.cloudState === 'on' && !this.other && !(this.cloudFail > (this.cloudOk || 0)) ? 'Saved to your account. This device is not taking saves.' : 'NOT SAVED: this device is not taking saves.';
     if (this.other) return 'Saved on this device. Your account has another save: you will be asked which one to keep.';
+    if (this.cloudState === 'on' && !this.cloudOk && !this.cloudFail) return 'Saved on this device. Checking your account…';  
     if (this.cloudState === 'on') return this.cloudFail > (this.cloudOk || 0) ? 'Saved on this device. Cloud save is retrying.' : 'Saved to your account';
     if (this.cloudState === 'connecting') return 'Saved on this device. Checking your account…';
     if (this.cloudState === 'newer-build') return 'Your cloud save is from a newer version. Reload the page.';

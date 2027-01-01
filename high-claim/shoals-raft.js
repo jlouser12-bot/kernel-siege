@@ -106,7 +106,7 @@ if (window.SH) SH.raft = (() => {
   SH.board(I[6], 2.6, -3, -.6, 'shab6', 'A painted board', 'Painted: a spiral. Under it: "The wheel. It is slow and it does not let go by itself. Keep to its outside edge and keep leaning away. M."');
 
    
-  { const [x, y, z] = SH.at(sideI, .3, -.5); sideI.props.push(paint(move(new T.BoxGeometry(.8, .5, .55), x, y + .3, z, 0, -.5, 0), SH.woodFn), paint(move(new T.BoxGeometry(.84, .1, .6), x, y + .58, z, 0, -.5, 0), K.woodD)); colliders.push({ x, z, r: .6, y0: y - 1, y1: y + .7 });
+  { const [x, y, z] = SH.at(sideI, .3, -.5); sideI.props.push(...(window.SeaWood ? SeaWood.chest(x, y, z, -.5, 'lamp') : [paint(move(new T.BoxGeometry(.8, .5, .55), x, y + .3, z, 0, -.5, 0), SH.woodFn), paint(move(new T.BoxGeometry(.84, .1, .6), x, y + .58, z, 0, -.5, 0), K.woodD)])); colliders.push({ x, z, r: .6, y0: y - 1, y1: y + .7 });
     stations.push({ id: 'shacache', name: 'A sea chest', x: x - 1.1, z: z + .4, y, r: 2, hidden: () => !SH.open(), prompt: () => Sv().cache ? 'Read the lid again' : 'Open the chest', use: () => { const sv = Sv(); if (!sv.cache) { sv.cache = 1; give(S.stock, 'glowsilk', 8); give(S.stock, 'cloudsteel', 4); S.coin += 800; Save.tick('big'); UI.bump(); sfx('fanfare'); } toast('8 lengths of glowsilk, 4 cloudsteel bars and 800 coin. Burned into the lid: "Nobody comes out here by accident. Well steered. M."', 9000); } }); }
 
   if (NL) {  

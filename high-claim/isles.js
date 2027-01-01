@@ -172,6 +172,7 @@ const isleLook = (() => {
         add(g, o.x * (ice ? .97 : 1.02), y0, o.z * (ice ? .97 : 1.02), ice ? 0 : Math.sin(a) * tilt, rr() * 6, ice ? 0 : -Math.cos(a) * tilt, 1, 1, 1, (px, py, pz, c) => c.copy(F.gem).lerp(tipC, clamp((y0 - py) / L) * .6).multiplyScalar(ice ? 1 : .92)); used += ice ? 10 : 6;
       }
     }
+    if (F === FLAV.quiet && typeof QuietWay !== 'undefined' && QuietWay && isl === QuietWay.at) QuietWay.crystals(at, o, add);
     if (F.hang === 'block' && R >= 5) {
        
       const nr = clamp(Math.round(R * .9), 5, 16);

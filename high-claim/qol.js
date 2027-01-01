@@ -298,7 +298,18 @@
    
 
   const goalUp = any => { try { const w = ONE && window.wayOn && wayOn(), u = w && w.climb && !(any && w.ride) && w.u; return u && u.track && (any || canMake(u)) ? u : null; } catch (e) { return null; } };
-  if (ONE) { const open1 = UI.open; UI.open = function (k) { const r = open1.apply(this, arguments); if (k !== 'catalog' || state.panel !== 'catalog') return r; const u = goalUp() || (this.rows || []).some(q => q.ready && !q.done) ? goalUp() : goalUp(1), i = u ? TRACKS.findIndex(t => t.id === u.track) : -1; if (i < 0) return r;
+   
+  const BENCHONCE = !(window.HELD && HELD.benchonce === 0);
+  if (ONE && BENCHONCE) { const open1 = UI.open; UI.open = function (k) { if (k !== 'catalog') return open1.apply(this, arguments); let r; this.dry = true; try { r = open1.apply(this, arguments); } finally { this.dry = false; }
+      if (state.panel !== 'catalog') return r; const u = goalUp() || (this.rows || []).some(q => q.ready && !q.done) ? goalUp() : goalUp(1), i = u ? TRACKS.findIndex(t => t.id === u.track) : -1;
+      if (i >= 0) { if (this.tab !== i) { this.tab = i; this.jump = true; this.dry = true; try { this.render(); } finally { this.dry = false; } } const n = (this.rows || []).findIndex(q => q.img === u.id && !q.sil); if (n >= 0) this.sel = n; }
+      this.jump = false; this.fresh = true; this.render(); return r; };
+     
+    let done = 0, still = 0, page = 0; tick.push((t, dt) => { if (done || !S) return; if (state.play) { done = 1; return; } if (state.panel) { still = 0; return; } if ((still += dt) < 1.5) return; const n = page++; if (n > TRACKS.length) { done = 1; return; } still = 1.4;
+      const el = $('panel'), tab0 = UI.tab, sel0 = UI.sel, rows0 = UI.rows, cols0 = UI.cols, jump0 = UI.jump; if (!el || !el.hidden) { done = 1; return; }
+      try { state.panel = 'catalog'; UI.tab = n % TRACKS.length; if (n < TRACKS.length) { UI.build(); goalUp(1); } else { const u = goalUp(1); UI.tab = Math.max(0, u ? TRACKS.findIndex(t => t.id === u.track) : 0); el.style.visibility = 'hidden'; UI.fresh = true; UI.render(); void el.offsetHeight; } } catch (e) { done = 1; }
+      finally { state.panel = null; UI.tab = tab0; UI.sel = sel0; UI.rows = rows0; UI.cols = cols0; UI.jump = jump0; UI.fresh = false; UI.last = ''; el.hidden = true; el.className = ''; el.style.visibility = ''; } }); }
+  if (ONE && !BENCHONCE) { const open1 = UI.open; UI.open = function (k) { const r = open1.apply(this, arguments); if (k !== 'catalog' || state.panel !== 'catalog') return r; const u = goalUp() || (this.rows || []).some(q => q.ready && !q.done) ? goalUp() : goalUp(1), i = u ? TRACKS.findIndex(t => t.id === u.track) : -1; if (i < 0) return r;
     this.tab = i; this.render(); const n = (this.rows || []).findIndex(q => q.img === u.id && !q.sil); if (n >= 0) { this.jump = false; this.sel = n; this.render(); } return r; }; }
    
   window.QOL_STEP = () => { const f = ONE && facts(); if (!f) return null; const l = whys({ ...f, noside: 1 }).filter(t => !/ The rest takes | After it: /.test(t)), key1 = f.can || f.w.road ? '' : f.need[0], after = f.rest.filter(k => k !== key1 && (f.can || f.w.road || f.all.lack[k] > (f.one.lack[k] || 0)));
@@ -324,10 +335,10 @@
   const rocks = (k, n) => { let d = 0, c = 0; for (const q of nodes) if (q.d.item === k && q.d.tier <= ST.pickTier && nodeOpen(q)) { d += q.d.drops || 1; c++; } return c ? Math.ceil(n / (d / c)) : 0; };
    
 
-  const EXTRA = [['w_coralbed', 'Coral bed'], ['w_sundial', 'Builders\' sundial'], ['w_littlesleeper', 'little Sleeper']], sideSince = {}; let sideS = null;
+  const EXTRA = [['w_coralbed', 'Coral bed'], ['w_sundial', 'Builders\' sundial'], ['w_littlesleeper', 'little Sleeper'], ['w_bubble', 'Yard blowpipe']], sideSince = {}; let sideS = null;
   const sideOf = f => { if (f.noside || f.can || f.w.ride || !atHome()) { if (!f.noside) for (const k in sideSince) delete sideSince[k]; return null; } if (sideS !== S) { sideS = S; for (const k in sideSince) delete sideSince[k]; }
     const bare = m => { const o = { ...m }; delete o.stone; return o; }, way = { mats: bare(f.c.left.reduce((a, u) => plus(a, u.mats), {})) };
-    for (const [id, name] of EXTRA) { const u = UPGRADES.find(q => q.id === id); if (!u || S.up[id] || (u.needs && !S.up[u.needs])) continue; const l = solve(u.mats).lack; if (Object.keys(l).some(k => k !== 'stone') || eats({ mats: bare(u.mats) }, way)) continue;
+    for (const [id, name] of EXTRA) { const u = UPGRADES.find(q => q.id === id); if (!u || S.up[id] || (u.needs && !S.up[u.needs]) || (id === 'w_bubble' && !S.up.g_lens2)) continue;   const l = solve(u.mats).lack; if (Object.keys(l).some(k => k !== 'stone') || eats({ mats: bare(u.mats) }, way)) continue;
       if (sideSince[id] === undefined) sideSince[id] = S.playtime; if (S.playtime - sideSince[id] > 90) continue; const wake = id === 'w_littlesleeper';
       return l.stone ? [`${pic('stone')} ${l.stone} more stone, and you can ${wake ? 'wake' : 'make'} the ${name} too`, `${pic('stone')} ${l.stone} stone more: the ${name}`] : [`You can ${wake ? 'wake' : 'make'} the ${name} now, at the workbench (${esc((TRACKS.find(t => t.id === u.track) || {}).name || '')})`, `You can ${wake ? 'wake' : 'make'} the ${name} now`, `Ready: the ${name}`]; } return null; };
    

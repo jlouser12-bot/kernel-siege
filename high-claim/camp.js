@@ -43,6 +43,12 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   }
 
    
+  const BACK = !!window.HELD.campback; let woke = [], wokeS = null;
+  function back(w) { if (!BACK || w.kind === 'home') return w; if (wokeS !== S) { wokeS = S; woke = []; } woke = woke.filter(q => S.playtime - q.t < 300 && S.playtime >= q.t); if (woke.filter(q => h2(q, w.p) < 15 && Math.abs(q.y - w.p.y) < 6).length < 3) return w;
+    const at = isleBy(w.p), here = isleBy(safe), sky = skyOf(here), base = ISLES[sky + '1'], list = []; for (const q of places()) { const id = isleBy(q), d = h2(q, w.p); if (!id || id === at || id === here || skyOf(id) !== sky || !been(id) || d > FAR || q.y > safe.y + SKY - 10 || q.y > w.p.y + 5 || base && h2(q, base) > h2(w.p, base) - 5) continue;   list.push({ q, id, d: d + 2 * Math.abs(q.y - w.p.y) }); }
+    list.sort((a, b) => a.d - b.d); for (const { q, id } of list) { if (q.kind === 'ring') { const g = ground(q.x, q.y, q.z); if (g !== null) return { p: V3(q.x, g, q.z), kind: 'ring', back: 1 }; } const I = ISLES[id], p = beside(q, I.x, I.z); if (p) return { p, kind: q.kind, back: 1 }; } return w; }
+
+   
   const DIR = Array.from({ length: 16 }, (_, i) => [Math.sin(i * Math.PI / 8), Math.cos(i * Math.PI / 8)]), ROOM = 3.4;
    
   const reach = (x, y, z, a, b, max) => { let g = y, d = .5; for (; d <= max; d += .5) { const n = groundAt(x + a * d, z + b * d, g + 1.2); if (n < g - 1.6) return d - .5; g = n; } return max; };
@@ -76,7 +82,7 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   const byFire = b => { const p = beside({ x: b.x, y: b.y, z: b.z, kind: 'fire' }, b.isl ? b.isl.x : b.x, b.isl ? b.isl.z : b.z - 1); if (!p) return; const J = face(p, b); let r; do r = J.next(); while (!r.done); hero.pos.copy(p); hero.yaw = r.value; state.camYaw = r.value + Math.PI; state.camPitch = .2; };
 
    
-  function* plan() { const w = choose(); yield; { const q = inland(w.p); if (w.kind === 'ring' && h2(q, w.p) > 1.2) w.kind = 'beside'; w.p = q; } yield; const b = S.bundle, up = !!b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260), pitch = b && !up ? clamp((w.p.y - b.y) * .01 + .16, -.05, .35) : null; w.up = up; w.pitch = pitch; w.yaw = yield* face(w.p, up ? null : b, pitch === null ? state.camPitch : pitch); return w; }
+  function* plan() { const w = back(choose()); yield; { const q = inland(w.p); if (w.kind === 'ring' && h2(q, w.p) > 1.2) w.kind = 'beside'; w.p = q; } yield; const b = S.bundle, up = !!b && !(Math.abs(b.y - w.p.y) < SKY + 10 && h2(b, w.p) < 260), pitch = b && !up ? clamp((w.p.y - b.y) * .01 + .16, -.05, .35) : null; w.up = up; w.pitch = pitch; w.yaw = yield* face(w.p, up ? null : b, pitch === null ? state.camPitch : pitch); return w; }
    
    
   let flown = 0; tick.push((t, dt) => { if (state.ride) flown = 9; else if (hero.grounded || state.zip || state.falling) flown = 0; else if (hero.glide > .5) flown += dt; });
@@ -87,8 +93,9 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   function wake() {
     if (!job && !done) job = plan(); while (job) step1(); const w = done, b = S.bundle, up = w.up, yaw = w.yaw; done = null; let ore = ''; if (w.pitch !== null) state.camPitch = w.pitch;
     if (state.lost) ore = up ? ' Your ore is where you last stood, under the light.' : ' Your ore is under the light.'; else if (b) ore = ' Your dropped ore is still under the light.';
+    if (w.back) woke = []; else if (BACK) { if (wokeS !== S) { wokeS = S; woke = []; } woke.push({ t: S.playtime, x: w.p.x, y: w.p.y, z: w.p.z }); }
     stickT = REST; held = null; jumpHeld = true; jumpBuf = 0; jumpT = .5;  
-    return { p: w.p.clone().setY(w.p.y - .28)  , yaw, kind: w.kind, text: `You fell. You woke up ${WORDS[w.kind]}.${ore}` };
+    return { p: w.p.clone().setY(w.p.y - .28)  , yaw, kind: w.kind, text: `You fell. You woke up ${WORDS[w.kind]}${w.back ? ', one camp further back this time' : ''}.${ore}` };
   }
 
    
@@ -103,7 +110,9 @@ const campKeep = window.HELD && window.HELD.campkeep ? (() => {
   function footing(p) { if (!p.every(Number.isFinite) || Math.abs(hero.pos.y - p[1]) < 3 && h2(hero.pos, { x: p[0], z: p[2] }) < 3) return; const o = S.camp && S.camp.o; let q = Array.isArray(o) && o.length === 3 && o.every(Number.isFinite) && Math.abs(o[1] - p[1]) < 60 && Math.hypot(o[0] - p[0], o[2] - p[2]) < 260 ? solid(o) : null; if (q && inRock(q.x, q.y, q.z)) { const I = ISLES[isleAt(q)]; q = I && beside(q, I.x, I.z) || q; }
     if (!q && lastCamp && Math.abs(lastCamp.y - p[1]) < 40 && h2(lastCamp, { x: p[0], z: p[2] }) < FAR) q = inland(lastCamp); if (!q) return; hero.pos.copy(q); safe.copy(q); look.copy(q); S.pos = [r2(q.x), r2(q.y), r2(q.z)]; }
   const onMoving = () => typeof L6 !== 'undefined' && L6 && L6.decks.some(d => L6.onDeck(d));
-  function foot() { if (!hero.grounded || state.falling || riding()) { steady = 0; return; } if (!onMoving()) { if (++steady < 15 || steady % 5) return; const p = hero.pos; if (Math.abs(groundAt(p.x, p.z, p.y + .5) - p.y) > .3) return; if (!firm) firm = [0, 0, 0]; firm[0] = r2(p.x); firm[1] = r2(p.y); firm[2] = r2(p.z); if (S.camp && S.camp.o) delete S.camp.o; } else { steady = 0; if (firm && !(S.camp && S.camp.o)) { rec().o = firm.slice(); Save.dirty = true; } } }
+  function foot() { if (!hero.grounded || state.falling || riding()) { steady = 0; return; } if (!onMoving()) { if (++steady < 15 || steady % 5) return; const p = hero.pos; if (Math.abs(groundAt(p.x, p.z, p.y + .5) - p.y) > .3) return; if (!firm) firm = [0, 0, 0]; firm[0] = r2(p.x); firm[1] = r2(p.y); firm[2] = r2(p.z); if (S.camp && S.camp.o) delete S.camp.o;
+     
+    if ((h2(safe, p) > 2 || Math.abs(safe.y - p.y) > 1.5) && [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(o => Math.abs(groundAt(p.x + o[0], p.z + o[1], p.y + 2) - p.y) < 1.6)) safe.copy(p); } else { steady = 0; if (firm && !(S.camp && S.camp.o)) { rec().o = firm.slice(); Save.dirty = true; } } }
 
    
   let air = 0, wings = false, was = false, rideT = -9, rideK = 0;

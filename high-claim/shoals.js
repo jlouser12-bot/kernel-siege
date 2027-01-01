@@ -81,13 +81,13 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
     for (const g of list) { const a = g.attributes, c = a.position.count; pos.set(a.position.array, v * 3); nor.set(a.normal.array, v * 3); col.set(a.color.array, v * 3); glo.set(a.glow.array, v); if (g.index) { const s = g.index.array; for (let i = 0; i < s.length; i++) idx[w++] = s[i] + v; } else for (let i = 0; i < c; i++) idx[w++] = v + i; v += c; }
     const o = new T.BufferGeometry(); o.setAttribute('position', new T.BufferAttribute(pos, 3)); o.setAttribute('normal', new T.BufferAttribute(nor, 3)); o.setAttribute('color', new T.BufferAttribute(col, 3)); o.setAttribute('glow', new T.BufferAttribute(glo, 1)); o.setIndex(new T.BufferAttribute(idx, 1)); o.computeBoundingSphere(); return o; }
   const NEAR = 78, NEAR_UP = 120, AHEAD = 24, KEEP = 6; let job = null; const built = { last: 0, worst: 0 };    
-  const finish = () => { const isl = job.isl, m = new T.Mesh(join(job.list), MAT.prop); job = null; m.castShadow = false; m.receiveShadow = true; m.name = 'shoalprops'; m._sh = 1; m.layers.set(1); grp.add(m); isl.mesh = m; cullT = 0; };
-  const drop = isl => { const m = isl.mesh; isl.mesh = null; grp.remove(m); m.geometry.dispose(); };
+  const finish = () => { const isl = job.isl, m = new T.Mesh(join(job.list), MAT.prop), rk = job.rock && new T.Mesh(join(job.rock), MAT.prop); if (rk) {   rk.receiveShadow = true; rk.name = 'shoalrock'; rk.userData.noSee = 1; rk.layers.set(1); m.add(rk); } job = null; m.castShadow = false; m.receiveShadow = true; m.name = 'shoalprops'; m._sh = 1; m.layers.set(1); grp.add(m); isl.mesh = m; cullT = 0; };
+  const drop = isl => { const m = isl.mesh; isl.mesh = null; grp.remove(m); m.geometry.dispose(); for (const c of m.children) c.geometry.dispose(); };
   function buildStep(dt) { const cp = camera.position, up = cp.y > -12, yard = up && Math.hypot(cp.x, cp.z) < 44, lim = (up ? NEAR_UP + 15 : NEAR + AHEAD); let best = null, bd = lim;
     for (const i of mine) { if (!i.recipe) continue; const d = yard || cp.y > i.y + 160 ? 1e9 : Math.hypot(cp.x - i.x, cp.z - i.z); if (d < lim + 15) i.idle = 0; else if (i.mesh && (i.idle = (i.idle || 0) + dt) > KEEP) drop(i); if (!i.mesh && d < bd) { bd = d; best = i; } }
     if (job && job.isl.idle === undefined) job = null; if (best && (!job || (job.isl !== best && bd < 40))) job = { isl: best, i: 0, list: [] }; if (!job) return;
     const t0 = performance.now(), ms = bd < job.isl.R + 12 ? 6 : 2, R = job.isl.recipe; if (job.i >= R.length) return finish();    
-    do job.list.push(piece(R[job.i++])); while (job.i < R.length && performance.now() - t0 < ms); }
+    do { const q = R[job.i++]; (q.rock && window.HELD && HELD.shelfbank ? (job.rock = job.rock || []) : job.list).push(piece(q)); } while (job.i < R.length && performance.now() - t0 < ms); }
   const follow = (o, c, d = 200) => { moving.push({ o, c: c || o.position, d }); return o; };
   const setLayer = (o, far) => { const l = far ? 1 : 0; if (o._sh === l) return; o._sh = l; o.traverse(q => q.layers.set(l)); };
 
@@ -126,8 +126,9 @@ if (window.HELD && HELD.shoals) window.SH = (() => {
     stations.push({ id, name, x, z, y, r: 1.9, hidden: () => !open(), prompt: () => 'Read the board', use: () => toast(typeof text === 'function' ? text() : text, 10000) }); return [x, y, z]; }
    
   const bankLo = C('#b9c4dc'), bankHi = C('#ffffff');
+  const cushTone = C('#e7e9f1');  
   function bank(isl, x, z, r, n, seed, top = -41.5) { const Rr = rng(seed * 13 + 5); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Rr() * .8, d = r * (.75 + Rr() * .5), s = 1.9 + Rr() * 1.9, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, py = top - s * .35 - Rr() * 1.6, ry = Rr() * 6; isl.props.push(() => { const g = rough(new T.IcosahedronGeometry(1, 2), .16, 1.3, seed + i * 3), gp = g.attributes.position; for (let k = 0; k < gp.count; k++) { const y = gp.getY(k); if (y < -.2) gp.setY(k, -.2 + (y + .2) * .3); }
-      return paint(move(g, px, py, pz, 0, ry, 0, s * 1.25, s * .8, s * 1.25), (v, c) => c.copy(bankLo).lerp(bankHi, clamp((v.y - py + s * .2) / (s * .75)))); }); } }
+      return paint(move(g, px, py, pz, 0, ry, 0, s * 1.25, s * .8, s * 1.25), (v, c) => { const k = clamp((v.y - py + s * .2) / (s * .75)); c.copy(bankLo).lerp(bankHi, k); if (window.HELD && HELD.softcush) c.multiply(cushTone); }); }); } }
   for (const i of mine) { const n = Math.round(i.R * 1.15); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + i.seed, R = i.outline(a) * .93; bank(i, i.x + Math.cos(a) * R, i.z + Math.sin(a) * R, .6, 1, i.seed * 7 + k, i.y - 3.4 - (k % 3) * .7); } }
    
   const FN = 90, foamM = new T.InstancedMesh(paint(rough(ICO(.5, 1), .25, 1.4, 5), (v, c) => c.copy(K.foam).multiplyScalar(.82 + .18 * clamp(v.y + .5))), MAT.prop, FN), fm4 = new T.Matrix4(), fq = new T.Quaternion(), fs = V3(), fp = V3(); foamM.frustumCulled = false; foamM.castShadow = false; foamM.count = 0; grp.add(foamM); let foamN = 0;

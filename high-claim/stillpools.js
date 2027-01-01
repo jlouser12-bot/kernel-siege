@@ -31,7 +31,7 @@ const stillPools = (() => {
       vec2 q = p * .95 - v.xz / max(-v.y, .25) * .45 * deep, ce = floor(q), fr = fract(q) - .5; float id = h1(ce.x * 7.1 + ce.y * 31.7 + sd), a = id * 6.28; vec2 o = (vec2(h1(id * 91.), h1(id * 57.)) - .5) * .45, w = mat2(cos(a), sin(a), -sin(a), cos(a)) * (fr - o); float gem = step(.6, id) * smoothstep(.02, -.02, abs(w.x) * (2.2 - w.y) + abs(w.y) - .16), side = step(0., w.x);
       c = mix(c, mix(vec3(.50, .34, .72), vec3(.80, .66, .95), side) * (lit + uNight * .55), gem * .42 * smoothstep(1., .8, e));
       /* the sky, and against it the crystals of the far side, upside down: sharp steps along the round of the view */
-      vec3 sky = skyGrad(r); float az = atan(r.x, r.z) * 8. + sd, ci = floor(az), cf = fract(az) - .5, hh = h1(ci + sd), lean = (h1(ci * 3.7) - .5) * .5, peak = (.26 + .36 * hh * hh) * step(.42, hh), wd = abs(cf - lean * r.y) * 2. , top = peak * clamp((1. - wd / (.34 + .3 * hh)) * 1.25, 0., 1.), cr = smoothstep(.012, -.012, r.y - top);
+      vec3 sky = skyGrad(r); float az = atan(r.x, r.z) * 8. + sd, ci = floor(az), cf = fract(az) - .5, hh = h1(ci + sd), lean = (h1(ci * 3.7) - .5) * .5, peak = (.26 + .36 * hh * hh) * step(.42, hh), wd = abs(cf - lean * r.y) * 2. , top = peak * clamp((1. - wd / (.34 + .3 * hh)) * 1.25, 0., 1.), cr = smoothstep(.012, -.012, r.y - top)${window.HELD.softcush ? ' * smoothstep(.52, .40, r.y)' : ''}; /* softcush: from the air a tall crystal lay across the pool like a seam */
       vec3 face = mix(vec3(.36, .24, .56), vec3(.74, .56, .90), step(0., cf - lean * r.y)) * (lit * .8 + uNight * .34), low = vec3(.30, .27, .42) * lit;
       sky = mix(sky, face, cr); sky = mix(low, sky, smoothstep(.02, .09, r.y));
       /* the stars are in it */

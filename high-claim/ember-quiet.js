@@ -19,7 +19,7 @@ const quietSky = (() => {
   const near = (o, x, y, z, e = .02) => Math.abs(o.position.x - x) < e && Math.abs(o.position.y - y) < e && Math.abs(o.position.z - z) < e;
   const MX = quiet1.x - 5.5, MZ = quiet1.z + 4.5, MY = quiet1.y + quiet1.local(-5.5, 4.5) - .05;
   for (const o of scene.children.slice()) if (o.isMesh && !o.isInstancedMesh && (near(o, CX, Y0, CZ) || near(o, CX, Y0 + 3.8, CZ) || near(o, MX, MY, MZ) || near(o, MX + 1.2, MY, MZ + 1.3))) scene.remove(o);
-  const inWay = (x, z, tree) => { const d = Math.hypot(x - CX, z - CZ); return tree ? d < 7.2 || Math.hypot(x - quiet1.x - 3, z - quiet1.z - 7) < 2.6 || Math.hypot(x - MX, z - MZ) < 2.6 : d < 3.9 || Math.hypot(x - MX, z - MZ) < 1.9; };
+  const inWay = (x, z, tree) => { const d = Math.hypot(x - CX, z - CZ); return tree ? d < 7.2 || Math.hypot(x - quiet1.x - 3, z - quiet1.z - 7) < 2.6 || Math.hypot(x - MX, z - MZ) < 2.6 : d < 3.9 || Math.hypot(x - MX, z - MZ) < 1.9 || WAY && WAY.dist(x - quiet1.x, z - quiet1.z) < .62; }, WAY = typeof QuietWay !== 'undefined' && QuietWay;
    
   const TX0 = quiet1.x - 8.2, TZ0 = quiet1.z - 5.4, TDX = -1.7, TDZ = -2.0, TDY = quiet1.local(-9.9, -7.4) - quiet1.local(-8.2, -5.4) - .1; for (const l of [lists.t0, lists.t1, lists.t2, lists.pine, colliders, canopies]) for (const c of l) if (Math.hypot(c.x - TX0, c.z - TZ0) < .4 && ((c.y ?? c.y0) > quiet1.y - 8)) { c.x += TDX; c.z += TDZ; if (c.y !== undefined) c.y += TDY; else { c.y0 += TDY; c.y1 += TDY; } }
   { const M = new T.Matrix4(), P = V3(), big = new Set([...TREES, pineGeo]); for (const { m } of hiPatches.quiet) { let hit = false; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); P.setFromMatrixPosition(M); if (P.y > quiet1.y - 8 && big.has(m.geometry) && Math.hypot(P.x - TX0, P.z - TZ0) < .4) { M.elements[12] += TDX; M.elements[13] += TDY; M.elements[14] += TDZ; m.setMatrixAt(i, M); hit = true; } else if (P.y > quiet1.y - 8 && inWay(P.x, P.z, big.has(m.geometry))) { M.makeScale(0, 0, 0).setPosition(P.x, P.y - 40, P.z); m.setMatrixAt(i, M); hit = true; } } if (hit) m.instanceMatrix.needsUpdate = true; }
@@ -32,7 +32,7 @@ const quietSky = (() => {
   const stone = (v, c) => { const n = noise(v.x * .9 + 3, v.y * .9, v.z * .9), a = noise(v.x * 3 + 7, v.y * 3, v.z * 3); return c.copy(stD).lerp(st, clamp(v.y * .55 + .35 + n * .3)).lerp(stL, clamp(v.y * .5 - .35)).multiplyScalar(.92 + a * .14); };
   const brass = (v, c) => { const k = .5 + .5 * Math.sin(v.y * 2.1 + Math.atan2(v.x, v.z) * 2); return c.copy(brD).lerp(br, .45 + k * .55).lerp(brL, k * k * .45); }, blue = (v, c) => c.copy(steelD).lerp(steel, .4 + .6 * Math.abs(Math.sin(Math.atan2(v.y, v.x) * 1.5 + .6)));
   const lathe = (pts, n = 40) => new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), n), bar = (r, l, n = 10) => new T.CapsuleGeometry(r, l, 4, n);
-  const mk = (parts, px = CX, py = Y0, pz = CZ, par = grp) => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; m.userData.keep = true; par.add(m); return m; };
+  const mk = (parts, px = CX, py = Y0, pz = CZ, par = grp) => { const m = new T.Mesh(merge(parts), MAT.prop); m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; m.userData.keep = true; par.add(m); return m; }; if (WAY) mk(WAY.slabs(), quiet1.x, quiet1.y, quiet1.z).castShadow = false;
   const ringN = (n, r, f) => Array.from({ length: n }, (_, i) => f(Math.sin(i * TAU / n) * r, Math.cos(i * TAU / n) * r, i * TAU / n, i));
   const HY = 4.35, A0 = .35;  
 
