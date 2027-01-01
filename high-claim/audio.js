@@ -215,11 +215,13 @@ const Sound = (() => {
     tock ^= 1; tickAt = now + (ST.anchor >= 1 ? 1.5 : rnd(1.1, 2.9)); play('tick', tock ? 1 : .84, v * (ST.anchor >= 1 ? .8 : 1));
   }
 
+   
+  const hiss = { a: null, i: 0, last: 0, fill(n) { if (!this.a || this.a.length < n) { this.a = new Float32Array(n); this.i = this.last = 0; } const a = this.a; let l = this.last; for (let i = this.i; i < n; i++) { l = l * .985 + (Math.random() * 2 - 1) * .015; a[i] = l * 6; } if (n > this.i) { this.i = n; this.last = l; } } };
+  { hiss.a = new Float32Array(240000); const bite = () => { if (started || !hiss.a || hiss.i >= hiss.a.length) return; hiss.fill(Math.min(hiss.a.length, hiss.i + 8000)); setTimeout(bite, 60); }; setTimeout(bite, 1500); }
   function begin() {
     started = true; const t = ctx.currentTime; sfxBus.gain.value = 0;
      
-    const sr = ctx.sampleRate, n = Math.floor(sr * 5), b = ctx.createBuffer(1, n, sr), a = b.getChannelData(0), X = 6000; let last = 0;
-    for (let i = 0; i < n; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; a[i] = last * 6; }
+    const sr = ctx.sampleRate, n = Math.floor(sr * 5), b = ctx.createBuffer(1, n, sr), a = b.getChannelData(0), X = 6000; hiss.fill(n); a.set(hiss.a.subarray(0, n)); hiss.a = null;
     for (let i = 0; i < X; i++) { const k = i / X; a[i] = a[i] * k + a[n - X + i] * (1 - k); }
     const src = ctx.createBufferSource(), lo = ctx.createBiquadFilter(), g = ctx.createGain(), hi = ctx.createBiquadFilter(), hg = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
     src.buffer = b; src.loop = true; src.loopEnd = (n - X) / sr; lo.type = 'lowpass'; lo.frequency.value = 520; g.gain.value = 0; g.gain.setTargetAtTime(.06, t, 1.5);

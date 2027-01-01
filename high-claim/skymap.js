@@ -109,7 +109,7 @@ const skymap = (() => {
     cloud(g, -em, H - em * .2, SW + em * 2, em * 2.1, 5, .62);
      
     const fs = Math.min(em * 1.02, h * .36); for (const s of L) { const y = yOf[s.k] - h + fs * .85, on = s === cur; let x = em * .55; if (s.n) { g.beginPath(); g.arc(x + fs * .6, y, fs * .68, 0, 6.2832); g.fillStyle = on ? GOLD : '#fff3e2'; g.fill(); g.font = `800 ${fs * .86}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText(s.n, x + fs * .6, y + fs * .04); x += fs * 1.65; } text(g, s.name, x, y, fs, on ? GOLD : CREAM);
-      const rx = SW - em * .55; if (ore !== 'all') { const n = (R.sky[s.k] || {})[ore] || 0; text(g, n ? '◆ ' + n : '–', rx, y, fs, n ? '#fff' : '#fff3e2a0', 'right', 800); } else { let q = rx; for (const z of s.roads.map(road).filter(z => z.n || z.done).reverse()) { text(g, z.done ? '✓' : '○', q, y, fs * .95, CREAM, 'right', 800); q -= fs * .95; } } }
+      const rx = SW - em * .55; if (ore !== 'all') { const n = (R.sky[s.k] || {})[ore] || 0; text(g, n ? '◆ ' + n : '–', rx, y, fs, n ? '#fff' : '#fff3e2a0', 'right', 800); } else { const zs = s.roads.map(road).filter(z => z.n || z.done).reverse(); g.font = `800 ${fs}px ${FONT}`; const low = zs.length && x + g.measureText(s.name).width > rx - zs.length * fs * .95 ? fs * 1.15 : 0;   let q = rx; for (const z of zs) { text(g, z.done ? '✓' : '○', q, y + low, fs * .95, CREAM, 'right', 800); q -= fs * .95; } } }
     if (cur) { g.lineWidth = 3; g.strokeStyle = GOLD; g.strokeRect(1.5, yOf[cur.k] - h + 1.5, SW - 3, h - 3); }
     const hs = SKIES.find(s => s.k === skyAt(hero.pos)); if (hs && yOf[hs.k]) { const x = clamp(X(hero.pos.x), em, SW - em), y = Y(hero.pos, hs) - em * .5; MARK.you(g, x, y, em * .36); }
     g.restore(); }

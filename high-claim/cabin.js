@@ -66,7 +66,7 @@ const cabin = (() => {
   const [room, roomB, roomL, roomR] = [SC, SB, SL, SR].map((q, i) => { const m = mk(merge(q), MR, false); m.name = 'cabin-room' + i; return m; });
 
    
-  const CAP = 30000, A = {}; for (const [n, k] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) { A[n] = new T.BufferAttribute(new Float32Array(CAP * k), k); A[n].setUsage(T.DynamicDrawUsage);} 
+  const CAP = 36000, A = {}; for (const [n, k] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) { A[n] = new T.BufferAttribute(new Float32Array(CAP * k), k); A[n].setUsage(T.DynamicDrawUsage);} 
   let n = 0, full = 0; const fit = (g, m4) => { if (g.index) g = g.toNonIndexed(); const a = g.attributes, c = a.position.count; if (n + c > CAP) { full++; return; } const v = V(), nm = new T.Matrix3(); if (m4) nm.getNormalMatrix(m4);
     for (let i = 0; i < c; i++, n++) { v.fromBufferAttribute(a.position, i); if (m4) v.applyMatrix4(m4); A.position.setXYZ(n, v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i); if (m4) v.applyMatrix3(nm).normalize(); A.normal.setXYZ(n, v.x, v.y, v.z); A.color.setXYZ(n, a.color.getX(i), a.color.getY(i), a.color.getZ(i)); A.glow.setX(n, (a.glow ? a.glow.getX(i) : 0) + .12); } };
   const it = (...a) => fit(P1(...a)), item = (k, x, y, z, s, ry = 0) => { const g = chunkGeo[k]; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, d = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), q = s / d; fit(g, new T.Matrix4().compose(V(x, y - b.min.y * q, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry, 0)), V(q, q, q))); };

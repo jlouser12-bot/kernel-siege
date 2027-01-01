@@ -71,6 +71,9 @@ if (window.HELD && window.HELD.sofamenu) (() => {
        
       const boards = () => { const v = (trackView('workshop') || []).find(q => q.state === 'next' && q.u.id === 'w_orders1'); return v && !quickPlan(v.u).lack.length ? ' A <b>Buyers\' board</b> pays more for the same bars: workbench, Workshop page.' : ''; };
       p.rows = [...top, ...prints, ...sells, ...rest]; if (fresh) ui.sel = lastSel = sells.length ? top.length + prints.length : 0;   p.head = `You have <b>${num(S.coin)} coin</b>.${sells.length ? boards() || ' Best sale first; what you still need is kept back.' : ' The merchant ship collects what you leave here and pays in coin.'}`; p.foot = p.foot.replace('sell the spare, then all', 'sell the spare').replace('sell one, hold to keep selling', 'sell one (hold for more)');
+        { const r = p.rows[clamp(ui.sel, 0, p.rows.length - 1)], t = r ? plain(r.html) : '', does = !r || r.qid ? '' : r.disabled ? '-' : top.includes(r) ? 'see the list first' : prints.includes(r) ? 'buy the blueprint' : /^Sorter/.test(t) ? 'switch it on or off' : /^\s*Buy 5/.test(t) ? 'buy five' : 'choose';
+        if (r && r.qid && !(have(r.qid) > (r.qkeep || 0))) p.foot = p.foot.replace(/^<b class="key">[^<]*<\/b> sell the spare · /, '');  
+        if (does) { p.foot = p.foot.replace(/ · <b class="key">[^<]*<\/b> sell one \(hold for more\)/, ''); p.foot = does === '-' ? p.foot.replace(/^<b class="key">[^<]*<\/b> sell the spare · /, '') : p.foot.replace('sell the spare', does); } }
     },
     catalog(p) {
       for (const r of p.rows) if (r.right === 'made, in use') r.right = '';

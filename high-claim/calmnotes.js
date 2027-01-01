@@ -15,7 +15,7 @@ window.calmnotes = (() => {
   const ROWS = [
     { kind: 'danger', re: /^You fell|^The cold got into you|^The safety line snaps|^Sinking air\.|^The cloud is holding you up/ },
     { kind: 'danger', brief: 1, re: /^You are getting cold|^You have drifted out of the stream|air is pouring downward here|has no wind left|the last of his wind|is tiring\. Look|is spent\. He can|cannot hold you both up/ },
-    { kind: 'remind', key: m => 'ore:' + m[1], ore: 1, re: /^You are (?:short of|low on) (.+?): / },
+    { kind: 'remind', key: m => 'ore:' + m[1] + (m[2] ? ':' + m[2] : ''), ore: 1, goal: 1, re: /^You are (?:short of|low on) (.+?): (?:(.+?) still needs )?/ },  
     { kind: 'remind', key: m => 'ore:' + m[1], ore: 1, re: / has his eye on (.+?): you are short of it/ },
     { kind: 'remind', key: () => 'hungry', re: / is hungry\. Press / },
     { kind: 'remind', key: m => 'hard:' + m[1], prompt: /needs the/, re: /^(.+) is too hard for your / },
@@ -52,7 +52,7 @@ window.calmnotes = (() => {
      
     quiet: () => !(typeof state !== 'undefined' && state.play) || !playing || now() - from < QUIET,
      
-    hold(n) { const l = told(), a = l[n.key]; if (a != null && S.playtime - a < AGAIN) return 'said within 15 min'; if (saidOn[n.key] === visit) return 'said on this visit';
+    hold(n) { const l = told(), a = l[n.key]; if (a != null && n.r.goal && n.key !== 'ore:' + n.name) return 'said for this goal'; if (a != null && S.playtime - a < AGAIN || n.r.ore && Object.keys(l).some(k => k.startsWith('ore:' + n.name + ':') && S.playtime - l[k] < AGAIN)) return 'said within 15 min'; if (saidOn[n.key] === visit) return 'said on this visit';
       if (n.r.ore && (S.playtime > 3600 || Object.keys(l).some(k => k.startsWith('ore:'))) && shownText('goal').includes(n.name.toLowerCase())) return 'the goal line says it';  
       if (n.r.ore && Object.keys(l).some(k => k.startsWith('ore:') && S.playtime - l[k] < GAP)) return 'another ore was named just now';  
       if (n.r.prompt && n.r.prompt.test(shownText('prompt')) && document.getElementById('prompt').classList.contains('on')) return 'the prompt says it'; return ''; },

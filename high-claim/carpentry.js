@@ -63,7 +63,7 @@ const Carpentry = (() => {
 
    
   function chest(i = 0) { const L = [paint(at(box(.84, .36, .52), 0, .22, 0), dark)]; for (const s of [-1, 1]) { for (let k = 0; k < 2; k++) { L.push(plank(.86, .17, .05, 0, .13 + k * .185, s * .275, i + k * 2 + s), plank(.05, .17, .54, s * .415, .13 + k * .185, 0, i + k * 3 + s + 6)); } }
-    for (let k = 0; k < 5; k++) { const a = (k - 2) * .56; L.push(plank(.9, .055, .185, 0, .4 + Math.cos(a) * .2, Math.sin(a) * .285, i + k + 12, a)); } for (const s of [-1, 1]) L.push(paint(at(new G.CylinderGeometry(.27, .27, .05, 10, 1, false, -Math.PI / 2, Math.PI), s * .4, .4, 0, 0, 0, Math.PI / 2, 0), wD)); L.push(paint(at(box(.93, .045, .62), 0, .4, 0), brass));
+    for (let k = 0; k < 5; k++) { const a = (k - 2) * .56; L.push(plank(.9, .055, .185, 0, .4 + Math.cos(a) * .2, Math.sin(a) * .285, i + k + 12, a)); } for (const s of [-1, 1]) L.push(paint(at(new G.CylinderGeometry(.27, .27, .05, 10, 1, false, HELD.seawood ? 0 : -Math.PI / 2, Math.PI), s * .4, .4, 0, 0, 0, Math.PI / 2, 0), wD)); L.push(paint(at(box(.93, .045, .62), 0, .4, 0), brass));
     for (const x of [-.33, 0, .33]) { for (let k = 0; k < 5; k++) { const a = (k - 2) * .56; L.push(paint(at(box(.075, .03, .19), x, .4 + Math.cos(a) * .232, Math.sin(a) * .325, a), iron)); } for (const s of [-1, 1]) L.push(paint(at(box(.075, .37, .03), x, .21, s * .31), iron), stud(x, .1, s * .33, .02), stud(x, .3, s * .33, .02)); }
     L.push(paint(at(box(.15, .17, .04), 0, .38, .335), brassL), paint(at(cyl(.022, .022, .02, 8), 0, .395, .357, Math.PI / 2), dark), paint(at(box(.018, .06, .02), 0, .365, .357), dark)); for (const a of [-1, 1]) for (const b of [-1, 1]) L.push(paint(at(box(.12, .07, .12), a * .39, .03, b * .25), wD)); return L; }
    
@@ -72,4 +72,29 @@ const Carpentry = (() => {
   function basalt(h, r, seed) { const L = [], n = Math.max(2, Math.round(h / (r * 1.7))), e = C('#aab4da'), a = C('#50577a'), b = C('#7f88b2'); let y = -.4; const H = h + .4; for (let k = 0; k < n; k++) { const top = k === n - 1, dh = H / n * (top ? 1 : .8 + .4 * h1(seed + k * 3)), hh = top ? h - y : dh, q = r * (1 - .03 * k), c = a.clone().lerp(b, clamp((y + hh) / Math.max(1, h)) * .7 + h1(seed + k) * .18), bv = Math.min(.07, r * .14), g = new G.LatheGeometry([[q * .97, 0], [q, bv], [q, hh - bv], [q - bv, hh], [0, hh + (top ? -.02 : 0)]].map(p => new G.Vector2(p[0] + .0001, p[1])), 6).toNonIndexed(); g.computeVertexNormals(); at(g, (h1(seed + k * 5) - .5) * r * .1, y, (h1(seed + k * 7) - .5) * r * .1, 0, (h1(seed + k * 11) - .5) * .12); const y1 = y + hh, y0 = y; L.push(paint(g, (v, o) => o.copy(c).lerp(e, v.y > y1 - bv * .6 ? (top ? .75 : .4) : 0).multiplyScalar(v.y < y0 + bv * .6 ? .55 : 1), .05)); y += hh; if (y >= h - .05) break; } return L; }
 
   return { chest, barrel, basalt, crate, tub, wheel, oreCart, sorter, sorterWheel, lineCart, tent, lump, put, plank, rod, stud, box, cyl, at, tint, h1, shard };
+})();
+ 
+if (window.HELD && HELD.seawood && Carpentry) window.SeaWood = (() => {
+  const K = Carpentry, brass = C('#f0c768'), iron = C('#5a5f78'), dk = C('#6d4440');
+   
+  function stem(f, q, n, m, col, ridge = .15) { const g = new T.CylinderGeometry(1, 1, 1, m, n, true), p = g.attributes.position, N = g.attributes.normal, e = new T.Vector3(), s = new T.Vector3(), t = new T.Vector3(), W = m + 1;
+    for (let i = 0; i <= n; i++) { const u = 1 - i / n, c = f(u); t.copy(f(Math.min(1, u + .02))).sub(f(Math.max(0, u - .02))).normalize(); e.set(1, 0, 0).addScaledVector(t, -t.x).normalize(); s.crossVectors(t, e).negate();
+      for (let k = 0; k <= m; k++) { const a = k / m * 6.28319, r = q(u) * (1 + ridge * Math.sin(a * 3 + u * 9) + ridge * .5 * Math.sin(a * 2 - u * 17)); p.setXYZ(i * W + k, c.x + (e.x * Math.cos(a) + s.x * Math.sin(a)) * r, c.y + (e.y * Math.cos(a) + s.y * Math.sin(a)) * r, c.z + (e.z * Math.cos(a) + s.z * Math.sin(a)) * r); } }
+    g.computeVertexNormals(); for (let i = 0; i <= n; i++) { const A = i * W, B = A + m; e.set(N.getX(A) + N.getX(B), N.getY(A) + N.getY(B), N.getZ(A) + N.getZ(B)).normalize(); N.setXYZ(A, e.x, e.y, e.z); N.setXYZ(B, e.x, e.y, e.z); }
+    return paint(g, col); }
+  function vine(x, y, z, green, ground) { const L = [], lo = C('#7a5a45'), hi = C('#d0ad78'), col = k => (v, c) => { const a = Math.atan2(v.z - z, v.x - x), w = .5 + .5 * Math.sin(a * 5 - v.y * 1.6 + k * 2); c.copy(lo).lerp(hi, clamp(w * .75 + .3 * noise(v.x * 2, v.y * .7, v.z * 2))).lerp(green, clamp(noise(v.x * .8, v.y * .5 + 3, v.z * .8)) * .55); };
+    for (let i = 0; i < 3; i++) { const f = u => { const a = i * 2.094 + u * 4.2, h = -.5 + u * 10.2, r = .66 + 1.0 * Math.pow(1 - Math.min(1, u * 5), 2) + .7 * Math.pow(Math.max(0, u - .72) / .28, 2); return new T.Vector3(x + Math.cos(a) * r, y + h, z + Math.sin(a) * r); }; L.push(stem(f, u => .66 - u * .24 + .2 * Math.pow(1 - Math.min(1, u * 5), 2), 20, 14, col(i))); }
+    for (let i = 0; i < 6; i++) { const b = i * 1.047 + .5, len = 1.7 + (i % 3) * .5, f = u => { const r = .9 + u * len, a = b + u * .5 * (i % 2 ? 1 : -1), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; return new T.Vector3(px, ground(px, pz) + .55 * (1 - u) * (1 - u) - .12 * u, pz); }; L.push(stem(f, u => .3 - .24 * u, 6, 6, col(i), .06)); }
+    return L; }
+  const MARK = {  
+    leaf: () => [move(new T.SphereGeometry(.13, 8, 4), 0, 0, 0, 0, 0, 0, 1.25, .2, .6), move(new T.BoxGeometry(.2, .03, .025), .2, 0, 0)],
+    lamp: () => [move(new T.CylinderGeometry(.09, .09, .03, 8), 0, 0, 0), ...[0, 1, 2, 3].map(i => move(new T.BoxGeometry(.07, .03, .025), Math.cos(i * 1.571) * .15, 0, Math.sin(i * 1.571) * .15, 0, -i * 1.571, 0))],
+    ray: () => [move(new T.CylinderGeometry(.14, .14, .03, 4), 0, 0, 0, 0, 0, 0, 1.4, 1, .8), move(new T.BoxGeometry(.025, .03, .2), 0, 0, .18)],
+    hook: () => [move(new T.TorusGeometry(.09, .022, 4, 8, 4.2), .02, 0, .03, 1.5708, 0, 0), move(new T.BoxGeometry(.03, .03, .16), .1, 0, -.06)] };
+  function chest(x, y, z, ry, mark) { const L = K.chest(3); for (const g of MARK[mark]()) L.push(paint(move(g, 0, .655, 0), brass)); return K.put(L, x, y + .02, z, ry); }
+  function slip(x, y, z) { const L = [], c = Math.cos(.3), s = Math.sin(.3); for (const e of [-1, 1]) L.push(K.plank(7.2, .22, .3, x + s * 2.1 * e, y - .02, z + c * 2.1 * e, 40 + e));
+    for (let i = -2; i <= 2; i++) { const X = x + i * 1.5, B = [K.plank(.3, .28, 3.6, 0, 0, -1.45, i + 12), K.plank(.27, .26, 3.2, .015, .012, 1.65, i + 15), K.plank(.34, .1, .8, 0, .16, .2, i + 18)]; for (const e of [-.08, .48]) B.push(paint(move(new T.BoxGeometry(.38, .4, .07), 0, .02, e), iron)); for (const e of [-3.1, 3.1]) B.push(paint(move(new T.BoxGeometry(.33, .31, .1), 0, 0, e), iron)); B.push(K.stud(0, .23, .0, .04), K.stud(0, .23, .4, .04)); L.push(...K.put(B, X, y + .22, z, .3));
+      const q = [[.98, .1, 2.42], [1.14, .75, 2.68], [1.04, 1.45, 2.92], [.76, 2.1, 3.02]].map(v => [X + v[0], y + v[1], z + v[2]]); for (let k = 0; k < 3; k++) L.push(K.rod(q[k], q[k + 1], .15 - k * .02, k % 2 ? dk : C('#8a5c42'), 6, .14 - k * .02)); L.push(K.rod([X + .62, y + .3, z + 1.7], [X + 1.12, y + .85, z + 2.62], .07, dk)); }
+    L.push(K.plank(4.9, .24, .06, x - .55, y + 1.86, z + 3.14, 51, -.12, 0, .01), K.plank(1.7, .24, .06, x + 3.25, y + 1.78, z + 3.12, 53, -.12, 0, -.09)); return L; }
+  return { vine, chest, slip };
 })();

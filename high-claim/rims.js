@@ -7,14 +7,21 @@ const rims = (() => {
   if (!(window.HELD && HELD.rims)) return null;
   const TAU = Math.PI * 2, NB = 72, FAR = 70, stats = { isles: 0, tris: 0, ms: 0 }, done = new WeakSet();
   const SIX = !!HELD.rims6, six = i => { if (!SIX) return false; if (!i.six6) { i.six6 = 2; for (const k in ISLES) if (ISLES[k] === i && /^ruin\d/.test(k)) i.six6 = 1; } return i.six6 === 1; };
-  const pick = i => !i.main && !i.solo && (six(i) || islands.indexOf(i) < 70 && i.y > -5 && i.y < 212) && i.R < 14.5 && i.R >= 1.7;
+   
+  const SEV = !!HELD.rims7, ids7 = new WeakMap(), sev = i => { if (!SEV) return 0; let v = ids7.get(i); if (v === undefined) { v = 0; for (const k in ISLES) if (ISLES[k] === i && /^ember\d/.test(k)) v = /^ember3\d/.test(k) && k !== 'ember33' ? 2 : k === 'ember2' ? 3 : 1; ids7.set(i, v); } return v; };
+  function ash(isl, geo, kind) { const P = geo.attributes.position, N = geo.attributes.normal, K = geo.attributes.color, sd = isl.seed || 1, to = kind === 3 ? [.72, .52, .26] : [.5, .41, .37], c = K.array.slice();
+    for (let i = 0; i < P.count; i++) { const u = smooth(.5, .85, N.getY(i)), y = P.getY(i); if (u <= 0 || y < -2) continue; const x = P.getX(i), z = P.getZ(i), n = noise(x * .42 + sd, 5, z * .42) * .5 + .5, m = noise(x * 1.5, sd, z * 1.5) * .5 + .5, w = u * (kind === 3 ? .35 + .35 * n : .22 + .62 * smooth(.3, .72, n * .6 + m * .4)); for (let k = 0; k < 3; k++) c[i * 3 + k] = lerp(c[i * 3 + k], to[k], w); }
+    geo.setAttribute('color', new T.BufferAttribute(c, 3));
+    if (kind === 3 && typeof SCATTER !== 'undefined') for (const q of SCATTER) { const m = q.m, A = m && m.instanceMatrix.array, k = m && m.instanceColor; if (!k || q.mat !== MAT.grass) continue; let hit = 0; for (let i = 0; i < m.count; i++) { if (Math.abs(A[i * 16 + 13] - isl.y) > 9 || Math.hypot(A[i * 16 + 12] - isl.x, A[i * 16 + 14] - isl.z) > isl.R + 1) continue; hit = 1; const v = i * 3; k.array[v] = lerp(k.array[v], .95, .5); k.array[v + 1] = lerp(k.array[v + 1], .74, .5); k.array[v + 2] = lerp(k.array[v + 2], .34, .5); } if (hit) k.needsUpdate = true; } }  
+  const pick = i => !i.main && !i.solo && (six(i) || sev(i) || islands.indexOf(i) < 70 && i.y > -5 && i.y < 212) && i.R < 14.5 && i.R >= 1.7;
   const STONE = [.47, .42, .34];
    
   const nearRim = (was, c, R, geo, base) => function (rr, ss, cam) { was.apply(this, arguments); const d = Math.hypot(cam.position.x - c.x, cam.position.y - c.y, cam.position.z - c.z) - R; geo.drawRange.count = d < FAR ? Infinity : base; };
   function rim(isl) {
     if (done.has(isl) || !pick(isl)) return; done.add(isl); const mesh = isl.group.children[0]; if (!mesh || !mesh.isMesh) return;
-    const geo = mesh.geometry, P = geo.attributes.position, N = geo.attributes.normal, K = geo.attributes.color; if (!P || !N || !K || Object.keys(geo.attributes).length > 3 || geo.drawRange.count !== Infinity) return;
-    const old = six(isl), snow = !old && isl.y > 170, R = isl.R, seed = isl.seed || 1, r = rng(seed * 17 + 5), sc = clamp(R / 6, .45, 1), n0 = P.count;
+    const geo = mesh.geometry, P = geo.attributes.position, N = geo.attributes.normal; let K = geo.attributes.color; if (!P || !N || !K || Object.keys(geo.attributes).length > 3 || geo.drawRange.count !== Infinity) return;
+    const s7 = sev(isl); if (s7 > 1) { ash(isl, geo, s7); K = geo.attributes.color; }
+    const old = six(isl), snow = !old && !s7 && isl.y > 170, R = isl.R, seed = isl.seed || 1, r = rng(seed * 17 + 5), sc = clamp(R / 6, .45, 1), n0 = P.count;
     const OT = new Float32Array(361); for (let i = 0; i <= 360; i++) OT[i] = isl.outline(i / 360 * TAU); const outl = a => { const f = (a / TAU + 1) % 1 * 360, i = f | 0; return lerp(OT[i], OT[Math.min(360, i + 1)], f - i); }, seen = new Map();
      
     const cc = new Float32Array(NB * 3), cn = new Float32Array(NB); for (let i = 0; i < n0; i++) { if (N.getY(i) < .72) continue; const x = P.getX(i), z = P.getZ(i), d = Math.hypot(x, z); if (d < R * .45) continue; const a = Math.atan2(z, x), q = d / outl(a); if (q < .72 || q > .97) continue; const b = Math.floor((a / TAU + 1) % 1 * NB) % NB; cc[b * 3] += K.getX(i); cc[b * 3 + 1] += K.getY(i); cc[b * 3 + 2] += K.getZ(i); cn[b]++; }
@@ -44,7 +51,7 @@ const rims = (() => {
     let ice = 1; for (let i = 0; i < m; i++) { const a = rows[i], b = rows[(i + 1) % m]; if (!a.k || !b.k) continue; const A = a.r, B = b.r, p = S[i], q = S[(i + 1) % m], flip = (q.x - p.x) * p.oz - (q.z - p.z) * p.ox > 0, T3 = flip ? tri : (x, y, z) => tri(x, z, y), L = A.length - 1, at = (e, f) => A[e].map((v, h) => lerp(v, B[e][h], f));
       for (let e = 0; e < L; e++) { T3(A[e], A[e + 1], B[e]); T3(B[e], A[e + 1], B[e + 1]); }
       if (snow) { ice -= .5; if (ice < 0 && a.k === 1 && R > 2.2) { ice = .5 + r() * r() * 3.4; const c = r() < .4 ? 2 : 1; for (let h = 0; h < c; h++) { const f = c > 1 ? .2 + h * .5 : r(), Lh = (.22 + r() * r() * .95) * sc, w = .045 + Lh * .07, t = at(L, f), x = t[0] + p.ox * .05, y = t[1] + .05, z = t[2] + p.oz * .05, ring = [0, 1, 2].map(s => { const d = s / 3 * TAU + .5, u = Math.cos(d), v = Math.sin(d); return [x + u * w, y, z + v * w, u, .15, v, .62, .8, .93]; }), tip = [x, y - Lh, z, p.ox * .7, .1, p.oz * .7, .93, .98, 1]; for (let s = 0; s < 3; s++) tri(ring[s], ring[(s + 1) % 3], tip); } } }
-      else { const lean = noise(p.x * .8, 2, p.z * .8) * .5, tip = (e, w) => { const s = e === 0 ? a : b; return s.q(s.out + .03 - .05 * w, -s.base - s.drop * w, .62, 1.16); }; let f0 = 0; for (let h = 0; h < 3; h++) { const f1 = h === 2 ? 1 : (h + .65 + r() * .7) / 3, fm = (f0 + f1) / 2 + lean + (r() - .5) * .3, w = (.25 + r() * r() * 1.5) * (S[i].pav ? .3 : 1), t = tip(0, w), t2 = tip(1, w); T3(at(L, f0), t.map((x, d) => lerp(x, t2[d], fm)), at(L, f1)); f0 = f1; } } }
+      else { const lean = noise(p.x * .8, 2, p.z * .8) * .5, tip = (e, w) => { const s = e === 0 ? a : b; return s.q(s.out + .03 - .05 * w, -s.base - s.drop * w, .62, 1.16); }; let f0 = 0; for (let h = 0; h < 3; h++) { const f1 = h === 2 ? 1 : (h + .65 + r() * .7) / 3, fm = (f0 + f1) / 2 + lean + (r() - .5) * .3, w = s7 ? .1 + r() * .5 : (.25 + r() * r() * 1.5) * (S[i].pav ? .3 : 1), t = tip(0, w), t2 = tip(1, w); T3(at(L, f0), t.map((x, d) => lerp(x, t2[d], fm)), at(L, f1)); f0 = f1; } } }
     for (const [i, n] of kerb) { const A = S[i], B = S[i + n], lx = B.x - A.x, lz = B.z - A.z, L = Math.hypot(lx, lz), tx = lx / L, tz = lz / L, mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, s = Math.sign(tz * A.ox - tx * A.oz) || 1, ox = tz * s, oz = -tx * s, my = (A.y + B.y) / 2, sl = (B.y - A.y) / L;
       const two = r() < .4 && R > 6 ? 2 : 1; for (let c = 0; c < two; c++) { const w = L * (c ? .3 + r() * .14 : .46 - r() * .05), sh = c ? (r() - .5) * L * .3 : 0, o1 = (c ? .1 : .2) + r() * .12, o0 = -.34 - r() * .16, h = .3 + r() * .1, y1 = c ? -.36 : .065 + r() * .035, tw = (r() - .5) * .1, tl = (r() - .35) * .12, k = .82 + r() * .3, b = .045, chip = r() < .35 ? 1 + (r() * 2 | 0) : 0;
         const pt = (u, d, y) => { const U = u + d * tw + sh; return [mx + tx * U + ox * d, my + y1 - y + U * sl - d * tl, mz + tz * U + oz * d]; }, face = (q, f) => { let N3 = [0, 0, 0]; q.forEach((a, z) => { const n = q[(z + 1) % q.length]; N3[0] += (a[1] - n[1]) * (a[2] + n[2]); N3[1] += (a[2] - n[2]) * (a[0] + n[0]); N3[2] += (a[0] - n[0]) * (a[1] + n[1]); }); const a = q[0], l = Math.hypot(...N3), cx = pt(0, (o0 + o1) / 2, h / 2); if (l < 1e-4) return; if (N3[0] * (a[0] - cx[0]) + N3[1] * (a[1] - cx[1]) + N3[2] * (a[2] - cx[2]) < 0) { q = q.slice().reverse(); N3 = N3.map(z => -z); } const v = q.map(z => [...z, N3[0] / l, N3[1] / l, N3[2] / l, STONE[0] * k * f, STONE[1] * k * f, STONE[2] * k * f]); for (let z = 1; z < v.length - 1; z++) tri(v[0], v[z], v[z + 1]); };
@@ -59,5 +66,5 @@ const rims = (() => {
   }
   let ran = false; const all = () => { if (ran) return; ran = true; const t0 = performance.now(); for (const i of islands) rim(i); stats.ms = performance.now() - t0; };
   tick.push(() => { if (!ran) all(); }); addEventListener('DOMContentLoaded', all);  
-  return { stats, all, pick };
+  return { stats, all, pick, sev };
 })();

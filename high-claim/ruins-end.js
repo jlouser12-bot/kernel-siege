@@ -56,9 +56,10 @@ const ruinEnd = (() => {
     stations.push({ id: 'lilsleeper', name: 'The little Sleeper', x: hx, z: hz, y: hy, r: 1.6, hidden: () => !ST.littleSleeper || o.mode !== 'idle', prompt: () => 'Pat the little Sleeper', use: () => { sfx('clink', 2, .4); toast('It leans on your hand like a cat, and it weighs about as much as an anvil.', 4000); } }); }
    
   { const T = { skycoral: ['g_gate1', 'w_coralbed', 'Dig 6 more and you can make a Coral bed at home, where it keeps growing.'], cogstone: ['g_gate2', 'w_sundial', 'Dig 6 more and you can make a sundial at home. Turn it, and the night is over.'],
-      runeslate: ['g_gate2', 'w_littlesleeper', 'Dig 6 more for the little Sleeper. With 6 anchor lead as well it wakes and comes home with you.'], anchorlead: ['g_gate1', 'w_littlesleeper', 'Dig 6 more for the little Sleeper. With 6 runeslate as well it wakes and comes home with you.'] }; let next = 0, of = null;
+      runeslate: ['g_gate2', 'w_littlesleeper', 'Dig 6 more for the little Sleeper. With 6 anchor lead as well it wakes and comes home with you.'], anchorlead: ['g_gate1', 'w_littlesleeper', 'Dig 6 more for the little Sleeper. With 6 runeslate as well it wakes and comes home with you.'],
+      sunglass: ['g_lens1', 'w_bubble', 'Dig 6 more for a Yard blowpipe at home, after the lens. Blow a bubble and ride it once round your claim.', 'lens'] }; let next = 0, of = null;
     tick.push(() => { if (typeof S === 'undefined' || !S || !S.up || !S.up.n_cable9) return; if (of !== S) { of = S; next = 0; } if (S.playtime < next) return; next = S.playtime + 1;
-      for (const k in T) { const [gate, id, text] = T[k]; if (S.seen['mk_' + k] || !(S.pack && S.pack[k])) continue; S.seen['mk_' + k] = 1; Save.dirty = true; if (S.up[id]) continue; const g = !S.up[gate] && UPGRADES.find(u => u.id === gate), n = g && g.mats && g.mats[k]; toast(`${ITEMS[k].name}: ${n ? n + ' for the gate. ' + text : text.replace('6 more', '6')}`, 8000); break; } }); }
+      for (const k in T) { const [gate, id, text, big = 'gate'] = T[k]; if (S.seen['mk_' + k] || !(S.pack && S.pack[k])) continue; S.seen['mk_' + k] = 1; Save.dirty = true; if (S.up[id]) continue; const g = !S.up[gate] && UPGRADES.find(u => u.id === gate), n = g && g.mats && g.mats[k]; toast(`${ITEMS[k].name}: ${n ? n + ` for the ${big}. ` + text : text.replace('6 more', '6').replace(', after the lens', S.up.g_lens2 ? '' : ', after the lens')}`, 8000); break; } }); }
    
   return { PARTS, gateRule, spots, allLive };
 })();

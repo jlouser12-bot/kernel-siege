@@ -266,7 +266,7 @@ Save.onCloudNewer = remote => { UI.remote = remote; if (Save.other !== remote) {
 Save.canAsk = () => state.play && !state.panel && hero.grounded && !state.falling && !state.frostMove && !state.launch && !state.rayRide && !state.ride && !state.zip;
 Save.initCloud();
 addEventListener('visibilitychange', () => { if (document.hidden && S) { Save.writeLocal(); Save.writeCloud(true); } });
-addEventListener('pagehide', () => { if (S) Save.writeLocal(); });
+addEventListener('pagehide', () => { if (S) Save.writeLocal(); if (gfx.booting && !state.gone) { gfx.booting = false; saveGfx(); } });  
  
 
 let lostTimer = 0;

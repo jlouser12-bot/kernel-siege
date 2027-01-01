@@ -20,7 +20,7 @@ const SeeThru = (() => {
       sk *= uSee.w * smoothstep(NEAR0, NEAR1, front) * smoothstep(.25, .6, wq.y - uSeeS.z);
       if (SOLID && uSeeS.w > 0.) sk *= 1. - uSeeS.w * (1. - smoothstep(1., 1.06, distance(wq, uSeeAim.xyz) / uSeeAim.w));
       float soft = mix(.2, .5, smoothstep(2., 6., sz)); sk = clamp(.5 + (sk - .5) / soft, 0., 1.); /* a narrow edge, so no sheet of dots lies over the picture */
-      if (CROWN) for (int i = 0; i < 4; i++) sk = max(sk, uSeeCw[i] * mix(1.08, 1., smoothstep(8., 11., length(vViewPosition))) * clamp(.5 + ((1. - smoothstep(.96, 1.08, distance(wq.xz, uSeeC[i].xz) / uSeeC[i].w)) * smoothstep(-1.7, -.1, wq.y - uSeeC[i].y) - .5) / soft, 0., 1.));
+      if (CROWN) for (int i = 0; i < 4; i++) sk = max(sk, uSeeCw[i] * mix(1.08, 1., smoothstep(8., 11., length(vViewPosition))) * clamp(.5 + ((1. - smoothstep(${window.HELD.wholefade === 0 ? '.96, 1.08' : '1.08, 1.2'}, distance(wq.xz, uSeeC[i].xz) / uSeeC[i].w)) * smoothstep(-1.7, -.1, wq.y - uSeeC[i].y) - .5) / soft, 0., 1.));
       if (sk > 0.) { ivec2 pq = ivec2(gl_FragCoord.xy) & 3, pr = pq >> 1; pq &= 1; /* 4 x 4 ordered pattern */
         int bi = 4 * (pq.x ^ pq.y) * 2 + 4 * pq.y + 2 * (pr.x ^ pr.y) + pr.y; if (sk * KEEP > (float(bi) + .5) / 16.) discard; } }`;
   const KEEP = window.SEE_KEEP || '1.0';

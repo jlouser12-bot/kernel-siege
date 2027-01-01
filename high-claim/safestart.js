@@ -19,7 +19,9 @@ const SafeStart = (() => {
   addEventListener('load', () => { done = true; const core = n => CORE.includes(n);
     for (const l of document.querySelectorAll('link[rel=stylesheet]')) { let none = !l.sheet; try { none = none || !l.sheet.cssRules.length; } catch (e) { } if (none) missing.push('style'); }  
     try { if (typeof RunLog !== 'undefined' && (st.skip.length || missing.length)) RunLog.cur.left = [...st.skip, ...missing.filter(n => !st.skip.includes(n)).map(n => n + '?')].slice(0, 12); } catch (e) { }
-    if (missing.some(core)) { if (st.core < 5) { st.core++; const f = document.getElementById('fail'); if (f) { f.hidden = false; f.textContent = 'Part of the game did not arrive. Trying again in a few seconds. Your progress is saved.'; } setTimeout(again, 3000 + st.core * 2000); } return; }
+    if (missing.some(core)) { if (st.core < 5) { st.core++; const f = document.getElementById('fail'); if (f) { f.hidden = false; f.textContent = 'Part of the game did not arrive. Trying again in a few seconds. Your progress is saved.'; } setTimeout(again, 3000 + st.core * 2000); } else {  
+      const say = () => { const f = document.getElementById('fail'); if (f) { f.hidden = false; f.textContent = 'Part of the game does not arrive, so the connection may be down. Your progress is saved. When the connection is back, close this page and open the game again.'; } }; say(); setTimeout(say, 500); setTimeout(say, 3000); } return; }
+    if (st.core) { st.core = 0; keep(); }  
     if (missing.length && !st.again) { st.again = 1; return again(); }
     if (broken.length && core(broken[0])) return;  
      
